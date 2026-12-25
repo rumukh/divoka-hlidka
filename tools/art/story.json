@@ -1,0 +1,47 @@
+{
+  "about": "Prompts of the story pictures. Made with Azure OpenAI gpt-image from renders of the game's own characters as references; see docs/art.md.",
+  "size": "1664x960",
+  "style": "Look: a frame of a big-budget 3D animated feature film for children, rich deep indigo and violet night, warm small lights, soft volumetric moonlight, beautiful depth, crisp detail, charming and funny, never scary. Wide cinematic composition; keep the lower quarter calm and darker because subtitles will be placed there. No text, no letters, no logos, no watermark, no frame.",
+  "pictures": [
+    {
+      "id": "story-intro-1",
+      "refs": ["valley", "town"],
+      "prompt": "Images 1 and 2 show the world and its art style: Moon Valley and its little Bohemian town. Paint Moon Valley on a peaceful night. A huge, perfectly round, warm full moon shines over a still pond with water lilies and mirrors in it. On the far shore a storybook Bohemian town with red roofs and a castle on a hill, only two or three windows lit. In the foreground on the mossy bank a small hedgehog family sleeps curled up under a blanket of leaves, a green frog sleeps on a lily pad with a smile. Fireflies hover. Everything breathes calm and safety."
+    },
+    {
+      "id": "story-intro-2",
+      "refs": ["komarula", "mosquito", "valley"],
+      "prompt": "Image 1 is Countess Komarula, the identity authority: a vain mosquito countess with a towering purple swirl hairdo, gold tiara, green eyes with heavy purple lids, long golden needle nose with a ring, white ruff collar, wine-red puffed-sleeve bodice, giant striped amber and red belly with ruffles, white gloves, a fan. Image 2 is one of her small purple mosquitoes with striped red belly. Image 3 shows the world and its style. Paint the theft of the moonlight: high in the night sky above the valley the great moon is already half eaten away into dark, its edge crumbling into glowing pieces of light; long swarms of the small mosquitoes carry the glowing pieces away in little nets and sacks like ants. Komarula flies in front, elegantly directing them with her fan like a conductor. Comic, theatrical, not frightening."
+    },
+    {
+      "id": "story-intro-3",
+      "refs": ["komarula", "captain", "storm"],
+      "prompt": "Image 1 is Countess Komarula, the identity authority: keep her exact face, purple swirl hairdo, gold tiara, green eyes, long golden needle nose with ring, white ruff, wine-red bodice, striped amber and red belly, white gloves, fan. Image 2 is a mosquito captain in a red uniform with golden epaulettes, light blue sash, red helmet with a golden spike and a moustache. Image 3 shows the stormy sky of her realm and the style. Paint Komarula laughing triumphantly in the middle, head thrown back, fan spread wide, one eye peeking at the viewer. On both sides of her two of the captains stand to attention in the air, each proudly holding a round glowing paper lantern in a golden frame; the left lantern has the number 12 painted on it, the right lantern the number 24. More glowing lanterns float in the dark violet clouds behind. Funny villain moment."
+    },
+    {
+      "id": "story-intro-4",
+      "refs": ["echo", "jiskra", "cave"],
+      "prompt": "Image 1 is Grandma Echo, the identity authority: an old bat with silver-lilac fluffy fur, huge pink ears, big light blue eyes, round golden glasses, plum nose. Image 2 is Jiskra, a tiny orange-brown firefly girl with big blue eyes, two antennae with yellow balls and a glowing yellow tail. Image 3 shows the crystal cave and the style. Paint the mouth of a crystal cave at night, seen from inside: glowing teal and magenta crystals frame the opening. On a rock ledge stands Grandma Echo in warm lantern light, one wing pointing out into the night, smiling proudly. In the middle of the opening a small young long-eared bat spreads its wings, seen from behind as a dark silhouette with a bright rim of moonlight, ready to take off, Jiskra glowing beside it. Outside a thin crescent moon hangs over the dark valley. Heroic, warm, the start of an adventure."
+    },
+    {
+      "id": "story-outro-1",
+      "refs": ["valley", "town"],
+      "prompt": "Images 1 and 2 show the world and its art style: Moon Valley and its little Bohemian town. Paint the return of the moonlight: from the pond, the forest and the roofs of the town hundreds of glowing streams of light and little opened paper lanterns rise into the sky and flow together into a gigantic, brilliant, perfectly round full moon, which bathes the entire valley in silver and gold. The last storm clouds dissolve. Small silhouettes of bats fly loops of joy in front of the moon. Overwhelming wonder."
+    },
+    {
+      "id": "story-outro-2",
+      "refs": ["town", "valley"],
+      "prompt": "Images 1 and 2 show the world and its art style. Paint a cosy scene on the edge of the little Bohemian town under a full moon: in the foreground a garden with a hedgehog family sleeping snuggled together in a wheelbarrow full of straw, a chubby green frog sleeping on its back on a mossy stone with its legs in the air. Behind them an open window of a crooked old house with flower boxes; inside, a sleeping child under a patchwork quilt, lit by soft moonlight, a black cat asleep on the window sill. Deep peace, gentle humour."
+    },
+    {
+      "id": "story-outro-3",
+      "refs": ["komarula", "storm"],
+      "prompt": "Image 1 is Countess Komarula, the identity authority: keep her face, green eyes with purple lids, long golden needle nose with ring, wine-red bodice, striped amber and red belly, white gloves. Image 2 shows the sky of her realm and the style. Paint her comic defeat: her towering purple hairdo is completely ruined and sticks out in all directions with a comb stuck in it, the tiara hangs askew, the ruff collar is crumpled, one glove is missing. She clings to the rope of a small, patched, leaking red-and-gold striped balloon that whizzes away over the clouds in a loopy zigzag, and shakes her fist at the viewer in outrage. Behind her a huge bright full moon. Slapstick, very funny."
+    },
+    {
+      "id": "story-outro-4",
+      "refs": ["echo", "jiskra", "valley"],
+      "prompt": "Image 1 is Grandma Echo, the identity authority: an old bat with silver-lilac fluffy fur, huge pink ears, big light blue eyes, round golden glasses. Image 2 is Jiskra, a tiny orange-brown firefly girl with big blue eyes, yellow-tipped antennae and a glowing tail. Image 3 shows the world and the style. Paint the Wild Patrol celebrating on a big old oak branch decorated with paper lanterns under a full moon: Grandma Echo raises an acorn cup, Jiskra does a somersault leaving a trail of light, three other fluffy young bats of different colours with striped scarves hang upside down from the branch and laugh, frogs play tiny drums on mushrooms below. Far away on the dark horizon, beyond the hills, a mysterious beam of coral-coloured light shaped like a ladybird signal shines on the clouds, and Grandma Echo has already noticed it. Joyful, with a hint of the next adventure."
+    }
+  ]
+}

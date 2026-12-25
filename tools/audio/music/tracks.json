@@ -1,0 +1,145 @@
+{
+  "_about": "Captions and settings for the ACE-Step 1.5 takes. All keys belong to the C major / A minor family so that the pentatonic sound effects fit. `takes` are seeds, `use` is the chosen one, `loop` lies roughly there (seconds in the take). The first victory entry only supplies the ending of the second.",
+  "tracks": [
+    {
+      "id": "title",
+      "bpm": 84,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 132,
+      "takes": [
+        2101,
+        2102
+      ],
+      "caption": "Magical moonlit night theme for an animated adventure film, performed by a live orchestra. A delicate celesta plays a simple, unforgettable lullaby-like melody over rippling harp arpeggios and warm glowing strings, while a soft wordless children's choir sings gentle oohs and aahs in the distance. Flute and French horn answer the tune, glockenspiel sparkles like stars. The melody blossoms into a wide, hopeful string theme full of wonder and a promise of adventure, then returns to intimate celesta, harp and choir. Steady flowing pulse, tender, dreamy and luminous, spacious concert hall sound, rich natural dynamics, no drum kit, no lyrics, no solo singer.",
+      "use": 2102,
+      "loop": [
+        1.56,
+        114.96
+      ]
+    },
+    {
+      "id": "cave",
+      "bpm": 122,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        2201,
+        2202
+      ],
+      "caption": "Curious, sparkling adventure music for a flight through a glowing crystal cave in an animated film, live orchestra with mallet instruments. A catchy, skipping main melody on marimba and kalimba is doubled by pizzicato strings, with glass bells, celesta and glockenspiel glittering above. Light hand percussion with bongos, shaker and woodblock keeps a bouncy steady groove, plucked double bass and a playful bassoon walk below. Warm brass swells and sweeping strings lift the second theme into heroic flight, a short mysterious bridge has harp glissandi and echoing bells, then the main melody returns even brighter. Energetic, witty and magical, clear polished cinematic mix, constant tempo from start to finish, purely instrumental, no vocals.",
+      "use": 2201,
+      "loop": [
+        1.99,
+        120.01
+      ]
+    },
+    {
+      "id": "pond",
+      "bpm": 126,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        2301,
+        2302,
+        2303,
+        2304
+      ],
+      "caption": "Playful night-time swing at a frog pond for an animated film, small live orchestra. A cheeky clarinet plays a hummable tune and a funny grumbling bassoon answers it; accordion plays off-beat chords, upright bass bounces along, pizzicato strings tiptoe, and shuffling brushes, woodblock and guiro croak like frogs. Warm strings and muted trumpet lift the chorus, then clarinet and bassoon trade cheeky phrases again. Lightly swung rhythm, mischievous, humorous, cosy and energetic, catchy call and response, warm acoustic recording, constant tempo from start to finish, purely instrumental, no vocals.",
+      "use": 2303,
+      "loop": [
+        21.41,
+        128.51
+      ]
+    },
+    {
+      "id": "town",
+      "bpm": 132,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        2401,
+        2402
+      ],
+      "caption": "Exhilarating folk-dance flight over the red roofs of an old Bohemian town at night, animated film score. A lively fiddle leads a catchy dance melody with rippling cimbalom hammered dulcimer runs, a clarinet counter-melody, bowed double bass, tambourine and stomping hand drums. The full orchestra lifts the second theme with soaring strings and French horns, glockenspiel and church bell accents. A lighter middle section features cimbalom and pizzicato strings, then the dance returns with the full orchestra. Joyful, driving, warm and adventurous, Central European folk colours, constant tempo from start to finish, purely instrumental, no vocals.",
+      "use": 2402,
+      "loop": [
+        2.31,
+        116.94
+      ]
+    },
+    {
+      "id": "boss",
+      "bpm": 144,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        2501,
+        2502,
+        2503,
+        2504
+      ],
+      "caption": "Comic-epic duel with a vain mosquito countess in a thunderstorm, animated film score. A mischievous harpsichord ostinato and a theatrical pipe organ announce a strutting, catchy villain theme over driving staccato strings, pounding taiko, timpani and drums. Snarling low brass, heroic trumpets and French horns answer. Fast tremolo violins buzz like mosquitoes, tongue-in-cheek pizzicato and xylophone breaks, cymbal crashes like lightning, then a triumphant orchestral surge. Dramatic, energetic, baroque and mischievous, funny rather than frightening, big wide cinematic mix, relentless constant tempo from start to finish, purely instrumental, no vocals.",
+      "use": 2502,
+      "loop": [
+        17.39,
+        125.56
+      ]
+    },
+    {
+      "id": "victory",
+      "bpm": 112,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 28,
+      "takes": [
+        2601,
+        2602
+      ],
+      "caption": "Triumphant victory fanfare for an animated adventure film, live orchestra. It starts at once with bright trumpets and French horns proclaiming a short joyful heroic melody with timpani, cymbal crash, sparkling glockenspiel and soaring strings, then the music settles into warm tender strings and harp with a soft celesta echo of the melody and ends on a long resolved final chord. Uplifting and heart-warming, purely instrumental, no vocals."
+    },
+    {
+      "id": "victory",
+      "bpm": 112,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 34,
+      "takes": [
+        2611,
+        2612,
+        2613
+      ],
+      "caption": "Triumphant orchestral victory fanfare for an animated adventure film. The very first beat is a bright trumpet and French horn fanfare over a cymbal crash and rolling timpani: a short, joyful, heroic, singable melody, answered by soaring strings and sparkling glockenspiel. In the second half the orchestra relaxes into warm tender strings and harp with a soft celesta echo of the fanfare melody, and closes with one long, fully resolved final chord that rings out and fades to silence. Live symphony orchestra, bright brass section, uplifting and heart-warming, purely instrumental, no vocals.",
+      "use": 2611,
+      "then": {
+        "use": 2602,
+        "at": 14.23,
+        "from": 14.91,
+        "gain": -3.5
+      },
+      "end": 23.8,
+      "fade": 1.2
+    },
+    {
+      "id": "story",
+      "bpm": 70,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 92,
+      "takes": [
+        2701,
+        2702
+      ],
+      "caption": "Gentle bedtime storytelling underscore for an animated film. Soft harp arpeggios and hushed warm strings carry a simple tender melody on alto flute and solo cello, with sparse celesta notes like stars and a little mystery in the harmony. Quiet, slow and intimate, a sparse arrangement that leaves plenty of space for a narrator, even dynamics from start to finish, no drums, no percussion, warm hall reverb, purely instrumental, no vocals.",
+      "use": 2702,
+      "loop": [
+        7.73,
+        76.32
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+# How the pictures, models and sounds are made
+
+Everything here can be rebuilt from the scripts in `tools`. None of them runs in the build: the
+finished files are in `public`.
+
+## Models
+
+Blender 5.2, one script for each group. Every run builds the models from nothing and writes a GLB.
+
+```
+blender --background --factory-startup --python tools/blender/cave.py
+```
+
+| Script | Writes | Contains |
+| --- | --- | --- |
+| `hero.py` | `hero.glb` | the bat, her hats, scarves and glasses |
+| `bugs.py` | `bugs.glb` | mosquitoes, captains, Komárula, Jiskra |
+| `props.py` | `props.glb` | stars, rings, lanterns, gates, the number lock |
+| `cave.py`, `pond.py`, `storm.py`, `town.py` | same names | scenery of the levels |
+| `trees.py`, `leaves.py` | `trees.glb`, `leaves.webp` | trees, bushes, the leaf atlas |
+
+Shared rules, in `lib.py`: one unit is about one metre for a bat, the front looks along -Y in Blender,
+colours are vertex colours with ambient occlusion baked in, and the *name* of a material decides how
+the game shades it (`src/view/finishes.ts`). UVs follow glTF, so V counts from the top.
+
+Fur, wings, water, sky, clouds and crystals are shaders in `src/view`, not textures.
+
+## Textures
+
+`python tools/textures.py` downloads CC0 scans from Poly Haven, removes large light and dark patches,
+makes them tile and packs them. Sources are listed in `public/textures/textures.json`. Files needed
+only for authoring are in `tools/source`.
+
+## Pictures
+
+The story pages, portraits and the key art were made with an image model, using renders of the game's
+own models as references so that everybody looks the same as in the game. Prompts:
+`tools/art/story.json`. `python tools/art/pack.py <folder>` crops and packs them. The level cards are
+screenshots.
+
+## Sound
+
+| Part | Made by |
+| --- | --- |
+| Effects and ambiences | `tools/audio/sfx.py`, `loops.py`: synthesised from nothing |
+| Music | ACE-Step 1.5 run locally, then `tools/audio/music/master.py` for loudness and loop points |
+| Voices | Azure Speech, `tools/audio/voices.py`, lines in `content/voice-lines.json` |
+
+`tools/audio/manifest.py` collects everything in `src/audio/manifest.json`. More in [audio.md](audio.md).
+
+## Looking at the game
+
+The capture tools use an installed Microsoft Edge with the real graphics card. They need the built
+game on a local server:
+
+```
+npx vite build --outDir .captures/dist
+npx vite preview --outDir .captures/dist --port 4342
+```
+
+| Tool | What it does |
+| --- | --- |
+| `node tools/tour.mjs name --levels pond` | flies through levels and photographs every section, with frame times |
+| `node tools/walk.mjs name --steps title,cave` | clicks through the screens and opens tasks |
+| `node tools/layout.mjs` | opens tasks of all skills with all hints in several window sizes and reports whatever overlaps or is cut off |
+| `node tools/framing.mjs` | steers the hero to all sides during every kind of task and reports what leaves the picture or hides behind a panel |
+| `node tools/pad.mjs` | presses every key of the number pad with a real mouse and finger |
+| `node tools/fair.mjs` | compares the visible shape of every obstacle with the shape the bat collides with |
+| `node tools/play.mjs` | plays the whole world in real time with keyboard, mouse, gamepad and touch and reports errors and frame times |
+| `node tools/profile.mjs pond:70` | shows what a frame costs, part by part |
+
+With `npm run dev`, `studio.html?show=hero` shows the hero alone and
+`fly.html?level=cave&s=600` any place of a level.

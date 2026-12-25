@@ -1,0 +1,236 @@
+{
+  "sets": {
+    "rock": {
+      "files": {
+        "c": "rock_c.webp",
+        "n": "rock_n.webp",
+        "m": "rock_m.webp"
+      },
+      "size": 9.0,
+      "pixels": 1024,
+      "bytes": 691762,
+      "note": "Layered rock, layers run along U.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "cliff_side",
+        "name": "Cliff Side",
+        "url": "https://polyhaven.com/a/cliff_side",
+        "author": "James Ray Cock, Jenelle van Heerden, Dario Barresi",
+        "license": "CC0-1.0"
+      }
+    },
+    "bark": {
+      "files": {
+        "c": "bark_c.webp",
+        "n": "bark_n.webp",
+        "m": "bark_m.webp"
+      },
+      "size": 3.2,
+      "pixels": 1024,
+      "bytes": 883340,
+      "note": "Deep furrows along V. The lichen-free part of the scan, made tileable again.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "tree_bark_03",
+        "name": "Tree Bark 03",
+        "url": "https://polyhaven.com/a/tree_bark_03",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0"
+      }
+    },
+    "wood": {
+      "files": {
+        "c": "wood_c.webp",
+        "n": "wood_n.webp",
+        "m": "wood_m.webp"
+      },
+      "size": 2.2,
+      "pixels": 1024,
+      "bytes": 554852,
+      "note": "One old weathered beam without joints, grain along V. Planks come from the geometry.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "rough_wood",
+        "name": "Rough Wood",
+        "url": "https://polyhaven.com/a/rough_wood",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0"
+      }
+    },
+    "roof": {
+      "files": {
+        "c": "roof_c.webp",
+        "n": "roof_n.webp",
+        "m": "roof_m.webp"
+      },
+      "size": 5.0,
+      "pixels": 1024,
+      "bytes": 593040,
+      "note": "Beaver-tail tiles (bobrovka), 10 columns x 12 rows, pointing down the image (-V). Tile relief synthesised, clay surface from the scan.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "red_plaster_weathered",
+        "name": "Red Plaster Weathered",
+        "url": "https://polyhaven.com/a/red_plaster_weathered",
+        "author": "Amal Kumar",
+        "license": "CC0-1.0"
+      }
+    },
+    "plaster": {
+      "files": {
+        "c": "plaster_c.webp",
+        "n": "plaster_n.webp",
+        "m": "plaster_m.webp"
+      },
+      "size": 7.0,
+      "pixels": 1024,
+      "bytes": 489478,
+      "note": "Old painted wall, stains run down (-V).",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "blue_plaster_weathered",
+        "name": "Blue Plaster Weathered",
+        "url": "https://polyhaven.com/a/blue_plaster_weathered",
+        "author": "Amal Kumar",
+        "license": "CC0-1.0"
+      }
+    },
+    "stone": {
+      "files": {
+        "c": "stone_c.webp",
+        "n": "stone_n.webp",
+        "m": "stone_m.webp"
+      },
+      "size": 7.0,
+      "pixels": 1024,
+      "bytes": 873306,
+      "note": "Masonry of irregular rounded blocks, courses along U.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "rustic_stone_wall",
+        "name": "Rustic Stone Wall",
+        "url": "https://polyhaven.com/a/rustic_stone_wall",
+        "author": "Dimitrios Savva",
+        "license": "CC0-1.0"
+      }
+    },
+    "cobble": {
+      "files": {
+        "c": "cobble_c.webp",
+        "n": "cobble_n.webp",
+        "m": "cobble_m.webp"
+      },
+      "size": 5.0,
+      "pixels": 1024,
+      "bytes": 862290,
+      "note": "Rounded cobblestones.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "cobblestone_floor_08",
+        "name": "Cobblestone Floor 08",
+        "url": "https://polyhaven.com/a/cobblestone_floor_08",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0"
+      }
+    },
+    "ground": {
+      "files": {
+        "c": "ground_c.webp",
+        "n": "ground_n.webp",
+        "m": "ground_m.webp"
+      },
+      "size": 7.0,
+      "pixels": 1024,
+      "bytes": 880414,
+      "note": "Forest floor with moss cushions, leaves and twigs.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "forest_leaves_02",
+        "name": "Forest Leaves 02",
+        "url": "https://polyhaven.com/a/forest_leaves_02",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0"
+      }
+    },
+    "moss": {
+      "files": {
+        "c": "moss_c.webp",
+        "n": "moss_n.webp",
+        "m": "moss_m.webp"
+      },
+      "size": 6.0,
+      "pixels": 1024,
+      "bytes": 847862,
+      "note": "Soft moss, also good as short grass. A hint of green is left in the colour.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "aerial_grass_rock",
+        "name": "Aerial Grass Rock",
+        "url": "https://polyhaven.com/a/aerial_grass_rock",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0"
+      }
+    },
+    "sand": {
+      "files": {
+        "c": "sand_c.webp",
+        "n": "sand_n.webp",
+        "m": "sand_m.webp"
+      },
+      "size": 12.0,
+      "pixels": 1024,
+      "bytes": 743602,
+      "note": "Rippled pond bottom, ripples along U.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "aerial_beach_01",
+        "name": "Aerial Beach 01",
+        "url": "https://polyhaven.com/a/aerial_beach_01",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0"
+      }
+    }
+  },
+  "extra": {
+    "noise": {
+      "file": "../../tools/source/noise.png",
+      "size": 512,
+      "channels": {
+        "r": "low-frequency fbm, 4 cells per repeat, 5 octaves",
+        "g": "high-frequency fbm, 32 cells per repeat, 4 octaves",
+        "b": "Worley distance to the nearest point, 14 x 14 cells, 0 at the points",
+        "a": "blue noise (void and cluster), uniform"
+      },
+      "colorSpace": "linear",
+      "note": "Alpha is data: load it without premultiplied alpha.",
+      "source": {
+        "provider": "tools/textures.py",
+        "license": "CC0-1.0"
+      }
+    },
+    "waternormal": {
+      "file": "waternormal.webp",
+      "size": 14.0,
+      "colorSpace": "linear",
+      "note": "OpenGL normal map of small calm waves. Scroll two copies with different scales and directions.",
+      "source": {
+        "provider": "tools/textures.py",
+        "license": "CC0-1.0"
+      }
+    },
+    "moon": {
+      "file": "moon.webp",
+      "colorSpace": "srgb",
+      "radius": 0.4961,
+      "note": "Full moon without shading on a transparent background, north up. radius: share of the image width.",
+      "source": {
+        "provider": "NASA's Scientific Visualization Studio",
+        "asset": "CGI Moon Kit, LROC colour map with poles, 4k",
+        "url": "https://svs.gsfc.nasa.gov/4720",
+        "author": "NASA's Scientific Visualization Studio (Ernie Wright, Noah Petro), LRO/LROC data",
+        "license": "public domain"
+      }
+    }
+  },
+  "about": "Built by tools/textures.py. c: sRGB colour detail, mean linear luminance 0.5, so multiply it by 2 x the vertex colour. n: OpenGL normal map. m: R ambient occlusion, G roughness, B 0. size: units covered by one repeat; uv = metres / size. Image up is +V."
+}

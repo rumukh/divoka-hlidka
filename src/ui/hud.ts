@@ -1,0 +1,541 @@
+import type { Flight } from '../game/flight';
+import type { Challenge, FlightEvent, Tip } from '../game/types';
+import type { Explanation, Lesson, SkillId, Text } from '../learn/types';
+import type { Action, Device, Input } from '../app/input';
+import { figureNode, h, icon, moveFocus, taskText } from './dom';
+import { figureSvg } from './figure';
+import { sideCard } from './layout';
+import { lang, number, t, tr } from './strings';
+
+/** Everything drawn over the picture during a flight. */
+
+export interface HudHooks {
+  input: Input;
+  readTask(): void;
+  readText(text: Text): void;
+  skillName(id: SkillId): string;
+  sound(id: string): void;
+  /** Address of a portrait. */
+  face(who: string): string;
+}
+
+const NAMES: Record<string, Text> = {
+  echo: { cs: 'Babička Echo', en: 'Grandma Echo' },
+  jiskra: { cs: 'Jiskra', en: 'Jiskra' },
+  komarula: { cs: 'Hraběnka Komárula', en: 'Countess Komárula' },
+  kapitan: { cs: 'Kapitán', en: 'Captain' },
+};
+
+/** Name of the control for an action on the device in use. */
+export function keyName(action: Action, device: Device): string {
+  if (device === 'gamepad') return ({ dash: 'A', echo: 'X', turbo: 'Y', hint: 'B', read: 'LB', pause: '☰' } as Record<string, string>)[action] ?? '';
+  if (device === 'mouse') return ({ dash: t('keyClick'), echo: t('keyRight'), turbo: t('keyWheel'), hint: 'H', read: 'R', pause: 'Esc' } as Record<string, string>)[action] ?? '';
+  if (device === 'touch') return action === 'dash' ? t('keyTap') : '';
+  return ({ dash: t('keySpace'), echo: 'E', turbo: t('keyShift'), hint: 'H', read: 'R', pause: 'Esc' } as Record<string, string>)[action] ?? '';
+}
+
+export class Hud {
+  readonly root: HTMLElement;
+  private readonly dust = h('span', {}, '0');
+  private readonly bugs = h('span', {}, '0');
+  private readonly dustBox = h('div', { class: 'count' }, icon('star'), this.dust);
+  private readonly bugBox = h('div', { class: 'count bugs' }, icon('bug'), this.bugs);
+  private readonly combo = h('div', { class: 'combo' });
+  private readonly stones = h('div', { class: 'stones' });
+  private readonly fill = h('i');
+  private readonly me = h('div', { class: 'me' });
+  private readonly marks: { at: number; node: HTMLElement }[] = [];
+  private readonly abilities = h('div', { class: 'abilities' });
+  private readonly dashButton: HTMLButtonElement;
+  private readonly echoButton: HTMLButtonElement;
+  private readonly turboButton: HTMLButtonElement;
+  private readonly turboRing: SVGCircleElement;
+  private readonly speech = h('div', { class: 'speech' });
+  private readonly layer = h('div');
+  private task: HTMLElement | null = null;
+  private help: HTMLElement | null = null;
+  private pad: { root: HTMLElement; out: HTMLElement; value: string } | null = null;
+  private tip: HTMLElement | null = null;
+  private tipUntil = 0;
+  private lesson: HTMLElement | null = null;
+  private shownDust = -1;
+  private shownBugs = -1;
+  private shownStones = -1;
+  private hintButton: HTMLButtonElement | null = null;
+  private speechTimer = 0;
+  private lastTask: Challenge | null = null;
+  private noteDevice: Device | null = null;
+  /** A tip that waits for the end of the task. */
+  private later: Tip | null = null;
+  /** The card of this task lies at the side. */
+  private side = false;
+  /**
+   * Lower edge of the open card in screen coordinates (1 = top, -1 = bottom), so that the camera can
+   * keep the actors below it; null without a card or with a card at the side.
+   */
+  edge: number | null = null;
+
+  constructor(
+    private readonly flight: Flight,
+    private readonly hooks: HudHooks,
+    onPause: () => void,
+  ) {
+    const { input } = hooks;
+    const ability = (action: Action, name: string): HTMLButtonElement =>
+      h('button', { class: 'ability', 'aria-label': t(action === 'dash' ? 'dash' : action === 'echo' ? 'echo' : 'turbo'), tabindex: '-1', onpointerdown: (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        input.press(action);
+      } }, icon(name));
+    this.dashButton = ability('dash', 'dash');
+    this.echoButton = ability('echo', 'echo');
+    this.turboButton = ability('turbo', 'turbo');
+    this.turboButton.insertAdjacentHTML('afterbegin', '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg>');
+    this.turboRing = this.turboButton.querySelector('circle') as SVGCircleElement;
+    this.abilities.append(this.echoButton, this.turboButton, this.dashButton);
+    this.me.innerHTML = '<svg viewBox="0 0 40 40" width="100%" height="100%"><path d="M20 15c-3-5-6-7-7-7 .5 3 .5 5 1 7C8 12 3 14 0 19c4-1 6 0 7 3 3-1 5 0 6 3 2-1 4 0 7 4 3-4 5-5 7-4 1-3 3-4 6-3 1-3 3-4 7-3-3-5-8-7-14-4 .5-2 .5-4 1-7-1 0-4 2-7 7z" fill="#fff3cf" stroke="#3a2a86" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    const track = h('div', { class: 'track' }, this.fill);
+    flight.level.sections.forEach((section, i) => {
+      const n = section.challenges?.length ?? 0;
+      for (let k = 0; k < n; k++) {
+        const at = ((flight.path.starts[i] as number) + (section.length * k) / n) / flight.path.length;
+        const node = h('b', { style: { left: `${at * 100}%` } });
+        this.marks.push({ at, node });
+        track.append(node);
+      }
+    });
+    track.append(this.me);
+    this.root = h(
+      'div',
+      { class: 'hud' },
+      h('div', { class: 'counts' }, this.dustBox, this.bugBox, this.combo),
+      track,
+      h('div', { class: 'corner' }, this.stones, h('button', { class: 'btn ghost round', 'aria-label': t('pause'), tabindex: '-1', onclick: onPause }, icon('pause'))),
+      this.layer,
+      this.speech,
+      this.abilities,
+    );
+    this.keys(input.device);
+  }
+
+  /** Writes the names of the keys under the buttons. */
+  keys(device: Device): void {
+    const hint = this.task?.querySelector('.note .key');
+    if (hint && this.noteDevice !== device && device !== 'touch') hint.textContent = keyName(this.flight.challenge?.task.mechanic === 'hunt' ? 'echo' : 'dash', device);
+    for (const [button, action] of [
+      [this.dashButton, 'dash'],
+      [this.echoButton, 'echo'],
+      [this.turboButton, 'turbo'],
+    ] as const) {
+      button.querySelector('span')?.remove();
+      const name = keyName(action, device);
+      if (name && device !== 'touch') button.append(h('span', { class: 'key' }, name));
+    }
+  }
+
+  // ------------------------------------------------------------------------------ frame
+
+  update(now: number): void {
+    const { flight } = this;
+    if (flight.dust !== this.shownDust) {
+      if (flight.dust > this.shownDust && this.shownDust >= 0) this.bump(this.dustBox);
+      this.shownDust = flight.dust;
+      this.dust.textContent = number(flight.dust);
+    }
+    if (flight.bugs !== this.shownBugs) {
+      if (this.shownBugs >= 0) this.bump(this.bugBox);
+      this.shownBugs = flight.bugs;
+      this.bugs.textContent = number(flight.bugs);
+    }
+    if (flight.gems !== this.shownStones) {
+      this.shownStones = flight.gems;
+      this.stones.replaceChildren(...[0, 1, 2].map((i) => {
+        const node = icon('moonstone');
+        if (i < flight.gems) node.classList.add('on');
+        return node;
+      }));
+    }
+    const at = Math.min(1, flight.s / (flight.path.length - 30));
+    this.fill.style.width = `${at * 100}%`;
+    this.me.style.left = `${at * 100}%`;
+    for (const mark of this.marks) mark.node.classList.toggle('on', at > mark.at + 0.004 && !(flight.challenge && at < mark.at + 0.06));
+    this.combo.classList.toggle('on', flight.multiplier > 1 && !(flight.challenge && this.side));
+    if (flight.multiplier > 1) this.combo.textContent = t('combo', { n: flight.multiplier });
+    const full = flight.charge >= 1 && flight.turbo <= 0;
+    this.turboButton.classList.toggle('full', full);
+    this.turboRing.style.strokeDashoffset = String(289 * (1 - (flight.turbo > 0 ? flight.turbo / 4.2 : flight.charge)));
+    this.echoButton.classList.toggle('wait', flight.echoWait > 0);
+    // During a task only fingers need these buttons (for the echo), and never above the number pad.
+    this.abilities.classList.toggle('away', flight.challenge !== null && (this.hooks.input.device !== 'touch' || this.pad !== null));
+    if (this.tip && now > this.tipUntil) {
+      this.tip.remove();
+      this.tip = null;
+    }
+    this.challenge();
+  }
+
+  private bump(node: HTMLElement): void {
+    node.classList.remove('bump');
+    void node.offsetWidth;
+    node.classList.add('bump');
+  }
+
+  // ----------------------------------------------------------------------------- events
+
+  handle(event: FlightEvent): void {
+    switch (event.type) {
+      case 'combo':
+        this.toast(t('combo', { n: event.level }), 'low');
+        break;
+      case 'charged':
+        // In the middle of a task it waits.
+        if (this.flight.challenge) this.later = 'turbo';
+        else {
+          this.toast(t('charged'), 'low');
+          this.showTip('turbo', 3.5);
+        }
+        break;
+      case 'gem':
+        this.toast(t('gemFound'));
+        break;
+      case 'tip':
+        this.showTip(event.tip, event.tip === 'steer' ? 7 : 6);
+        break;
+      case 'answer':
+        if (event.correct && event.last) {
+          this.toast(`+${event.points}`, 'good');
+          if (event.streak >= 3) setTimeout(() => this.toast(t('streak', { n: event.streak }), 'low'), 650);
+          this.closeHelp();
+        } else if (event.correct) this.refreshChain();
+        else if (this.pad) {
+          this.pad.root.classList.remove('shake');
+          void this.pad.root.offsetWidth;
+          this.pad.root.classList.add('shake');
+          this.type('clear');
+        }
+        break;
+      case 'hint':
+        this.showHint(event.index);
+        break;
+      case 'solution':
+        this.showSolution();
+        break;
+      case 'challenge':
+        if (event.phase === 'start') {
+          this.tip?.remove();
+          this.tip = null;
+        }
+        if (event.phase === 'end') {
+          this.closeTask();
+          if (this.later) this.showTip(this.later, 3.5);
+          this.later = null;
+        }
+        if (event.phase === 'row') this.refreshChain();
+        break;
+      case 'learn':
+        if (event.event.type === 'star') this.toast(t('starLit', { name: this.hooks.skillName(event.event.skill) }), 'low good');
+        if (event.event.type === 'tierUp') this.toast(t('tierUp', { name: this.hooks.skillName(event.event.skill) }), 'low good');
+        break;
+      default:
+        break;
+    }
+  }
+
+  toast(text: string, kind = ''): void {
+    const same = this.root.querySelector(`.toast${kind.includes('low') ? '.low' : ':not(.low)'}`);
+    same?.remove();
+    const node = h('div', { class: `toast ${kind}` }, text);
+    this.root.append(node);
+    setTimeout(() => node.remove(), 1500);
+  }
+
+  showTip(tip: Tip, seconds: number): void {
+    const { device } = this.hooks.input;
+    const key = (action: Action): HTMLElement => h('span', { class: 'key' }, keyName(action, device));
+    const parts: Record<Tip, (Node | string)[]> = {
+      steer: [` `],
+      dash: [icon('dash'), t('dash'), key('dash')],
+      echo: [icon('echo'), t('echo'), key('echo')],
+      turbo: [icon('turbo'), t('turbo'), key('turbo')],
+    };
+    this.tip?.remove();
+    this.tip = h('div', { class: 'tip panel' }, ...parts[tip]);
+    this.root.append(this.tip);
+    this.tipUntil = performance.now() + seconds * 1000;
+  }
+
+  /** Subtitles with the face of the speaker. */
+  say(who: string, text: Text, seconds: number): void {
+    clearTimeout(this.speechTimer);
+    this.speech.className = `speech on ${who}`;
+    this.speech.replaceChildren(
+      h('div', { class: 'face', style: { backgroundImage: `url("${this.hooks.face(who)}")` } }),
+      h('div', { class: 'words panel' }, h('b', {}, tr(NAMES[who] ?? { cs: '', en: '' })), tr(text)),
+    );
+    this.speechTimer = window.setTimeout(() => this.speech.classList.remove('on'), seconds * 1000);
+  }
+
+  hushSpeech(): void {
+    clearTimeout(this.speechTimer);
+    this.speech.classList.remove('on');
+  }
+
+  // ------------------------------------------------------------------------------- tasks
+
+  private challenge(): void {
+    const c = this.flight.challenge;
+    if (!c) return;
+    if (c.lesson && !this.lesson) return;
+    if (this.lastTask !== c && !c.lesson && c.t > 0.05) {
+      this.lastTask = c;
+      this.openTask(c);
+    }
+    if (c.task.mechanic === 'hunt' && this.task) {
+      const note = this.task.querySelector('.note');
+      const left = c.options.filter((o) => o.good && !o.gone).length;
+      const text = c.revealed ? t('left', { n: left }) : '';
+      if (note && note.getAttribute('data-s') !== `${text}${c.revealed}`) {
+        note.setAttribute('data-s', `${text}${c.revealed}`);
+        note.replaceChildren(...(c.revealed ? [text] : [icon('echo'), t('sendEcho'), h('span', { class: 'key' }, keyName('echo', this.hooks.input.device))].filter((x) => x !== '')));
+      }
+    }
+    this.hintButton?.toggleAttribute('disabled', c.solved || c.hints >= c.task.hints.length);
+  }
+
+  private openTask(c: Challenge): void {
+    this.closeTask();
+    const { task } = c;
+    this.side = sideCard(task, innerWidth / innerHeight);
+    const prompt = tr(task.prompt);
+    const math = /^[\d\s□·:+−=()\u00a0]+$/.test(prompt) && prompt.length < 26;
+    const { device } = this.hooks.input;
+    const note = h('div', { class: 'note' });
+    if (task.mechanic === 'lock') note.append(device === 'keyboard' ? t('typeKey') : '');
+    else if (task.mechanic === 'chain') {
+      note.className = 'chain';
+      this.fillChain(note, c);
+    } else if (task.mechanic !== 'hunt' && c.id <= 3 && device !== 'touch') note.append(t(task.mechanic === 'gates' || task.mechanic === 'tunnel' ? 'tipGate' : 'tipAim'), h('span', { class: 'key' }, keyName('dash', device)));
+    this.noteDevice = device;
+    const read = h('button', { class: 'btn ghost round', 'aria-label': t('read'), tabindex: '-1', onclick: () => this.hooks.readTask() }, icon('speaker'));
+    this.hintButton = h('button', { class: 'btn ghost round', 'aria-label': t('hint'), tabindex: '-1', onclick: () => this.hooks.input.press('hint') }, icon('bulb'));
+    this.task = h(
+      'div',
+      { class: `task${this.side ? ' side' : ''}` },
+      h(
+        'div',
+        { class: 'card panel' },
+        task.figure ? figureNode(task.figure, lang(), 'pic') : null,
+        h('div', { class: 'say' }, task.story ? h('div', { class: 'tale' }, taskText(tr(task.story))) : null, h('div', { class: `ask${math ? ' math' : ''}` }, taskText(prompt)), note),
+      ),
+      h('div', { class: 'helpers' }, read, this.hintButton),
+    );
+    this.layer.append(this.task);
+    this.root.classList.add('thinking');
+    this.root.classList.toggle('side', this.side);
+    if (task.mechanic === 'lock') this.openPad(task.unit);
+    this.measure();
+  }
+
+  /** Offsets do not change with the animation of the card, unlike its bounding box. */
+  private measure(): void {
+    const card = this.task?.querySelector<HTMLElement>('.card');
+    this.edge = this.task && card && !this.side ? 1 - (2 * (this.task.offsetTop + card.offsetTop + card.offsetHeight)) / innerHeight - 0.02 : null;
+  }
+
+  private fillChain(box: HTMLElement, c: Challenge): void {
+    if (c.task.mechanic !== 'chain') return;
+    const { task } = c;
+    const done = task.rows.slice(0, c.row + (c.phase === 'right' ? 1 : 0)).map((r) => r.options[r.correct] as number);
+    box.replaceChildren(...task.given.map((v) => h('span', {}, String(v))), ...done.map((v, i) => h('span', { class: i === done.length - 1 ? 'new' : '' }, String(v))), h('span', { class: 'ask' }, '?'));
+    while (box.children.length > 8) box.firstElementChild?.remove();
+  }
+
+  private refreshChain(): void {
+    const c = this.flight.challenge;
+    const box = this.task?.querySelector<HTMLElement>('.chain');
+    if (c && box) this.fillChain(box, c);
+    this.measure();
+  }
+
+  private explain(title: string, name: string, what: Explanation, kind: string, extra?: string): void {
+    this.closeHelp();
+    this.hushSpeech();
+    this.help = h(
+      'div',
+      { class: `help panel ${kind}` },
+      h('h3', {}, h('span', { class: 'face', style: { backgroundImage: `url("${this.hooks.face('echo')}")` } }), icon(name), title),
+      extra ? h('p', { class: 'why' }, taskText(extra)) : null,
+      h('p', {}, taskText(tr(what.text))),
+      what.figure ? h('div', { html: figureSvg(what.figure, lang()) }) : null,
+    );
+    // Next to a side card the help continues the column; the right side belongs to the flight.
+    if (this.side && this.task) {
+      this.task.classList.add('helped');
+      this.task.append(this.help);
+    } else this.layer.append(this.help);
+  }
+
+  private why(): string | undefined {
+    const c = this.flight.challenge;
+    const text = c && c.lastWrong >= 0 ? c.options[c.lastWrong]?.why : undefined;
+    return text ? tr(text) : undefined;
+  }
+
+  private showHint(index: number): void {
+    const c = this.flight.challenge;
+    const what = c?.task.hints[index];
+    if (!c || !what) return;
+    this.explain(t('hint'), 'bulb', what, '', c.wrong > 0 ? this.why() : undefined);
+  }
+
+  private showSolution(): void {
+    const c = this.flight.challenge;
+    if (c) this.explain(t('solution'), 'check', c.task.solution, 'sol', this.why());
+  }
+
+  private closeHelp(): void {
+    this.help?.remove();
+    this.help = null;
+    this.task?.classList.remove('helped');
+  }
+
+  private closeTask(): void {
+    this.closeHelp();
+    this.root.classList.remove('thinking', 'side');
+    this.task?.remove();
+    this.task = null;
+    this.edge = null;
+    this.hintButton = null;
+    this.pad?.root.remove();
+    this.pad = null;
+    this.hooks.input.onType = null;
+  }
+
+  // --------------------------------------------------------------------------- number lock
+
+  private openPad(unit?: string): void {
+    const out = h('div', { class: 'out' });
+    const keys = h('div', { class: 'keys' });
+    const add = (label: string | Node, value: string, kind = ''): void => {
+      keys.append(h('button', { class: `btn ${kind}`, tabindex: '-1', 'aria-label': value === 'erase' ? '⌫' : value === 'ok' ? t('enter') : value, onclick: () => this.type(value) }, label));
+    };
+    for (const n of ['1', '2', '3', '4', '5']) add(n, n);
+    add(icon('erase'), 'erase', 'ghost');
+    for (const n of ['6', '7', '8', '9', '0']) add(n, n);
+    add(icon('check'), 'ok', 'gold');
+    this.pad = { root: h('div', { class: 'pad panel' }, out, keys), out, value: '' };
+    this.pad.root.dataset.unit = unit ?? '';
+    this.layer.append(this.pad.root);
+    if (this.hooks.input.device === 'gamepad') {
+      this.pad.root.classList.add('stick');
+      keys.querySelector('button')?.focus();
+    }
+    this.drawPad();
+    this.hooks.input.onType = (key) => {
+      if (/^\d$/.test(key)) this.type(key);
+      else if (key === 'Backspace' || key === 'Delete') this.type('erase');
+      else if (key === 'Enter') this.type('ok');
+      else return false;
+      return true;
+    };
+  }
+
+  /** A gamepad types on the number pad: directions move from key to key, A presses the key. */
+  typePad(action: Action): boolean {
+    if (!this.pad) return false;
+    const { root } = this.pad;
+    root.classList.add('stick');
+    if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
+      moveFocus(root, action);
+      this.hooks.sound('ui_move');
+      return true;
+    }
+    if (action !== 'confirm') return false;
+    const key = document.activeElement;
+    if (key instanceof HTMLElement && root.contains(key)) key.click();
+    else root.querySelector<HTMLElement>('.keys button')?.focus();
+    return true;
+  }
+
+  private drawPad(): void {
+    if (!this.pad) return;
+    const { out, value, root } = this.pad;
+    out.replaceChildren(value, h('span', { class: 'cursor' }), ...(root.dataset.unit ? [h('em', {}, root.dataset.unit)] : []));
+  }
+
+  type(key: string): void {
+    const { pad, flight } = this;
+    if (!pad || flight.challenge?.phase !== 'think') {
+      if (key === 'clear' && pad) {
+        pad.value = '';
+        this.drawPad();
+      }
+      return;
+    }
+    if (key === 'ok') {
+      if (pad.value === '') return;
+      flight.typed(Number(pad.value));
+      return;
+    }
+    if (key === 'erase') {
+      pad.value = pad.value.slice(0, -1);
+      this.hooks.sound('key_del');
+    } else if (key === 'clear') pad.value = '';
+    else if (pad.value.length < 5) {
+      pad.value = (pad.value + key).replace(/^0+(?=\d)/, '');
+      this.hooks.sound('key');
+    }
+    this.drawPad();
+  }
+
+  // ------------------------------------------------------------------------------- lesson
+
+  /** "Jak na to?": two or three steps before the first task of a new kind. Who knows it already may skip it. */
+  openLesson(lesson: Lesson, face: string, done: () => void): { next(): void } {
+    let step = 0;
+    const title = h('h2', {}, `${t('lessonTitle')} ${tr(lesson.title)}`);
+    const body = h('div', { class: 'step' });
+    const dots = h('div', { class: 'dots' });
+    const label = h('span', {}, t('next'));
+    const show = (): void => {
+      const s = lesson.steps[step] as Explanation;
+      body.replaceChildren(h('p', {}, taskText(tr(s.text))), ...(s.figure ? [figureNode(s.figure, lang(), 'pic', 1.45)] : []));
+      dots.replaceChildren(...lesson.steps.map((_, i) => h('i', { class: i <= step ? 'on' : '' })));
+      label.textContent = step === lesson.steps.length - 1 ? t('lessonGo') : t('next');
+      this.hooks.readText(s.text);
+    };
+    const close = (): void => {
+      if (!this.lesson) return;
+      this.lesson.remove();
+      this.lesson = null;
+      done();
+    };
+    const next = (): void => {
+      if (step < lesson.steps.length - 1) {
+        step++;
+        this.hooks.sound('ui_ok');
+        show();
+      } else close();
+    };
+    const go = h('button', { class: 'btn gold', 'data-first': true, onclick: next }, label, icon('play'));
+    this.lesson = h(
+      'div',
+      { class: 'screen lesson shade' },
+      h('div', { class: 'panel' }, h('div', { class: 'echo', style: { backgroundImage: `url("${face}")` } }), h('div', {}, title, body, h('div', { class: 'bar' }, dots, h('span', { class: 'space' }), h('button', { class: 'btn ghost', onclick: close }, t('lessonSkip')), go))),
+    );
+    this.root.append(this.lesson);
+    show();
+    go.focus();
+    return { next };
+  }
+
+  get lessonOpen(): boolean {
+    return this.lesson !== null;
+  }
+
+  dispose(): void {
+    clearTimeout(this.speechTimer);
+    this.hooks.input.onType = null;
+    this.root.remove();
+  }
+}

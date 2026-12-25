@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.captures/
+.work/
+*.blend
+*.blend1
+__pycache__/
+*.log

@@ -1,0 +1,295 @@
+# Curriculum: what the game teaches, and why
+
+The game grows from the 3rd class towards one goal: the entrance exam to an eight-year gymnasium,
+CERMAT *Matematika 5*. A child who is in the 3rd class in the school year 2026/27 sits it in April
+2029. This page explains what the exam asks for, how the 23 skills of the learning core lead to it,
+what world 1 covers, and what later worlds have to bring.
+
+The names, goals, classes and mechanics below are the ones in `src/learn/curriculum.ts`; that file is
+the source, this page is the explanation.
+
+## 1. The exam
+
+- 14 tasks, 50 points, 70 minutes. Only writing and drawing tools are allowed, no calculator.
+- Tasks 1 to 6 and 14 have open answers. Task 7 is drawn with a ruler and compasses. Task 8 is a
+  set of true or false statements (ANO / NE). Tasks 9 to 12 offer five answers, A to E. Task 13
+  matches three questions to six answers.
+- A wrong answer costs nothing, so a guess is always better than an empty box. Partial points exist.
+- The entrance exam has a second part, Czech language (60 minutes). See the roadmap at the end.
+
+## 2. What the exam really asks
+
+The table is our own count over six published papers (first and second dates 2026, the substitute
+date 2026, both dates 2025, first date 2023): 84 tasks, 300 points. Every task was given **one** main
+topic; the cells hold task numbers. The papers were read for their formats and typical traps only.
+No task in the game is taken from them.
+
+| Main topic | 2026 A | 2026 B | 2026 C | 2025 A | 2025 B | 2023 A | Papers | Points | First rung in world 1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Constructions with ruler and compasses | 7 | 7 | 7 | 7 | 7 | 7 | 6 | 35 | only the words (`geometry.shapes`) |
+| Stories in several steps: prices, rates | 3, 4 | 4, 9 | 4, 10 | 3, 9 | | 3, 4 | 5 | 34 | `story.steps`, `units.mass` |
+| Sequences and growing patterns | 14 | 5 | 14 | 14 | 10, 11, 14 | 14 | 6 | 27 | `pattern.*` |
+| Area and perimeter in a square grid | 5 | 6 | 5 | 11, 12 | 5, 13 | | 5 | 25 | `geometry.grid` |
+| Charts, mostly with true or false statements | 8 | 8 | 8 | 8 | 8 | 13 | 6 | 25 | `data.chart`, `geometry.line` |
+| Unknown numbers, completing equations and tables | 13 | 3 | 9 | 1, 2 | 1, 9 | | 5 | 24 | `unknown.*` |
+| Perimeters and lengths of compound shapes | 6 | 11, 12 | 6 | 6 | | 8 | 5 | 21 | `geometry.grid`, `units.length` |
+| Cubes and cuboids | 11 | 13 | 11 | 13 | 12 | 11, 12 | 6 | 20 | `geometry.cubes` |
+| Parts of a whole | | | 13 | 10 | 4 | 2, 6, 9 | 4 | 19 | `parts.*` |
+| Digits, logic, finding all possibilities | 2, 9 | | | 5 | 6 | 5 | 4 | 18 | later |
+| Calculating with brackets and precedence | 1 | 1 | 1 | | | 1 | 4 | 17 | `calc.*` |
+| “So many more”, “so many times as many” | | | 3, 12 | 4 | 3 | 10 | 4 | 15 | `compare.*` |
+| Time and converting units | 12 | 2 | 2 | | 2 | | 4 | 12 | `units.*` |
+| The most and the fewest, exchanging | 10 | 14 | | | | | 2 | 6 | `story.share` |
+| Symmetry | | 10 | | | (13) | | 2 | 2 | `geometry.symmetry` |
+
+(13) is one question of a task that is counted in another row.
+
+One main topic per task hides the ideas that run through the whole exam, so we counted those too:
+
+| Idea | Tasks that need it | Papers |
+| --- | --- | --- |
+| Reading a picture, a table or a chart | 46 of 84 | 6 of 6 |
+| *O kolik*: so many more, differs by | 22 of 84 | 6 of 6 |
+| *Kolikrát*: so many times as many, doubled | 18 of 84 | 6 of 6 |
+| A half, a third, “by a quarter less” | 18 of 84 | 6 of 6 |
+| The most, the fewest, find **all** solutions | 16 of 84 | 6 of 6 |
+
+What follows for the game:
+
+1. **Plain calculation earns 17 points out of 300.** It has to be fluent, because it hides inside
+   almost every other task, but drilling it is not preparation for the exam. That is why only three
+   of the 23 skills are calculation.
+2. **The small words decide.** *O kolik* and *kolikrát* sit in 40 places, usually where a hurried
+   reader falls. They have a strand of their own, with the turned sentence (“Vlnka has 12, that is 4
+   more than Rezek”) as soon as tier 2.
+3. **More than half of the tasks come with a picture.** Pictures are not decoration here: many tasks
+   *are* the picture, and hints draw the relation as strips, groups or jumps, which is also the best
+   tool a child can carry into the exam room.
+4. **Patterns, charts and solids are in every paper**, 72 points of the 300. They ask for a good eye
+   and a good order of work more than for school knowledge, so a young child can start with them early.
+5. **Constructions are worth the most and cannot be learned by flying.** They need a hand, a ruler
+   and compasses. See “What stays on paper”.
+
+## 3. From the 23 skills to the exam tasks
+
+A paper is not the same every year, but it has a clear shape. “Typical task” is the place where the
+topic usually stands; the examples are the tasks of the six papers that use the skill most directly.
+
+| Skill | What it is | Typical task | Examples |
+| --- | --- | --- | --- |
+| `calc.addsub` | Adding and subtracting | 1, and the working everywhere | 2026 C 1, 2025 A 5 |
+| `calc.muldiv` | Times tables and division | 1, 9, and the working everywhere | 2026 C 9, 2025 B 9, 2023 A 3 |
+| `calc.order` | Order of operations, brackets | 1 | 2026 A 1, 2026 B 1, 2026 C 1, 2025 A 1, 2023 A 1 |
+| `unknown.box` | The missing number | 1, 2, 9 | 2025 A 1 and 2, 2026 B 3, 2025 B 2 |
+| `unknown.think` | I think of a number | 1, 13 | 2026 A 13, 2025 B 1 |
+| `compare.more` | How many more, how many fewer | 3, 6, 12 | 2026 C 3 and 12, 2026 A 12, 2025 B 6 |
+| `compare.times` | How many times as many | 3, 4, 10 | 2025 A 4, 2025 B 3, 2023 A 4 and 10 |
+| `compare.which` | *O kolik*, or *kolikrát*? | 2, 8 | 2026 B 2 and 8, 2025 B 8 |
+| `parts.picture` | Parts in pictures | 8, 13 | 2026 B 8, 2023 A 13 |
+| `parts.of` | A half, a third, a quarter of an amount | 2, 4, 9, 13 | 2023 A 2, 6 and 9, 2025 A 10, 2025 B 4, 2026 C 13 |
+| `story.steps` | Two-step stories | 3, 4, 9, 10 | 2026 A 4, 2026 B 4, 2026 C 10, 2025 A 9, 2023 A 4 |
+| `story.share` | Sharing, remainders, the most and the fewest | 10, 12, 14 | 2026 A 10, 2026 B 2 and 14, 2025 B 12 |
+| `pattern.sequence` | Number sequences | 5, 14 | 2026 B 5, 2025 B 3, 2025 A 14 |
+| `pattern.figure` | Growing patterns | 14 | 2026 A 14, 2026 C 14, 2025 B 10 and 11, 2023 A 14 |
+| `units.time` | Clocks and time | 2, 12 | 2026 C 2, 2026 A 12, 2026 B 2 |
+| `units.length` | Length | 2, 6 | 2025 B 2, 2026 B 2, 5 and 11 |
+| `units.mass` | Mass | 2, 3, 4 | 2026 A 3, 2026 C 4, 2025 A 4, 2025 B 2 |
+| `geometry.shapes` | Shapes, sides, corners | the words in 6, 7 and 8 | 2026 A 6, 2026 C 6, 2023 A 8 |
+| `geometry.symmetry` | Symmetry | 10, 13 | 2026 B 10, 2025 B 13 |
+| `geometry.grid` | Area and perimeter in squares | 5, 11, 12 | 2026 A 5, 2026 B 6, 2025 A 11 and 12, 2025 B 5 |
+| `geometry.cubes` | Cube buildings | 11, 12, 13 | 2026 B 13, 2026 C 11, 2025 B 12, 2023 A 11 |
+| `geometry.line` | The number line | the axes in 8 and 13 | 2025 A 8, 2023 A 13 |
+| `data.chart` | Charts and tables | 8 | task 8 of every paper but 2023 A, where it is 13 |
+
+## 4. What world 1 covers
+
+Every skill has three tiers. Tier 1 is what a child knows by the December of the 3rd class, tier 2 is
+the spring of the 3rd class, and tier 3 is the start of the 4th class and the first taste of the exam.
+“Classes” says in which class Czech schools usually teach tier 1, 2 and 3. Schools and textbooks
+differ, so parents can switch off a skill that has not been taught yet and can cap the tier. “Played
+as” lists the mechanics and “Level” the home of the skill among the four levels, both from
+[design.md](design.md).
+
+Numbers stay within 100, at tier 3 within 1,000 with round numbers, and every task can be solved in
+the head.
+
+### Calculation (Počítání)
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| `calc.addsub` | Adds and subtracts within 100 without carrying and with whole tens. | The same with carrying. | Adds three numbers in a clever order; round hundreds up to 1,000. | 2, 3, 4 | pick, tunnel, lock, hunt | 1 |
+| `calc.muldiv` | Times tables of 2, 3, 4, 5 and 10. | All the tables, and division within them. | Whole tens too: 30 · 4, 240 : 6. | 2, 3, 4 | pick, tunnel, lock, chain, hunt | 1 |
+| `calc.order` | Multiplication before addition and subtraction. | Brackets. | Two products or quotients: 45 − 15 : 5. | 3, 3, 4 | pick, tunnel, lock | 4 |
+
+### Unknown numbers (Neznámé číslo)
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| `unknown.box` | □ in a sum or a difference. | □ in multiplication and division. | □ with two operations. | 2, 3, 4 | pick, lock | 1 |
+| `unknown.think` | The secret number after one operation. | Multiplying, dividing, halves. | Two steps backwards. | 3, 3, 4 | pick, lock | 1, 4 |
+
+### Comparing (Porovnávání)
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| `compare.more` | An amount greater or smaller by a given number. | The turned sentence: who has more? | Both together, when one amount is not given. | 2, 3, 4 | pick, tunnel, lock | 2 |
+| `compare.times` | An amount several times greater or smaller. | The turned sentence. | Both together, drawn as equal parts. | 3, 3, 4 | pick, tunnel, lock | 2 |
+| `compare.which` | *O kolik více?* | *Kolikrát více?* | Tells the two questions apart. | 2, 3, 4 | pick, tunnel, lock | 1, 4 |
+
+### Parts of a whole (Části celku)
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| `parts.picture` | A half, a third, a quarter in a picture. | Two thirds, three quarters; parts must be equal. | The same amount in different pictures. | 3, 4, 4 | gates | 2 |
+| `parts.of` | A half, a third, a quarter of a small number. | A fifth, a sixth, a tenth. | What is left, several parts, the whole from a part. | 3, 3, 4 | pick, tunnel, lock | 2 |
+
+### Word problems (Slovní úlohy)
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| `story.steps` | Something is added, something is taken away. | A multiplication, then adding or subtracting. | Shopping; a number that is not needed. | 3, 3, 4 | pick, lock | 4 |
+| `story.share` | Fair sharing. | Remainders, and what to do with them. | The most, the fewest, when two things meet again. | 2, 3, 4 | pick, lock | 2 |
+
+### Sequences and patterns (Řady a vzory)
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pattern.sequence` | Grows by the same number. | Falls, or doubles. | Growing jumps, two rules taking turns. | 2, 3, 4 | chain, pick | 1 |
+| `pattern.figure` | The next figure. | A later figure that is not drawn. | Squares and triangles; the rule backwards. | 3, 3, 4 | pick, lock | 4 |
+
+### Units (Jednotky)
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| `units.time` | Full and half hours (*půl osmé* = 7:30), 60 minutes. | *Čtvrt na, tři čtvrtě na*, how long it took. | Across the full hour. | 2, 3, 4 | pick, tunnel, lock, gates | 3 |
+| `units.length` | m and cm. | cm and mm, km and m. | Mixed units in one task. | 3, 3, 4 | pick, tunnel, lock, hunt | 3 |
+| `units.mass` | kg and g, half a kilo, estimates. | Adding, subtracting, comparing. | A price by weight; balanced scales. | 3, 3, 4 | pick, tunnel, lock | 3 |
+
+### Geometry (Geometrie)
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| `geometry.shapes` | Names of the basic shapes. | Sides and corners, pentagon, hexagon. | Turned shapes, right angles, equal sides. | 2, 3, 4 | gates, tunnel | 3 |
+| `geometry.symmetry` | Two matching halves. | The second half of a picture. | The distance from the axis; the odd one out. | 3, 4, 4 | gates, tunnel | 3 |
+| `geometry.grid` | Counting squares. | Perimeter. | Half squares; a side from the perimeter. | 3, 4, 4 | pick, lock | 3 |
+| `geometry.cubes` | Everything can be seen. | Hidden cubes. | What is missing to a full cube or cuboid. | 2, 3, 4 | pick, lock | 4 |
+| `geometry.line` | Reading a number. | How much one gap is worth. | Halfway between two numbers; tens and hundreds. | 2, 3, 4 | pick, lock | 3 |
+
+### Charts and tables (Grafy a tabulky)
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| `data.chart` | One value; the most and the least. | Two values; a column between two lines. | Together, *kolikrát*, is the statement true? | 3, 3, 4 | pick, tunnel, lock | 2 |
+
+## 5. How a task is made
+
+Tasks are generated, not stored: one generator per skill, driven by a seeded random source, so a child
+practically never meets the same task twice and every task can be reproduced in a test.
+
+- **A new idea is taught first.** Babička Echo explains it in two or three steps, each with a
+  picture. There are 65 of these lessons. A tier has none only where nothing new appears.
+- **Wrong answers are real mistakes.** Every wrong lantern carries the number a child gets by one
+  particular slip, and a kind sentence that names it. If your child breaks a lantern, that sentence
+  tells you what happened in her head:
+
+| Slip | Looks like this |
+| --- | --- |
+| *O* taken for *krát* | “4 more than 12” worked out as 4 · 12, and the other way round |
+| The turned sentence | “Vlnka has 12, that is 4 more than Rezek”: 12 + 4 instead of 12 − 4 |
+| Stopped half way | the answer to the first step of a two-step story |
+| The forgotten ten | 38 + 27 = 55 |
+| Left to right | 4 + 2 · 5 = 30 |
+| One hour is a hundred minutes | from 7:40 to 8:10 takes 70 minutes |
+| *Půl osmé* is half past eight | 8:30 instead of 7:30 |
+| Squares instead of sides | the area when the question was the perimeter |
+| Only what can be seen | hidden cubes left out |
+| One tick aside | counting the lines on a number line, not the gaps |
+
+- **Hints belong to this exact task.** The first asks a guiding question or draws the picture, the
+  second goes one step further. Neither gives the result away. The solution then shows all of it.
+- **Reading is part of the task.** Stories have at most three short sentences. Everything can be read
+  aloud, with units, times and signs spoken the way a Czech teacher would say them.
+- **Everything is checked.** The tests run every skill, tier and mechanic hundreds of times. They
+  read the Czech text, work out the answer independently of the generator, recount squares, cubes and
+  perimeters, and check that the right answer cannot be guessed from its position or its size.
+
+## 6. How the game decides what comes next
+
+- A tier has three stars. The first comes with the first right answer, the second when two of the last
+  three were right, the third when the tier is mastered.
+- “Right” means at once and without a hint. A child who is always right moves up after **three**
+  answers. With 80 % it takes five or six. A child who is right half of the time stays in tier 1 and
+  gets practice, not harder tasks.
+- **Two misses in a row at tier 2 or 3** lead one tier down, silently. The stars stay, and when the
+  child returns to the tier its lesson is offered once more. Taking a hint is not a miss.
+- While three skills are shaky, no new one is opened.
+- A skill returns for review after **1, 3, 7 and 16 days**. A failed review starts again at one day.
+- The same skill does not come twice in a row when there is a choice, and the game remembers the last
+  40 tasks so that they do not come back too soon.
+
+The parents' page shows for each skill the tier, the stars, the share of answers that were right at
+once and the usual thinking time.
+
+## 7. What stays on paper
+
+Some things a flying game cannot teach, and pretending otherwise would cost points:
+
+- **Constructions** (task 7, about 12 % of the exam). Ten minutes a week with a sharp pencil, a ruler, a
+  set square and compasses do more than any screen. The 3rd class can start with straight lines,
+  marked points, circles and copying a figure in a square grid.
+- **Written algorithms.** The digits have to stand neatly under each other in a real exercise book.
+- **Writing results into a form.** In the 5th class the child should fill in a real answer sheet
+  several times before April.
+
+The game also does not replace what helps most of all: reading, card and board games, shopping with
+real money, cooking with real scales, and a clock with hands on the wall.
+
+## 8. Roadmap
+
+World 1 gives the first rung to topics worth 247 of the 300 points above. It is a first rung: exam
+tasks have more steps, larger numbers and longer texts. Later worlds use the same learning core with
+new skills or new tiers. The themes are only ideas; they keep the rule that the hero is an animal that
+keeps nature healthy.
+
+| World | When | New mathematics | Exam tasks it opens | Theme idea |
+| --- | --- | --- | --- | --- |
+| 1 Noční křídla | 3rd class | this page | the first rung | bats and mosquitoes |
+| 2 | 4th class, autumn | Numbers to 10,000 and then to a million, place value, rounding and estimating. Written addition and subtraction, multiplying and dividing by one digit. Perimeter of squares, rectangles and triangles. Seconds, days, timetables. | 1, 2, 6, 9 | ladybirds and aphids |
+| 3 | 4th class, spring | Fractions: writing, comparing, adding with equal denominators. “By a third more.” Written multiplication by two digits. Area in cm² and m². Finding **all** possibilities. Completing tables, stacked columns. Views and plans of cube buildings. Drawing symmetrical figures. | 2, 5, 8, 10, 11, 13 | the woodpecker and the bark beetle |
+| 4 | 5th class, autumn | Stories in three and four steps, prices and rates, proportion by reasoning. Logic and overlapping groups. Compound perimeters, plans and scale. Cuboids, painted cubes. The rule of a growing pattern. Pie charts. Decimal and negative numbers on the number line. | 3 to 6, 9 to 14 | the cleaner wrasse and the parasites of reef fish |
+| 5 | 5th class, January to April | No new material. Whole papers with 14 tasks, the answer sheet, choosing the order, checking, 70 minutes. A repair list made from the child's own mistakes. | all | oxpeckers and ticks |
+
+How the official requirements are spread over the worlds:
+
+| Requirement (shortened) | World 1 | Later worlds |
+| --- | --- | --- |
+| Numbers to a million, digits, rounding | to 1,000, round numbers | 2 |
+| Four operations, precedence, brackets | in the head | 2, 3 with larger numbers |
+| Written algorithms | | 2, 3 |
+| Number line, *o kolik*, *kolikrát* | yes | 4: decimal and negative numbers |
+| Parts of a whole, fractions | halves to tenths, in words | 3: written fractions; 4: in long stories |
+| Word problems, estimating, checking | two steps | 3, 4 |
+| Time, mass, length | neighbouring units | 2: seconds, days, weeks |
+| Tables and charts | reading them | 3: completing; 4: pie charts |
+| Shapes and their parts | names, sides, corners, right angles | 2, 3: kinds of triangles, lines and half-lines |
+| Drawing and constructing | | 2 to 5, on paper with a guide on the screen |
+| Symmetry | recognising | 3: drawing |
+| Perimeter and area | counting in a grid | 2 to 4: compound shapes, cm², m², km², scale |
+| Solids | cube buildings | 3, 4: names of solids, views, cuboids |
+| Unusual problems, regularities | sequences, growing patterns | 3, 4: logic, lists of all possibilities |
+
+**The Czech language part.** It is worth as many points as mathematics and fits the six mechanics well:
+
+| Mechanic | Czech task |
+| --- | --- |
+| pick | *i* or *y*, *s* or *z*, capital letters: the right letter shines in the lantern |
+| gates | word classes; case, number and gender; the meaning of a word |
+| tunnel | true or false statements about a short text |
+| hunt | all verbs in the swarm; all words with the same root; all *vyjmenovaná slova* |
+| chain | sentences of a story in the right order |
+| lock | writing the missing word or ending |
+
+The 3rd class could begin at once with *vyjmenovaná slova*, word classes and reading a short text for
+detail. The learning core needs new skill ids, generators and lessons for it; tiers, stars, reviews and
+the parents' page work unchanged. A theme that would suit it: swallows on the wires, sitting like words
+in a sentence, and the flies around them.

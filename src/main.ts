@@ -1,0 +1,33 @@
+import '@fontsource-variable/baloo-2/index.css';
+import '@fontsource-variable/nunito/index.css';
+import './ui/style.css';
+
+import { h } from './ui/dom';
+import { logo } from './ui/screens';
+import { t } from './ui/strings';
+
+const root = document.getElementById('app') as HTMLElement;
+const note = h('div', { style: { fontWeight: '700' } }, t('loading'));
+const picture = 'linear-gradient(transparent 58%, rgba(7, 10, 38, 0.92)), url("img/keyart.webp")';
+const loading = h('div', { class: 'loading art', style: { position: 'absolute', inset: '0', backgroundImage: picture } }, logo(), h('div', { class: 'bar' }, h('i')), note);
+root.append(loading);
+
+const probe = document.createElement('canvas').getContext('webgl2');
+if (!probe) note.textContent = t('noWebgl');
+else {
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
+  try {
+    const { Game } = await import('./app/game');
+    const game = new Game(root);
+    root.append(loading);
+    await game.start(loading);
+    if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
+      const [{ Bot }, { girth }, { GENERATORS, SKILL_INFO }, { Random }] = await Promise.all([import('./game/bot'), import('./game/flight'), import('./learn'), import('./core/rng')]);
+      Object.assign(window, { game, Bot, girth, GENERATORS, SKILL_INFO, Random });
+    }
+    Object.assign(window, { __ready: true });
+  } catch (error) {
+    console.error(error);
+    note.textContent = t('loadError');
+  }
+}

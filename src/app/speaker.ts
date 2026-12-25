@@ -1,0 +1,79 @@
+import lines from '../../content/voice-lines.json';
+import type { Sound } from '../audio/sound';
+import type { Text } from '../learn/types';
+
+interface Line {
+  id: string;
+  who: string;
+  cs: string;
+  en: string;
+}
+
+export const LINES = new Map<string, Line>((lines.lines as Line[]).map((l) => [l.id, l]));
+
+/** Seconds needed to read a subtitle. */
+const reading = (text: string): number => 1.2 + text.length * 0.055;
+
+/** Says story lines one after another, with subtitles. Chatter fills the gaps only. */
+export class Speaker {
+  private readonly queue: string[] = [];
+  private busyUntil = 0;
+  private playing = false;
+  private lastChat = 0;
+  private readonly recent: string[] = [];
+  onLine: ((who: string, text: Text, seconds: number) => void) | null = null;
+
+  constructor(private readonly sound: Sound) {}
+
+  get busy(): boolean {
+    return this.playing || this.queue.length > 0;
+  }
+
+  say(id: string): void {
+    if (!LINES.has(id)) return;
+    this.queue.push(id);
+    while (this.queue.length > 4) this.queue.shift();
+    if (!this.playing) void this.run();
+  }
+
+  /** Something short from a group, only when nobody speaks and not too often. */
+  chat(prefix: string, chance = 1, pause = 5): void {
+    const now = performance.now();
+    if (this.busy || now - this.lastChat < pause * 1000 || Math.random() > chance) return;
+    const all = [...LINES.keys()].filter((k) => k.startsWith(prefix) && !this.recent.includes(k));
+    const id = all[Math.floor(Math.random() * all.length)] ?? [...LINES.keys()].find((k) => k.startsWith(prefix));
+    if (!id) return;
+    this.recent.push(id);
+    if (this.recent.length > 6) this.recent.shift();
+    this.lastChat = now;
+    this.say(id);
+  }
+
+  private async run(): Promise<void> {
+    this.playing = true;
+    while (this.queue.length > 0) {
+      const id = this.queue.shift() as string;
+      const line = LINES.get(id) as Line;
+      const token = (this.token = {});
+      const voiced = this.sound.hasVoice(id);
+      const seconds = Math.max(voiced ? this.sound.voiceDuration(id) + 0.5 : 0, reading(line.cs) * (voiced ? 0.8 : 1));
+      this.onLine?.(line.who, { cs: line.cs, en: line.en }, seconds);
+      this.busyUntil = performance.now() + seconds * 1000;
+      await this.sound.say(id);
+      if (this.token !== token) break;
+      const left = this.busyUntil - performance.now();
+      const rest = voiced ? Math.min(left, 350) : left;
+      if (rest > 0) await new Promise((resolve) => setTimeout(resolve, rest));
+      if (this.token !== token) break;
+    }
+    this.playing = false;
+  }
+  private token: object = {};
+
+  stop(): void {
+    this.queue.length = 0;
+    this.token = {};
+    this.playing = false;
+    this.sound.hush();
+  }
+}
