@@ -37,7 +37,8 @@ The star map, the parents' page and the planning of repetitions pick it up by th
    script to `levels/index.ts`.
 2. **Scenery** in `src/view/scenes`: a class that extends `LevelScenery`, places models along the
    path and turns the `look` of obstacles into models. Register it and its model groups in
-   `scenes/index.ts`.
+   `scenes/index.ts`. Decorations stay out of the way of the hero and of the view to the answers:
+   `inTheWay` measures one, and `node tools/clear.mjs` checks the finished level.
 3. **Sounds**: name music, ambience and voice lines; the lines live in `content/voice-lines.json`.
 4. **Medals**: `par` is what a careful pilot reaches who knows everything but takes his time. Leave a
    guess first; the test "gives platinum to a careful pilot" tells you when it does not fit.

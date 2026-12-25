@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { FlightPath } from '../../src/core/path';
 import { FixedTasks } from '../../src/dev/fixed-tasks';
 import { Bot, type BotOptions } from '../../src/game/bot';
-import { Flight, STEP } from '../../src/game/flight';
+import { Flight, HOVER, STEP } from '../../src/game/flight';
 import { LEVELS } from '../../src/game/levels';
-import { type Entity, type FlightEvent, LEVEL_IDS, type LevelDef, type LevelId, NO_INPUT } from '../../src/game/types';
+import { type Entity, type FlightEvent, LEVEL_IDS, type LevelDef, type LevelId, NO_INPUT, type Option } from '../../src/game/types';
 import { SKILLS } from '../../src/learn/types';
 import voices from '../../content/voice-lines.json';
 
@@ -145,6 +145,32 @@ describe('the flight', () => {
     expect(steer(1)).toBe(last);
   });
 
+  it('keeps the hero below the answers of a swarm, while pushes move the aim from one to the next', () => {
+    const flight = new Flight(level, new FixedTasks(), 'swarm');
+    const bot = new Bot(flight, { think: 0.1 });
+    while (flight.challenge?.task.mechanic !== 'hunt') flight.step(bot.next(STEP));
+    flight.step({ ...NO_INPUT, echo: true });
+    const { challenge } = flight;
+    while (challenge.phase !== 'think') flight.step(NO_INPUT);
+    for (let i = 0; i < 60; i++) flight.step(NO_INPUT);
+    const lowest = Math.min(...challenge.options.map((o) => o.y));
+    const push = (x: number, y: number): { x: number; y: number } => {
+      const from = challenge.options[challenge.target] as Option;
+      for (let i = 0; i < 6; i++) flight.step({ ...NO_INPUT, x, y });
+      for (let i = 0; i < 6; i++) flight.step(NO_INPUT);
+      const to = challenge.options[challenge.target] as Option;
+      return { x: to.x - from.x, y: to.y - from.y };
+    };
+    expect(push(1, 0).x).toBeGreaterThan(3);
+    expect(push(-1, 0).x).toBeLessThan(-3);
+    expect(push(0, 1).y).toBeGreaterThan(1);
+    expect(push(0, -1).y).toBeLessThan(-1);
+    for (let i = 0; i < 200; i++) {
+      flight.step({ ...NO_INPUT, x: 1, y: 1 });
+      expect(flight.y).toBeLessThan(Math.max(lowest + 2, HOVER + 0.5));
+    }
+  });
+
   it('lets a pendulum hit where it hangs at that moment, not where it hangs at rest', () => {
     const attic: LevelDef = {
       ...(LEVELS.town as LevelDef),
@@ -161,7 +187,7 @@ describe('the flight', () => {
         if (Math.abs(e.s - flight.s) <= e.radius + 0.6) nearest = Math.min(nearest, Math.abs(e.x - flight.x));
       }
       const hit = flight.result().crashes > 0;
-      expect(hit, `start `).toBe(nearest <= e.radius + 0.5);
+      expect(hit, `start ${k}`).toBe(nearest <= e.radius + 0.5);
       outcomes.add(hit);
     }
     expect(outcomes.size).toBe(2);
@@ -187,6 +213,18 @@ describe('the flight', () => {
     wrong();
     expect(seen).toContain('solution');
     expect(flight.challenge?.solved).toBe(true);
+  });
+
+  it('keeps the hero in his place when a typed number is wrong', () => {
+    const flight = new Flight({ ...level, sections: [{ zone: 'home', length: 300, challenges: [{ mechanic: 'lock', skills: ['unknown.think'] }] }] }, new FixedTasks(), 'typed');
+    while (flight.challenge?.phase !== 'think') flight.step(NO_INPUT);
+    for (let n = 0; n < 120; n++) flight.step(NO_INPUT);
+    flight.typed(-1);
+    expect(flight.challenge.phase).toBe('wrong');
+    for (let n = 0; n < 30; n++) {
+      flight.step(NO_INPUT);
+      expect(flight.lunge).toBe(0);
+    }
   });
 
   it('lets the fog of a hunt be read only after an echo', () => {

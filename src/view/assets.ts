@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import tileInfo from '../../public/textures/textures.json';
+import { patiently } from '../core/patience';
 import { G, makeNoiseTexture } from './globals';
 import { type TextureLibrary, type TileSet, useTextures } from './surface';
 
@@ -32,7 +33,7 @@ export class Assets {
   }
 
   private async texture(name: string, color: boolean, repeat = true): Promise<THREE.Texture> {
-    const texture = await this.track(this.images.loadAsync(url(`textures/${name}`)));
+    const texture = await this.track(patiently(() => this.images.loadAsync(url(`textures/${name}`))));
     texture.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     if (repeat) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = 8;
@@ -73,7 +74,7 @@ export class Assets {
   group(name: ModelGroup): Promise<Map<string, THREE.Object3D>> {
     let found = this.groups.get(name);
     if (!found) {
-      found = this.track(this.loader.loadAsync(url(`models/${name}.glb`))).then((gltf) => {
+      found = this.track(patiently(() => this.loader.loadAsync(url(`models/${name}.glb`)))).then((gltf) => {
         const map = new Map<string, THREE.Object3D>();
         gltf.scene.updateMatrixWorld(true);
         gltf.scene.traverse((node) => {

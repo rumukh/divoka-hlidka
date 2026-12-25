@@ -235,15 +235,19 @@ export class CaveScenery extends LevelScenery {
       if (rng.chance(0.34 * look.drips)) {
         const { p } = this.onWall(s + rng.range(-1.5, 1.5), Math.PI / 2 + rng.range(-1.05, 1.05), 0.8);
         const big = zone === 'hall' ? rng.range(1.1, 2.1) : rng.range(0.35, 0.8);
-        this.scatter.add(rng.pick(['stalactite_a', 'stalactite_b', 'stalactite_c']), s, transform(p.x, p.y, p.z, rng.range(0, 6.3), big));
+        this.put(rng.pick(['stalactite_a', 'stalactite_b', 'stalactite_c']), s, big, standing(p, rng.range(0, 6.3)));
       }
       if (rng.chance(0.24 * look.drips) && !lake) {
         const { p } = this.onWall(s, -Math.PI / 2 + rng.range(-1.05, 1.05) * (zone === 'hall' ? 1 : 0.95), 0.5);
-        this.scatter.add(rng.pick(['stalagmite_a', 'stalagmite_b', 'stalagmite_c']), s, transform(p.x, p.y, p.z, rng.range(0, 6.3), zone === 'hall' ? rng.range(0.9, 1.9) : rng.range(0.35, 0.62)));
+        const model = rng.pick(['stalagmite_a', 'stalagmite_b', 'stalagmite_c']);
+        const place = standing(p, rng.range(0, 6.3));
+        this.put(model, s, zone === 'hall' ? rng.range(0.9, 1.9) : rng.range(0.35, 0.62), place);
       }
       if (rng.chance(0.2) && !lake) {
         const { p, out } = this.onWall(s, -Math.PI / 2 + rng.range(-1.2, 1.2), 0.5);
-        this.scatter.add(rng.pick(['rock_a', 'rock_b', 'rock_c', 'rock_d']), s, transformAlong(p.x, p.y, p.z, out, rng.range(0, 6.3), rng.range(0.4, 0.9)));
+        const model = rng.pick(['rock_a', 'rock_b', 'rock_c', 'rock_d']);
+        const place = growing(p, out, rng.range(0, 6.3));
+        this.put(model, s, rng.range(0.4, 0.9), place);
       }
       // Crystals glow in the colours of the zone.
       if (rng.chance(0.22 * look.crystals)) {
@@ -251,14 +255,15 @@ export class CaveScenery extends LevelScenery {
         const { p, out } = this.onWall(s, angle, 0.45);
         const scale = zone === 'hall' ? rng.range(0.9, 2.2) : rng.range(0.45, 0.95);
         tone.set(rng.pick(look.colors));
-        this.scatter.add(rng.pick(['crystal_a', 'crystal_b', 'crystal_c', 'crystal_d', 'crystal_d']), s, transformAlong(p.x, p.y, p.z, out, rng.range(0, 6.3), scale), { color: tone.clone() });
+        this.put(rng.pick(['crystal_a', 'crystal_b', 'crystal_c', 'crystal_d', 'crystal_d']), s, scale, growing(p, out, rng.range(0, 6.3)), tone);
       }
       if (rng.chance(0.16 * look.mushrooms)) {
         const { p, out } = this.onWall(s, -Math.PI / 2 + rng.range(-0.95, 0.95), 0.25);
         out.lerp(new THREE.Vector3(0, 1, 0), 0.75).normalize();
-        const scale = zone === 'hall' ? rng.range(0.9, 2) : rng.range(0.4, 0.75);
+        const large = zone === 'hall' ? rng.range(0.9, 2) : rng.range(0.4, 0.75);
         tone.set(rng.pick(['#8fffe6', '#ffb0f0', '#a8c4ff']));
-        this.scatter.add(rng.pick(['mushroom_a', 'mushroom_b', 'mushroom_c']), s, transformAlong(p.x, p.y - (lake ? 0 : 0.1), p.z, out, rng.range(0, 6.3), scale), { color: tone.clone() });
+        const model = rng.pick(['mushroom_a', 'mushroom_b', 'mushroom_c']);
+        const scale = this.put(model, s, large, growing(lake ? p : p.clone().setY(p.y - 0.1), out, rng.range(0, 6.3)), tone);
         if (scale > 0.8) this.glows.push({ position: p.clone().addScaledVector(out, 4 * scale), size: 7 * scale, color: tone.clone().multiplyScalar(0.25) });
       }
       // Main lights: a large crystal every few metres, left and right in turn.
@@ -268,13 +273,24 @@ export class CaveScenery extends LevelScenery {
         const { p, out } = this.onWall(s, -Math.PI / 2 + side * rng.range(0.75, 1.5), 0.2);
         const color = rng.pick(look.colors);
         tone.set(color);
-        const scale = zone === 'hall' ? rng.range(1.5, 2.6) : rng.range(0.7, 1.05);
-        if (zone !== 'home' && zone !== 'dark') this.scatter.add(rng.pick(['crystal_b', 'crystal_c']), s, transformAlong(p.x, p.y, p.z, out, rng.range(0, 6.3), scale), { color: tone.clone() });
+        let scale = zone === 'hall' ? rng.range(1.5, 2.6) : rng.range(0.7, 1.05);
+        if (zone !== 'home' && zone !== 'dark') scale = this.put(rng.pick(['crystal_b', 'crystal_c']), s, scale, growing(p, out, rng.range(0, 6.3)), tone) || 0.4;
         this.lamp(p.clone().addScaledVector(out, 3.4 * scale), color, zone === 'hall' ? 46 : 26, zone === 'dark' ? 0.4 : 1.25, 0.12, 9 * scale);
       }
     }
     this.home(rng);
     this.landmarks();
+  }
+
+  /** Adds a decoration. One that would stand in the way becomes smaller or is left out. Returns its size. */
+  private put(model: string, s: number, size: number, place: (size: number) => THREE.Matrix4, color?: THREE.Color): number {
+    for (const share of [1, 0.8, 0.62, 0.48, 0.36]) {
+      const matrix = place(size * share);
+      if (this.inTheWay(model, s, matrix) > 0) continue;
+      this.scatter.add(model, s, matrix, color ? { color: color.clone() } : {});
+      return size * share;
+    }
+    return 0;
   }
 
   /** The bats' village at the beginning. */
@@ -489,3 +505,7 @@ export class CaveScenery extends LevelScenery {
   }
 }
 const vein = new THREE.Color();
+
+/** Places for `put`: upright, or growing out of the rock in direction `out`. */
+const standing = (p: THREE.Vector3, turn: number) => (size: number) => transform(p.x, p.y, p.z, turn, size);
+const growing = (p: THREE.Vector3, out: THREE.Vector3, turn: number) => (size: number) => transformAlong(p.x, p.y, p.z, out, turn, size);

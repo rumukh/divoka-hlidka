@@ -64,9 +64,13 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/walk.mjs name --steps title,cave` | clicks through the screens and opens tasks |
 | `node tools/layout.mjs` | opens tasks of all skills with all hints in several window sizes and reports whatever overlaps or is cut off |
 | `node tools/framing.mjs` | steers the hero to all sides during every kind of task and reports what leaves the picture or hides behind a panel |
+| `node tools/visible.mjs` | lets the hero wander during every task of the levels and reports answers that he, Jiskra or the scenery cover; `--seed 2` brings other tasks, `--size 844x390` another screen |
+| `node tools/clear.mjs` | reports decorations that reach into the way of the hero or into the view of the answers |
+| `node tools/calm.mjs` | plays the levels and reports every frame in which the camera or the hero jumps |
 | `node tools/pad.mjs` | presses every key of the number pad with a real mouse and finger |
 | `node tools/fair.mjs` | compares the visible shape of every obstacle with the shape the bat collides with |
-| `node tools/play.mjs` | plays the whole world in real time with keyboard, mouse, gamepad and touch and reports errors and frame times |
+| `node tools/play.mjs` | plays the whole world in real time with keyboard, mouse, gamepad and touch and reports errors and frame times; `--base` plays the published game instead |
+| `node tools/trouble.mjs` | lets the connection, the sound files, the graphics card and the storage fail and looks at what the player sees |
 | `node tools/profile.mjs pond:70` | shows what a frame costs, part by part |
 
 With `npm run dev`, `studio.html?show=hero` shows the hero alone and

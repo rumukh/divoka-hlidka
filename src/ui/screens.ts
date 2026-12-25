@@ -625,6 +625,11 @@ export function restScreen(face: string, words: Text, rest: () => void, more: ()
   );
 }
 
+/** When something could not be loaded. Nothing is lost: progress is saved, and the page starts anew. */
+export function loadAgain(): HTMLElement {
+  return h('div', { class: 'failed' }, t('loadError'), h('button', { class: 'btn gold', 'data-first': true, onclick: () => location.reload() }, icon('again'), t('loadAgain')));
+}
+
 // ----------------------------------------------------------------------------------- story
 
 export interface StoryPage {

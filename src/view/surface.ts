@@ -214,12 +214,17 @@ void main() {
     ao *= mix(0.4, 1.0, m.r);
     f.gloss = mix(80.0, 12.0, m.g);
     f.shine *= 1.5 - m.g;
-    // Veins of light deep in the stone.
+    // Veins of light in the cracks of the stone, equally thin everywhere: the distance from the middle of
+    // a vein is measured in units, and the grain of the rock frays the edge.
     float v1 = fbm3(vW * 0.11 + 3.0);
     float v2 = fbm3(vW * 0.034);
     float region = smoothstep(0.48, 0.62, v2);
-    float vein = smoothstep(0.017, 0.0, abs(v1 - 0.47)) * region;
-    glowing = uVein * vein * (0.75 + 0.25 * sin(uTime * 1.3 + vW.z * 0.2)) * 1.15 + uVein * smoothstep(0.075, 0.0, abs(v1 - 0.47)) * region * 0.13;
+    float slope = length(vec2(dFdx(v1), dFdy(v1))) / max(length(vec2(length(dFdx(vW)), length(dFdy(vW)))), 1e-4);
+    float off = abs(v1 - 0.47) / max(slope, 0.012);
+    float grain = dot(c, vec3(0.333)) * 2.0 - m.r * 0.5;
+    float vein = smoothstep(0.42, 0.06, off + grain * 0.4) * region;
+    float halo = exp(-off * off * 0.5) * region;
+    glowing = uVein * (vein * 1.35 + halo * 0.16) * (0.75 + 0.25 * sin(uTime * 1.3 + vW.z * 0.2));
     // Minerals that glitter as you fly past.
     vec3 cell = floor(vW * 5.0);
     float spark = hash13(cell);

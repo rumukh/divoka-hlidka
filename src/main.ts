@@ -3,13 +3,14 @@ import '@fontsource-variable/nunito/index.css';
 import './ui/style.css';
 
 import { h } from './ui/dom';
-import { logo } from './ui/screens';
+import { loadAgain, logo } from './ui/screens';
 import { t } from './ui/strings';
 
 const root = document.getElementById('app') as HTMLElement;
 const note = h('div', { style: { fontWeight: '700' } }, t('loading'));
 const picture = 'linear-gradient(transparent 58%, rgba(7, 10, 38, 0.92)), url("img/keyart.webp")';
-const loading = h('div', { class: 'loading art', style: { position: 'absolute', inset: '0', backgroundImage: picture } }, logo(), h('div', { class: 'bar' }, h('i')), note);
+const bar = h('div', { class: 'bar' }, h('i'));
+const loading = h('div', { class: 'loading art', style: { position: 'absolute', inset: '0', backgroundImage: picture } }, logo(), bar, note);
 root.append(loading);
 
 const probe = document.createElement('canvas').getContext('webgl2');
@@ -28,6 +29,9 @@ else {
     Object.assign(window, { __ready: true });
   } catch (error) {
     console.error(error);
-    note.textContent = t('loadError');
+    bar.remove();
+    const failed = loadAgain();
+    note.replaceWith(failed);
+    failed.querySelector('button')?.focus();
   }
 }

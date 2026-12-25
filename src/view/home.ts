@@ -164,9 +164,10 @@ export class Home {
     this.pose.gaze = gaze.set(this.pointer.x * 0.5 + (this.view === 'title' ? -0.25 : 0.2), this.pointer.y * 0.35 + 0.05, 1);
     this.hero.update(dt, this.pose);
     G.uHeroPos.value.copy(this.hero.root.position);
-    // In the wardrobe she waits on the left: the shelf is on the right, and she must not cover the bat.
-    side.setFromAxisAngle(UP, (this.view === 'wardrobe' ? Math.PI : 0) - 0.35 + Math.sin(t * 0.3) * 0.2);
-    this.jiskra.update(dt, this.hero.root.position, side, 0, camera);
+    // Always beside the bat and inside the picture: above his wing, in the wardrobe below it.
+    if (this.view === 'wardrobe') spot.set(-1.3 * wide, -0.95, 0.3);
+    else spot.set(-1.6 * wide, 1.15, 0.1);
+    this.jiskra.update(dt, this.hero.root.position, side, 0, camera, spot);
     this.flash.update(dt);
     this.valley.update(dt, null, camera);
     blendMood(Valley.MOOD, k, stage.post);
@@ -194,6 +195,6 @@ export class Home {
     this.stage.lamps.clear();
   }
 }
-const UP = new THREE.Vector3(0, 1, 0);
 const side = new THREE.Quaternion();
+const spot = new THREE.Vector3();
 const gaze = new THREE.Vector3();

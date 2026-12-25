@@ -94,6 +94,9 @@ The bat flies forward along the level by itself; the player steers inside the fl
 - **Echo** sends a glowing sound wave over the whole scene, uncovers hidden moonstones and stuns.
 - **Turbo** fills with catches and correct answers: a few seconds of comet-like flight.
 - **Moon rings** give a speed burst.
+- **In front of answers** the bat hovers below them, so that it never hides one. Left and right choose
+  in a row; in a swarm each push of an arrow key or of the stick moves the aim to the next answer in
+  that direction. A mouse or a finger simply points at the answer.
 
 ### Challenges
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { emptyFrame } from '../core/path';
-import { Flight, STEP } from '../game/flight';
+import { Flight, HOVER, STEP } from '../game/flight';
 import { type HeroLook, TRAILS, type TrailLook, WINGS } from '../game/looks';
 import type { Challenge, FlightEvent, LevelDef } from '../game/types';
 import type { Lang } from '../learn/types';
@@ -24,6 +24,9 @@ export interface ShowOptions {
   gentle: boolean;
   sound?: SceneryContext['sound'];
 }
+
+/** Room under the answers for the ears and wings of the hero, as a part of half the picture. */
+const CLEAR = 0.38;
 
 /** The camera in path space: behind the hero, looking at a point ahead of it. */
 interface Rig {
@@ -61,6 +64,9 @@ export class Show {
   private readonly speeds = new THREE.Vector3();
   private readonly rig: Rig = { back: 6.6, reach: 13, x: 0, y: 1.75, lookX: 0, lookY: 0.2, fov: 60, shift: 0 };
   private readonly wanted: Rig = { ...this.rig };
+  /** How far camera and swarm are behind the flight after a strike, and the strikes counted so far. */
+  private behind = 0;
+  private struck = 0;
   /** Lower edge of the task card on the screen, once the page has drawn it. */
   edge: number | null = null;
   /** 1 right after the camera has changed its job, falling to 0. */
@@ -208,6 +214,7 @@ export class Show {
     pose.hurt = flight.hurt;
     pose.joy = flight.joy;
     pose.shout = this.shout;
+    pose.calm = this.focus;
     this.hero.update(dt, pose);
     this.hero.root.getWorldPosition(this.v);
     G.uHeroPos.value.copy(this.v);
@@ -237,6 +244,10 @@ export class Show {
     // Camera. In flight: behind and above, following softly. During a task: placed so that the
     // actors stand between the card and the hero.
     const thinking = c !== null && c.phase !== 'done';
+    // The flight goes on from the lantern that was struck. Camera and swarm stay behind and catch up.
+    this.behind = THREE.MathUtils.damp(this.behind + flight.struck - this.struck, 0, 5, dt);
+    this.struck = flight.struck;
+    this.actors.behind = this.behind;
     this.focus = THREE.MathUtils.damp(this.focus, thinking ? 1 : 0, 3.2, dt);
     G.uFocus.value = this.focus * 0.9;
     if (thinking !== this.wasThinking) {
@@ -250,23 +261,23 @@ export class Show {
     want.shift = 0;
     if (c && thinking) {
       want.fov = 52;
-      want.back = c.task.mechanic === 'hunt' ? 11.5 : 10;
-      want.reach = c.distance;
       want.x = sx * 0.5;
       want.lookX = sx * 0.32;
       const slope = Math.tan(THREE.MathUtils.degToRad(want.fov / 2));
-      const far = want.back + c.distance;
       const edge = this.edge ?? cardEdge(c.task, aspect);
-      if (c.task.mechanic === 'hunt') {
-        // The whole swarm stays in view while the hero moves in front of it.
-        want.y = 2.6 + 0.5 * sy;
-        want.lookY = want.y + (this.topOf(c) - want.y) - edge * slope * far;
-      } else {
-        const height = flight.path.frame(s, frame).height;
-        const y = ((edge + 0.6) * slope - this.topOf(c) / far + sy / want.back) / (1 / want.back - 1 / far);
-        want.y = THREE.MathUtils.clamp(y, 1 - height, height + 1.6);
-        want.lookY = this.topOf(c) - edge * slope * far;
-      }
+      const { top, bottom } = this.extent(c);
+      // Tall groups of answers need a camera farther back: under them there has to be room for the hero.
+      const room = (top - bottom) / (slope * (edge + 0.82 - CLEAR)) - c.distance;
+      want.back = Math.max(c.task.mechanic === 'hunt' ? 11.5 : 10, Math.min(room, 14));
+      want.reach = c.distance;
+      const far = want.back + c.distance;
+      // Where the answers end in the picture (-1 = lower edge), and the place for the hero below them.
+      const under = edge - (top - bottom) / (far * slope);
+      const place = THREE.MathUtils.clamp(CLEAR - under, 0.6, 0.82);
+      const { height } = flight.path.frame(s, frame);
+      const y = ((edge + place) * slope - top / far + HOVER / want.back) / (1 / want.back - 1 / far);
+      want.y = THREE.MathUtils.clamp(y, 1 - height, height + 1.6);
+      want.lookY = top - edge * slope * far;
       if (sideCard(c.task, aspect)) want.shift = sideShift(c.task);
     } else {
       want.fov = 60 + pose.turbo * 17 * gentle + (flight.boost > 0 ? 9 * gentle : 0) + flight.dash * 5 * gentle;
@@ -279,7 +290,7 @@ export class Show {
     }
     // Never so high that the hero leaves the picture at the bottom.
     const slope = Math.tan(THREE.MathUtils.degToRad(want.fov / 2));
-    const lowest = want.back * ((want.lookY - want.y) / (want.back + want.reach) - (thinking ? 0.8 : 0.64) * slope);
+    const lowest = want.back * ((want.lookY - want.y) / (want.back + want.reach) - (thinking ? 0.88 : 0.64) * slope);
     const sink = Math.max(0, lowest - (sy - want.y));
     want.y -= sink;
     want.lookY -= sink;
@@ -292,9 +303,9 @@ export class Show {
     const k = this.intro * this.intro * (3 - 2 * this.intro);
     const cx = rig.x * (1 - k) + Math.sin(k * Math.PI) * 6.5;
     const cy = rig.y - k * 1.2;
-    flight.path.frame(s - rig.back + k * 13.5, frame);
+    flight.path.frame(s - this.behind - rig.back + k * 13.5, frame);
     this.position.set(frame.px + frame.rx * cx + frame.ux * cy, frame.py + frame.ry * cx + frame.uy * cy, frame.pz + frame.rz * cx + frame.uz * cy);
-    flight.path.frame(s + rig.reach - k * 13, frame);
+    flight.path.frame(s - this.behind + rig.reach - k * 13, frame);
     const lx = rig.lookX * (1 - k) + sx * k;
     const ly = rig.lookY;
     this.look.set(frame.px + frame.rx * lx + frame.ux * ly, frame.py + frame.ry * lx + frame.uy * ly, frame.pz + frame.rz * lx + frame.uz * ly);
@@ -346,21 +357,22 @@ export class Show {
     return this.rig.shift;
   }
 
-  /** Height of the highest actor of a task. */
-  private topOf(c: Challenge): number {
-    const top = c.options.reduce((max, o) => Math.max(max, o.y), -10);
+  /** Heights between which the actors of a task are: from the highest hat to the lowest writing. */
+  private extent(c: Challenge): { top: number; bottom: number } {
+    const high = c.options.reduce((max, o) => Math.max(max, o.y), -10);
+    const low = c.options.reduce((min, o) => Math.min(min, o.y), 10);
     switch (c.task.mechanic) {
       case 'pick':
-        return top + 5.3;
+        return { top: high + 5.3, bottom: low - 1.4 };
       case 'gates':
       case 'tunnel':
-        return top + 5;
+        return { top: high + 5, bottom: low - 2.8 };
       case 'chain':
-        return top + 2;
+        return { top: high + 2, bottom: low - 1.4 };
       case 'hunt':
-        return 7.6;
+        return { top: 7.6, bottom: low - 1.1 };
       case 'lock':
-        return 8.4;
+        return { top: 8.4, bottom: 0 };
     }
   }
 

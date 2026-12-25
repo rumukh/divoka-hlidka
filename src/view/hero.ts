@@ -26,11 +26,13 @@ export interface HeroPose {
   joy: number;
   /** Sonar shout, 0 to 1. */
   shout: number;
+  /** In front of the answers of a task, 0 to 1: smaller movements, so that the wings hide nothing. */
+  calm: number;
   /** Where to look, in model space. */
   gaze?: THREE.Vector3;
 }
 
-export const IDLE_POSE: HeroPose = { speed: 1, steerX: 0, steerY: 0, dash: 0, turbo: 0, hurt: 0, joy: 0, shout: 0 };
+export const IDLE_POSE: HeroPose = { speed: 1, steerX: 0, steerY: 0, dash: 0, turbo: 0, hurt: 0, joy: 0, shout: 0, calm: 0 };
 
 const FUR_VERTEX = /* glsl */ `
 attribute vec3 color;
@@ -413,7 +415,8 @@ export class Hero {
   update(dt: number, pose: HeroPose): void {
     const step = Math.min(dt, 0.05);
     // Wing beat: slow and deep when hovering, quick when climbing, gliding when diving.
-    const climb = THREE.MathUtils.clamp(pose.steerY, -1, 1);
+    const lively = 1 - 0.75 * pose.calm;
+    const climb = THREE.MathUtils.clamp(pose.steerY, -1, 1) * lively;
     const effort = THREE.MathUtils.clamp(0.62 + 0.5 * climb + 0.35 * (1 - Math.min(pose.speed, 1)), 0.16, 1.15);
     this.flap += (effort - this.flap) * Math.min(1, step * 5);
     const rate = 9.5 + 5 * Math.max(0, climb) + 3.5 * (1 - Math.min(pose.speed, 1)) + pose.turbo * 6;
@@ -426,12 +429,12 @@ export class Hero {
     const wantFold = Math.max(dashing * 0.86, pose.turbo * 0.32, pose.hurt * 0.5);
     this.fold += (wantFold - this.fold) * Math.min(1, step * (dashing ? 22 : 7));
     const upFold = Math.max(0, down) * 0.26 * this.flap;
-    const amplitude = 0.62 * this.flap * (1 - this.fold * 0.75);
-    const lift = 0.16 + beat * amplitude - pose.turbo * 0.1;
+    const amplitude = 0.62 * this.flap * (1 - this.fold * 0.75) * (1 - 0.45 * pose.calm);
+    const lift = 0.16 + beat * amplitude - pose.turbo * 0.1 - pose.calm * 0.08;
     const curl = Math.sin(this.phase - 1.05) * 0.95 * this.flap * (1 - this.fold) - 0.18;
     this.wings.forEach(({ uniforms }, i) => {
       const side = i === 0 ? 1 : -1;
-      const inner = side * pose.steerX;
+      const inner = side * pose.steerX * lively;
       uniforms.uLift.value = lift + inner * 0.16;
       uniforms.uCurl.value = curl + inner * 0.2;
       uniforms.uFold.value = THREE.MathUtils.clamp(this.fold + upFold * 0.7, 0, 1);
@@ -441,8 +444,8 @@ export class Hero {
     });
 
     // Banking, nose up and down, barrel roll while dashing, wobble when dizzy.
-    const roll = spring(this.rollSpring, pose.steerX * 0.75, 60, 11, step);
-    const pitch = spring(this.pitchSpring, -pose.steerY * 0.42 - 0.06, 60, 12, step);
+    const roll = spring(this.rollSpring, pose.steerX * 0.75 * lively, 60, 11, step);
+    const pitch = spring(this.pitchSpring, -pose.steerY * 0.42 * lively - 0.06, 60, 12, step);
     const yaw = spring(this.yawSpring, -pose.steerX * 0.3, 50, 11, step);
     this.spin = pose.dash > 0.02 ? this.spin + step * 19 : THREE.MathUtils.damp(this.spin % (Math.PI * 2), this.spin % (Math.PI * 2) > Math.PI ? Math.PI * 2 : 0, 14, step);
     const wobble = Math.sin(G.uTime.value * 26) * pose.hurt;

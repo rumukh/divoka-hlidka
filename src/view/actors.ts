@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { emptyFrame, type FlightPath, type Frame } from '../core/path';
 import type { Flight } from '../game/flight';
 import type { Challenge, Entity, FlightEvent, Option } from '../game/types';
-import type { Lang } from '../learn/types';
+import type { Lang, Text } from '../learn/types';
+import { STRINGS } from '../ui/strings';
 import type { Assets } from './assets';
 import type { Flash, Sparks } from './effects';
 import { G, GLSL_ATMOSPHERE, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
@@ -15,6 +16,9 @@ import { materialName, surface } from './surface';
  * Everything the hero meets: stars, swarms, rings, moonstones, obstacles, and the actors of the
  * challenges (captains with lanterns, swarms with lanterns, gates, the number lock).
  */
+
+/** The words over the two tunnels. */
+const SIGNS: Record<string, Text> = { ANO: STRINGS.yes, NE: STRINGS.no };
 
 const frame: Frame = emptyFrame();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -572,7 +576,7 @@ class Gate extends Target {
 
   show(option: Option, lang: Lang): void {
     const u = this.skin.material.uniforms as Record<string, THREE.IUniform>;
-    const made = option.figure ? figureLabel(option.figure, lang) : label(option.label, 'gate');
+    const made = option.figure ? figureLabel(option.figure, lang) : label(SIGNS[option.label]?.[lang] ?? option.label, 'gate');
     (u.tMap as THREE.IUniform).value = made.texture;
     const wide = made.aspect > 1.05;
     (u.uAspect as THREE.IUniform).value = made.aspect;
@@ -645,6 +649,8 @@ export class Actors {
   private shownChallenge = 0;
   private shownRow = -1;
   private approach = 0;
+  /** How far a swarm that flies along is behind its place after a strike (see `Show`). */
+  behind = 0;
   private readonly p = new THREE.Vector3();
 
   constructor(
@@ -897,7 +903,7 @@ export class Actors {
       this.active.forEach((target, i) => {
         const option = c.options[i] as Option;
         if (!option.gone || !this.spots.has(target)) {
-          const s = flight.s + c.distance;
+          const s = flight.s + c.distance - (c.anchor < 0 ? this.behind : 0);
           const from = c.anchor < 0 || c.row > 0 ? this.approach : 0;
           this.spots.set(target, { s: s + from * 60, x: option.x * (1 + from * 1.6), y: option.y + from * from * 16 });
         }

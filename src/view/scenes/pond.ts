@@ -230,9 +230,11 @@ export class PondScenery extends LevelScenery {
         const p = this.spot(at, x);
         if (p.y > -0.7) continue;
         tone.setHSL(0.3 + rng.range(-0.05, 0.04), 0.2, 0.86 + rng.range(-0.1, 0.1));
-        this.scatter.add(rng.pick(['lilypad_a', 'lilypad_a', 'lilypad_b', 'lilypad_c']), at, transform(p.x, 0.05, p.z, rng.range(0, 6.3), rng.range(0.8, 1.35)), { color: tone.clone() });
+        const pad = rng.pick(['lilypad_a', 'lilypad_a', 'lilypad_b', 'lilypad_c']);
+        this.lay(pad, at, transform(p.x, 0.05, p.z, rng.range(0, 6.3), rng.range(0.8, 1.35)), tone);
         if (rng.chance(0.3)) {
-          this.scatter.add(rng.pick(['lotus_a', 'lotus_a', 'lotus_b']), at, transform(p.x + rng.range(-2, 2), 0.12, p.z + rng.range(-2, 2), rng.range(0, 6.3), rng.range(1, 1.6)));
+          const flower = rng.pick(['lotus_a', 'lotus_a', 'lotus_b']);
+          this.lay(flower, at, transform(p.x + rng.range(-2, 2), 0.12, p.z + rng.range(-2, 2), rng.range(0, 6.3), rng.range(1, 1.6)));
           this.glows.push({ position: new THREE.Vector3(p.x, 0.9, p.z), size: 2.6, color: new THREE.Color('#ff9fd0').multiplyScalar(0.22) });
         }
         if (this.frogs.length < 14 && assets.has('frog') && rng.chance(0.16) && Math.abs(x) < 34) {
@@ -267,13 +269,20 @@ export class PondScenery extends LevelScenery {
       for (let i = 0; i < 12; i++) {
         const s = rng.range(80, path.length - 100);
         const root = this.model('dragonfly');
-        const base = this.at(s, rng.range(-11, 11), rng.range(-3, 3));
+        // On both sides of the way: they fly around their place, and nothing may cross in front of an answer.
+        const side = rng.range(-1, 1);
+        const base = this.at(s, side * 7 + Math.sign(side) * 17, rng.range(-2, 4));
         root.scale.setScalar(1.1);
         root.userData.s = s;
         this.group.add(root);
         this.flies.push({ root, base, phase: rng.range(0, 6) });
       }
     }
+  }
+
+  /** Puts something on the water, unless the hero would fly through it. */
+  private lay(model: string, s: number, place: THREE.Matrix4, color?: THREE.Color): void {
+    if (this.inTheWay(model, s, place) < 0.5) this.scatter.add(model, s, place, color ? { color: color.clone() } : {});
   }
 
   private lights(rng: Random): void {

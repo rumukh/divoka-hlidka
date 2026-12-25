@@ -1,0 +1,160 @@
+/**
+ * What if something goes wrong around the game? A connection that drops for a moment or for good,
+ * missing sounds, a graphics card that forgets everything (a laptop waking up), a blocked storage.
+ *   node tools/trouble.mjs [prefix]
+ * Needs the same preview server as tools/tour.mjs. Saves pictures of what the player sees.
+ */
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { chromium } from 'playwright-core';
+
+const prefix = process.argv[2] ?? 'trouble';
+const base = 'http://127.0.0.1:4342/?debug';
+mkdirSync('.captures', { recursive: true });
+const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+let problems = 0;
+const expect = (what, fine, more = '') => {
+  if (!fine) problems++;
+  console.log(`${fine ? 'ok     ' : 'PROBLEM'} ${what}${more ? ` (${more})` : ''}`);
+};
+const ready = (page) => page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+/** A page of its own for each trouble, with a pilot who may fly everywhere. */
+const visit = async (before) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  page.crashes = [];
+  page.on('pageerror', (e) => page.crashes.push(String(e.stack ?? e).slice(0, 500)));
+  await before?.(page);
+  await page.goto(base, { timeout: 120000 });
+  return page;
+};
+const enter = async (page) => {
+  await ready(page);
+  await page.fill('input[type=text]', 'Blesk');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    const { game } = window;
+    const p = game.saves.pilot;
+    p.seen.push('intro');
+    const done = { plays: 1, best: 1, medal: 1, gems: 0 };
+    p.levels = { cave: { ...done }, pond: { ...done }, town: { ...done } };
+    game.saves.save();
+  });
+  await page.reload();
+  await ready(page);
+};
+const shot = (page, name) => page.screenshot({ path: resolve('.captures', `${prefix}-${name}.png`) });
+const flying = (page, ms = 30000) => page.waitForFunction(() => window.game.run && !window.game.busy, null, { timeout: ms }).then(() => true, () => false);
+
+{
+  // Every file fails once.
+  const failed = new Set();
+  const page = await visit((p) =>
+    p.route(/\.(glb|webp|mp3|wav)$|scenes|cave-|pond-/, (route) => {
+      const url = route.request().url();
+      if (failed.has(url)) return route.continue();
+      failed.add(url);
+      return route.abort('connectionreset');
+    }),
+  );
+  const started = await ready(page).then(() => true, () => false);
+  expect('the game starts although every file fails once', started, `${failed.size} files failed`);
+  await page.context().close();
+}
+{
+  const page = await visit((p) => p.route('**/hero.glb', (route) => route.abort('connectionreset')));
+  const button = page.locator('.failed .btn');
+  const shown = await button.waitFor({ timeout: 30000 }).then(() => true, () => false);
+  await shot(page, 'start');
+  expect('a start that fails for good offers to try again', shown);
+  await page.unroute('**/hero.glb');
+  if (shown) await page.keyboard.press('Enter');
+  expect('and one key press starts the game after that', await ready(page).then(() => true, () => false));
+  await page.context().close();
+}
+{
+  const page = await visit();
+  await enter(page);
+  await page.route('**/pond.glb', (route) => route.abort('connectionreset'));
+  await page.evaluate(() => window.game.launch('pond'));
+  const button = page.locator('.failed .btn');
+  const shown = await button.waitFor({ timeout: 30000 }).then(() => true, () => false);
+  await page.waitForTimeout(700);
+  await shot(page, 'level');
+  expect('a level that cannot be loaded offers to try again', shown);
+  await page.unroute('**/pond.glb');
+  if (shown) await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  await ready(page);
+  const pilots = await page.evaluate(() => window.game.saves.pilot?.levels.pond.plays);
+  expect('nothing is lost by that', pilots === 1);
+  await page.evaluate(() => window.game.launch('pond'));
+  expect('and the level can be flown then', await flying(page));
+  await page.context().close();
+}
+{
+  const page = await visit((p) => p.route('**/audio/**', (route) => route.abort('connectionreset')));
+  await enter(page);
+  await page.evaluate(() => window.game.launch('cave'));
+  const fine = await flying(page);
+  await page.waitForTimeout(6000);
+  const at = await page.evaluate(() => window.game.run?.flight.s ?? 0);
+  expect('the game can be played without any sound file', fine && at > 60 && page.crashes.length === 0, page.crashes[0]);
+  await page.context().close();
+}
+{
+  const page = await visit();
+  await enter(page);
+  await page.evaluate(() => window.game.launch('pond'));
+  await flying(page);
+  await page.waitForTimeout(5000);
+  const pause = (on) => page.evaluate((value) => void (window.game.paused = value), on);
+  // The brightness of the picture in a grid, before and after.
+  const look = () =>
+    page.evaluate(() => {
+      const { game } = window;
+      game.run.show.render();
+      const small = document.createElement('canvas');
+      small.width = 32;
+      small.height = 18;
+      const c = small.getContext('2d');
+      c.drawImage(document.getElementById('view'), 0, 0, 32, 18);
+      return [...c.getImageData(0, 0, 32, 18).data].filter((_, i) => i % 4 < 3);
+    });
+  await pause(true);
+  await page.waitForTimeout(300);
+  const before = await look();
+  await shot(page, 'context-before');
+  await page.evaluate(() => {
+    const gl = window.game.stage.renderer.getContext();
+    window.lost = gl.getExtension('WEBGL_lose_context');
+    window.lost.loseContext();
+  });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.lost.restoreContext());
+  await page.waitForTimeout(4000);
+  const after = await look();
+  await shot(page, 'context-after');
+  const off = before.reduce((sum, v, i) => sum + Math.abs(v - after[i]), 0) / before.length;
+  expect('the picture comes back after the graphics card has forgotten it', off < 12 && page.crashes.length === 0, `differs by ${off.toFixed(1)} of 255${page.crashes[0] ? `, ${page.crashes[0]}` : ''}`);
+  await pause(false);
+  const from = await page.evaluate(() => window.game.run.flight.s);
+  await page.waitForTimeout(2000);
+  expect('and the flight goes on', (await page.evaluate(() => window.game.run.flight.s)) > from + 10);
+  await page.context().close();
+}
+{
+  const page = await visit((p) =>
+    p.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('blocked', 'SecurityError'); } });
+    }),
+  );
+  const started = await ready(page).then(() => true, () => false);
+  expect('the game starts when the browser forbids saving', started, page.crashes[0]);
+  await page.context().close();
+}
+console.log(`problems: ${problems}`);
+await browser.close();
+process.exitCode = problems > 0 ? 1 : 0;

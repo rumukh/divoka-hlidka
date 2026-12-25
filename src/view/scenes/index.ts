@@ -1,8 +1,11 @@
+import { patiently } from '../../core/patience';
 import type { LevelId } from '../../game/types';
 import type { Scenery, SceneryContext } from '../scenery';
 
 /** Sceneries are loaded with their level. */
-export async function sceneryOf(id: LevelId): Promise<(context: SceneryContext) => Scenery> {
+export const sceneryOf = (id: LevelId): Promise<(context: SceneryContext) => Scenery> => patiently(() => load(id));
+
+async function load(id: LevelId): Promise<(context: SceneryContext) => Scenery> {
   switch (id) {
     case 'pond': {
       const { PondScenery } = await import('./pond');

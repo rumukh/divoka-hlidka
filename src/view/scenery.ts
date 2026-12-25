@@ -84,6 +84,48 @@ export abstract class LevelScenery implements Scenery {
     return out;
   }
 
+  /**
+   * How far a decoration at `s` reaches into the space that has to stay free: the way of the hero and,
+   * where there are tasks, also the view from above it to the answers. 0 = not at all.
+   */
+  protected inTheWay(model: string, s: number, place: THREE.Matrix4): number {
+    const { path, level } = this.c;
+    const f = path.frame(s, this.frame);
+    const asked = level.sections.some((section, i) => {
+      const start = path.starts[i] as number;
+      return section.challenges?.length && s > start - 12 && s < start + section.length + 30;
+    });
+    const top = f.height + (asked ? 2 : 0);
+    let deepest = 0;
+    for (const point of this.outline(model)) {
+      const p = this.v.copy(point).applyMatrix4(place);
+      const dx = p.x - f.px;
+      const dy = p.y - f.py;
+      const dz = p.z - f.pz;
+      const x = dx * f.rx + dy * f.ry + dz * f.rz;
+      const y = dx * f.ux + dy * f.uy + dz * f.uz;
+      deepest = Math.max(deepest, Math.min(f.width - Math.abs(x), top - y, f.height + y));
+    }
+    return deepest;
+  }
+
+  private readonly outlines = new Map<string, readonly THREE.Vector3[]>();
+
+  /** Some hundred points on the surface of a model. */
+  private outline(model: string): readonly THREE.Vector3[] {
+    const known = this.outlines.get(model);
+    if (known) return known;
+    const parts = this.c.assets.parts(model);
+    const step = Math.ceil(parts.reduce((n, part) => n + part.geometry.getAttribute('position').count, 0) / 400);
+    const points: THREE.Vector3[] = [];
+    for (const { geometry, matrix } of parts) {
+      const position = geometry.getAttribute('position');
+      for (let i = 0; i < position.count; i += step) points.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(matrix));
+    }
+    this.outlines.set(model, points);
+    return points;
+  }
+
   protected lamp(position: THREE.Vector3, color: THREE.ColorRepresentation, radius: number, power = 1, flicker = 0, halo = 0): void {
     const tone = new THREE.Color(color);
     this.c.lamps.add({ position: position.clone(), color: tone.clone().multiplyScalar(power), radius, flicker });

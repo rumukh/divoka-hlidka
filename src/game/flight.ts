@@ -36,6 +36,10 @@ const STRIKE_TIME = 0.3;
  * the middle he appears right below it, so that is where he aims at it.
  */
 const AIM = 0.57;
+/** In front of answers he hovers this low, whatever is pressed, so that he never hides one of them. */
+export const HOVER = -1.3;
+/** Seconds until a direction held down moves the aim in a swarm once more: the first time, and then. */
+const AGAIN = [0.38, 0.24] as const;
 /** Pendulums hang from this height above the path and swing this far to each side (radians). */
 export const PENDULUM = { pivot: 14, swing: 0.3, pace: 1.5 };
 /** Obstacles that grow thinner towards their free end, like their models: share of the radius there, and over which length. */
@@ -329,6 +333,12 @@ export class Flight {
 
   /** The answer under the mouse pointer, or -1 while the hero aims by himself. */
   pointed = -1;
+  /** Distance flown in successful strikes. The camera follows later, without a jump. */
+  struck = 0;
+  /** Place of the answer he aims at in a swarm. */
+  private readonly sight = { x: 0, y: 0 };
+  /** Direction held down in a swarm, and the time until it counts again. */
+  private readonly push = { x: 0, y: 0, wait: 0 };
   /** Half width of the space for the hero. */
   private room = Infinity;
 
@@ -363,10 +373,17 @@ export class Flight {
     const agility = AGILITY * (this.turbo > 0 ? 1.15 : 1) * (c ? 0.85 : 1);
     this.vx += (ix * agility - this.vx) * (1 - Math.exp(-dt * 10));
     this.vy += (iy * agility * 0.78 - this.vy) * (1 - Math.exp(-dt * 10));
+    if (c && c.phase !== 'strike') {
+      // Below the answers: in front of a row he chooses by flying left and right, in a swarm he follows
+      // the answer he aims at.
+      this.vy = (HOVER + this.steerY * 0.3 - this.y) * 5;
+      if (c.task.mechanic === 'hunt') {
+        if (this.pointed < 0) this.browse(c, ix, iy, dt);
+        this.vx = (this.sight.x * AIM - this.x) * 5;
+      }
+    }
     this.x += this.vx * dt;
     this.y += this.vy * dt;
-    // In front of a row of answers only left and right matter; the hero settles at a good height.
-    if (c && c.task.mechanic !== 'hunt' && c.phase !== 'strike') this.y += (clamp(this.y, -1.8, 1.4) - this.y) * (1 - Math.exp(-dt * 3.5));
     // During a task the corridor is only as wide as needed, so that he stays in the picture.
     const full = Math.max(1, frame.width - 0.7);
     const widest = c ? Math.max(0, ...c.options.map((o) => Math.abs(o.x))) : 0;
@@ -383,6 +400,35 @@ export class Flight {
       this.y = clamp(this.y, -h, h);
       this.vy = 0;
     }
+  }
+
+  /** A push moves the aim to the next answer in that direction; held down, it goes on step by step. */
+  private browse(c: Challenge, ix: number, iy: number, dt: number): void {
+    const { push, sight } = this;
+    const flat = Math.abs(ix) >= Math.abs(iy);
+    const dx = flat && Math.abs(ix) > 0.45 ? Math.sign(ix) : 0;
+    const dy = !flat && Math.abs(iy) > 0.45 ? Math.sign(iy) : 0;
+    const held = dx === push.x && dy === push.y;
+    push.x = dx;
+    push.y = dy;
+    push.wait = held ? push.wait - dt : 0;
+    if ((dx === 0 && dy === 0) || push.wait > 0 || c.phase !== 'think') return;
+    push.wait = AGAIN[held ? 1 : 0];
+    let best = -1;
+    let least = Infinity;
+    c.options.forEach((o, i) => {
+      if (o.gone || i === c.target) return;
+      const along = (o.x - sight.x) * dx + (o.y - sight.y) * dy;
+      const aside = Math.abs(dx ? o.y - sight.y : o.x - sight.x);
+      if (along < 1 || along + aside * 2 >= least) return;
+      least = along + aside * 2;
+      best = i;
+    });
+    if (best < 0) return;
+    const { x, y } = c.options[best] as Option;
+    Object.assign(sight, { x, y });
+    c.target = best;
+    this.events.push({ type: 'target', index: best });
   }
 
   // ------------------------------------------------------------------------------ meetings
@@ -620,6 +666,7 @@ export class Flight {
     };
     this.challenge = challenge;
     this.layout(challenge);
+    Object.assign(this.sight, { x: 0, y: 0 });
     this.dash = 0;
     this.boost = 0;
     if (this.turbo > 0) {
@@ -705,9 +752,9 @@ export class Flight {
         break;
       }
       case 'wrong': {
-        // Bounce back and shake the head.
+        // Bounce back and shake the head. Nobody flies anywhere for a number that is typed.
         const t = Math.min(1, c.t / 0.55);
-        this.lunge = c.distance * (1 - t) ** 2;
+        this.lunge = c.lastWrong < 0 ? 0 : c.distance * (1 - t) ** 2;
         if (c.t > 1.05) this.phase(c, 'think');
         break;
       }
@@ -730,16 +777,18 @@ export class Flight {
   private aim(c: Challenge, _input: FlightInput): void {
     let best = -1;
     let bestDistance = Infinity;
-    const flat = c.task.mechanic !== 'hunt';
+    const swarm = c.task.mechanic === 'hunt';
     c.options.forEach((o, i) => {
       if (o.gone) return;
-      const d = Math.hypot((flat ? o.x * AIM : o.x) - this.x, flat ? (o.y - this.y) * 0.15 : o.y - this.y) - (i === c.target ? 0.3 : 0);
+      const d = (swarm ? Math.hypot(o.x - this.sight.x, o.y - this.sight.y) : Math.abs(o.x * AIM - this.x)) - (i === c.target ? 0.3 : 0);
       if (d < bestDistance) {
         bestDistance = d;
         best = i;
       }
     });
     if (this.pointed >= 0 && c.options[this.pointed]?.gone === false) best = this.pointed;
+    const aimed = c.options[best];
+    if (aimed) Object.assign(this.sight, { x: aimed.x, y: aimed.y });
     if (best !== c.target) {
       c.target = best;
       if (best >= 0) this.events.push({ type: 'target', index: best });
@@ -798,6 +847,7 @@ export class Flight {
     c.caught++;
     // What was flown through stays behind.
     this.s += this.lunge;
+    this.struck += this.lunge;
     c.limit = Math.max(c.limit, this.s + 4);
     this.lunge = 0;
     let last = true;

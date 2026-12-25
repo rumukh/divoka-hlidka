@@ -1,3 +1,4 @@
+import { patiently } from '../core/patience';
 import type { Lang } from '../learn/types';
 import { url } from '../view/assets';
 import manifestJson from './manifest.json';
@@ -136,7 +137,7 @@ export class Sound {
     if (!found) {
       found = (async () => {
         try {
-          const response = await fetch(url(`audio/${file}`));
+          const response = await patiently(() => fetch(url(`audio/${file}`)));
           if (!response.ok) return null;
           const data = await response.arrayBuffer();
           const context = this.context ?? new OfflineAudioContext(2, 1, 44100);

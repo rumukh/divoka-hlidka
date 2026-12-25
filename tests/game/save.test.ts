@@ -71,6 +71,25 @@ describe('saved games', () => {
     expect(store.pilot?.name).toBe('Blesk');
   });
 
+  it('go on where the browser forbids even to ask for its storage', () => {
+    const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get: () => {
+        throw new Error('blocked');
+      },
+    });
+    try {
+      const store = new SaveStore();
+      store.add(newPilot('Blesk'));
+      expect(store.persistent).toBe(false);
+      expect(store.pilot?.name).toBe('Blesk');
+    } finally {
+      if (before) Object.defineProperty(globalThis, 'localStorage', before);
+      else Reflect.deleteProperty(globalThis, 'localStorage');
+    }
+  });
+
   it('fill in settings that older saves do not know', () => {
     const old = { ...newPilot('Blesk'), settings: { lang: 'en' }, look: { fur: 'lilac' } };
     const pilot = restorePilot(JSON.parse(JSON.stringify(old)));

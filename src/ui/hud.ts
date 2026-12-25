@@ -56,7 +56,10 @@ export class Hud {
   private help: HTMLElement | null = null;
   private pad: { root: HTMLElement; out: HTMLElement; value: string } | null = null;
   private tip: HTMLElement | null = null;
-  private tipUntil = 0;
+  private tipKind: Tip | null = null;
+  /** Milliseconds until the tip goes away; the one for steering counts only while she steers. */
+  private tipLeft = 0;
+  private now = 0;
   private lesson: HTMLElement | null = null;
   private shownDust = -1;
   private shownBugs = -1;
@@ -120,6 +123,7 @@ export class Hud {
 
   /** Writes the names of the keys under the buttons. */
   keys(device: Device): void {
+    if (this.tip && this.tipKind) this.tip.replaceChildren(...this.tipParts(this.tipKind));
     const hint = this.task?.querySelector('.note .key');
     if (hint && this.noteDevice !== device && device !== 'touch') hint.textContent = keyName(this.flight.challenge?.task.mechanic === 'hunt' ? 'echo' : 'dash', device);
     for (const [button, action] of [
@@ -167,9 +171,11 @@ export class Hud {
     this.echoButton.classList.toggle('wait', flight.echoWait > 0);
     // During a task only fingers need these buttons (for the echo), and never above the number pad.
     this.abilities.classList.toggle('away', flight.challenge !== null && (this.hooks.input.device !== 'touch' || this.pad !== null));
-    if (this.tip && now > this.tipUntil) {
-      this.tip.remove();
-      this.tip = null;
+    const passed = Math.min(100, Math.max(0, now - this.now));
+    this.now = now;
+    if (this.tip) {
+      if (this.tipKind !== 'steer' || Math.hypot(flight.steerX, flight.steerY) > 0.35) this.tipLeft -= passed;
+      if (this.tipLeft <= 0) this.hideTip();
     }
     this.challenge();
   }
@@ -199,7 +205,13 @@ export class Hud {
         this.toast(t('gemFound'));
         break;
       case 'tip':
-        this.showTip(event.tip, event.tip === 'steer' ? 7 : 6);
+        this.showTip(event.tip, event.tip === 'steer' ? 1.3 : 10);
+        break;
+      case 'dash':
+      case 'echo':
+      case 'turbo':
+        // Understood: the tip has done its work.
+        if (this.tipKind === event.type) this.tipLeft = Math.min(this.tipLeft, 600);
         break;
       case 'answer':
         if (event.correct && event.last) {
@@ -221,10 +233,7 @@ export class Hud {
         this.showSolution();
         break;
       case 'challenge':
-        if (event.phase === 'start') {
-          this.tip?.remove();
-          this.tip = null;
-        }
+        if (event.phase === 'start') this.hideTip();
         if (event.phase === 'end') {
           this.closeTask();
           if (this.later) this.showTip(this.later, 3.5);
@@ -250,18 +259,26 @@ export class Hud {
   }
 
   showTip(tip: Tip, seconds: number): void {
-    const { device } = this.hooks.input;
-    const key = (action: Action): HTMLElement => h('span', { class: 'key' }, keyName(action, device));
-    const parts: Record<Tip, (Node | string)[]> = {
-      steer: [` `],
-      dash: [icon('dash'), t('dash'), key('dash')],
-      echo: [icon('echo'), t('echo'), key('echo')],
-      turbo: [icon('turbo'), t('turbo'), key('turbo')],
-    };
-    this.tip?.remove();
-    this.tip = h('div', { class: 'tip panel' }, ...parts[tip]);
+    this.hideTip();
+    this.tipKind = tip;
+    this.tipLeft = seconds * 1000;
+    this.tip = h('div', { class: `tip panel ${tip}` }, ...this.tipParts(tip));
     this.root.append(this.tip);
-    this.tipUntil = performance.now() + seconds * 1000;
+  }
+
+  private tipParts(tip: Tip): (Node | string)[] {
+    const { device } = this.hooks.input;
+    const key = (name: string): HTMLElement => h('span', { class: 'key' }, name);
+    if (tip !== 'steer') return [icon(tip), t(tip), key(keyName(tip, device))];
+    if (device === 'gamepad') return [t('tipSteer'), t('tipSteerPad')];
+    if (device === 'touch') return [t('tipSteer'), t('tipSteerTouch')];
+    return [t('tipSteer'), h('span', { class: 'arrows' }, ...['←', '↑', '↓', '→'].map(key)), t('tipSteerMouse')];
+  }
+
+  private hideTip(): void {
+    this.tip?.remove();
+    this.tip = null;
+    this.tipKind = null;
   }
 
   /** Subtitles with the face of the speaker. */

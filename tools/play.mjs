@@ -212,13 +212,21 @@ function install() {
       }
       return;
     }
-    const x = (hunt ? o.x : o.x * 0.57) - flight.x;
-    const y = hunt ? o.y - flight.y : 0;
     if (c.target === index) {
       rest();
       press('dash');
       d.cool = now + 500;
-    } else steer(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)), flight);
+    } else if (hunt) {
+      // One push, then let go, like somebody who presses an arrow key several times.
+      const from = c.options[c.target] ?? { x: 0, y: 0 };
+      const [dx, dy] = [o.x - from.x, o.y - from.y];
+      const lost = Math.random() < 0.12;
+      if (d.pushed) rest();
+      else if (Math.abs(dy) > 1.5 !== lost) steer(0, Math.sign(dy) || 1, flight);
+      else steer(Math.sign(dx) || 1, 0, flight);
+      d.pushed = !d.pushed;
+      d.cool = now + 110;
+    } else steer(Math.max(-1, Math.min(1, o.x * 0.57 - flight.x)), 0, flight);
   };
   const fly = (run, now) => {
     const { flight } = run;
@@ -320,7 +328,15 @@ for (const level of levels) {
     // The next level is started from the results; anything else through the map.
     const next = page.locator('.results .btn.gold');
     if (await next.count()) await next.click();
-    else await page.evaluate((id) => window.game.launch(id), level);
+    else {
+      // The story has opened the cave by itself.
+      await page.waitForFunction(() => window.game.run && !window.game.busy, null, { timeout: 180000 });
+      await page.evaluate((id) => {
+        const { game } = window;
+        for (const before of ['cave', 'pond', 'town']) if (before !== id) game.saves.pilot.levels[before] ??= { plays: 1, best: 1, medal: 1, gems: 0 };
+        game.launch(id);
+      }, level);
+    }
   }
   await page.waitForFunction((id) => window.game.run?.id === id && !window.game.busy && !window.game.run.booked, level, { timeout: 180000 });
   const loading = Date.now() - clicked;
@@ -329,12 +345,17 @@ for (const level of levels) {
   }, device);
   let lastShot = Date.now() - every + 4000;
   let lessons = 0;
+  const tips = new Set();
   let paused = false;
   const began = Date.now();
   for (;;) {
     await wait(250);
-    const state = await page.evaluate(() => ({ story: !!document.querySelector('.screen.story'), results: !!document.querySelector('.results'), s: window.game.run?.flight.s, challenge: !!window.game.run?.flight.challenge, problems: window.driver.problems.splice(0) }));
+    const state = await page.evaluate(() => ({ story: !!document.querySelector('.screen.story'), results: !!document.querySelector('.results'), s: window.game.run?.flight.s, challenge: !!window.game.run?.flight.challenge, tip: document.querySelector('.tip')?.textContent, problems: window.driver.problems.splice(0) }));
     for (const p of state.problems) problem(`${level}: ${p}`);
+    if (state.tip !== undefined && !tips.has(state.tip)) {
+      tips.add(state.tip);
+      if (state.tip.trim().length < 4) problem(`${level}: a tip without words: "${state.tip}"`);
+    }
     if (state.story || state.results) break;
     const before = await lessonStep();
     if (before) {
@@ -400,6 +421,8 @@ for (const level of levels) {
   console.log(`  ${report.memory}`);
   console.log(`  ${JSON.stringify(report.result)}`);
   console.log(`  ${report.tasks.join(', ')}`);
+  if (tips.size) console.log(`  tips: ${[...tips].join(' | ')}`);
+  else if (level === 'cave') problem('cave: nobody was told how to steer');
 }
 
 // Home, wardrobe, star map; then a reload.

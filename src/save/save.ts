@@ -128,13 +128,23 @@ export function restorePilot(value: unknown): Pilot | null {
   };
 }
 
+/** Where cookies are blocked, a browser throws an error at the mere mention of its storage. */
+function ownStorage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export class SaveStore {
   data: SaveFile;
   /** False when the browser refuses to keep data (private window). */
   persistent = true;
 
-  constructor(private readonly storage: Storage | null = typeof localStorage === 'undefined' ? null : localStorage) {
+  constructor(private readonly storage: Storage | null = ownStorage()) {
     this.data = { version: 1, current: null, pilots: [] };
+    if (!storage) this.persistent = false;
     try {
       const raw = this.storage?.getItem(KEY);
       if (raw) this.data = SaveStore.parse(raw) ?? this.data;

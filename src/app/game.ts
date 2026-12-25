@@ -21,6 +21,7 @@ import { Hud } from '../ui/hud';
 import {
   learnNews,
   levelsScreen,
+  loadAgain,
   newPilotScreen,
   parentGate,
   parentsScreen,
@@ -817,6 +818,17 @@ export class Game {
     );
     this.open(null);
     this.ui.append(cover);
+    try {
+      await this.prepare(id, level, cover);
+    } catch (error) {
+      console.error(error);
+      cover.querySelector('.bar')?.replaceWith(loadAgain());
+      this.open(cover);
+    }
+  }
+
+  /** Loads and builds a level behind its cover, then lets the flight begin. */
+  private async prepare(id: LevelId, level: LevelDef, cover: HTMLElement): Promise<void> {
     const bar = cover.querySelector<HTMLElement>('i') as HTMLElement;
     const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
     await pause(60);

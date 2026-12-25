@@ -53,15 +53,19 @@ export class Jiskra {
     this.mood = good ? 1 : -1;
   }
 
-  /** `helping` = 1 while a task is open: Jiskra moves forward to the side of the picture. */
-  update(dt: number, hero: THREE.Vector3, turn: THREE.Quaternion, helping: number, camera: THREE.Camera): void {
+  /** `helping` = 1 while a task is open. `spot`: her place next to the hero in the menus. */
+  update(dt: number, hero: THREE.Vector3, turn: THREE.Quaternion, helping: number, camera: THREE.Camera, spot?: THREE.Vector3): void {
     const t = G.uTime.value;
     this.mood = THREE.MathUtils.damp(this.mood, 0, 1.6, dt);
     const happy = Math.max(0, this.mood);
     // Model space of the hero: +x is the left of the picture.
-    this.offset.set(1.75 + 0.35 * Math.sin(t * 1.1) - helping * 0.2, 0.95 + 0.3 * Math.sin(t * 1.7) + happy * Math.sin(t * 9) * 0.5, 0.5 + 0.4 * Math.sin(t * 0.8) + helping * 0.6);
+    // While someone is thinking she keeps beside the wing, not above it: that is where the answers are.
+    const calm = 1 - 0.5 * helping;
+    this.offset.set(1.75 + helping * 1.25 + 0.35 * calm * Math.sin(t * 1.1), 0.95 - helping * 1.15 + 0.3 * calm * Math.sin(t * 1.7) + happy * Math.sin(t * 9) * 0.5, 0.5 + 0.4 * Math.sin(t * 0.8));
     if (happy > 0.05) this.offset.applyAxisAngle(FORWARD, happy * 5.5);
-    this.wanted.copy(this.offset).applyQuaternion(turn).add(hero);
+    this.offset.applyQuaternion(turn);
+    if (spot) this.offset.set(spot.x + 0.16 * Math.sin(t * 1.1), spot.y + 0.16 * Math.sin(t * 1.7), spot.z);
+    this.wanted.copy(this.offset).add(hero);
     // She travels with the hero; only the rest is smoothed. Otherwise speed would drag her back
     // into the camera.
     if (this.started) this.root.position.add(this.moved.subVectors(hero, this.lastHero));
@@ -70,7 +74,7 @@ export class Jiskra {
       this.root.position.copy(this.wanted);
       this.started = true;
     }
-    this.root.position.lerp(this.wanted, 1 - Math.exp(-dt * 11));
+    this.root.position.lerp(this.wanted, 1 - Math.exp(-dt * (spot ? 3 : 11)));
     // Faces the camera a little, looks at the hero otherwise.
     this.face.copy(camera.position).sub(this.root.position).normalize();
     this.root.quaternion.copy(turn);
