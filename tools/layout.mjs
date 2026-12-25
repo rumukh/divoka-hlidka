@@ -109,6 +109,7 @@ for (const [width, height] of sizes) {
                 const help = box('.help');
                 const pad = box('.pad');
                 const helpers = box('.helpers');
+                const pause = box('.corner button');
                 for (const [name, b] of Object.entries({ card, help, pad, helpers })) {
                   if (!b) continue;
                   const out = Math.max(-b.r.left, -b.r.top, b.r.right - W, b.r.bottom - H);
@@ -116,7 +117,7 @@ for (const [width, height] of sizes) {
                   const cut = Math.max(b.e.scrollHeight - b.e.clientHeight, b.e.scrollWidth - b.e.clientWidth);
                   if (cut > 3) note(`${name} is cut off`, cut);
                 }
-                for (const [name, a, b] of [['help over card', help, card], ['help over pad', help, pad], ['pad over card', pad, card], ['help over helpers', help, helpers]]) if (a && b && overlap(a, b)) note(name, 1);
+                for (const [name, a, b] of [['help over card', help, card], ['help over pad', help, pad], ['pad over card', pad, card], ['help over helpers', help, helpers], ['helpers over pause', helpers, pause], ['card over pause', card, pause], ['pad over helpers', pad, helpers]]) if (a && b && overlap(a, b)) note(name, 1);
                 // The camera needs the lower half of the picture for the actors and the hero.
                 if (hud.edge !== null && hud.edge < 0.12) note('card leaves too little room', (0.12 - hud.edge) * 50);
               };

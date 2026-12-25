@@ -346,15 +346,20 @@ for (const level of levels) {
   let lastShot = Date.now() - every + 4000;
   let lessons = 0;
   const tips = new Set();
+  const blanks = new Set();
   let paused = false;
   const began = Date.now();
   for (;;) {
     await wait(250);
-    const state = await page.evaluate(() => ({ story: !!document.querySelector('.screen.story'), results: !!document.querySelector('.results'), s: window.game.run?.flight.s, challenge: !!window.game.run?.flight.challenge, tip: document.querySelector('.tip')?.textContent, problems: window.driver.problems.splice(0) }));
+    const state = await page.evaluate(() => ({ story: !!document.querySelector('.screen.story'), results: !!document.querySelector('.results'), s: window.game.run?.flight.s, challenge: !!window.game.run?.flight.challenge, tip: document.querySelector('.tip')?.textContent, blank: [...document.querySelectorAll('.hud .key')].find((k) => !k.textContent.trim())?.parentElement.textContent, problems: window.driver.problems.splice(0) }));
     for (const p of state.problems) problem(`${level}: ${p}`);
     if (state.tip !== undefined && !tips.has(state.tip)) {
       tips.add(state.tip);
       if (state.tip.trim().length < 4) problem(`${level}: a tip without words: "${state.tip}"`);
+    }
+    if (state.blank !== undefined && !blanks.has(state.blank)) {
+      blanks.add(state.blank);
+      problem(`${level}: an empty key next to "${state.blank}" (${device})`);
     }
     if (state.story || state.results) break;
     const before = await lessonStep();

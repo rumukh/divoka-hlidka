@@ -22,6 +22,7 @@ import {
   learnNews,
   levelsScreen,
   loadAgain,
+  loadPictures,
   newPilotScreen,
   parentGate,
   parentsScreen,
@@ -34,6 +35,7 @@ import {
   starMapScreen,
   storyScreen,
   titleScreen,
+  uprightNote,
   wardrobeScreen,
 } from '../ui/screens';
 import { lang, setLang, t, tr } from '../ui/strings';
@@ -94,6 +96,7 @@ export class Game {
     root.append(canvas, this.ui);
     const pilot = this.saves.pilot;
     setLang(pilot?.settings.lang ?? (navigator.language.startsWith('cs') || navigator.language.startsWith('sk') ? 'cs' : 'cs'));
+    root.append(uprightNote());
     this.stage = new Stage(canvas, this.wantedQuality(pilot));
     this.stage.resize(innerWidth, innerHeight);
     this.input = new Input(canvas);
@@ -101,7 +104,13 @@ export class Game {
     this.input.onTap = (x, y) => this.tap(x, y);
     this.input.onDevice = (device) => this.run?.hud.keys(device);
     this.speaker.onLine = (who, text, seconds) => this.run?.hud.say(who, text, seconds);
-    addEventListener('resize', () => this.stage.resize(innerWidth, innerHeight));
+    addEventListener('resize', () => {
+      this.stage.resize(innerWidth, innerHeight);
+      if (innerWidth > innerHeight * 0.95) return;
+      // The page asks to turn the screen; meanwhile nothing is missed.
+      root.querySelector('.upright')?.replaceWith(uprightNote());
+      if (this.run && !this.run.flight.finished) this.pause();
+    });
     addEventListener('pointerdown', () => this.sound.unlock(), true);
     addEventListener('keydown', () => this.sound.unlock(), true);
     addEventListener('visibilitychange', () => {
@@ -217,6 +226,8 @@ export class Game {
     setTimeout(() => loading.remove(), 800);
     if (this.saves.data.pilots.length === 0) this.openNewPilot(true);
     else this.openTitle(true);
+    const intro = this.saves.pilot?.seen.includes('intro') ? [] : this.pages('intro').map((p) => p.picture);
+    loadPictures([...intro, ...LEVEL_IDS.map((id) => `level-${id}.webp`), ...['echo', 'jiskra', 'kapitan', 'komarula'].map((who) => `face-${who}.webp`)]);
   }
 
   private async fonts(): Promise<void> {
@@ -300,6 +311,7 @@ export class Game {
       });
     }
     show.edge = hud.edge;
+    show.aside = hud.aside;
     show.update(dt, run.clock / STEP);
     hud.update(now);
     if (show.hero.stroke && !c) this.sound.play('flap', { gain: 0.16, rate: 0.94 + Math.random() * 0.12 });
@@ -768,8 +780,12 @@ export class Game {
 
   // ------------------------------------------------------------------------------ story
 
+  private pages(name: 'intro' | 'outro'): { picture: string; who: string; text: { cs: string; en: string }; id: string }[] {
+    return [...LINES.values()].filter((l) => l.id.startsWith(`${name}.`)).map((l) => ({ picture: `story-${l.id.replace('.', '-')}.webp`, who: l.who, text: { cs: l.cs, en: l.en }, id: l.id }));
+  }
+
   private story(name: 'intro' | 'outro', done: () => void): void {
-    const pages = [...LINES.values()].filter((l) => l.id.startsWith(`${name}.`)).map((l) => ({ picture: `story-${l.id.replace('.', '-')}.webp`, who: l.who, text: { cs: l.cs, en: l.en }, id: l.id }));
+    const pages = this.pages(name);
     this.sound.playMusic('story');
     this.sound.stopLoops();
     this.speaker.stop();
@@ -830,6 +846,7 @@ export class Game {
   /** Loads and builds a level behind its cover, then lets the flight begin. */
   private async prepare(id: LevelId, level: LevelDef, cover: HTMLElement): Promise<void> {
     const bar = cover.querySelector<HTMLElement>('i') as HTMLElement;
+    if (id === 'storm') loadPictures(this.pages('outro').map((p) => p.picture));
     const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
     await pause(60);
     bar.style.width = '18%';

@@ -69,6 +69,8 @@ export class Show {
   private struck = 0;
   /** Lower edge of the task card on the screen, once the page has drawn it. */
   edge: number | null = null;
+  /** The left side of the picture is covered, although the card is not there. */
+  aside = false;
   /** 1 right after the camera has changed its job, falling to 0. */
   private ease = 0;
   private wasThinking = false;
@@ -278,7 +280,7 @@ export class Show {
       const y = ((edge + place) * slope - top / far + HOVER / want.back) / (1 / want.back - 1 / far);
       want.y = THREE.MathUtils.clamp(y, 1 - height, height + 1.6);
       want.lookY = top - edge * slope * far;
-      if (sideCard(c.task, aspect)) want.shift = sideShift(c.task);
+      if (sideCard(c.task, aspect) || (this.aside && c.task.mechanic !== 'lock')) want.shift = sideShift(c.task);
     } else {
       want.fov = 60 + pose.turbo * 17 * gentle + (flight.boost > 0 ? 9 * gentle : 0) + flight.dash * 5 * gentle;
       want.back = 6.6 + pose.turbo * 1.6 + (flight.boost > 0 ? 0.7 : 0);

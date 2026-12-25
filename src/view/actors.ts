@@ -342,6 +342,8 @@ abstract class Target {
   protected gone = -1;
   protected good = false;
   busy = false;
+  /** Smaller than 1 where many have to stand side by side. */
+  size = 1;
   protected readonly random = Math.random() * 10;
 
   abstract show(option: Option, lang: Lang, hidden: boolean): void;
@@ -586,6 +588,7 @@ class Gate extends Target {
     this.open = 0;
     this.gone = -1;
     this.shake = 0;
+    this.root.scale.setScalar(this.size);
     this.root.visible = true;
   }
 
@@ -610,7 +613,7 @@ class Gate extends Target {
     (u.uOpen as THREE.IUniform).value = this.open;
     this.shake = Math.max(0, this.shake - dt * 1.6);
     const wobble = Math.sin(t * 38) * this.shake * 0.12;
-    const s = THREE.MathUtils.damp(this.root.scale.x, live && target ? 1.07 : 1, 9, dt);
+    const s = THREE.MathUtils.damp(this.root.scale.z, (live && target ? 1.07 : 1) * this.size, 9, dt);
     this.root.scale.set(s + wobble, s - wobble, s);
     this.skin.position.z = Math.sin(t * 30) * this.shake * 0.5;
   }
@@ -748,9 +751,13 @@ export class Actors {
       this.leaving.add(t);
     }
     const free = this.pool(c).filter((t) => !this.leaving.has(t) || !t.root.visible);
+    // The rings of neighbouring gates must not cover each other.
+    const [first, second] = c.options;
+    const size = c.task.mechanic === 'gates' && first && second ? Math.min(1, Math.abs(second.x - first.x) / 8.4) : 1;
     this.active = c.options.map((option, i) => {
       const target = (free[i] ?? this.pool(c)[i]) as Target;
       this.leaving.delete(target);
+      target.size = size;
       target.show(option, this.hooks.lang(), c.task.mechanic === 'hunt' && !c.revealed);
       return target;
     });

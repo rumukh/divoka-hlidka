@@ -30,6 +30,8 @@ export class Input {
   /** Pointer in picture coordinates, -1 to 1, y up. */
   readonly pointer = { x: 0, y: 0, active: false };
   private readonly held = new Set<string>();
+  /** Pressed since the last look, perhaps already let go: a short press must not get lost between two frames. */
+  private readonly tapped = new Set<string>();
   private readonly fresh = new Set<Action>();
   private stick = { x: 0, y: 0 };
   private touch: { id: number; x: number; y: number; dx: number; dy: number; at: number; moved: boolean } | null = null;
@@ -49,6 +51,8 @@ export class Input {
     addEventListener('keydown', this.keydown);
     addEventListener('keyup', (e) => this.held.delete(e.code));
     addEventListener('blur', () => this.held.clear());
+    // Also in the menus: who taps there gets instructions for fingers from the start.
+    addEventListener('pointerdown', (e) => this.use(e.pointerType === 'mouse' ? 'mouse' : 'touch'), { capture: true });
     surface.addEventListener('pointerdown', this.pointerdown);
     addEventListener('pointermove', this.pointermove);
     addEventListener('pointerup', this.pointerup);
@@ -78,6 +82,7 @@ export class Input {
     if (this.flying && /^(Arrow|Space|Key[WASDEHRP]|Escape|Shift|Digit|Numpad|Tab)/.test(e.code)) e.preventDefault();
     if (e.repeat) return;
     this.held.add(e.code);
+    this.tapped.add(e.code);
     this.use('keyboard');
     const action = KEYS[e.code];
     if (action) this.emit(action, 'keyboard');
@@ -184,11 +189,12 @@ export class Input {
   steer(hero: { x: number; y: number }, shift = 0): { x: number; y: number } {
     let x = 0;
     let y = 0;
-    const key = (...codes: string[]): boolean => codes.some((c) => this.held.has(c));
+    const key = (...codes: string[]): boolean => codes.some((c) => this.held.has(c) || this.tapped.has(c));
     if (key('ArrowLeft', 'KeyA')) x -= 1;
     if (key('ArrowRight', 'KeyD')) x += 1;
     if (key('ArrowUp', 'KeyW')) y += 1;
     if (key('ArrowDown', 'KeyS')) y -= 1;
+    this.tapped.clear();
     if (x || y) {
       this.pointer.active = false;
       return { x, y };
@@ -216,5 +222,6 @@ export class Input {
   clear(): void {
     this.fresh.clear();
     this.held.clear();
+    this.tapped.clear();
   }
 }

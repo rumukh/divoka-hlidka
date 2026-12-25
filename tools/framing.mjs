@@ -93,6 +93,7 @@ for (const [width, height] of sizes) {
               hud.handle(e);
             }
             show.edge = hud.edge;
+            show.aside = hud.aside;
             show.update(STEP, 0);
             hud.update(performance.now());
           };
@@ -139,6 +140,7 @@ for (const [width, height] of sizes) {
           console.log(`${width}x${height} ${level} ${i} ${found.mechanic} ${found.skill} (${found.zone}${figure ? ', picture' : ''}): ${found.problems.slice(0, 6).join('; ')}${found.problems.length > 6 ? `; ${found.problems.length - 6} more` : ''}`);
         }
         if (shots) {
+          await page.evaluate(() => document.querySelectorAll('.toast').forEach((node) => node.remove()));
           await page.waitForTimeout(120);
           await page.screenshot({ path: resolve('.captures', `framing-${level}-${i}-${found.mechanic}${figure ? '-pic' : ''}.png`) });
         }

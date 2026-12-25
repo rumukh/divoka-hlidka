@@ -67,7 +67,6 @@ export class Hud {
   private hintButton: HTMLButtonElement | null = null;
   private speechTimer = 0;
   private lastTask: Challenge | null = null;
-  private noteDevice: Device | null = null;
   /** A tip that waits for the end of the task. */
   private later: Tip | null = null;
   /** The card of this task lies at the side. */
@@ -77,6 +76,8 @@ export class Hud {
    * keep the actors below it; null without a card or with a card at the side.
    */
   edge: number | null = null;
+  /** An explanation covers the left side of the picture (phones), so the flight has to move aside. */
+  aside = false;
 
   constructor(
     private readonly flight: Flight,
@@ -124,8 +125,8 @@ export class Hud {
   /** Writes the names of the keys under the buttons. */
   keys(device: Device): void {
     if (this.tip && this.tipKind) this.tip.replaceChildren(...this.tipParts(this.tipKind));
-    const hint = this.task?.querySelector('.note .key');
-    if (hint && this.noteDevice !== device && device !== 'touch') hint.textContent = keyName(this.flight.challenge?.task.mechanic === 'hunt' ? 'echo' : 'dash', device);
+    const c = this.flight.challenge;
+    if (c) this.task?.querySelector('.note.how')?.replaceChildren(...this.how(c, device));
     for (const [button, action] of [
       [this.dashButton, 'dash'],
       [this.echoButton, 'echo'],
@@ -264,12 +265,13 @@ export class Hud {
     this.tipLeft = seconds * 1000;
     this.tip = h('div', { class: `tip panel ${tip}` }, ...this.tipParts(tip));
     this.root.append(this.tip);
+    if (tip !== 'steer') ({ dash: this.dashButton, echo: this.echoButton, turbo: this.turboButton })[tip].classList.add('wanted');
   }
 
   private tipParts(tip: Tip): (Node | string)[] {
     const { device } = this.hooks.input;
     const key = (name: string): HTMLElement => h('span', { class: 'key' }, name);
-    if (tip !== 'steer') return [icon(tip), t(tip), key(keyName(tip, device))];
+    if (tip !== 'steer') return device === 'touch' ? [t('tipTouch'), icon(tip), t(tip)] : [icon(tip), t(tip), key(keyName(tip, device))];
     if (device === 'gamepad') return [t('tipSteer'), t('tipSteerPad')];
     if (device === 'touch') return [t('tipSteer'), t('tipSteerTouch')];
     return [t('tipSteer'), h('span', { class: 'arrows' }, ...['←', '↑', '↓', '→'].map(key)), t('tipSteerMouse')];
@@ -279,6 +281,7 @@ export class Hud {
     this.tip?.remove();
     this.tip = null;
     this.tipKind = null;
+    this.abilities.querySelector('.wanted')?.classList.remove('wanted');
   }
 
   /** Subtitles with the face of the speaker. */
@@ -310,13 +313,24 @@ export class Hud {
     if (c.task.mechanic === 'hunt' && this.task) {
       const note = this.task.querySelector('.note');
       const left = c.options.filter((o) => o.good && !o.gone).length;
-      const text = c.revealed ? t('left', { n: left }) : '';
-      if (note && note.getAttribute('data-s') !== `${text}${c.revealed}`) {
-        note.setAttribute('data-s', `${text}${c.revealed}`);
-        note.replaceChildren(...(c.revealed ? [text] : [icon('echo'), t('sendEcho'), h('span', { class: 'key' }, keyName('echo', this.hooks.input.device))].filter((x) => x !== '')));
+      const { device } = this.hooks.input;
+      const text = c.revealed ? t('left', { n: left }) : device;
+      if (note && note.getAttribute('data-s') !== text) {
+        note.setAttribute('data-s', text);
+        note.replaceChildren(...(c.revealed ? [text] : this.how(c, device)));
       }
     }
     this.hintButton?.toggleAttribute('disabled', c.solved || c.hints >= c.task.hints.length);
+  }
+
+  /** What to do in a task, in the words of the device in use. Fingers press no keys. */
+  private how(c: Challenge, device: Device): (Node | string)[] {
+    const { mechanic } = c.task;
+    const key = (action: Action): Node[] => (device === 'touch' ? [] : [h('span', { class: 'key' }, keyName(action, device))]);
+    if (mechanic === 'hunt') return [icon('echo'), t('sendEcho'), ...key('echo')];
+    const gate = mechanic === 'gates' || mechanic === 'tunnel';
+    if (device === 'touch') return [t(gate ? 'tipGateTouch' : 'tipAimTouch')];
+    return [t(gate ? 'tipGate' : 'tipAim'), ...key('dash')];
   }
 
   private openTask(c: Challenge): void {
@@ -331,8 +345,10 @@ export class Hud {
     else if (task.mechanic === 'chain') {
       note.className = 'chain';
       this.fillChain(note, c);
-    } else if (task.mechanic !== 'hunt' && c.id <= 3 && device !== 'touch') note.append(t(task.mechanic === 'gates' || task.mechanic === 'tunnel' ? 'tipGate' : 'tipAim'), h('span', { class: 'key' }, keyName('dash', device)));
-    this.noteDevice = device;
+    } else if (task.mechanic !== 'hunt' && c.id <= 3) {
+      note.className = 'note how';
+      note.append(...this.how(c, device));
+    }
     const read = h('button', { class: 'btn ghost round', 'aria-label': t('read'), tabindex: '-1', onclick: () => this.hooks.readTask() }, icon('speaker'));
     this.hintButton = h('button', { class: 'btn ghost round', 'aria-label': t('hint'), tabindex: '-1', onclick: () => this.hooks.input.press('hint') }, icon('bulb'));
     this.task = h(
@@ -385,11 +401,12 @@ export class Hud {
       h('p', {}, taskText(tr(what.text))),
       what.figure ? h('div', { html: figureSvg(what.figure, lang()) }) : null,
     );
+    this.root.classList.add('helped');
+    this.aside = !this.side && innerHeight <= 480;
     // Next to a side card the help continues the column; the right side belongs to the flight.
-    if (this.side && this.task) {
-      this.task.classList.add('helped');
-      this.task.append(this.help);
-    } else this.layer.append(this.help);
+    if (this.side && this.task) this.task.append(this.help);
+    else this.layer.append(this.help);
+    this.measure();
   }
 
   private why(): string | undefined {
@@ -413,7 +430,8 @@ export class Hud {
   private closeHelp(): void {
     this.help?.remove();
     this.help = null;
-    this.task?.classList.remove('helped');
+    this.root.classList.remove('helped');
+    this.aside = false;
   }
 
   private closeTask(): void {

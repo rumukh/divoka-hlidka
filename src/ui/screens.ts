@@ -11,6 +11,16 @@ import { lang, number, t, tr } from './strings';
 
 const picture = (name: string): string => url(`img/${name}`);
 
+const ahead: HTMLImageElement[] = [];
+/** Loads pictures in the background, so that no screen opens with an empty frame. */
+export function loadPictures(names: readonly string[]): void {
+  for (const name of names) {
+    const image = new Image();
+    image.src = picture(name);
+    ahead.push(image);
+  }
+}
+
 // ---------------------------------------------------------------------------------- medals
 
 const METALS: readonly [string, string, string][] = [
@@ -623,6 +633,11 @@ export function restScreen(face: string, words: Text, rest: () => void, more: ()
       h('div', { class: 'go' }, h('button', { class: 'btn ghost', onclick: more }, t('restMore')), h('button', { class: 'btn gold', 'data-first': true, onclick: rest }, t('restGo'))),
     ),
   );
+}
+
+/** Covers the picture on upright screens, which are too narrow for a flight (see the style sheet). */
+export function uprightNote(): HTMLElement {
+  return h('div', { class: 'upright' }, h('i'), t('upright'));
 }
 
 /** When something could not be loaded. Nothing is lost: progress is saved, and the page starts anew. */

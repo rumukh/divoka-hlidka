@@ -10,6 +10,7 @@ export const STRINGS = {
   loading: s('Rozsvěcíme hvězdy…', 'Lighting the stars…'),
   loadError: s('Něco se nenačetlo. Možná vypadl internet.', 'Something did not load. Maybe the internet is down.'),
   loadAgain: s('Zkusit znovu', 'Try again'),
+  upright: s('Otoč obrazovku na šířku. Netopýr potřebuje místo na křídla!', 'Turn your screen sideways. The bat needs room for his wings!'),
   noWebgl: s('Hra potřebuje prohlížeč s podporou WebGL 2.', 'The game needs a browser with WebGL 2.'),
   start: s('Ťukni nebo stiskni mezerník', 'Click or press Space'),
 
@@ -63,6 +64,9 @@ export const STRINGS = {
   tipSteerTouch: s('tahem prstu', 'by dragging your finger'),
   tipAim: s('Zamiř na lucernu a udeř', 'Aim at a lantern and strike'),
   tipGate: s('Zamiř na bránu a proleť', 'Aim at a gate and fly through'),
+  tipTouch: s('Ťukni na', 'Tap'),
+  tipAimTouch: s('Ťukni na správnou lucernu', 'Tap the right lantern'),
+  tipGateTouch: s('Ťukni na správnou bránu', 'Tap the right gate'),
   keySpace: s('mezerník', 'Space'),
   keyShift: s('Shift', 'Shift'),
   keyClick: s('klik', 'click'),

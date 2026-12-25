@@ -60,6 +60,7 @@ for (const level of levels) {
         hud.handle(e);
       }
       show.edge = hud.edge;
+      show.aside = hud.aside;
       show.update(1 / 60, 0);
       hud.update(n * 16.7);
       const moved = camera.position.distanceTo(eye);
