@@ -200,7 +200,7 @@ export class Learner {
     const { tier, stars, recent } = this.skill(id);
     const results = [...recent, true].slice(-RECENT);
     const again = stars[tier] === STARS;
-    const mastered = isMastered(results, this.isStrong(), again);
+    const mastered = isMastered(results, this.isStrong(), again, tier);
     const lit = mastered ? STARS : Math.max(stars[tier], results.slice(-3).filter(Boolean).length >= 2 ? 2 : 1);
     this.update(id, { recent: results, misses: 0, stars: { ...stars, [tier]: lit } });
 
@@ -268,11 +268,15 @@ const first = <T>(items: readonly T[], value: (item: T) => number): T => items.r
 const inLast = (results: readonly boolean[], n: number): number => (results.length < n ? -1 : results.slice(-n).filter(Boolean).length);
 
 /**
- * Is the tier mastered? Three right answers at the start are enough for a child who does well in
- * general. Otherwise, and after a step down, the evidence has to be longer.
+ * Is the tier mastered? A world is played once, so a child who does well in general climbs quickly to
+ * what is new for it: two right answers at the start are enough for the first two tiers, three for the
+ * last one. Otherwise, and after a step down, the evidence has to be longer.
  */
-export function isMastered(results: readonly boolean[], strong: boolean, again: boolean): boolean {
-  if (strong && !again) return (results.length === 3 && inLast(results, 3) === 3) || inLast(results, 4) === 4 || inLast(results, 6) >= 5;
+export function isMastered(results: readonly boolean[], strong: boolean, again: boolean, tier: Tier): boolean {
+  if (strong && !again) {
+    if (tier < 3) return (results.length === 2 && inLast(results, 2) === 2) || inLast(results, 3) === 3 || inLast(results, 6) >= 5;
+    return (results.length === 3 && inLast(results, 3) === 3) || inLast(results, 4) === 4 || inLast(results, 6) >= 5;
+  }
   if (strong) return inLast(results, 5) === 5 || inLast(results, 7) >= 6;
   return inLast(results, 7) === 7 || inLast(results, 8) >= 7;
 }

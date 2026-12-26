@@ -3,10 +3,12 @@ import type { LevelDef } from '../types';
 /** Level 2: comparing, parts of a whole, sharing, charts. */
 export const POND: LevelDef = {
   id: 'pond',
+  chapter: 'pond',
   name: { cs: 'Rybník Kuňkal', en: 'Kuňkal Pond' },
   motto: { cs: 'Leť nízko nad hladinou a měj oči na stopkách.', en: 'Fly low over the water and keep your eyes peeled.' },
   music: 'pond',
   par: 6250,
+  swift: 999,
   ambience: 'amb_pond',
   skills: ['compare.more', 'parts.picture', 'compare.times', 'parts.of', 'story.share', 'data.chart'],
   start: { x: 0, y: 16, z: 0 },

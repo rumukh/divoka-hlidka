@@ -1,11 +1,11 @@
 import { patiently } from '../../core/patience';
-import type { LevelId } from '../../game/types';
+import type { ChapterId } from '../../game/types';
 import type { Scenery, SceneryContext } from '../scenery';
 
-/** Sceneries are loaded with their level. */
-export const sceneryOf = (id: LevelId): Promise<(context: SceneryContext) => Scenery> => patiently(() => load(id));
+/** Sceneries are loaded with their chapter. */
+export const sceneryOf = (id: ChapterId): Promise<(context: SceneryContext) => Scenery> => patiently(() => load(id));
 
-async function load(id: LevelId): Promise<(context: SceneryContext) => Scenery> {
+async function load(id: ChapterId): Promise<(context: SceneryContext) => Scenery> {
   switch (id) {
     case 'pond': {
       const { PondScenery } = await import('./pond');
@@ -26,10 +26,10 @@ async function load(id: LevelId): Promise<(context: SceneryContext) => Scenery> 
   }
 }
 
-/** Groups of models each level needs. */
-export const MODELS: Record<LevelId, readonly ('cave' | 'trees' | 'pond' | 'town' | 'storm')[]> = {
+/** Groups of models each chapter needs. The secret passages are made of the stones of the cave. */
+export const MODELS: Record<ChapterId, readonly ('cave' | 'trees' | 'pond' | 'town' | 'storm')[]> = {
   cave: ['cave', 'trees', 'town'],
   pond: ['trees', 'pond', 'cave'],
-  town: ['town', 'trees'],
-  storm: ['storm'],
+  town: ['town', 'trees', 'cave'],
+  storm: ['storm', 'cave'],
 };

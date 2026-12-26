@@ -23,7 +23,7 @@ stage.resize(innerWidth, innerHeight);
 const missing: string[] = [];
 await Promise.all([
   stage.loadCore(),
-  ...MODELS[id].map((g) =>
+  ...MODELS[level.chapter].map((g) =>
     stage.assets.group(g).catch(() => {
       missing.push(g);
     }),
@@ -51,7 +51,7 @@ if (missing.length) {
     stage.assets.register(name, new Mesh(g, m));
   }
 }
-const scenery = await sceneryOf(id);
+const scenery = await sceneryOf(level.chapter);
 const flight = new Flight(level, new FixedTasks(), 'preview');
 const began = performance.now();
 const show = new Show(stage, flight, level, {

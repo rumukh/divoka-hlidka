@@ -19,11 +19,13 @@ export type HomeView = 'title' | 'wardrobe' | 'far';
 
 const LEVEL: LevelDef = {
   id: 'cave',
+  chapter: 'cave',
   name: { cs: '', en: '' },
   motto: { cs: '', en: '' },
   music: '',
   ambience: '',
   par: 1,
+  swift: 1,
   skills: [],
   sections: [{ zone: 'valley', length: 400 }],
 };

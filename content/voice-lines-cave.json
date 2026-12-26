@@ -1,0 +1,22 @@
+{
+  "lines": [
+    { "id": "rapids.start", "who": "echo", "cs": "Podzemní řeka. Drž se nad vodou a poslouchej, co ti povídá.", "en": "The underground river. Stay above the water and listen to what it tells you." },
+    { "id": "rapids.water", "who": "jiskra", "cs": "Brr! To studí! Já jsem světluška, ne vodní víla!", "en": "Brr! That is cold! I am a firefly, not a water fairy!" },
+    { "id": "rapids.geysers", "who": "echo", "cs": "Gejzíry. Než vyrazí nahoru, voda zabublá. Počkej si, nebo je obleť.", "en": "Geysers. The water bubbles before they shoot up. Wait for them, or fly around." },
+    { "id": "rapids.twins", "who": "jiskra", "cs": "Vždycky jeden spí! Který? Rychle!", "en": "One of them is always asleep! Which one? Quick!" },
+    { "id": "rapids.sluice", "who": "jiskra", "cs": "Stavidla! Proleť každým oknem!", "en": "Sluices! Fly through every window!" },
+    { "id": "rapids.boards", "who": "jiskra", "cs": "Shnilá prkna! Výpad a prásk!", "en": "Rotten boards! Dash and crash!" },
+    { "id": "rapids.logs", "who": "jiskra", "cs": "Proti nám plavou kmeny! Nahoru! Dolů!", "en": "Logs are coming at us! Up! Down!" },
+    { "id": "rapids.dark", "who": "echo", "cs": "Tady nesvítí ani houby. Použij uši.", "en": "Not even the mushrooms glow here. Use your ears." },
+    { "id": "rapids.stones", "who": "jiskra", "cs": "Padá to ze stropu! Uhni!", "en": "Things are falling from the roof! Dodge!" },
+    { "id": "rapids.hot", "who": "echo", "cs": "Horká pára ze stěn. Proleť, když se skála nadechuje.", "en": "Hot steam from the walls. Fly through while the rock is breathing in." },
+    { "id": "rapids.dam", "who": "kapitan", "cs": "Pusťte vodu! Spláchněte je!", "en": "Let the water go! Flush them away!" },
+    { "id": "rapids.flood", "who": "jiskra", "cs": "Protrhli hráz! Velká voda! Leť, leť, leť!", "en": "They have broken the dam! A flood! Fly, fly, fly!" },
+    { "id": "rapids.faster", "who": "jiskra", "cs": "Je hned za námi! Rychleji!", "en": "It is right behind us! Faster!" },
+    { "id": "rapids.safe", "who": "echo", "cs": "Uf. Sem už voda nemůže. Teď si to v klidu přečti.", "en": "Phew. The water cannot get here. Now read this in peace." },
+    { "id": "rapids.falls", "who": "jiskra", "cs": "Zlatý komár! Doleť až k němu a chyť ho výpadem!", "en": "A golden mosquito! Fly right up to it and catch it with a dash!" },
+    { "id": "rapids.gate", "who": "echo", "cs": "Za tou bránou začíná starý důl. Kapitán Bodec tam odvezl lucerny.", "en": "Behind this gate the old mine begins. Captain Bodec took the lanterns there." },
+    { "id": "rapids.end", "who": "echo", "cs": "Slyšíš to ťukání? To jezdí vozíky. Starý důl už na nás čeká.", "en": "Do you hear that knocking? Those are carts. The old mine is waiting for us." },
+    { "id": "rapids.secret", "who": "echo", "cs": "Tajná chodba! O téhle nevědí ani komáři.", "en": "A secret passage! Not even the mosquitoes know about this one." }
+  ]
+}

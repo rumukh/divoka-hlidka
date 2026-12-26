@@ -1,3 +1,7 @@
+import cave from '../../content/voice-lines-cave.json';
+import pond from '../../content/voice-lines-pond.json';
+import storm from '../../content/voice-lines-storm.json';
+import town from '../../content/voice-lines-town.json';
 import lines from '../../content/voice-lines.json';
 import type { Sound } from '../audio/sound';
 import type { Text } from '../learn/types';
@@ -9,7 +13,8 @@ interface Line {
   en: string;
 }
 
-export const LINES = new Map<string, Line>((lines.lines as Line[]).map((l) => [l.id, l]));
+/** Lines of the whole game, and those of the four chapters. */
+export const LINES = new Map<string, Line>([lines, cave, pond, town, storm].flatMap((file) => file.lines as Line[]).map((l) => [l.id, l]));
 
 /** Seconds needed to read a subtitle. */
 const reading = (text: string): number => 1.2 + text.length * 0.055;

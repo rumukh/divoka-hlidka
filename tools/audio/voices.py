@@ -6,7 +6,7 @@
     python tools\\audio\\voices.py --shape       the chosen takes, processed again (offline)
     python tools\\audio\\voices.py --check       only listens to the finished files again
 
-Reads content/voice-lines.json and, when it exists, content/lesson-lines.json (same structure).
+Reads content/voice-lines.json and the lines of the chapters, content/voice-lines-*.json.
 Takes, the index and the report live in .captures/audio/voice; public/audio/voice gets the MP3s.
 """
 
@@ -35,7 +35,7 @@ from synth import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCES = [ROOT / "content" / "voice-lines.json", ROOT / "content" / "lesson-lines.json"]
+SOURCES = [ROOT / "content" / "voice-lines.json", *sorted((ROOT / "content").glob("voice-lines-*.json"))]
 OUT = ROOT / "public" / "audio" / "voice"
 WORK = ROOT / ".captures" / "audio" / "voice"
 TAKES = WORK / "takes"

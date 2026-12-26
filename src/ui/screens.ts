@@ -99,7 +99,7 @@ export function levelsScreen(pilot: Pilot, skillName: (id: SkillId) => string, g
   const cards = LEVEL_IDS.map((id, i) => {
     const level = LEVELS[id];
     if (!level) return null;
-    const p: LevelProgress = pilot.levels[id] ?? { plays: 0, best: 0, medal: 0, gems: 0 };
+    const p: LevelProgress = pilot.levels[id] ?? { plays: 0, best: 0, medal: 0, gems: 0, badges: [], secret: false, modes: [], air: 0 };
     const open = levelOpen(pilot, id);
     const before = LEVELS[LEVEL_IDS[i - 1] as LevelId];
     const skills = [...new Set(level.skills)].slice(0, 4).map(skillName).join(', ');

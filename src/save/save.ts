@@ -1,6 +1,15 @@
+import { ALBUM, type Creature } from '../game/album';
+import { type BadgeId, BADGES, badgesOf } from '../game/badges';
+import { batOf, CREW } from '../game/crew';
+import { type Feat, FEATS } from '../game/feats';
+import type { Snapshot } from '../game/flight';
 import { DEFAULT_LOOK, type HeroLook, LOOK_ITEMS } from '../game/looks';
-import type { FlightResult, LevelId } from '../game/types';
-import { LEVEL_IDS } from '../game/types';
+import { type ModeId, MODES, type TrialId } from '../game/modes';
+import { combine, type Perks } from '../game/perks';
+import { BEST, measure, reached, TALLIES, type Tally } from '../game/progress';
+import { type LessonId, SCHOOL, schoolPerks, spent } from '../game/school';
+import type { FlightResult, HeroId, LevelDef, LevelId } from '../game/types';
+import { chapterOf, CHAPTERS, LEVEL_IDS } from '../game/types';
 import type { Lang, LearnState, SkillId, Tier } from '../learn/types';
 
 /**
@@ -28,6 +37,8 @@ export interface Settings {
   maxTier: Tier;
   /** Minutes of play after which a rest is suggested; 0 = never. */
   rest: number;
+  /** Everything in the air is a little slower. */
+  calm: boolean;
 }
 
 export interface LevelProgress {
@@ -35,6 +46,27 @@ export interface LevelProgress {
   best: number;
   medal: 0 | 1 | 2 | 3 | 4;
   gems: number;
+  badges: BadgeId[];
+  /** The secret passage has been found. */
+  secret: boolean;
+  /** Finished in these other ways. */
+  modes: TrialId[];
+  /** Shortest time in the air, in seconds; 0 = none yet. */
+  air: number;
+}
+
+/** The night patrol: the last night flown, how many nights in a row, and the best result. */
+export interface PatrolLog {
+  day: number;
+  row: number;
+  best: number;
+}
+
+/** A flight that was broken off and can go on. */
+export interface Pause {
+  level: LevelId;
+  mode: ModeId;
+  at: Snapshot;
 }
 
 export interface DayLog {
@@ -56,6 +88,18 @@ export interface Pilot {
   settings: Settings;
   seen: string[];
   days: DayLog[];
+  /** The bat that flies, and all that have joined. The look above belongs to the player's own bat. */
+  bat: HeroId;
+  crew: HeroId[];
+  looks: Partial<Record<HeroId, HeroLook>>;
+  /** Steps taken at the flight school. */
+  learned: Partial<Record<LessonId, number>>;
+  tally: Partial<Record<Tally, number>>;
+  /** Already booked and shown: feats and animals in the album. */
+  feats: string[];
+  album: string[];
+  patrol: PatrolLog;
+  pause: Pause | null;
 }
 
 export interface SaveFile {
@@ -76,6 +120,7 @@ export const DEFAULT_SETTINGS: Settings = {
   disabled: [],
   maxTier: 3,
   rest: 25,
+  calm: false,
 };
 
 export const today = (): number => {
@@ -98,8 +143,22 @@ export function newPilot(name: string, lang: Lang = 'cs'): Pilot {
     settings: { ...DEFAULT_SETTINGS, lang },
     seen: [],
     days: [],
+    bat: 'usak',
+    crew: ['usak'],
+    looks: {},
+    learned: {},
+    tally: {},
+    feats: [],
+    album: [],
+    patrol: { day: 0, row: 0, best: 0 },
+    pause: null,
   };
 }
+
+const count = (value: unknown, most = 1e9): number => (typeof value === 'number' && Number.isFinite(value) ? Math.min(most, Math.max(0, Math.floor(value))) : 0);
+/** Those of the known words that are in a stored list. */
+const known = <T extends string>(all: readonly T[], value: unknown): T[] => (Array.isArray(value) ? all.filter((x) => value.includes(x)) : []);
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Reads a pilot defensively: unknown or damaged parts get their defaults. */
 export function restorePilot(value: unknown): Pilot | null {
@@ -110,8 +169,29 @@ export function restorePilot(value: unknown): Pilot | null {
   const levels: Pilot['levels'] = {};
   for (const id of LEVEL_IDS) {
     const p = v.levels?.[id];
-    if (p && typeof p.best === 'number') levels[id] = { plays: Number(p.plays) || 0, best: p.best, medal: (Math.min(4, Math.max(0, Number(p.medal) || 0)) as LevelProgress['medal']), gems: Math.min(3, Number(p.gems) || 0) };
+    if (p && typeof p.best === 'number') {
+      levels[id] = {
+        plays: count(p.plays),
+        best: p.best,
+        medal: count(p.medal, 4) as LevelProgress['medal'],
+        gems: count(p.gems, 3),
+        badges: known(BADGES.map((b) => b.id), p.badges),
+        secret: p.secret === true,
+        modes: known(MODES.map((m) => m.id), p.modes),
+        air: count(p.air),
+      };
+    }
   }
+  const bats = CREW.map((b) => b.id);
+  const crew = known(bats, v.crew);
+  if (!crew.includes('usak')) crew.unshift('usak');
+  const looks: Pilot['looks'] = {};
+  if (isObject(v.looks)) for (const id of bats) if (isObject(v.looks[id])) looks[id] = { ...natural(id), ...(v.looks[id] as Partial<HeroLook>) };
+  const learned: Pilot['learned'] = {};
+  if (isObject(v.learned)) for (const { id, steps } of SCHOOL) if (count(v.learned[id])) learned[id] = count(v.learned[id], steps.length);
+  const tally: Pilot['tally'] = {};
+  if (isObject(v.tally)) for (const key of TALLIES) if (count(v.tally[key])) tally[key] = count(v.tally[key]);
+  const pause = isObject(v.pause) && isObject(v.pause.at) && LEVEL_IDS.includes(v.pause.level as LevelId) ? (v.pause as unknown as Pause) : null;
   const owned = new Set([...base.owned, ...(Array.isArray(v.owned) ? v.owned.filter((x): x is string => typeof x === 'string') : [])]);
   return {
     ...base,
@@ -125,6 +205,15 @@ export function restorePilot(value: unknown): Pilot | null {
     settings: { ...DEFAULT_SETTINGS, ...(typeof v.settings === 'object' ? v.settings : {}) },
     seen: Array.isArray(v.seen) ? v.seen.filter((x): x is string => typeof x === 'string') : [],
     days: Array.isArray(v.days) ? v.days.slice(-120) : [],
+    bat: crew.includes(v.bat as HeroId) ? (v.bat as HeroId) : 'usak',
+    crew,
+    looks,
+    learned,
+    tally,
+    feats: known(FEATS.map((f) => f.id), v.feats),
+    album: known(ALBUM.map((c) => c.id), v.album),
+    patrol: { day: count(v.patrol?.day), row: count(v.patrol?.row), best: count(v.patrol?.best) },
+    pause,
   };
 }
 
@@ -225,35 +314,108 @@ export class SaveStore {
 
 // ------------------------------------------------------------------------------ progress
 
+const done = (pilot: Pilot, id: LevelId): boolean => (pilot.levels[id]?.medal ?? 0) > 0;
+
+/** A flight opens when the one before it is done. Whoever has flown it before may do so again. */
 export function levelOpen(pilot: Pilot, id: LevelId): boolean {
   const i = LEVEL_IDS.indexOf(id);
-  return i === 0 || (pilot.levels[LEVEL_IDS[i - 1] as LevelId]?.medal ?? 0) > 0;
+  return i === 0 || done(pilot, id) || done(pilot, LEVEL_IDS[i - 1] as LevelId);
 }
+
+/** The flight to go on with: the first one that is open and not done. */
+export const nextLevel = (pilot: Pilot): LevelId | null => LEVEL_IDS.find((id) => levelOpen(pilot, id) && !done(pilot, id)) ?? null;
+
+/** The night patrol flies as soon as there is a chapter to fly through. */
+export const patrolOpen = (pilot: Pilot): boolean => measure(pilot, 'chapters') > 0;
 
 /** Light of the moon in the title picture, 0 to 1. */
 export function moonlight(pilot: Pilot | null): number {
   if (!pilot) return 0.1;
-  let sum = 0.1;
-  for (const id of LEVEL_IDS) {
-    const p = pilot.levels[id];
-    if (p && p.medal > 0) sum += 0.19 + 0.02 * Math.max(0, p.medal - 1) * 0.6;
-  }
-  return Math.min(1, pilot.levels.storm?.medal ? 1 : sum);
+  if (done(pilot, 'storm')) return 1;
+  return Math.min(0.9, 0.1 + 0.05 * measure(pilot, 'levels') + 0.004 * measure(pilot, 'platinum'));
 }
 
-/** Books a finished flight; returns the stardust earned. */
-export function bookFlight(pilot: Pilot, id: LevelId, result: FlightResult): { dust: number; record: boolean; firstTime: boolean } {
-  const old = pilot.levels[id];
-  const firstTime = !old || old.medal === 0;
-  const record = result.points > (old?.best ?? 0);
-  pilot.levels[id] = {
-    plays: (old?.plays ?? 0) + 1,
-    best: Math.max(old?.best ?? 0, result.points),
-    medal: Math.max(old?.medal ?? 0, result.medal) as LevelProgress['medal'],
-    gems: Math.max(old?.gems ?? 0, Math.min(3, result.gems)),
+/** Stones that can still be spent at the flight school. */
+export const stones = (pilot: Pilot): number => Math.max(0, measure(pilot, 'stones') - spent(pilot.learned));
+
+/** Takes the next step in a lesson of the flight school. Returns false when that is not possible. */
+export function learn(pilot: Pilot, id: LessonId): boolean {
+  const step = SCHOOL.find((l) => l.id === id)?.steps[pilot.learned[id] ?? 0];
+  if (!step || step.price > stones(pilot)) return false;
+  pilot.learned[id] = (pilot.learned[id] ?? 0) + 1;
+  return true;
+}
+
+/** Everything the bat that flies now can do. */
+export const perksOf = (pilot: Pilot, bat: HeroId = pilot.bat): Perks => combine(batOf(bat).perks, ...schoolPerks(pilot.learned));
+
+/** How a bat looks by nature. */
+const natural = (bat: HeroId): HeroLook => (bat === 'usak' ? { ...DEFAULT_LOOK } : { fur: bat, wings: bat, hat: null, neck: null, trail: 'dust' });
+
+export const lookOf = (pilot: Pilot, bat: HeroId = pilot.bat): HeroLook => (bat === 'usak' ? pilot.look : (pilot.looks[bat] ?? natural(bat)));
+
+export function dress(pilot: Pilot, look: HeroLook, bat: HeroId = pilot.bat): void {
+  if (bat === 'usak') pilot.look = look;
+  else pilot.looks[bat] = look;
+}
+
+/** What a player has won since the last time. */
+export interface News {
+  bats: HeroId[];
+  feats: Feat[];
+  creatures: Creature[];
+}
+
+/** Books everything that has been reached by now and tells what is new. */
+export function settle(pilot: Pilot): News {
+  const news: News = { bats: [], feats: [], creatures: [] };
+  for (const bat of CREW) {
+    if (bat.goal && !pilot.crew.includes(bat.id) && reached(pilot, bat.goal)) {
+      pilot.crew.push(bat.id);
+      news.bats.push(bat.id);
+    }
+  }
+  for (const feat of FEATS) {
+    if (!pilot.feats.includes(feat.id) && reached(pilot, feat.goal)) {
+      pilot.feats.push(feat.id);
+      pilot.dust += feat.dust;
+      news.feats.push(feat);
+    }
+  }
+  for (const creature of ALBUM) {
+    if (!pilot.album.includes(creature.id) && reached(pilot, creature.goal)) {
+      pilot.album.push(creature.id);
+      news.creatures.push(creature);
+    }
+  }
+  return news;
+}
+
+/** Counts of one flight, added to those of a life. */
+function tally(pilot: Pilot, result: FlightResult, streak: number): void {
+  const { tally: all } = pilot;
+  const add: Partial<Record<Tally, number>> = {
+    flights: 1,
+    bugs: result.bugs,
+    gold: result.gold,
+    near: result.near,
+    passes: result.passes,
+    formations: result.formations,
+    parries: result.parries,
+    smashed: result.smashed,
+    races: result.races,
+    escapes: result.escapes,
+    foes: result.foes,
+    answers: result.answers,
+    firstTry: result.firstTry,
+    clean: result.crashes + result.stings === 0 ? 1 : 0,
+    combo: result.bestCombo,
+    streak,
   };
-  const dust = result.dust + result.medal * 20 + (firstTime ? 60 : 0);
-  pilot.dust += dust;
+  for (const [key, value] of Object.entries(add) as [Tally, number][]) all[key] = BEST.has(key) ? Math.max(all[key] ?? 0, value) : (all[key] ?? 0) + value;
+}
+
+function logDay(pilot: Pilot, result: FlightResult): void {
   const day = today();
   let log = pilot.days.at(-1);
   if (!log || log.day !== day) {
@@ -264,11 +426,71 @@ export function bookFlight(pilot: Pilot, id: LevelId, result: FlightResult): { d
   log.seconds += Math.round(result.seconds);
   log.answers += result.answers;
   log.firstTry += result.firstTry;
-  return { dust, record, firstTime };
+}
+
+/** What a finished flight has brought. */
+export interface Booking {
+  dust: number;
+  record: boolean;
+  firstTime: boolean;
+  /** Badges earned in this flight, and those of them that are new. */
+  badges: BadgeId[];
+  newBadges: BadgeId[];
+  /** Flown for the first time in this other way. */
+  trial: TrialId | null;
+  secret: boolean;
+  chapter: boolean;
+}
+
+/** Stardust for a badge that is new. */
+export const BADGE_DUST = 40;
+
+/** Books a finished flight. `streak`: most tasks in a row solved at the first try. */
+export function bookFlight(pilot: Pilot, level: LevelDef, result: FlightResult, mode: ModeId = 'normal', streak = 0): Booking {
+  const id = level.id as LevelId;
+  const old = pilot.levels[id];
+  const firstTime = !old || old.medal === 0;
+  const record = result.points > (old?.best ?? 0);
+  const badges = badgesOf(level, result);
+  const newBadges = badges.filter((b) => !old?.badges.includes(b));
+  const trial = mode !== 'normal' && !old?.modes.includes(mode) ? mode : null;
+  const secret = result.secrets.length > 0 && !old?.secret;
+  pilot.levels[id] = {
+    plays: (old?.plays ?? 0) + 1,
+    best: Math.max(old?.best ?? 0, result.points),
+    medal: Math.max(old?.medal ?? 0, result.medal) as LevelProgress['medal'],
+    gems: Math.max(old?.gems ?? 0, Math.min(3, result.gems)),
+    badges: [...(old?.badges ?? []), ...newBadges],
+    secret: (old?.secret ?? false) || result.secrets.length > 0,
+    modes: [...(old?.modes ?? []), ...(trial ? [trial] : [])],
+    air: old?.air ? Math.min(old.air, result.air) : result.air,
+  };
+  const dust = result.dust + result.medal * 20 + (firstTime ? 60 : 0) + newBadges.length * BADGE_DUST + (MODES.find((m) => m.id === trial)?.dust ?? 0);
+  pilot.dust += dust;
+  pilot.pause = null;
+  tally(pilot, result, streak);
+  logDay(pilot, result);
+  const chapter = firstTime && CHAPTERS.find((c) => c.id === chapterOf(id))?.levels.at(-1) === id;
+  return { dust, record, firstTime, badges, newBadges, trial, secret, chapter };
+}
+
+/** Books a night patrol. Only the first one of a night counts as a night. */
+export function bookPatrol(pilot: Pilot, night: number, result: FlightResult, streak = 0): { dust: number; record: boolean; row: number } {
+  const { patrol } = pilot;
+  const fresh = patrol.day !== night;
+  const row = !fresh ? patrol.row : patrol.day === night - 1 ? patrol.row + 1 : 1;
+  const record = result.points > patrol.best;
+  const dust = result.dust + (fresh ? 80 + 10 * Math.min(7, row) : 0);
+  pilot.patrol = { day: night, row, best: Math.max(patrol.best, result.points) };
+  pilot.dust += dust;
+  tally(pilot, result, streak);
+  if (fresh) pilot.tally.nights = (pilot.tally.nights ?? 0) + 1;
+  logDay(pilot, result);
+  return { dust, record, row };
 }
 
 export function owns(pilot: Pilot, slot: string, id: string): boolean {
-  return pilot.owned.includes(itemKey(slot, id));
+  return pilot.owned.includes(itemKey(slot, id)) || pilot.crew.includes(id as HeroId);
 }
 
 export function give(pilot: Pilot, slot: string, id: string): void {

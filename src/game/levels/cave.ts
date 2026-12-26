@@ -3,10 +3,12 @@ import type { LevelDef } from '../types';
 /** Level 1: calculation, missing numbers, sequences. */
 export const CAVE: LevelDef = {
   id: 'cave',
+  chapter: 'cave',
   name: { cs: 'Křišťálová jeskyně', en: 'The Crystal Cave' },
   motto: { cs: 'Protáhni křídla a najdi cestu ven.', en: 'Stretch your wings and find the way out.' },
   music: 'cave',
   par: 5850,
+  swift: 999,
   ambience: 'amb_cave',
   skills: ['calc.addsub', 'calc.muldiv', 'unknown.box', 'unknown.think', 'pattern.sequence', 'compare.which'],
   sections: [

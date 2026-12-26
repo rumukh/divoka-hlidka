@@ -7,7 +7,7 @@ import { Flight, HOVER, STEP } from '../../src/game/flight';
 import { LEVELS } from '../../src/game/levels';
 import { type Entity, type FlightEvent, LEVEL_IDS, type LevelDef, type LevelId, NO_INPUT, type Option } from '../../src/game/types';
 import { SKILLS } from '../../src/learn/types';
-import voices from '../../content/voice-lines.json';
+import { LINES } from '../../src/app/speaker';
 
 /** `hints`: asks for a hint before every answer. */
 function play(level: LevelDef, options: BotOptions = {}, seed = 'test', hints = false): { flight: Flight; events: FlightEvent[]; tasks: FixedTasks } {
@@ -73,10 +73,9 @@ describe.each(LEVEL_IDS)('level %s', (id: LevelId) => {
   });
 
   it('refers only to existing skills, voice lines and moonstones', () => {
-    const lines = new Set(voices.lines.map((l) => l.id));
     let gems = 0;
-    for (const section of level.sections) {
-      for (const line of [section.say ?? [], (section.lines ?? []).map((l) => l.line)].flat(2)) expect(lines, line).toContain(line);
+    for (const section of [level.sections, ...(level.secrets ?? []).map((s) => s.sections)].flat()) {
+      for (const line of [section.say ?? [], (section.lines ?? []).map((l) => l.line)].flat(2)) expect(LINES.has(line), line).toBe(true);
       for (const c of section.challenges ?? []) for (const skill of c.skills) expect(SKILLS).toContain(skill);
       gems += (section.spawn ?? []).filter((s) => s.kind === 'gem').length;
     }

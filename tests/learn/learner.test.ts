@@ -23,44 +23,49 @@ function play(learner: Learner, skill: SkillId, outcomes: string): LearnEvent[][
 const tierOf = (learner: Learner, skill: SkillId): number => learner.state.skills[skill]?.tier ?? 1;
 
 describe('stars and tiers', () => {
-  it('gives a strong child tier 2 after three right answers and tier 3 after six', () => {
+  it('gives a strong child tier 2 after two right answers and tier 3 after four', () => {
     const learner = learnerOn(1);
-    expect(play(learner, 'compare.more', '+++')).toEqual([
+    expect(play(learner, 'compare.more', '++')).toEqual([
       [{ type: 'star', skill: 'compare.more', tier: 1, stars: 1 }],
-      [{ type: 'star', skill: 'compare.more', tier: 1, stars: 2 }],
       [
         { type: 'star', skill: 'compare.more', tier: 1, stars: 3 },
         { type: 'tierUp', skill: 'compare.more', tier: 2 },
       ],
     ]);
-    play(learner, 'compare.more', '++');
+    play(learner, 'compare.more', '+');
     expect(tierOf(learner, 'compare.more')).toBe(2);
     play(learner, 'compare.more', '+');
     expect(tierOf(learner, 'compare.more')).toBe(3);
-    // The last tier gives its stars but there is nothing above it.
+    // The last tier wants three, and there is nothing above it.
     expect(play(learner, 'compare.more', '+++').flat().map((event) => event.type)).toEqual(['star', 'star', 'star']);
     expect(learner.state.skills['compare.more']).toMatchObject({ tier: 3, stars: { 1: 3, 2: 3, 3: 3 } });
   });
 
   it('forgives a slip', () => {
     const learner = learnerOn(1);
-    play(learner, 'calc.order', '+-+++');
+    play(learner, 'calc.order', '+-++');
     expect(tierOf(learner, 'calc.order')).toBe(1);
     play(learner, 'calc.order', '+');
     expect(tierOf(learner, 'calc.order')).toBe(2);
   });
 
   it('needs more evidence from a child who often misses', () => {
-    expect(isMastered([true, true, true], true, false)).toBe(true);
-    expect(isMastered([true, true, true], false, false)).toBe(false);
-    expect(isMastered([true, true, true], true, true)).toBe(false);
-    expect(isMastered([true, true, false, true, true, true], true, false)).toBe(true);
-    expect(isMastered([true, false, true, true, true, true, true, true], false, false)).toBe(true);
+    expect(isMastered([true, true], true, false, 1)).toBe(true);
+    expect(isMastered([true, true, true], false, false, 1)).toBe(false);
+    expect(isMastered([true, true, true], true, true, 1)).toBe(false);
+    expect(isMastered([true, false, true, true, true, true, true, true], false, false, 1)).toBe(true);
+  });
+
+  it('wants more evidence at the last tier', () => {
+    expect(isMastered([true, true], true, false, 3)).toBe(false);
+    expect(isMastered([true, true, true], true, false, 3)).toBe(true);
+    expect(isMastered([false, true, true, true], true, false, 3)).toBe(false);
+    expect(isMastered([true, true, false, true, true, true], true, false, 3)).toBe(true);
   });
 
   it('steps down silently after two misses in a row, and keeps the stars', () => {
     const learner = learnerOn(1);
-    play(learner, 'unknown.box', '++++');
+    play(learner, 'unknown.box', '+++');
     const lesson = lessonFor('unknown.box', 2);
     expect(lesson).toBeDefined();
     learner.markTaught(lesson!);
@@ -97,7 +102,7 @@ describe('stars and tiers', () => {
 
   it('stops at the tier the parents allow', () => {
     const learner = learnerOn(1, undefined, { disabled: [], maxTier: 1 });
-    expect(play(learner, 'calc.addsub', '+++++').flat().map((event) => event.type)).toEqual(['star', 'star', 'star']);
+    expect(play(learner, 'calc.addsub', '+++++').flat().map((event) => event.type)).toEqual(['star', 'star']);
     expect(tierOf(learner, 'calc.addsub')).toBe(1);
     // Later they allow more: the next proof is enough.
     const later = learnerOn(2, learner.state);
@@ -389,18 +394,18 @@ function simulate(p: number, children: number): { toTier2: number[]; tiers: [num
 const mean = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0) / values.length;
 
 describe('children of different strength', () => {
-  it('who know everything rise after three answers and end at the top', () => {
+  it('who know everything rise after two answers and end at the top', () => {
     const { toTier2, tiers, downs, repeats } = simulate(1, 6);
-    expect(new Set(toTier2)).toEqual(new Set([3]));
+    expect(new Set(toTier2)).toEqual(new Set([2]));
     expect(downs).toBe(0);
     expect(tiers[2]).toBeGreaterThan(tiers[0] * 2);
     expect(repeats).toBe(0);
   });
 
-  it('who get four out of five right need five to six answers', () => {
+  it('who get four out of five right need three to four answers', () => {
     const { toTier2, tiers } = simulate(0.8, 40);
-    expect(mean(toTier2)).toBeGreaterThan(4);
-    expect(mean(toTier2)).toBeLessThan(6.5);
+    expect(mean(toTier2)).toBeGreaterThan(3);
+    expect(mean(toTier2)).toBeLessThan(4.5);
     // Nearly every skill gets there within the month.
     expect(toTier2.length / 40).toBeGreaterThan(18);
     expect(tiers[1] + tiers[2]).toBeGreaterThan(tiers[0]);

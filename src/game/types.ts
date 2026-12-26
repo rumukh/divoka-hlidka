@@ -1,8 +1,24 @@
 import type { PathSection } from '../core/path';
 import type { Figure, LearnEvent, Lesson, Mechanic, SkillId, Task, TaskRequest, TaskResult, Text, Tier } from '../learn/types';
 
-export type LevelId = 'cave' | 'pond' | 'town' | 'storm';
-export const LEVEL_IDS: readonly LevelId[] = ['cave', 'pond', 'town', 'storm'];
+export type ChapterId = 'cave' | 'pond' | 'town' | 'storm';
+
+export type LevelId =
+  | 'cave' | 'grove' | 'rapids' | 'mine'
+  | 'pond' | 'reeds' | 'mill' | 'deep'
+  | 'town' | 'market' | 'clock' | 'castle'
+  | 'isles' | 'thunder' | 'fleet' | 'storm';
+
+/** The world: four chapters, four flights in each. A flight opens when the one before it is done. */
+export const CHAPTERS: readonly { id: ChapterId; name: Text; levels: readonly LevelId[] }[] = [
+  { id: 'cave', name: { cs: 'Jeskyně', en: 'The Caves' }, levels: ['cave', 'grove', 'rapids', 'mine'] },
+  { id: 'pond', name: { cs: 'Rybník', en: 'The Pond' }, levels: ['pond', 'reeds', 'mill', 'deep'] },
+  { id: 'town', name: { cs: 'Městečko', en: 'The Town' }, levels: ['town', 'market', 'clock', 'castle'] },
+  { id: 'storm', name: { cs: 'Bouře', en: 'The Storm' }, levels: ['isles', 'thunder', 'fleet', 'storm'] },
+];
+export const LEVEL_IDS: readonly LevelId[] = CHAPTERS.flatMap((c) => c.levels);
+
+export const chapterOf = (id: LevelId): ChapterId => (CHAPTERS.find((c) => c.levels.includes(id)) as { id: ChapterId }).id;
 
 export interface ChallengeSpec {
   mechanic: Mechanic;
@@ -10,10 +26,31 @@ export interface ChallengeSpec {
   /** Prefer something due for review. */
   review?: boolean;
   maxTier?: Tier;
-  /** Belongs to the fight with Komárula: solving it hits her. */
+  /** Belongs to a fight: solving it hits the boss. */
   boss?: boolean;
   /** The last blow of the duel. */
   final?: boolean;
+  /** A golden lantern in a secret passage: worth more. */
+  gold?: boolean;
+}
+
+/** Things that do not keep still: they swing around their place. `period` is the time there and back in seconds. */
+export interface Motion {
+  x?: number;
+  y?: number;
+  period: number;
+  /** Part of the period by which it is ahead, 0 to 1. */
+  phase?: number;
+}
+
+/** An opening in a wall, with its half width and half height. */
+export interface Hole {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** An oval instead of a rectangle. */
+  round?: boolean;
 }
 
 /**
@@ -21,14 +58,45 @@ export interface ChallengeSpec {
  * path space. Obstacles carry a `look`, which the scenery turns into a model.
  */
 export type Spawn =
-  | { kind: 'dust'; pattern: 'line' | 'wave' | 'arc' | 'helix' | 'ring'; at: number; count: number; gap?: number; x?: number; y?: number; amp?: number; to?: [number, number] }
-  | { kind: 'bugs'; pattern: 'line' | 'vee' | 'circle' | 'cloud' | 'wave'; at: number; count: number; x?: number; y?: number; size?: number; armored?: boolean }
-  | { kind: 'ring'; at: number; x?: number; y?: number }
+  | { kind: 'dust'; pattern: 'line' | 'wave' | 'arc' | 'helix' | 'ring'; at: number; count: number; gap?: number; x?: number; y?: number; amp?: number; to?: readonly [number, number] }
+  /** `gun`: spits drops at the hero. `gold`: a single one that flees and has to be caught with a dash. */
+  | { kind: 'bugs'; pattern: 'line' | 'vee' | 'circle' | 'cloud' | 'wave' | 'snake'; at: number; count: number; x?: number; y?: number; size?: number; armored?: boolean; gun?: boolean; gold?: boolean }
+  | { kind: 'ring'; at: number; x?: number; y?: number; move?: Motion }
   | { kind: 'gem'; at: number; x: number; y: number; hidden?: boolean }
-  | { kind: 'post'; at: number; x: number; radius: number; bottom?: number; top?: number; look: string }
-  | { kind: 'beam'; at: number; y: number; radius: number; left?: number; right?: number; look: string }
-  | { kind: 'ball'; at: number; x: number; y: number; radius: number; look: string }
-  | { kind: 'fall'; at: number; x: number; radius: number; top: number; look: string };
+  | { kind: 'post'; at: number; x: number; radius: number; bottom?: number; top?: number; look: string; move?: Motion }
+  | { kind: 'beam'; at: number; y: number; radius: number; left?: number; right?: number; look: string; move?: Motion }
+  /**
+   * `rush`: comes towards the hero with this speed as soon as he is near. `cross`: waits at its own x
+   * and y until the hero is `ahead` units away, then flies to the place given there in `time` seconds,
+   * up to `high` units above the straight line.
+   */
+  | { kind: 'ball'; at: number; x: number; y: number; radius: number; look: string; move?: Motion; rush?: number; cross?: { x: number; y?: number; time: number; high?: number; ahead?: number } }
+  | { kind: 'fall'; at: number; x: number; radius: number; top: number; look: string }
+  /** Closes the whole corridor except for its holes. `brittle`: a dash bursts it. */
+  | { kind: 'wall'; at: number; holes: readonly Hole[]; look: string; x?: number; y?: number; move?: Motion; brittle?: boolean }
+  /** A ring that hurts: fly through its middle or around it. */
+  | { kind: 'hoop'; at: number; x: number; y: number; radius: number; thick: number; look: string; move?: Motion }
+  /** Arms that turn around a centre; `speed` in turns per second, negative = clockwise. */
+  | { kind: 'rotor'; at: number; x: number; y: number; arms: number; long: number; radius: number; speed: number; look: string; phase?: number; move?: Motion }
+  /** Bursts out again and again: `on` seconds of every `period`, after a warning. `from`: where it comes from. */
+  | { kind: 'jet'; at: number; x?: number; y?: number; radius: number; period: number; on: number; phase?: number; from?: 'floor' | 'roof' | 'left' | 'right'; reach?: number; look: string }
+  /** Way into a secret passage of this level. Seen only after an echo. `needs`: what opens it. */
+  | { kind: 'door'; at: number; x: number; y: number; secret: number; needs?: 'dash' | 'turbo' };
+
+/** How a boss attacks while he flies in front of the hero. `at` = distance from the start of the section. */
+export interface Attack {
+  at: number;
+  /**
+   * aim: `count` shots at the hero, one after another. fan: a row of shots with gaps. curtain: a full
+   * row with one opening. spiral: shots that turn outwards. charge: he comes himself.
+   */
+  kind: 'aim' | 'fan' | 'curtain' | 'spiral' | 'charge';
+  count?: number;
+}
+
+export type FoeId = 'bodec' | 'splouch' | 'kudla' | 'komarula';
+
+export type HeroId = 'usak' | 'vlnka' | 'vrapek' | 'rezek' | 'fousek' | 'siska' | 'tlapka' | 'luna';
 
 export interface Section extends PathSection {
   /** Scenery of this part of the level. */
@@ -45,18 +113,34 @@ export interface Section extends PathSection {
   cues?: readonly { at: number; cue: string }[];
   /** Cruising speed factor. */
   speed?: number;
+  /** Pushes the hero, in units per second; `gust` = share that comes and goes, `period` seconds. */
+  wind?: { x?: number; y?: number; gust?: number; period?: number };
+  /** A boss flies in front of the hero and attacks. */
+  foe?: { who: FoeId; attacks?: readonly Attack[] };
+  /** Something comes from behind. `gap` = distance at the start; at `pace` 1 it is as fast as the hero. */
+  chase?: { look: string; gap: number; pace: number };
+  /** A race from the start of this section: against whom, and over how many sections. */
+  race?: { who: HeroId; sections: number; pace: number };
 }
 
 export type Tip = 'steer' | 'dash' | 'echo' | 'turbo';
 
+export interface Secret {
+  /** Colours of the passage. */
+  theme: 'crystal' | 'grotto' | 'cellar' | 'cloud';
+  sections: readonly Section[];
+}
+
 export interface LevelDef {
-  id: LevelId;
+  id: LevelId | 'patrol';
+  chapter: ChapterId;
   name: Text;
   /** One line under the name. */
   motto: Text;
   music: string;
   ambience: string;
   sections: readonly Section[];
+  secrets?: readonly Secret[];
   /** Skills practised here, for the level card. */
   skills: readonly SkillId[];
   /**
@@ -64,18 +148,22 @@ export interface LevelDef {
    * it. Measured with the bot (tests/game/flight.test.ts fails when it no longer fits).
    */
   par: number;
+  /** Seconds in the air (without tasks) for the badge of the quick ones. */
+  swift: number;
   start?: { x: number; y: number; z: number };
 }
 
+export type EntityKind = 'dust' | 'bug' | 'ring' | 'gem' | 'post' | 'beam' | 'ball' | 'fall' | 'wall' | 'hoop' | 'rotor' | 'jet' | 'door';
+
 export interface Entity {
   id: number;
-  kind: 'dust' | 'bug' | 'ring' | 'gem' | 'post' | 'beam' | 'ball' | 'fall';
+  kind: EntityKind;
   s: number;
   x: number;
   y: number;
   radius: number;
   alive: boolean;
-  /** Bugs: place in the formation and swing. */
+  /** Bugs: place in the formation and swing. Moving obstacles: the middle of their movement. */
   baseX: number;
   baseY: number;
   phase: number;
@@ -91,6 +179,87 @@ export interface Entity {
   fallen: number;
   /** Being pulled towards the hero. */
   pulled: boolean;
+  move: Motion | null;
+  /** Crossing and rushing balls: the moment at which they started, or -1. */
+  began: number;
+  rush: number;
+  cross: { x: number; y: number; time: number; high: number; ahead: number } | null;
+  holes: readonly Hole[];
+  brittle: boolean;
+  /** Rotors: number, length and speed of the arms. Hoops: `long` is the radius of the ring. */
+  arms: number;
+  long: number;
+  spin: number;
+  /** Jets: when they are on. `flat` = they come from a side. */
+  cycle: { period: number; on: number; phase: number } | null;
+  flat: boolean;
+  /** Bugs that belong together; catching all of them earns something. */
+  group: number;
+  gun: boolean;
+  /** Shooters: seconds until the next drop. */
+  reload: number;
+  gold: boolean;
+  /** Doors: number of the secret passage, and what opens them. */
+  secret: number;
+  needs: 'dash' | 'turbo' | null;
+  /** The hero is past it. */
+  passed: boolean;
+}
+
+/** A drop on its way. `mine`: sent back by the hero. */
+export interface Shot {
+  id: number;
+  s: number;
+  x: number;
+  y: number;
+  /** Speed along the path (negative = towards the hero) and across it. */
+  vs: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  mine: boolean;
+  alive: boolean;
+  age: number;
+}
+
+/** The boss in front of the hero. */
+export interface Foe {
+  who: FoeId;
+  /** Distance in front of the hero, and place in the corridor. */
+  ahead: number;
+  x: number;
+  y: number;
+  hits: number;
+  /** Tasks that have to be solved to beat him. */
+  lives: number;
+  mode: 'wait' | 'attack' | 'aim' | 'charge' | 'guard' | 'hurt' | 'beaten';
+  /** Seconds in this mode. */
+  t: number;
+}
+
+/** Another bat that flies the same way. */
+export interface Rival {
+  who: HeroId;
+  s: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  speed: number;
+  /** Where the race starts and ends. */
+  from: number;
+  to: number;
+  pace: number;
+  state: 'race' | 'won' | 'lost';
+}
+
+export interface Chaser {
+  look: string;
+  /** Distance behind the hero. */
+  gap: number;
+  start: number;
+  pace: number;
+  caught: number;
 }
 
 export interface Option {
@@ -172,6 +341,22 @@ export type FlightEvent =
   | { type: 'turbo'; on: boolean }
   | { type: 'charged' }
   | { type: 'fall'; id: number; landed: boolean }
+  /** Flew very close past something, or cleanly through an opening. */
+  | { type: 'near'; id: number }
+  | { type: 'pass'; id: number }
+  /** A shield took the blow, or has come back. */
+  | { type: 'shield'; left: number; lost: boolean }
+  | { type: 'formation'; id: number; count: number; points: number }
+  | { type: 'gold'; id: number; caught: boolean }
+  | { type: 'shot'; id: number }
+  | { type: 'parry'; id: number; back: boolean }
+  /** Something starts to move towards the hero or across his way. */
+  | { type: 'warn'; id: number }
+  | { type: 'jet'; id: number }
+  | { type: 'door'; secret: number; phase: 'enter' | 'leave' }
+  | { type: 'foe'; who: FoeId; phase: 'enter' | 'attack' | 'charge' | 'parried' | 'hit' | 'down' }
+  | { type: 'race'; who: HeroId; phase: 'start' | 'won' | 'lost' }
+  | { type: 'chase'; look: string; phase: 'start' | 'caught' | 'end'; clean: boolean }
   | { type: 'challenge'; phase: 'start' | 'row' | 'end' }
   | { type: 'target'; index: number }
   | { type: 'answer'; correct: boolean; index: number; last: boolean; points: number; streak: number }
@@ -201,5 +386,21 @@ export interface FlightResult {
   firstTry: number;
   bestCombo: number;
   crashes: number;
+  stings: number;
   seconds: number;
+  /** Seconds without the tasks. */
+  air: number;
+  /** Secret passages found, by their numbers. */
+  secrets: number[];
+  /** Close passes, clean passes through openings, complete swarms, drops sent away. */
+  near: number;
+  passes: number;
+  formations: number;
+  parries: number;
+  gold: number;
+  smashed: number;
+  /** Races won, chases without being caught, bosses beaten. */
+  races: number;
+  escapes: number;
+  foes: number;
 }

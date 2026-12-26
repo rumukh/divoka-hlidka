@@ -3,10 +3,12 @@ import type { LevelDef } from '../types';
 /** Level 3: time, units, shapes, symmetry, grids, the number line. */
 export const TOWN: LevelDef = {
   id: 'town',
+  chapter: 'town',
   name: { cs: 'Střechy městečka', en: 'Rooftops of the Town' },
   motto: { cs: 'Mezi komíny a rovnou do věžních hodin.', en: 'Between the chimneys and right into the tower clock.' },
   music: 'town',
   par: 5950,
+  swift: 999,
   ambience: 'amb_town',
   skills: ['units.time', 'geometry.shapes', 'geometry.symmetry', 'units.length', 'units.mass', 'geometry.grid', 'geometry.line'],
   start: { x: 0, y: 58, z: 0 },

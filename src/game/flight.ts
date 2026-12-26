@@ -1,31 +1,41 @@
 import { FlightPath } from '../core/path';
 import { Random } from '../core/rng';
 import type { Task, TaskResult } from '../learn/types';
+import { Duel } from './duel';
+import { awayFrom, CRUMBLY, depthOf, gapTo, girth, jetAt, OBSTACLES, PENDULUM, placeAt, type Spot, swingAt } from './obstacles';
+import { type Perks, PLAIN } from './perks';
 import type {
   Challenge,
   ChallengeSpec,
+  Chaser,
   Entity,
   FlightEvent,
   FlightInput,
   FlightResult,
   LevelDef,
   Option,
+  Rival,
   Section,
+  Shot,
   Spawn,
   TaskSource,
 } from './types';
 
 /**
- * One flight through a level: steering, catching, crashing, echo, turbo and the challenges. Pure
- * logic in path space with a fixed step; the view only reads it. The same seed, tasks and inputs
- * always give the same flight, which is what the bot tests rely on.
+ * One flight through a level: steering, catching, crashing, echo, turbo, secret passages and the
+ * challenges. Pure logic in path space with a fixed step; the view only reads it. The same seed, tasks
+ * and inputs always give the same flight, which is what the bot tests rely on.
  */
+
+export { girth, PENDULUM };
 
 export const STEP = 1 / 60;
 export const CRUISE = 23;
-const AGILITY = 17;
+const TAU = Math.PI * 2;
+export const AGILITY = 17;
 const DASH_TIME = 0.42;
-const TURBO_TIME = 4.2;
+const DASH_WAIT = 0.62;
+export const TURBO_TIME = 4.2;
 const ECHO_SPEED = 62;
 const ECHO_TIME = 2.4;
 const COMBO_TIME = 2.8;
@@ -42,6 +52,19 @@ export const HOVER = -1.3;
 const AGAIN = [0.38, 0.24] as const;
 /** After a strike in a swarm the aim goes on by itself. For so many seconds a push still counts from the lantern that was struck. */
 const LINGER = 0.5;
+/** Distances at which rushing and crossing things start to move. */
+const RUSH_AHEAD = 105;
+const CROSS_AHEAD = 60;
+/** A golden mosquito gives up after so many seconds and vanishes. */
+const GOLD_TIME = 11;
+/** Shooters spit once in so many seconds, while the hero is so far away. */
+const RELOAD = 1.9;
+const GUN_RANGE = [20, 66] as const;
+/** From so many insects on a swarm counts as one that can be caught completely. */
+const SWARM = 5;
+/** Secret passages lie far below everything else. */
+const BELOW = -2000;
+
 /** A number lock takes numbers at once, also while the hero still shakes his head about the last one. */
 export const TYPING: ReadonlySet<Challenge['phase']> = new Set(['enter', 'think', 'wrong']);
 /** Is the wrong answer `given` the number from which the second hint goes on? Then the first step is done. */
@@ -55,36 +78,52 @@ export function isHalfway(task: Task, given: string): boolean {
   const named = `(?:=|V závorce (?:je|jsou)|ubíráš) ?${number}(?!\\d)|je to ${number} (?:cm|m|km|g|kg|Kč|min)`;
   return new RegExp(named, 'i').test(joined(task.hints[1]?.text.cs ?? ''));
 }
-/** Pendulums hang from this height above the path and swing this far to each side (radians). */
-export const PENDULUM = { pivot: 14, swing: 0.3, pace: 1.5 };
-/** Obstacles that grow thinner towards their free end, like their models: share of the radius there, and over which length. */
-const TAPER: Readonly<Record<string, readonly [number, number]>> = {
-  stalactite: [0.35, 4],
-  stalagmite: [0.35, 4],
-  crystal: [0.4, 4],
-  stone: [0.35, 1.6],
-  chimney: [0.5, 1.6],
-};
-
-/** Distance from the axis of an obstacle (or from the centre of a ball) at which it is hit, at height `y`. */
-export function girth(e: Entity, y: number): number {
-  // Floating rocks are pointed at the bottom.
-  if (e.kind === 'ball') return e.look === 'islet' ? e.radius * (1 - 0.45 * clamp((e.y - y) / e.radius, 0, 1)) : e.radius;
-  const taper = e.kind === 'beam' ? undefined : TAPER[e.look];
-  if (!taper) return e.radius;
-  const end = e.low > -50 ? y - e.low : e.high < 50 ? e.high - y : Infinity;
-  return e.radius * Math.min(1, taper[0] + ((1 - taper[0]) * Math.max(0, end)) / taper[1]);
-}
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
+const spot: Spot = { x: 0, y: 0 };
+
+export interface FlightOptions {
+  perks?: Perks;
+  /** The hero and everything that moves are this much faster or slower. */
+  pace?: number;
+  /** Goes on where an earlier flight was broken off. */
+  from?: Snapshot | null;
+}
+
+/** Numbers that grow during a flight. */
+const COUNTERS = ['points', 'dust', 'bugs', 'gems', 'bestCombo', 'crashes', 'stings', 'answers', 'firstTry', 'helped', 'streak', 'time', 'air', 'near', 'passes', 'formations', 'parries', 'gold', 'smashed', 'races', 'escapes', 'foes', 'charge'] as const;
+
+/** What is needed to go on with a flight later. Plain data. */
+export type Snapshot = { s: number; secrets: number[]; challenges: number } & Record<(typeof COUNTERS)[number], number>;
+
+/** The level itself or one of its secret passages. */
+interface Way {
+  path: FlightPath;
+  sections: readonly Section[];
+  entities: Entity[];
+  /** Everything before this one lies far behind. */
+  first: number;
+  section: number;
+  lines: { s: number; line: string }[];
+  cues: { s: number; cue: string }[];
+  queue: { spec: ChallengeSpec; start: number; limit: number }[];
+}
 
 export class Flight {
-  readonly path: FlightPath;
-  readonly entities: Entity[] = [];
+  /** The way that is flown now: 0 = the level itself, then its secret passages. */
+  way = 0;
+  readonly ways: readonly Way[];
+  path: FlightPath;
+  entities: Entity[];
   readonly events: FlightEvent[] = [];
   readonly rng: Random;
+  readonly perks: Perks;
+  readonly pace: number;
+  readonly duel = new Duel(this);
 
   time = 0;
+  /** Seconds without a task. */
+  air = 0;
   s = 0;
   speed = CRUISE * 0.6;
   x = 0;
@@ -94,6 +133,8 @@ export class Flight {
   /** Steering actually applied (smoothed), for the pose. */
   steerX = 0;
   steerY = 0;
+  /** What the wind does to the hero now, in units per second. */
+  readonly wind = { x: 0, y: 0 };
   /** Remaining dash, 1 to 0. */
   dash = 0;
   private dashWait = 0;
@@ -106,10 +147,15 @@ export class Flight {
   echoFrom = { s: 0, x: 0, y: 0 };
   echoWait = 0;
   hurt = 0;
+  /** Seconds in which nothing can happen to him, without being hurt. */
+  safe = 0;
+  shields: number;
   joy = 0;
   /** Offset of a strike from the ordinary position: forward, and the place aimed at. */
   lunge = 0;
   challenge: Challenge | null = null;
+  rival: Rival | null = null;
+  chaser: Chaser | null = null;
 
   points = 0;
   dust = 0;
@@ -120,41 +166,101 @@ export class Flight {
   private comboLeft = 0;
   bestCombo = 0;
   crashes = 0;
+  stings = 0;
+  near = 0;
+  passes = 0;
+  formations = 0;
+  parries = 0;
+  gold = 0;
+  smashed = 0;
+  races = 0;
+  escapes = 0;
+  foes = 0;
   answers = 0;
   firstTry = 0;
   /** Answers that were right at once after a hint. */
-  private helped = 0;
+  helped = 0;
   streak = 0;
+  /** Numbers of the secret passages found. */
+  readonly secrets: number[] = [];
   finished = false;
   private dustRun = 0;
   private dustPause = 0;
   private charged = false;
 
-  private section = -1;
-  private readonly pendingLines: { s: number; line: string }[] = [];
-  private readonly pendingCues: { s: number; cue: string }[] = [];
-  private queue: { spec: ChallengeSpec; start: number; limit: number }[] = [];
   private challengeCount = 0;
   private strikeFrom = { x: 0, y: 0 };
-  private first = 0;
+  private count = 0;
+  private readonly swarms = new Map<number, { left: number; size: number }>();
+  /** Where the stardust leads, in the order of the path. */
+  private readonly trail: readonly Entity[];
+  private back = { s: 0, x: 0, y: 0 };
 
   constructor(
     readonly level: LevelDef,
     private readonly source: TaskSource,
     seed: string,
+    options: FlightOptions = {},
   ) {
     this.rng = new Random(seed);
-    this.path = new FlightPath(level.sections, level.start);
-    level.sections.forEach((section, i) => this.populate(section, this.path.starts[i] as number));
-    this.entities.sort((a, b) => a.s - b.s);
-    this.bugsTotal = this.entities.filter((e) => e.kind === 'bug').length;
+    this.perks = options.perks ?? PLAIN;
+    this.pace = options.pace ?? 1;
+    this.shields = this.perks.shields;
+    this.ways = [
+      this.build(level.sections, level.start),
+      ...(level.secrets ?? []).map((secret, i) => this.build(secret.sections, { x: 3000 * i, y: BELOW, z: 0 })),
+    ];
+    const main = this.ways[0] as Way;
+    this.path = main.path;
+    this.entities = main.entities;
+    this.bugsTotal = main.entities.filter((e) => e.kind === 'bug').length;
+    this.trail = main.entities.filter((e) => e.kind === 'dust' || e.kind === 'ring').map((e) => ({ ...e }));
+    if (options.from) this.resume(options.from);
+  }
+
+  /** Time for everything that moves by itself. */
+  get now(): number {
+    return this.time * this.pace;
+  }
+
+  /** Can something hurt him at this moment? */
+  get open(): boolean {
+    return this.hurt <= 0 && this.safe <= 0;
+  }
+
+  private get current(): Way {
+    return this.ways[this.way] as Way;
+  }
+
+  /** Index of the first entity that is not far behind. */
+  get first(): number {
+    return this.current.first;
+  }
+
+  /** The part of the level (or of the passage) he is in. */
+  get section(): Section {
+    const { sections, section } = this.current;
+    return sections[Math.max(0, section)] as Section;
   }
 
   // ------------------------------------------------------------------------------- set-up
 
-  private add(kind: Entity['kind'], s: number, x: number, y: number, radius: number, more: Partial<Entity> = {}): void {
-    this.entities.push({
-      id: this.entities.length,
+  private build(sections: readonly Section[], start?: { x: number; y: number; z: number }): Way {
+    const path = new FlightPath(sections, start);
+    const way: Way = { path, sections, entities: [], first: 0, section: -1, lines: [], cues: [], queue: [] };
+    sections.forEach((section, i) => {
+      const at = path.starts[i] as number;
+      for (const line of section.lines ?? []) way.lines.push({ s: at + line.at, line: line.line });
+      for (const cue of section.cues ?? []) way.cues.push({ s: at + cue.at, cue: cue.cue });
+      for (const spawn of section.spawn ?? []) this.place(way, spawn, at);
+    });
+    way.entities.sort((a, b) => a.s - b.s);
+    return way;
+  }
+
+  private add(way: Way, kind: Entity['kind'], s: number, x: number, y: number, radius: number, more: Partial<Entity> = {}): void {
+    way.entities.push({
+      id: this.count++,
       kind,
       s,
       x,
@@ -163,7 +269,7 @@ export class Flight {
       alive: true,
       baseX: x,
       baseY: y,
-      phase: this.rng.range(0, Math.PI * 2),
+      phase: this.rng.range(0, TAU),
       swing: 0,
       armored: false,
       stunned: 0,
@@ -173,18 +279,31 @@ export class Flight {
       look: '',
       fallen: 0,
       pulled: false,
+      move: null,
+      began: -1,
+      rush: 0,
+      cross: null,
+      holes: [],
+      brittle: false,
+      arms: 0,
+      long: 0,
+      spin: 0,
+      cycle: null,
+      flat: false,
+      group: 0,
+      gun: false,
+      reload: 0,
+      gold: false,
+      secret: 0,
+      needs: null,
+      passed: false,
       ...more,
     });
   }
 
-  private populate(section: Section, start: number): void {
-    for (const line of section.lines ?? []) this.pendingLines.push({ s: start + line.at, line: line.line });
-    for (const cue of section.cues ?? []) this.pendingCues.push({ s: start + cue.at, cue: cue.cue });
-    for (const spawn of section.spawn ?? []) this.place(spawn, start);
-  }
-
-  private place(spawn: Spawn, start: number): void {
+  private place(way: Way, spawn: Spawn, start: number): void {
     const s = start + spawn.at;
+    const move = 'move' in spawn ? (spawn.move ?? null) : null;
     switch (spawn.kind) {
       case 'dust': {
         const { count, gap = 3.2, x = 0, y = 0, amp = 3 } = spawn;
@@ -204,16 +323,19 @@ export class Flight {
             px += Math.cos((i / count) * Math.PI * 2) * amp;
             py += Math.sin((i / count) * Math.PI * 2) * amp;
           }
-          this.add('dust', ps, px, py, 1.5);
+          this.add(way, 'dust', ps, px, py, 1.5);
         }
         break;
       }
       case 'bugs': {
-        const { count, x = 0, y = 0, size = 3, armored = false } = spawn;
+        const { count, x = 0, y = 0, size = 3, armored = false, gun = false, gold = false } = spawn;
+        const group = this.count + 1;
+        if (count >= SWARM && !gold) this.swarms.set(group, { left: count, size: count });
         for (let i = 0; i < count; i++) {
           let bx = x;
           let by = y;
           let bs = s;
+          let more: Partial<Entity> = {};
           const k = i - (count - 1) / 2;
           if (spawn.pattern === 'line') bx += k * size;
           else if (spawn.pattern === 'vee') {
@@ -227,34 +349,93 @@ export class Flight {
             bs += i * 5.5;
             bx += Math.sin(i * 0.9) * size;
             by += Math.cos(i * 0.7) * size * 0.35;
+          } else if (spawn.pattern === 'snake') {
+            // They follow one another along a line that winds all the time.
+            bs += i * 4.4;
+            more = { swing: size * 0.6, phase: -i * 0.55 };
           } else {
             bs += this.rng.range(0, count * 1.6);
             bx += this.rng.range(-size, size);
             by += this.rng.range(-size, size) * 0.55;
           }
-          this.add('bug', bs, bx, by, armored ? 1.5 : 1.6, { armored, swing: this.rng.range(0.25, 0.8) });
+          this.add(way, 'bug', bs, bx, by, armored ? 1.5 : 1.6, { armored, swing: this.rng.range(0.25, 0.8), group, gun, gold, reload: 0.5 + this.rng.range(0, 1.2), ...more });
         }
         break;
       }
       case 'ring':
-        this.add('ring', s, spawn.x ?? 0, spawn.y ?? 0, 3.3);
+        this.add(way, 'ring', s, spawn.x ?? 0, spawn.y ?? 0, 3.3, { move });
         break;
       case 'gem':
-        this.add('gem', s, spawn.x, spawn.y, 1.9, { hidden: spawn.hidden ?? false });
+        this.add(way, 'gem', s, spawn.x, spawn.y, 1.9, { hidden: spawn.hidden ?? false });
         break;
       case 'post':
-        this.add('post', s, spawn.x, 0, spawn.radius, { low: spawn.bottom ?? -60, high: spawn.top ?? 60, look: spawn.look });
+        this.add(way, 'post', s, spawn.x, 0, spawn.radius, { low: spawn.bottom ?? -60, high: spawn.top ?? 60, look: spawn.look, move });
         break;
       case 'beam':
-        this.add('beam', s, 0, spawn.y, spawn.radius, { low: spawn.left ?? -60, high: spawn.right ?? 60, look: spawn.look });
+        this.add(way, 'beam', s, 0, spawn.y, spawn.radius, { low: spawn.left ?? -60, high: spawn.right ?? 60, look: spawn.look, move });
         break;
-      case 'ball':
-        this.add('ball', s, spawn.x, spawn.y, spawn.radius, { look: spawn.look });
+      case 'ball': {
+        const { cross } = spawn;
+        this.add(way, 'ball', s, spawn.x, spawn.y, spawn.radius, {
+          look: spawn.look,
+          move,
+          rush: spawn.rush ?? 0,
+          cross: cross ? { x: cross.x, y: cross.y ?? spawn.y, time: cross.time, high: cross.high ?? 0, ahead: cross.ahead ?? CROSS_AHEAD } : null,
+        });
         break;
+      }
       case 'fall':
-        this.add('fall', s, spawn.x, 0, spawn.radius, { low: -60, high: spawn.top, look: spawn.look });
+        this.add(way, 'fall', s, spawn.x, 0, spawn.radius, { low: -60, high: spawn.top, look: spawn.look });
+        break;
+      case 'wall':
+        this.add(way, 'wall', s, spawn.x ?? 0, spawn.y ?? 0, 0.9, { look: spawn.look, holes: spawn.holes, brittle: spawn.brittle ?? false, move });
+        break;
+      case 'hoop':
+        this.add(way, 'hoop', s, spawn.x, spawn.y, spawn.thick, { look: spawn.look, long: spawn.radius, move });
+        break;
+      case 'rotor':
+        this.add(way, 'rotor', s, spawn.x, spawn.y, spawn.radius, { look: spawn.look, arms: spawn.arms, long: spawn.long, spin: spawn.speed, phase: spawn.phase ?? this.rng.next(), move });
+        break;
+      case 'jet': {
+        const { from = 'floor', reach = 60 } = spawn;
+        const flat = from === 'left' || from === 'right';
+        const side = from === 'floor' || from === 'left';
+        this.add(way, 'jet', s, spawn.x ?? 0, spawn.y ?? 0, spawn.radius, {
+          look: spawn.look,
+          flat,
+          low: side ? -60 : reach === 60 ? -60 : reach,
+          high: side ? reach : 60,
+          cycle: { period: spawn.period, on: spawn.on, phase: spawn.phase ?? this.rng.next() },
+        });
+        break;
+      }
+      case 'door':
+        this.add(way, 'door', s, spawn.x, spawn.y, 3.1, { hidden: true, secret: spawn.secret, needs: spawn.needs ?? null });
         break;
     }
+  }
+
+  // ------------------------------------------------------------------------- break and resume
+
+  /** Everything needed to go on from the next part of the level. */
+  snapshot(): Snapshot {
+    const { path, section } = this.ways[0] as Way;
+    const counters = Object.fromEntries(COUNTERS.map((key) => [key, this[key]])) as Record<(typeof COUNTERS)[number], number>;
+    return { s: path.starts[section + 1] ?? this.s, secrets: [...this.secrets], challenges: this.challengeCount, ...counters };
+  }
+
+  private resume(from: Snapshot): void {
+    const main = this.ways[0] as Way;
+    if (!(from.s > 0 && from.s < main.path.length - 60)) return;
+    for (const key of COUNTERS) this[key] = Number(from[key]) || 0;
+    this.s = from.s;
+    this.challengeCount = Number(from.challenges) || 0;
+    this.secrets.push(...(from.secrets ?? []));
+    main.section = main.path.section(from.s) - 1;
+    main.lines = main.lines.filter((line) => line.s >= from.s);
+    main.cues = main.cues.filter((cue) => cue.s >= from.s);
+    while (main.first < main.entities.length && (main.entities[main.first] as Entity).s < this.s - 25) main.first++;
+    this.safe = 1.5;
   }
 
   // ---------------------------------------------------------------------------------- step
@@ -263,14 +444,22 @@ export class Flight {
     if (this.finished) return;
     const dt = STEP;
     this.time += dt;
+    if (!this.challenge) this.air += dt;
     this.timers(dt);
     this.enterSection();
+    const { queue } = this.current;
     if (this.challenge) this.think(input, dt);
-    else if (this.queue.length > 0 && this.s >= (this.queue[0] as { start: number }).start) this.begin();
+    else if (queue.length > 0 && this.s >= (queue[0] as { start: number }).start) this.begin();
     this.act(input);
     this.move(input, dt);
     this.meet(dt);
-    if (this.s >= this.path.length - 30) {
+    this.duel.update(dt);
+    this.race(dt);
+    this.flee(dt);
+    const left = this.path.length - this.s;
+    if (this.way > 0) {
+      if (left < 24) this.leaveSecret();
+    } else if (left <= 30) {
       this.finished = true;
       this.events.push({ type: 'finish' });
     }
@@ -279,9 +468,10 @@ export class Flight {
   private timers(dt: number): void {
     this.dashWait = Math.max(0, this.dashWait - dt);
     this.echoWait = Math.max(0, this.echoWait - dt);
-    this.dash = Math.max(0, this.dash - dt / DASH_TIME);
+    this.dash = Math.max(0, this.dash - dt / (DASH_TIME * this.perks.dash));
     this.boost = Math.max(0, this.boost - dt);
     this.hurt = Math.max(0, this.hurt - dt / 0.9);
+    this.safe = Math.max(0, this.safe - dt);
     this.joy = Math.max(0, this.joy - dt / 1.3);
     if (this.turbo > 0) {
       this.turbo = Math.max(0, this.turbo - dt);
@@ -300,25 +490,36 @@ export class Flight {
       const before = this.echoAge * ECHO_SPEED;
       this.echoAge += dt;
       this.sweep(before, this.echoAge * ECHO_SPEED);
-      if (this.echoAge > ECHO_TIME) this.echoAge = -1;
+      if (this.echoAge > ECHO_TIME * this.perks.echo) this.echoAge = -1;
     }
   }
 
   private enterSection(): void {
-    const index = this.path.section(this.s);
-    while (this.section < index) {
-      this.section++;
-      const section = this.level.sections[this.section] as Section;
-      const start = this.path.starts[this.section] as number;
-      this.events.push({ type: 'section', index: this.section, zone: section.zone });
+    const { current } = this;
+    const { path, sections, queue, lines, cues } = current;
+    const index = path.section(this.s);
+    while (current.section < index) {
+      current.section++;
+      const section = sections[current.section] as Section;
+      const start = path.starts[current.section] as number;
+      this.events.push({ type: 'section', index: current.section, zone: section.zone });
       for (const line of typeof section.say === 'string' ? [section.say] : (section.say ?? [])) this.events.push({ type: 'say', line });
       if (section.tip) this.events.push({ type: 'tip', tip: section.tip });
       const list = section.challenges ?? [];
       const slice = section.length / Math.max(1, list.length);
-      list.forEach((spec, i) => this.queue.push({ spec, start: start + i * slice, limit: start + (i + 1) * slice - 24 }));
+      list.forEach((spec, i) => queue.push({ spec, start: start + i * slice, limit: start + (i + 1) * slice - 24 }));
+      if (this.way > 0) continue;
+      this.duel.enter(section, start);
+      if (section.race) {
+        const { who, pace } = section.race;
+        const to = path.starts[current.section + section.race.sections] ?? path.length - 40;
+        this.rival = { who, s: this.s + 3, x: -4, y: 1, vx: 0, vy: 0, speed: this.speed, from: start, to, pace, state: 'race' };
+        this.events.push({ type: 'race', who, phase: 'start' });
+      }
+      this.pursue(section);
     }
-    while (this.pendingLines[0] && this.pendingLines[0].s <= this.s) this.events.push({ type: 'say', line: (this.pendingLines.shift() as { line: string }).line });
-    while (this.pendingCues[0] && this.pendingCues[0].s <= this.s) this.events.push({ type: 'cue', cue: (this.pendingCues.shift() as { cue: string }).cue });
+    while (lines[0] && lines[0].s <= this.s) this.events.push({ type: 'say', line: (lines.shift() as { line: string }).line });
+    while (cues[0] && cues[0].s <= this.s) this.events.push({ type: 'cue', cue: (cues.shift() as { cue: string }).cue });
   }
 
   private act(input: FlightInput): void {
@@ -330,7 +531,7 @@ export class Flight {
       this.events.push({ type: 'echo' });
     }
     if (input.turbo && this.charge >= 1 && this.turbo <= 0 && !this.challenge) {
-      this.turbo = TURBO_TIME;
+      this.turbo = TURBO_TIME * this.perks.turbo;
       this.charge = 0;
       this.charged = false;
       this.events.push({ type: 'turbo', on: true });
@@ -340,7 +541,7 @@ export class Flight {
         if (this.challenge.phase === 'think' && this.challenge.target >= 0) this.strike(this.challenge.target);
       } else {
         this.dash = 1;
-        this.dashWait = 0.62;
+        this.dashWait = DASH_WAIT * this.perks.dashWait;
         this.events.push({ type: 'dash' });
       }
     }
@@ -358,8 +559,8 @@ export class Flight {
   private room = Infinity;
 
   private move(input: FlightInput, dt: number): void {
-    const section = this.level.sections[Math.max(0, this.section)] as Section;
-    let goal = CRUISE * (section.speed ?? 1);
+    const { section, perks } = this;
+    let goal = CRUISE * (section.speed ?? 1) * this.pace * perks.speed;
     if (this.turbo > 0) goal *= 1.8;
     else if (this.boost > 0) goal *= 1.45;
     if (this.hurt > 0.45) goal *= 0.45;
@@ -374,9 +575,7 @@ export class Flight {
       if (c.phase === 'strike') goal = Math.min(goal, 4);
     }
     this.speed += (goal - this.speed) * (1 - Math.exp(-dt * (goal > this.speed ? 2.4 : 4.2)));
-    const before = this.s;
     this.s += (this.speed + 30 * this.dash * this.dash) * dt;
-    void before;
 
     const frame = this.path.frame(this.s);
     // In front of a number lock there is nothing to aim at; he stays above the keys.
@@ -385,7 +584,7 @@ export class Flight {
     const iy = clamp(input.y, -1, 1) * control;
     this.steerX += (ix - this.steerX) * (1 - Math.exp(-dt * 12));
     this.steerY += (iy - this.steerY) * (1 - Math.exp(-dt * 12));
-    const agility = AGILITY * (this.turbo > 0 ? 1.15 : 1) * (c ? 0.85 : 1);
+    const agility = AGILITY * perks.agility * (c ? 0.85 : this.pace) * (this.turbo > 0 ? 1.15 : 1);
     this.vx += (ix * agility - this.vx) * (1 - Math.exp(-dt * 10));
     this.vy += (iy * agility * 0.78 - this.vy) * (1 - Math.exp(-dt * 10));
     const swarm = c?.task.mechanic === 'hunt';
@@ -396,8 +595,9 @@ export class Flight {
       this.vy = (HOVER + this.steerY * 0.3 - this.y) * 5;
       if (swarm) this.vx = (this.sight.x * AIM - this.x) * 5;
     }
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
+    this.blow(c ? undefined : section.wind, dt);
+    this.x += (this.vx + this.wind.x) * dt;
+    this.y += (this.vy + this.wind.y) * dt;
     // During a task the corridor is only as wide as needed, so that he stays in the picture.
     const full = Math.max(1, frame.width - 0.7);
     const widest = c ? Math.max(0, ...c.options.map((o) => Math.abs(o.x))) : 0;
@@ -414,6 +614,13 @@ export class Flight {
       this.y = clamp(this.y, -h, h);
       this.vy = 0;
     }
+  }
+
+  private blow(wind: Section['wind'], dt: number): void {
+    const k = wind ? 1 - (wind.gust ?? 0) * (0.5 + 0.5 * Math.cos((this.now / (wind.period ?? 4)) * TAU)) : 0;
+    const soft = 1 - Math.exp(-dt * 3);
+    this.wind.x += ((wind?.x ?? 0) * k - this.wind.x) * soft;
+    this.wind.y += ((wind?.y ?? 0) * k - this.wind.y) * soft;
   }
 
   /**
@@ -449,18 +656,19 @@ export class Flight {
   // ------------------------------------------------------------------------------ meetings
 
   private meet(dt: number): void {
-    const list = this.entities;
+    const { current, now, perks } = this;
+    const list = current.entities;
     // Everything far behind has been dealt with.
-    while (this.first < list.length && (list[this.first] as Entity).s < this.s - 25) this.first++;
+    while (current.first < list.length && (list[current.first] as Entity).s < this.s - 25) current.first++;
     const fast = this.dash > 0.05 || this.turbo > 0;
-    for (let i = this.first; i < list.length; i++) {
+    for (let i = current.first; i < list.length; i++) {
       const e = list[i] as Entity;
       const ahead = e.s - this.s;
       if (ahead > 130) break;
       if (!e.alive) continue;
       switch (e.kind) {
         case 'dust': {
-          const reach = this.turbo > 0 ? 7 : 3.3;
+          const reach = (this.turbo > 0 ? 7 : 3.3) * perks.magnet;
           const d = Math.hypot(e.x - this.x, e.y - this.y);
           if (!e.pulled && ahead < 9 && ahead > -2 && d < reach) e.pulled = true;
           if (e.pulled) {
@@ -474,29 +682,41 @@ export class Flight {
         }
         case 'bug': {
           e.stunned = Math.max(0, e.stunned - dt);
-          if (e.stunned <= 0) {
-            e.x = e.baseX + Math.sin(this.time * 1.7 + e.phase) * e.swing * 1.6;
-            e.y = e.baseY + Math.sin(this.time * 2.3 + e.phase * 1.7) * e.swing;
+          if (e.gold) this.lure(e, ahead, dt);
+          else if (e.stunned <= 0) {
+            e.x = e.baseX + Math.sin(now * 1.7 + e.phase) * e.swing * 1.6;
+            e.y = e.baseY + Math.sin(now * 2.3 + e.phase * 1.7) * Math.min(e.swing, 1);
           }
+          if (!e.alive) break;
           if (this.turbo > 0 && ahead < 14 && ahead > -1 && Math.hypot(e.x - this.x, e.y - this.y) < 6) {
             e.baseX += (this.x - e.baseX) * dt * 6;
             e.baseY += (this.y - e.baseY) * dt * 6;
           }
+          if (e.gun && e.stunned <= 0 && !this.challenge && ahead > GUN_RANGE[0] && ahead < GUN_RANGE[1]) {
+            e.reload -= dt * this.pace;
+            if (e.reload <= 0) {
+              e.reload += RELOAD;
+              this.duel.shoot(e.s - 1.5, e.x, e.y);
+            }
+          }
           const reach = e.radius + (fast ? 1.1 : 0.25);
           if (Math.abs(ahead) < 1.5 + (fast ? 1 : 0) && Math.hypot(e.x - this.x, e.y - this.y) < reach) {
             if (e.armored && !fast && e.stunned <= 0) {
-              if (this.hurt <= 0) this.sting(e);
+              if (this.open) {
+                this.sting(e.id, e.x);
+                e.stunned = 2.5;
+              }
             } else this.takeBug(e);
           }
           break;
         }
         case 'ring':
+          if (e.move) this.shift(e);
           if (ahead <= 0 && ahead > -3) {
             e.alive = false;
             if (Math.hypot(e.x - this.x, e.y - this.y) < e.radius + 0.5) {
               this.boost = 1.5;
-              this.points += 25;
-              this.addCharge(0.08);
+              this.reward(25, 0.08);
               this.events.push({ type: 'ring', id: e.id });
             }
           }
@@ -510,69 +730,134 @@ export class Flight {
             this.events.push({ type: 'gem', id: e.id, count: this.gems });
           }
           break;
-        case 'fall':
-          if (e.fallen === 0 && ahead < 62) {
-            e.fallen = 0.001;
-            this.events.push({ type: 'fall', id: e.id, landed: false });
-          } else if (e.fallen > 0 && e.fallen < 1) {
-            e.fallen = Math.min(1, e.fallen + dt / 1.05);
-            if (e.fallen === 1) this.events.push({ type: 'fall', id: e.id, landed: true });
+        case 'door':
+          if (!e.hidden && !this.challenge && Math.abs(ahead) < 1.9 && Math.hypot(e.x - this.x, e.y - this.y) < e.radius && this.opens(e)) {
+            this.enterSecret(e);
+            return;
           }
-          this.obstacle(e, ahead, e.fallen >= 1);
           break;
         default:
-          if (e.look === 'pendulum') e.x = e.baseX + (PENDULUM.pivot - this.y) * Math.tan(this.swingOf(e));
-          this.obstacle(e, ahead, true);
+          this.wake(e, ahead, dt);
+          this.obstacle(e, ahead);
       }
     }
   }
 
-  /** Angle of a pendulum now, positive to the right. */
-  swingOf(e: Entity): number {
-    return Math.sin(this.time * PENDULUM.pace + e.phase) * PENDULUM.swing;
+  private shift(e: Entity): void {
+    const p = placeAt(e, this.now, spot);
+    e.x = p.x;
+    e.y = p.y;
   }
 
-  private obstacle(e: Entity, ahead: number, solid: boolean): void {
-    if (!solid || this.hurt > 0 || this.challenge) return;
-    if (Math.abs(ahead) > e.radius + 0.6) return;
-    const body = 0.5;
-    let dx = 0;
-    let dy = 0;
-    if (e.kind === 'beam') {
-      if (this.x < e.low - body || this.x > e.high + body) return;
-      dy = this.y - e.y;
-    } else if (e.kind === 'ball') {
-      dx = this.x - e.x;
-      dy = this.y - e.y;
-    } else {
-      if (this.y < e.low - body || this.y > e.high + body) return;
-      dx = this.x - e.x;
-      // Near the top of a post, slide over it.
-      if (e.high < 50 && this.y > e.high - 0.4) dy = 0.5;
+  /** Starts and moves what does not keep still. */
+  private wake(e: Entity, ahead: number, dt: number): void {
+    if (e.kind === 'fall') {
+      if (e.fallen === 0 && ahead < 62) {
+        e.fallen = 0.001;
+        this.events.push({ type: 'fall', id: e.id, landed: false });
+      } else if (e.fallen > 0 && e.fallen < 1) {
+        e.fallen = Math.min(1, e.fallen + (dt * this.pace) / 1.05);
+        if (e.fallen === 1) this.events.push({ type: 'fall', id: e.id, landed: true });
+      }
+    } else if (e.kind === 'jet') {
+      const on = jetAt(e, this.now) === 2;
+      if (on && e.fallen === 0 && ahead < 70 && ahead > -4) this.events.push({ type: 'jet', id: e.id });
+      e.fallen = on ? 1 : 0;
+    } else if (e.rush > 0 || e.cross) {
+      if (e.began < 0 && !this.challenge && ahead < (e.cross?.ahead ?? RUSH_AHEAD)) {
+        e.began = this.now;
+        this.events.push({ type: 'warn', id: e.id });
+      }
+      if (e.began >= 0) e.s -= e.rush * this.pace * dt;
     }
-    const d = Math.hypot(dx, dy);
-    if (d > girth(e, this.y) + body) return;
-    if (this.turbo > 0) {
+    if (e.move || e.cross) this.shift(e);
+    else if (e.look === 'pendulum') e.x = e.baseX + (PENDULUM.pivot - this.y) * Math.tan(this.swingOf(e));
+  }
+
+  /** Angle of a pendulum now, positive to the right. */
+  swingOf(e: Entity): number {
+    return swingAt(e, this.now);
+  }
+
+  private obstacle(e: Entity, ahead: number): void {
+    if (this.challenge) return;
+    const { body, crush, comet } = this.perks;
+    if (!e.passed && ahead <= 0) {
+      e.passed = true;
+      if (this.open && (e.kind !== 'fall' || e.fallen >= 1)) {
+        const gap = gapTo(e, this.x, this.y, this.now, body);
+        if (e.kind === 'wall') {
+          if (gap > body) {
+            this.passes++;
+            this.reward(20, 0.03);
+            this.events.push({ type: 'pass', id: e.id });
+          }
+        } else if (gap > body && gap < body + 1.15) {
+          this.near++;
+          this.reward(10, 0.025);
+          this.events.push({ type: 'near', id: e.id });
+        }
+      }
+    }
+    if (Math.abs(ahead) > depthOf(e) || (e.kind === 'fall' && e.fallen < 1)) return;
+    if (gapTo(e, this.x, this.y, this.now, body) > body) return;
+    const dashes = this.dash > 0.05 && (e.brittle || (crush && CRUMBLY.has(e.look)));
+    if (this.turbo > 0 || dashes) {
       // A comet bursts through crystal and is gently led around everything else.
-      if (e.look === 'crystal') {
-        e.alive = false;
-        this.points += 20;
-        this.events.push({ type: 'smash', id: e.id, look: e.look });
-      } else this.x += Math.sign(dx || 1) * 0.35;
+      if (dashes || e.look === 'crystal' || e.kind === 'wall' || e.brittle || comet) this.smash(e, 20);
+      else if (e.kind !== 'jet') this.x += Math.sign(this.x - e.x || 1) * 0.35;
       return;
     }
+    if (!this.open) {
+      // Whoever still reels from the last blow must not stick in a wall.
+      if (e.kind === 'wall') this.smash(e, 0);
+      return;
+    }
+    const away = awayFrom(e, this.x, this.y, this.now, spot);
+    this.crash(e.id, e.look, away.x, away.y);
+    if (e.kind === 'wall') this.smash(e, 0);
+  }
+
+  private smash(e: Entity, points: number): void {
+    e.alive = false;
+    if (points > 0) {
+      this.smashed++;
+      this.reward(points, 0.02);
+    }
+    this.events.push({ type: 'smash', id: e.id, look: e.look });
+  }
+
+  /** A blow from an obstacle in the direction (dx, dy). */
+  crash(id: number, look: string, dx: number, dy: number): void {
+    if (this.shielded()) return;
     this.hurt = 1;
     this.crashes++;
     this.combo = 0;
     this.speed *= 0.4;
-    const push = 11 / (d || 1);
-    if (e.kind === 'beam') this.vy = (Math.sign(dy) || 1) * 10;
-    else {
-      this.vx = (dx || 0.3) * push;
-      this.vy = dy * push;
-    }
+    const push = 11 / (Math.hypot(dx, dy) || 1);
+    this.vx = dx * push;
+    this.vy = dy * push;
     this.dust = Math.max(0, this.dust - 5);
-    this.events.push({ type: 'crash', id: e.id, look: e.look });
+    this.events.push({ type: 'crash', id, look });
+  }
+
+  sting(id: number, from: number): void {
+    if (this.shielded()) return;
+    this.hurt = 0.7;
+    this.stings++;
+    this.combo = 0;
+    this.speed *= 0.65;
+    this.dust = Math.max(0, this.dust - 3);
+    this.vx = Math.sign(this.x - from || 1) * 8;
+    this.events.push({ type: 'sting', id });
+  }
+
+  private shielded(): boolean {
+    if (this.shields <= 0) return false;
+    this.shields--;
+    this.safe = 1;
+    this.events.push({ type: 'shield', left: this.shields, lost: true });
+    return true;
   }
 
   private takeDust(e: Entity): void {
@@ -589,33 +874,79 @@ export class Flight {
     return Math.min(5, 1 + Math.floor(this.combo / 5));
   }
 
+  /** Something well done in the air: points times the combo, which goes on. Returns the points. */
+  reward(points: number, charge: number): number {
+    const before = this.multiplier;
+    this.combo++;
+    this.comboLeft = COMBO_TIME * this.perks.combo;
+    this.bestCombo = Math.max(this.bestCombo, this.combo);
+    const won = points * this.multiplier;
+    this.points += won;
+    this.addCharge(charge);
+    if (this.multiplier > before) this.events.push({ type: 'combo', level: this.multiplier });
+    return won;
+  }
+
   private takeBug(e: Entity): void {
     e.alive = false;
     this.bugs++;
-    const before = this.multiplier;
-    this.combo++;
-    this.comboLeft = COMBO_TIME;
-    this.bestCombo = Math.max(this.bestCombo, this.combo);
-    const points = (e.armored ? 20 : 10) * this.multiplier;
-    this.points += points;
-    this.addCharge(e.armored ? 0.06 : 0.035);
+    if (e.gold) {
+      this.gold++;
+      this.dust += 40;
+      this.reward(150, 0.4);
+      this.events.push({ type: 'gold', id: e.id, caught: true });
+      return;
+    }
+    const points = this.reward(e.armored ? 20 : 10, e.armored ? 0.06 : 0.035);
     this.events.push({ type: 'catch', id: e.id, armored: e.armored, combo: this.combo, points });
-    if (this.multiplier > before) this.events.push({ type: 'combo', level: this.multiplier });
+    const swarm = this.swarms.get(e.group);
+    if (swarm && --swarm.left === 0) {
+      this.formations++;
+      this.dust += Math.min(10, swarm.size);
+      const bonus = this.reward(10 * swarm.size, 0.1);
+      this.events.push({ type: 'formation', id: e.id, count: swarm.size, points: bonus });
+    }
   }
 
-  private sting(e: Entity): void {
-    this.hurt = 0.7;
-    this.combo = 0;
-    this.speed *= 0.65;
-    this.dust = Math.max(0, this.dust - 3);
-    e.stunned = 2.5;
-    this.vx = Math.sign(this.x - e.x || 1) * 8;
-    this.events.push({ type: 'sting', id: e.id });
+  /** A drop that was sent back looks for the nearest shooter. */
+  hitByShot(shot: Shot): void {
+    const list = this.entities;
+    for (let i = this.current.first; i < list.length; i++) {
+      const e = list[i] as Entity;
+      if (e.s > shot.s + 6) break;
+      if (e.kind !== 'bug' || !e.alive || !e.gun || e.s < this.s + 3) continue;
+      if (Math.abs(e.s - shot.s) > 4) continue;
+      shot.alive = false;
+      this.takeBug(e);
+      return;
+    }
+  }
+
+  /** A golden mosquito lets the hero come near and then keeps just out of reach. */
+  private lure(e: Entity, ahead: number, dt: number): void {
+    if (this.challenge) return;
+    if (e.began < 0) {
+      if (ahead > 26) return;
+      e.began = this.now;
+      this.events.push({ type: 'warn', id: e.id });
+    }
+    const t = this.now - e.began;
+    const { width, height } = this.path.frame(e.s);
+    const tired = clamp((t - 3) / 5, 0, 1);
+    e.x += (Math.sin(t * 1.9 + e.phase) * width * 0.62 - e.x) * (1 - Math.exp(-dt * 5));
+    e.y += (Math.cos(t * 1.4 + e.phase) * height * 0.5 - e.y) * (1 - Math.exp(-dt * 5));
+    // Later he gets tired, so that a well aimed dash is enough.
+    const keep = t > GOLD_TIME ? 90 : 7.5 - 2.6 * tired;
+    e.s += clamp(this.speed + (keep - ahead) * 3, 0, CRUISE * this.pace * (this.section.speed ?? 1) * 1.55 + (t > GOLD_TIME ? 40 : 0)) * dt;
+    if (t > GOLD_TIME + 2) {
+      e.alive = false;
+      this.events.push({ type: 'gold', id: e.id, caught: false });
+    }
   }
 
   private addCharge(amount: number): void {
     if (this.turbo > 0) return;
-    this.charge = Math.min(1, this.charge + amount);
+    this.charge = Math.min(1, this.charge + amount * this.perks.charge);
     if (this.charge >= 1 && !this.charged) {
       this.charged = true;
       this.events.push({ type: 'charged' });
@@ -624,8 +955,9 @@ export class Flight {
 
   /** The sonar wave passes everything between two radii. */
   private sweep(from: number, to: number): void {
+    const { stun } = this.perks;
     let stunned = 0;
-    for (let i = this.first; i < this.entities.length; i++) {
+    for (let i = this.current.first; i < this.entities.length; i++) {
       const e = this.entities[i] as Entity;
       const ds = e.s - this.echoFrom.s;
       if (ds > to) break;
@@ -636,18 +968,141 @@ export class Flight {
         e.hidden = false;
         this.events.push({ type: 'reveal', id: e.id });
       }
-      if (e.kind === 'bug' && d < 75) {
-        e.stunned = e.armored ? 4 : 1.6;
+      if (e.kind === 'bug' && !e.gold && d < 90 * this.perks.echo) {
+        e.stunned = (e.armored ? 4 : 1.6) * stun;
+        // A shooter has to load again when he comes round.
+        e.reload = Math.max(e.reload, 1.2);
         stunned++;
       }
     }
     if (stunned > 0) this.events.push({ type: 'stun', count: stunned });
   }
 
+  // ----------------------------------------------------------------------- secret passages
+
+  private opens(door: Entity): boolean {
+    if (door.needs === 'dash') return this.dash > 0.05;
+    if (door.needs === 'turbo') return this.turbo > 0;
+    return true;
+  }
+
+  private enterSecret(door: Entity): void {
+    door.alive = false;
+    this.back = { s: door.s + 5, x: door.x, y: door.y };
+    this.rival = null;
+    this.chaser = null;
+    if (!this.secrets.includes(door.secret)) this.secrets.push(door.secret);
+    this.change(door.secret + 1, 0, 0, 0);
+    this.bugsTotal += this.entities.filter((e) => e.kind === 'bug').length;
+    this.events.push({ type: 'door', secret: door.secret, phase: 'enter' });
+  }
+
+  private leaveSecret(): void {
+    const secret = this.way - 1;
+    this.change(0, this.back.s, this.back.x, this.back.y);
+    this.events.push({ type: 'door', secret, phase: 'leave' });
+  }
+
+  private change(way: number, s: number, x: number, y: number): void {
+    this.way = way;
+    this.path = this.current.path;
+    this.entities = this.current.entities;
+    Object.assign(this, { s, x, y, vx: 0, vy: 0, hurt: 0, dash: 0, boost: 1.2, safe: 1.2, room: Infinity, echoAge: -1 });
+  }
+
+  // ----------------------------------------------------------------------- race and chase
+
+  /** Where the stardust leads at `s`: the safe way, for bats that fly by themselves. */
+  lane(s: number, out: Spot): Spot {
+    const { trail } = this;
+    let low = 0;
+    let high = trail.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if ((trail[mid] as Entity).s < s) low = mid + 1;
+      else high = mid;
+    }
+    const after = trail[low];
+    const before = trail[low - 1];
+    const near = (e: Entity | undefined): e is Entity => !!e && Math.abs(e.s - s) < 32;
+    if (near(after) && near(before)) {
+      const t = clamp((s - before.s) / Math.max(0.5, after.s - before.s), 0, 1);
+      out.x = before.baseX + (after.baseX - before.baseX) * t;
+      out.y = before.baseY + (after.baseY - before.baseY) * t;
+    } else {
+      const only = near(after) ? after : near(before) ? before : null;
+      out.x = only?.baseX ?? Math.sin(s * 0.03) * 3;
+      out.y = only?.baseY ?? 0.5;
+    }
+    return out;
+  }
+
+  private race(dt: number): void {
+    const { rival } = this;
+    if (!rival || this.challenge) return;
+    const lead = rival.s - this.s;
+    const late = (this.s - rival.from) / Math.max(1, rival.to - rival.from) > 0.75;
+    // Nobody runs away for good, but the last quarter is nearly honest.
+    const elastic = 1 - clamp(lead / 55, -0.4, 0.4) * (late ? 0.25 : 0.6);
+    const goal = CRUISE * (this.section.speed ?? 1) * this.pace * rival.pace * (rival.state === 'race' ? elastic : 1.35);
+    rival.speed += (goal - rival.speed) * (1 - Math.exp(-dt * 2));
+    rival.s += rival.speed * dt;
+    const want = this.lane(rival.s + 9, spot);
+    // He makes room when both are at the same place.
+    const beside = Math.abs(lead) < 7 && Math.hypot(rival.x - this.x, rival.y - this.y) < 3.4 ? Math.sign(rival.x - this.x || 1) * 3.6 : 0;
+    const wantY = want.y + (rival.state === 'race' ? 0 : 9);
+    rival.vx += ((want.x + beside - rival.x) * 5 - rival.vx) * (1 - Math.exp(-dt * 6));
+    rival.vy += ((wantY - rival.y) * 4 - rival.vy) * (1 - Math.exp(-dt * 6));
+    rival.x += rival.vx * dt;
+    rival.y += rival.vy * dt;
+    if (rival.state === 'race' && Math.max(this.s, rival.s) >= rival.to) {
+      const won = this.s >= rival.s;
+      rival.state = won ? 'won' : 'lost';
+      if (won) {
+        this.races++;
+        this.points += 200;
+        this.dust += 30;
+      }
+      this.events.push({ type: 'race', who: rival.who, phase: won ? 'won' : 'lost' });
+    } else if (rival.state !== 'race' && (rival.s > this.s + 150 || rival.s < this.s - 60)) this.rival = null;
+  }
+
+  private pursue(section: Section): void {
+    const { chaser } = this;
+    if (chaser && chaser.look !== section.chase?.look) {
+      const clean = chaser.caught === 0;
+      if (clean) {
+        this.escapes++;
+        this.points += 150;
+        this.dust += 20;
+      }
+      this.events.push({ type: 'chase', look: chaser.look, phase: 'end', clean });
+      this.chaser = null;
+    }
+    if (section.chase && !this.chaser) {
+      const { look, gap, pace } = section.chase;
+      this.chaser = { look, gap, start: gap, pace, caught: 0 };
+      this.events.push({ type: 'chase', look, phase: 'start', clean: true });
+    } else if (section.chase && this.chaser) this.chaser.pace = section.chase.pace;
+  }
+
+  private flee(dt: number): void {
+    const { chaser } = this;
+    if (!chaser || this.challenge) return;
+    const own = this.speed + 30 * this.dash * this.dash;
+    chaser.gap = Math.min(chaser.start * 1.35, chaser.gap + (own - CRUISE * (this.section.speed ?? 1) * this.pace * chaser.pace) * dt);
+    if (chaser.gap > 0) return;
+    chaser.caught++;
+    chaser.gap = chaser.start * 0.7;
+    this.events.push({ type: 'chase', look: chaser.look, phase: 'caught', clean: false });
+    this.crash(-1, chaser.look, 0, 1);
+    this.boost = 1.6;
+  }
+
   // ----------------------------------------------------------------------------- challenges
 
   private begin(): void {
-    const { spec, limit } = this.queue.shift() as { spec: ChallengeSpec; limit: number };
+    const { spec, limit } = this.current.queue.shift() as { spec: ChallengeSpec; limit: number };
     const still = spec.mechanic !== 'pick' && spec.mechanic !== 'hunt';
     const stop = still ? Math.min(Math.max(limit, this.s + 20), this.s + 40) : Math.max(limit, this.s + 20);
     const anchor = still ? stop + (spec.mechanic === 'lock' ? 23 : spec.mechanic === 'chain' ? 14 : 18) : -1;
@@ -689,6 +1144,7 @@ export class Flight {
       this.turbo = 0;
       this.events.push({ type: 'turbo', on: false });
     }
+    this.duel.guard(spec.boss === true);
     this.events.push({ type: 'challenge', phase: 'start' });
   }
 
@@ -860,7 +1316,7 @@ export class Flight {
   }
 
   private success(c: Challenge, index: number): void {
-    const { task } = c;
+    const { task, spec } = c;
     if (index >= 0) (c.options[index] as Option).gone = true;
     c.caught++;
     // What was flown through stays behind.
@@ -874,17 +1330,22 @@ export class Flight {
     let points = 0;
     if (last) {
       const quick = c.thinkMs < 7000 ? 100 : c.thinkMs < 14000 ? 50 : 0;
-      points = c.solved ? 60 : c.wrong > 0 ? 130 : c.hints > 0 ? 200 : 300 + quick;
+      points = (c.solved ? 60 : c.wrong > 0 ? 130 : c.hints > 0 ? 200 : 300 + quick) * (spec.gold ? 1.5 : 1);
       if (c.wrong === 0 && !c.solved) this.streak++;
       else this.streak = 0;
       this.answers++;
       if (c.wrong === 0 && c.hints === 0) this.firstTry++;
       else if (c.wrong === 0) this.helped++;
       this.points += points;
-      this.dust += c.wrong === 0 ? 10 : 5;
+      this.dust += (c.wrong === 0 ? 10 : 5) * (spec.gold ? 3 : 1);
       this.addCharge(0.3);
       this.combo += 1;
-      this.comboLeft = COMBO_TIME + 1;
+      this.comboLeft = COMBO_TIME * this.perks.combo + 1;
+      // Who thinks well flies safely: the shields come back.
+      if (this.shields < this.perks.shields) {
+        this.shields = this.perks.shields;
+        this.events.push({ type: 'shield', left: this.shields, lost: false });
+      }
     } else {
       points = 20;
       this.points += points;
@@ -900,6 +1361,7 @@ export class Flight {
         ms: Math.round(c.thinkMs),
       };
       for (const event of this.source.report(result)) this.events.push({ type: 'learn', event });
+      if (spec.boss) this.duel.strike(spec.final === true);
     }
     this.phase(c, 'right');
   }
@@ -948,8 +1410,14 @@ export class Flight {
     }
     this.phase(c, 'done');
     this.challenge = null;
+    this.duel.guard(false);
     this.boost = 1.1;
     this.events.push({ type: 'challenge', phase: 'end' });
+  }
+
+  /** Are there more tasks in the part of the level he is in? */
+  get busy(): boolean {
+    return this.challenge !== null || this.current.queue.length > 0 || this.way > 0;
   }
 
   // -------------------------------------------------------------------------------- result
@@ -972,7 +1440,21 @@ export class Flight {
       firstTry: this.firstTry,
       bestCombo: this.bestCombo,
       crashes: this.crashes,
+      stings: this.stings,
       seconds: this.time,
+      air: this.air,
+      secrets: [...this.secrets],
+      near: this.near,
+      passes: this.passes,
+      formations: this.formations,
+      parries: this.parries,
+      gold: this.gold,
+      smashed: this.smashed,
+      races: this.races,
+      escapes: this.escapes,
+      foes: this.foes,
     };
   }
 }
+
+export { OBSTACLES };

@@ -3,10 +3,12 @@ import type { LevelDef } from '../types';
 /** Level 4: order of operations, two-step problems, a mix of everything, and the countess herself. */
 export const STORM: LevelDef = {
   id: 'storm',
+  chapter: 'storm',
   name: { cs: 'Bouřkový zámek', en: 'The Storm Palace' },
   motto: { cs: 'Poslední světlo si hlídá sama hraběnka.', en: 'The Countess herself guards the last light.' },
   music: 'boss',
-  par: 5750,
+  par: 5300,
+  swift: 999,
   ambience: 'amb_storm',
   skills: ['calc.order', 'story.steps', 'unknown.think', 'pattern.figure', 'geometry.cubes', 'compare.which'],
   start: { x: 0, y: 90, z: 0 },

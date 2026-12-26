@@ -896,7 +896,7 @@ export class Game {
     await pause(60);
     bar.style.width = '18%';
     const began = performance.now();
-    const [scenery] = await Promise.all([sceneryOf(id), ...MODELS[id].map((g) => this.stage.assets.group(g))]);
+    const [scenery] = await Promise.all([sceneryOf(level.chapter), ...MODELS[level.chapter].map((g) => this.stage.assets.group(g))]);
     bar.style.width = '55%';
     await pause(30);
     this.disposeRun();
@@ -1006,7 +1006,7 @@ export class Game {
     const { pilot } = this;
     const before = new Set(LOOK_ITEMS.filter((i) => i.needs && this.available(i.needs)).map((i) => i.id));
     const result = run.flight.result();
-    const booked = bookFlight(pilot, run.id, result);
+    const booked = bookFlight(pilot, run.level, result);
     pilot.learn = run.learner.state;
     this.saves.save();
     this.speaker.stop();
