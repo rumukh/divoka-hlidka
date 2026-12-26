@@ -63,6 +63,27 @@ describe('saved games', () => {
     expect(b.pilot?.name).toBe('Blesk');
   });
 
+  it('are not wiped out by a second tab that still has the old state', () => {
+    const first = open();
+    first.add(newPilot('Blesk'));
+    const second = open();
+    if (second.pilot) second.pilot.dust = 500;
+    second.add(newPilot('Ušanka'));
+    // The browser tells all other tabs.
+    const news = { key: 'divoka-hlidka/v1', newValue: storage.map.get('divoka-hlidka/v1') as string };
+    expect(first.receive(news)).toBe(true);
+    expect(first.pilot?.name, 'everyone keeps his player').toBe('Blesk');
+    first.save();
+    const saved = open();
+    expect(saved.data.pilots.map((p) => `${p.name} ${p.dust}`)).toEqual(['Blesk 500', 'Ušanka 0']);
+
+    expect(first.receive({ key: 'something else', newValue: '{}' })).toBe(false);
+    expect(first.receive({ key: 'divoka-hlidka/v1', newValue: '{oops' })).toBe(false);
+    expect(first.pilot?.dust).toBe(500);
+    expect(first.receive({ key: null, newValue: null })).toBe(true);
+    expect(first.pilot).toBeNull();
+  });
+
   it('go on without storage', () => {
     storage.full = true;
     const store = open();

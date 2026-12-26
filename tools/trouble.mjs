@@ -1,6 +1,7 @@
 /**
  * What if something goes wrong around the game? A connection that drops for a moment or for good,
- * missing sounds, a graphics card that forgets everything (a laptop waking up), a blocked storage.
+ * missing sounds, a graphics card that forgets everything (a laptop waking up), a blocked storage,
+ * the game open twice.
  *   node tools/trouble.mjs [prefix] [--base http://127.0.0.1:4342/?debug]
  * Needs the same preview server as tools/tour.mjs. Saves pictures of what the player sees.
  */
@@ -13,7 +14,8 @@ const args = process.argv.slice(2);
 const prefix = args[0]?.startsWith('--') || !args[0] ? 'trouble' : args[0];
 const base = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'http://127.0.0.1:4342/?debug';
 mkdirSync('.captures', { recursive: true });
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+// Unlike in a real browser, pages are normally not kept for the back button here.
+const browser = await chromium.launch({ channel: 'msedge', headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'], args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 let problems = 0;
 const expect = (what, fine, more = '') => {
   if (!fine) problems++;
@@ -154,6 +156,57 @@ const flying = (page, ms = 30000) => page.waitForFunction(() => window.game.run 
   );
   const started = await ready(page).then(() => true, () => false);
   expect('the game starts when the browser forbids saving', started, page.crashes[0]);
+  await page.context().close();
+}
+{
+  // The game is open twice, and both tabs save.
+  const page = await visit();
+  await enter(page);
+  const other = await page.context().newPage();
+  await other.goto(base, { timeout: 120000 });
+  await ready(other);
+  await page.evaluate(() => window.game.launch('cave'));
+  await flying(page);
+  const hide = (value) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      dispatchEvent(new Event('visibilitychange'));
+    }, value);
+  await hide(true);
+  await other.evaluate(() => {
+    const { game } = window;
+    game.saves.pilot.dust += 500;
+    game.saves.pilot.levels.pond = { plays: 3, best: 4000, medal: 3, gems: 2 };
+    game.saves.save();
+  });
+  await page.waitForTimeout(600);
+  expect('a hidden tab stays as it is while another one is played', await page.evaluate(() => window.game.run !== null));
+  await hide(false);
+  const home = await page.waitForSelector('.screen.home', { timeout: 15000 }).then(() => true, () => false);
+  const purse = home ? await page.locator('.purse').first().innerText() : '';
+  expect('seen again, it shows what was earned in the other one', /500/.test(purse), purse.trim());
+  await page.evaluate(() => {
+    const { game } = window;
+    game.saves.pilot.settings.gentle = true;
+    game.saves.save();
+  });
+  await other.waitForTimeout(600);
+  const kept = await other.evaluate(() => {
+    const p = window.game.saves.pilot;
+    return p.dust === 500 && p.levels.pond.medal === 3 && p.settings.gentle && localStorage.getItem('divoka-hlidka/v1').includes('4000');
+  });
+  expect('and neither tab wipes out what the other one has saved', kept);
+  await page.goto(new URL('favicon.svg', base).href);
+  await other.evaluate(() => {
+    window.game.saves.pilot.dust += 40;
+    window.game.saves.save();
+  });
+  await page.goBack();
+  const back = await page.waitForFunction(() => /540/.test(document.querySelector('.purse')?.textContent ?? ''), null, { timeout: 60000 }).then(() => true, () => false);
+  expect('the back button brings the newest state, too', back);
+  await other.evaluate(() => window.game.saves.remove(window.game.saves.pilot.id));
+  expect('when all players are removed in one tab, the other one welcomes a newcomer', await page.waitForSelector('input[type=text]', { timeout: 15000 }).then(() => true, () => false));
+  expect('without any error', page.crashes.length === 0, page.crashes[0]);
   await page.context().close();
 }
 // A browser with and without a voice that can read Czech. Voices appear only after the first question.

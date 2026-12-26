@@ -194,6 +194,21 @@ export class SaveStore {
     }
   }
 
+  /**
+   * Another tab has saved, so its state is the newer one. The player of this tab stays, if he still
+   * exists. Returns false when the news is not about us.
+   */
+  receive({ key, newValue }: { key: string | null; newValue: string | null }): boolean {
+    // Without a key, everything was cleared.
+    if (key !== null && key !== KEY) return false;
+    const data = newValue === null || key === null ? { version: 1 as const, current: null, pilots: [] } : SaveStore.parse(newValue);
+    if (!data) return false;
+    const { current } = this.data;
+    if (data.pilots.some((p) => p.id === current)) data.current = current;
+    this.data = data;
+    return true;
+  }
+
   export(): string {
     return JSON.stringify({ game: 'divoka-hlidka', ...this.data }, null, 1);
   }

@@ -91,6 +91,8 @@ export class Game {
   private storyNext: (() => void) | null = null;
   /** From this moment on a story covers the whole picture, and nothing behind it has to be drawn. */
   private covered = Infinity;
+  /** Another tab has saved, and this one does not show it yet. */
+  private stale = false;
   private busy = false;
 
   constructor(root: HTMLElement) {
@@ -121,7 +123,20 @@ export class Game {
       if (document.hidden) {
         if (this.run && !this.paused && !this.run.flight.finished) this.pause();
         this.sound.suspend(true);
-      } else this.sound.suspend(false);
+      } else {
+        this.sound.suspend(false);
+        if (this.stale) this.refresh();
+      }
+    });
+    // The game is open twice: going on with the old state would wipe out what was achieved in the other tab.
+    addEventListener('storage', (e) => {
+      if (!this.saves.receive(e)) return;
+      this.stale = true;
+      if (!document.hidden) this.refresh();
+    });
+    // Brought back by the browser as it was left, without the news from other tabs.
+    addEventListener('pageshow', (e) => {
+      if (e.persisted) location.reload();
     });
     addEventListener('contextmenu', (e) => e.preventDefault());
     this.applyVolumes();
@@ -588,6 +603,7 @@ export class Game {
   private skillName = (id: SkillId): string => tr(SKILL_INFO[id].name);
 
   openTitle(greet = false): void {
+    if (this.stale) this.adopt();
     this.home?.show('title');
     if (this.home) this.home.wantPhase = moonlight(this.saves.pilot);
     this.open(
@@ -620,11 +636,24 @@ export class Game {
 
   /** Settings and looks of the chosen pilot take effect. */
   private adopt(): void {
+    this.stale = false;
     setLang(this.pilot.settings.lang);
     this.applyVolumes();
     this.adjust();
     this.home?.setLook(this.pilot.look, false);
     if (this.home) this.home.wantPhase = moonlight(this.pilot);
+  }
+
+  /** Back to the title, with what another tab has saved. */
+  private refresh(): void {
+    if (!this.saves.pilot) {
+      location.reload();
+      return;
+    }
+    // A story or a level that is just loading goes on; the flight after it takes the new data.
+    if (this.busy || this.storyNext) return;
+    if (this.run) this.goHome();
+    else if (this.home) this.openTitle();
   }
 
   private openNewPilot(first: boolean): void {
@@ -843,6 +872,7 @@ export class Game {
     this.disposeRun();
     this.home?.dispose();
     this.home = null;
+    if (this.stale) this.adopt();
     const pilot = this.pilot;
     const learner = this.learner(pilot);
     const flight = new Flight(level, learner, `${pilot.id}-${id}-${pilot.levels[id]?.plays ?? 0}-${today()}`);
@@ -882,6 +912,7 @@ export class Game {
     this.last = performance.now();
     cover.classList.add('gone');
     setTimeout(() => cover.remove(), 750);
+    if (this.stale && !document.hidden) this.refresh();
   }
 
   private disposeRun(): void {

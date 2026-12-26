@@ -149,7 +149,8 @@ yet. Who prefers a fixed quality finds it in the settings.
 ## 7. Privacy
 
 No accounts, no tracking. Progress lives in the browser, and the name the child types never leaves
-the device.
+the device. When the game is open twice, each tab takes over what the other one has saved, so that
+neither wipes out the other's progress.
 
 One thing does use the internet: tasks and lessons are read aloud by the voices of the browser, and
 the natural Czech voices of Microsoft Edge are online voices. When one is used, the text of the task
