@@ -52,4 +52,55 @@ describe('controls', () => {
     send('keyup', 'KeyD');
     expect(input.steer(middle)).toEqual({ x: 0, y: 0 });
   });
+
+  describe('of a gamepad', () => {
+    const pad = (more: { mapping?: string; axes?: number[]; pressed?: number[] } = {}): unknown => ({
+      connected: true,
+      mapping: more.mapping ?? 'standard',
+      axes: more.axes ?? [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: more.pressed?.includes(i) ?? false })),
+    });
+    const connect = (...pads: unknown[]): void => void vi.stubGlobal('navigator', { getGamepads: () => [null, ...pads] });
+
+    it('steer with the cross as well as with the stick', () => {
+      const input = open();
+      connect(pad({ pressed: [14, 12] }));
+      input.poll();
+      expect(input.steer(middle)).toEqual({ x: -1, y: 1 });
+      connect(pad({ axes: [1, 0] }));
+      input.poll();
+      expect(input.steer(middle)).toEqual({ x: 1, y: -0 });
+    });
+
+    it('come from whichever gamepad is used, but not from a device that only claims to be one', () => {
+      const input = open();
+      connect(pad({ mapping: '', axes: [1, 1] }), pad(), pad({ axes: [-1, 0], pressed: [0] }));
+      input.poll();
+      expect(input.steer(middle).x).toBe(-1);
+      expect(input.take('dash')).toBe(true);
+    });
+
+    it('do one thing for each press: in a menu or in flight', () => {
+      const input = open();
+      let menu = true;
+      const seen: string[] = [];
+      input.onAction = (action) => {
+        seen.push(action);
+        return menu;
+      };
+      const push = (button: number): void => {
+        connect(pad({ pressed: [button] }));
+        input.poll();
+        connect(pad());
+        input.poll();
+      };
+      push(0);
+      push(1);
+      expect(seen).toEqual(['confirm', 'back']);
+      expect(input.take('dash'), 'no strike after "go on" in the pause').toBe(false);
+      menu = false;
+      push(0);
+      expect(input.take('dash')).toBe(true);
+    });
+  });
 });

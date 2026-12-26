@@ -69,6 +69,7 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/calm.mjs` | plays the levels and reports every frame in which the camera or the hero jumps |
 | `node tools/fingers.mjs` | solves every task of the cave with real touches on a tablet and two phones (the bot flies in between), turns the screen upright and back, and reports texts about keys and anything cut off |
 | `node tools/pad.mjs` | presses every key of the number pad with a real mouse and finger, types on an English and a Czech keyboard, and answers again right after a mistake |
+| `node tools/gamepad.mjs` | starts the game for the first time and uses nothing but a gamepad: story, flight, pause in the middle of a task, settings, wardrobe, every menu |
 | `node tools/fair.mjs` | compares the visible shape of every obstacle with the shape the bat collides with |
 | `node tools/play.mjs` | plays the whole world in real time with keyboard, mouse, gamepad and touch and reports errors and frame times; `--base` plays the published game instead |
 | `node tools/trouble.mjs` | lets the connection, the sound files, the graphics card, the storage and the voice for reading aloud fail, opens the game twice, and looks at what the player sees |

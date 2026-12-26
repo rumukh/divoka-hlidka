@@ -28,7 +28,7 @@ Rules of the game: [docs/design.md](docs/design.md).
 
 | | Keyboard | Mouse | Gamepad | Touch |
 | --- | --- | --- | --- | --- |
-| Steer | arrows, WASD | move | left stick | drag |
+| Steer | arrows, WASD | move | left stick, D-pad | drag |
 | Dash, answer | space | left button | A | tap |
 | Echo | E | right button | X | button |
 | Turbo | shift | wheel button | Y | button |

@@ -34,11 +34,13 @@ export class Input {
   private readonly tapped = new Set<string>();
   private readonly fresh = new Set<Action>();
   private stick = { x: 0, y: 0 };
+  /** The cross of a gamepad, next to its stick. */
+  private cross = { x: 0, y: 0 };
   private touch: { id: number; x: number; y: number; dx: number; dy: number; at: number; moved: boolean } | null = null;
   private padBefore: boolean[] = [];
   private padStickBefore = { x: 0, y: 0 };
-  /** Called for every new action (menus listen here). */
-  onAction: ((action: Action, device: Device) => void) | null = null;
+  /** Called for every new action (menus listen here). Returns true when it was used up there. */
+  onAction: ((action: Action, device: Device) => boolean) | null = null;
   /** A tap or click into the 3D picture. */
   onTap: ((x: number, y: number) => void) | null = null;
   /** Keys typed while a number lock is open. */
@@ -151,26 +153,33 @@ export class Input {
     this.onAction?.(action, this.device);
   }
 
-  /** Reads the gamepad; call once for each frame. */
+  /** Reads the gamepads; call once for each frame. All of them steer: nobody has to know which one counts. */
   poll(): void {
-    const pad = typeof navigator.getGamepads === 'function' ? navigator.getGamepads().find((p) => p?.connected) : null;
-    if (!pad) {
+    const all = typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].filter((p): p is Gamepad => !!p?.connected) : [];
+    // Other devices call themselves gamepads, too, and their axes may never rest in the middle.
+    const standard = all.filter((p) => p.mapping === 'standard');
+    const pads = standard.length > 0 ? standard : all.slice(0, 1);
+    if (pads.length === 0) {
       this.stick = { x: 0, y: 0 };
+      this.cross = { x: 0, y: 0 };
+      this.padBefore = [];
       return;
     }
     const dead = (v: number): number => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
-    this.stick = { x: dead(pad.axes[0] ?? 0), y: -dead(pad.axes[1] ?? 0) };
+    const axis = (i: number): number => dead(pads.map((p) => p.axes[i] ?? 0).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a)));
+    const pressed = PAD.map((_, i) => pads.some((p) => p.buttons[i]?.pressed));
+    this.stick = { x: axis(0), y: -axis(1) };
+    this.cross = { x: Number(pressed[15]) - Number(pressed[14]), y: Number(pressed[12]) - Number(pressed[13]) };
     if (this.stick.x || this.stick.y) this.use('gamepad');
-    pad.buttons.forEach((b, i) => {
-      if (b.pressed && !this.padBefore[i]) {
-        const action = PAD[i];
-        if (action) {
-          if (i === 0) this.onAction?.('confirm', 'gamepad');
-          if (i === 1) this.onAction?.('back', 'gamepad');
-          this.emit(action, 'gamepad');
-        }
+    pressed.forEach((down, i) => {
+      const action = PAD[i];
+      if (down && !this.padBefore[i] && action) {
+        this.use('gamepad');
+        // In a menu A confirms and B goes back, in flight they strike and ask for a hint. Never both.
+        const menu = i === 0 ? 'confirm' : i === 1 ? 'back' : null;
+        if (!menu || !this.onAction?.(menu, 'gamepad')) this.emit(action, 'gamepad');
       }
-      this.padBefore[i] = b.pressed;
+      this.padBefore[i] = down;
     });
     // The stick moves the focus in menus.
     const step = (axis: 'x' | 'y', negative: Action, positive: Action): void => {
@@ -202,6 +211,7 @@ export class Input {
       return { x, y };
     }
     if (this.stick.x || this.stick.y) return { ...this.stick };
+    if (this.cross.x || this.cross.y) return { ...this.cross };
     if (this.touch) {
       const reach = Math.max(46, Math.min(innerWidth, innerHeight) * 0.11);
       return { x: Math.max(-1, Math.min(1, this.touch.dx / reach)), y: Math.max(-1, Math.min(1, -this.touch.dy / reach)) };

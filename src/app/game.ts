@@ -16,7 +16,7 @@ import { Home } from '../view/home';
 import { MODELS, sceneryOf } from '../view/scenes';
 import { Show } from '../view/show';
 import { type QualityLevel, Stage } from '../view/stage';
-import { h, moveFocus } from '../ui/dom';
+import { choosable, h, moveFocus } from '../ui/dom';
 import { Hud } from '../ui/hud';
 import {
   learnNews,
@@ -106,9 +106,16 @@ export class Game {
     this.adjust();
     this.stage.resize(innerWidth, innerHeight);
     this.input = new Input(canvas);
-    this.input.onAction = (action, device) => this.action(action, device);
+    this.input.onAction = (action, device) => {
+      // For the browser a button of a gamepad is as good as a click, but it sends no event for it.
+      if (device === 'gamepad' && navigator.userActivation?.hasBeenActive !== false) this.sound.unlock();
+      return this.action(action, device);
+    };
     this.input.onTap = (x, y) => this.tap(x, y);
-    this.input.onDevice = (device) => this.run?.hud.keys(device);
+    this.input.onDevice = (device) => {
+      root.dataset.device = device;
+      this.run?.hud.keys(device);
+    };
     this.speaker.onLine = (who, text, seconds) => this.run?.hud.say(who, text, seconds);
     addEventListener('resize', () => {
       this.stage.resize(innerWidth, innerHeight);
@@ -499,20 +506,21 @@ export class Game {
 
   // ------------------------------------------------------------------------------ input
 
-  private action(action: Action, device: Device): void {
+  /** Returns true when a menu, a page or the number pad took the press, so that the flight must not get it. */
+  private action(action: Action, device: Device): boolean {
     const { run } = this;
     if (this.storyNext && (action === 'dash' || action === 'confirm')) {
       this.goOn(action, device, this.storyNext);
-      return;
+      return true;
     }
     if (run?.lesson) {
       const page = run.hud.root.querySelector<HTMLElement>('.lesson');
       if (page && (action === 'left' || action === 'right')) moveFocus(page, action);
       else this.goOn(action, device, run.lesson.next);
-      return;
+      return true;
     }
     if (run && !this.paused && !run.flight.finished) {
-      if (device === 'gamepad' && run.hud.typePad(action)) return;
+      if (device === 'gamepad' && run.hud.typePad(action)) return true;
       if (action === 'pause') this.pause();
       else if (action === 'hint') {
         this.input.take('hint');
@@ -524,25 +532,44 @@ export class Game {
         const index = (['one', 'two', 'three', 'four'] as const).indexOf(action as 'one');
         if (index >= 0 && run.flight.challenge?.task.mechanic !== 'lock') run.flight.strike(index);
       }
+      return false;
+    }
+    if (!this.screen) return false;
+    if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
+      const now = document.activeElement;
+      // The keyboard does this by itself.
+      if (now instanceof HTMLInputElement && now.type === 'range' && (action === 'left' || action === 'right')) {
+        now.valueAsNumber += action === 'left' ? -0.1 : 0.1;
+        now.dispatchEvent(new Event('input'));
+      } else moveFocus(this.screen, action);
+      this.sound.play('ui_move', { gain: 0.6 });
+    } else if (action === 'confirm' || (action === 'dash' && device === 'keyboard' && !(document.activeElement instanceof HTMLButtonElement))) this.push(this.screen);
+    else if (action === 'pause' || action === 'back') this.back?.();
+    this.input.clear();
+    return true;
+  }
+
+  /** Presses the chosen button. Many screens draw their buttons anew after that, and the choice must not get lost. */
+  private push(screen: HTMLElement): void {
+    const first = (): HTMLElement | null => screen.querySelector<HTMLElement>('[data-first]');
+    const now = document.activeElement;
+    if (!(now instanceof HTMLElement) || !screen.contains(now)) {
+      first()?.click();
       return;
     }
-    if (!this.screen) return;
-    if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
-      if (document.activeElement instanceof HTMLInputElement && document.activeElement.type !== 'checkbox') return;
-      moveFocus(this.screen, action);
-      this.sound.play('ui_move', { gain: 0.6 });
-    } else if (action === 'confirm' || (action === 'dash' && device === 'keyboard' && !(document.activeElement instanceof HTMLButtonElement))) {
-      const now = document.activeElement;
-      if (now instanceof HTMLElement && this.screen.contains(now)) now.click();
-      else this.screen.querySelector<HTMLElement>('[data-first]')?.click();
-    } else if (action === 'pause' || action === 'back') this.back?.();
-    this.input.clear();
+    // Nobody writes with a gamepad: on to the next thing.
+    if (now instanceof HTMLInputElement && now.type === 'text') {
+      moveFocus(screen, 'down');
+      return;
+    }
+    const place = choosable(screen).indexOf(now);
+    now.click();
+    if (this.screen === screen && !screen.contains(document.activeElement)) (choosable(screen)[place] ?? first())?.focus();
   }
 
   /**
    * The next page of a story or a lesson. The browser itself presses a focused button when the space
-   * bar is released, and a gamepad reports its A button twice (`confirm`, then `dash`); one press must
-   * never turn two pages.
+   * bar is released; one press must never turn two pages.
    */
   private goOn(action: Action, device: Device, next: () => void): void {
     const button = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
@@ -596,7 +623,10 @@ export class Game {
     screen.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('button')) this.sound.play((e.target as HTMLElement).closest('[data-back]') ? 'ui_back' : 'ui_ok', { gain: 0.8 });
     });
-    if (this.input.device !== 'touch') screen.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
+    const { device } = this.input;
+    // With a gamepad there is no pointer: something has to be chosen from the start.
+    const first = screen.querySelector<HTMLElement>('[data-first]') ?? (device === 'gamepad' ? choosable(screen)[0] : null);
+    if (device !== 'touch') first?.focus({ preventScroll: true });
     this.input.clear();
   }
 

@@ -289,7 +289,7 @@ export function wardrobeScreen(pilot: Pilot, hooks: WardrobeHooks): HTMLElement 
         const why = item && !have ? missing(item, pilot, stars) : null;
         return h(
           'button',
-          { class: `item${chosen === id ? ' on' : ''}${why ? ' locked' : ''}`, onclick: () => {
+          { class: `item${chosen === id ? ' on' : ''}${why ? ' locked' : ''}`, 'data-first': chosen === id, onclick: () => {
             chosen = id;
             hooks.sound('ui_move');
             hooks.preview({ ...pilot.look, [slot]: id }, slot === 'wings');
@@ -498,7 +498,10 @@ export function parentsScreen(pilot: Pilot, persistent: boolean, hooks: ParentHo
   } });
   const danger = h('div', { class: 'choices', style: { justifyContent: 'flex-start' } });
   const askDelete = (): void => {
-    danger.replaceChildren(t('parDeleteAsk', { name: pilot.name }), h('button', { class: 'btn small danger', onclick: hooks.remove }, t('parDeleteYes')), h('button', { class: 'btn small ghost', onclick: calm }, t('back')));
+    const no = h('button', { class: 'btn small ghost', onclick: calm }, t('back'));
+    danger.replaceChildren(t('parDeleteAsk', { name: pilot.name }), h('button', { class: 'btn small danger', onclick: hooks.remove }, t('parDeleteYes')), no);
+    // Whoever presses twice must not delete anything.
+    no.focus();
   };
   const calm = (): void => danger.replaceChildren(h('button', { class: 'btn small ghost', onclick: askDelete }, t('parDelete', { name: pilot.name })));
   calm();

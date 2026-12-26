@@ -59,7 +59,7 @@ function install() {
     tasks: [],
     problems: [],
     held: new Set(),
-    pad: { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) },
+    pad: { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) },
     release: [],
     run: null,
     bot: null,

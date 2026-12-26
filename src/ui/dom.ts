@@ -61,9 +61,14 @@ export function taskText(text: string): DocumentFragment {
   return fragment;
 }
 
+/** Everything on a screen that can be chosen, in reading order. */
+export function choosable(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, [tabindex="0"]')].filter((e) => e.offsetParent !== null);
+}
+
 /** Moves the focus among the buttons of a screen in the given direction. */
 export function moveFocus(root: HTMLElement, direction: 'left' | 'right' | 'up' | 'down'): void {
-  const items = [...root.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, [tabindex="0"]')].filter((e) => e.offsetParent !== null);
+  const items = choosable(root);
   if (items.length === 0) return;
   const now = document.activeElement as HTMLElement | null;
   if (!now || !items.includes(now)) {

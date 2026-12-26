@@ -25,7 +25,8 @@ body { user-select: none; -webkit-user-select: none; touch-action: none; }
 #ui > * { pointer-events: none; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; pointer-events: auto; touch-action: manipulation; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 0.22rem solid var(--mint); outline-offset: 0.18rem; }
+/* The browser marks the focus only for the keyboard; with a gamepad it has to be seen, too. */
+button:focus-visible, input:focus-visible, select:focus-visible, [data-device='gamepad'] :is(button, input, select):focus { outline: 0.22rem solid var(--mint); outline-offset: 0.18rem; }
 .icon { display: block; width: 1.5em; height: 1.5em; }
 h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.05; text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
@@ -85,7 +86,7 @@ p { margin: 0; text-wrap: pretty; }
 /* ------------------------------------------------------------------------------- levels */
 .levels .cards { position: absolute; inset: 6.2rem 2rem 2rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.3rem; align-items: center; }
 .level { position: relative; display: flex; flex-direction: column; text-align: left; height: min(33rem, 100%); padding: 0; border-radius: 1.7rem; overflow: hidden; background: #171d5c; border: 0.18rem solid rgba(160, 175, 255, 0.4); box-shadow: var(--shadow); transition: transform 0.18s, border-color 0.18s; animation: rise 0.45s both; }
-.level:not([disabled]):hover, .level:focus-visible { transform: translateY(-0.5rem) scale(1.015); border-color: var(--gold); }
+.level:not([disabled]):hover, .level:focus-visible, [data-device='gamepad'] .level:focus { transform: translateY(-0.5rem) scale(1.015); border-color: var(--gold); }
 .level .pic { position: relative; flex: 1; min-height: 0; background-size: cover; background-position: center; }
 .level .pic::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, #171d5c); }
 .level[disabled] .pic { filter: grayscale(0.85) brightness(0.5); }
