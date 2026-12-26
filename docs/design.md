@@ -58,22 +58,29 @@ after the finale.
 | Babička Echo | A wise old bat with round glasses. Teaches, never scolds. |
 | Jiskra | A tiny, chatty firefly who flies along, lights the way and gives hints. |
 | Kapitáni | Mosquito captains with helmets, moustaches and big egos. They carry the lanterns. |
+| Bodec, Šplouch, Kudla | Three captains who each guard a part of the valley: a grumpy miner, a chatty diver, a vain knight who rhymes badly. |
+| Rezek | A cheeky young noctule bat. Races the player to the castle, and joins the patrol when he loses. |
 | Hraběnka Komárula | The boss: a mosquito countess with a ruff collar, a tiara and a very long nose. Funny, not scary. |
 
 Facts stay true: bats see well, Czech bats eat only insects and never drink blood, only female
 mosquitoes bite.
 
-### Levels
+### Flights
 
-| # | Level | Look | Topics | Set pieces |
-| --- | --- | --- | --- | --- |
-| 1 | Křišťálová jeskyně | Purple and teal crystal cave, glowing mushrooms, underground lake | Adding and subtracting, times tables, missing numbers, sequences | Falling crystals; bursting through the waterfall into the moonlit valley |
-| 2 | Rybník Kuňkal | Emerald night pond, moon on the water, reeds, water lilies, fireflies | "O kolik / kolikrát", parts of a whole, sharing, reading a chart | A giant catfish leaps over the player; frogs help |
-| 3 | Střechy městečka | Warm windows under an indigo sky, red roofs, a church tower | Time, units, shapes, symmetry, grids, number line | Flying through the clockwork inside the tower and past the bells |
-| 4 | Bouřkový zámek | Purple thunderclouds, lightning, a flying palace | Order of operations, two-step problems, a mix of everything | The fight with Komárula in three phases |
+World 1 has 16 flights in four chapters, about two hours for one run: 65 minutes in the air, 45 minutes
+of thinking, the rest lessons, story and menus. Each flight has a look, a toy and a surprise of its own.
 
-A level takes 4 to 6 minutes. Each ends with a medal (bronze, silver, gold, platinum) and hides
-three moonstones.
+| Chapter | Flights | At the end |
+| --- | --- | --- |
+| Jeskyně | Křišťálová jeskyně · Houbový háj · Podzemní řeka · Starý důl | Kapitán Bodec, a grumpy miner |
+| Rybník | Rybník Kuňkal · Rákosový labyrint · Starý mlýn · Vousáčova hlubina | Kapitán Šplouch, a chatty diver |
+| Městečko | Střechy městečka · Noční trh · Věžní hodiny · Hrad v oblacích | Kapitán Kudla, a vain knight |
+| Bouře | Létající ostrovy · Srdce bouřky · Komáří letka · Bouřkový zámek | Hraběnka Komárula |
+
+A flight takes six to eight minutes: about four in the air, and seven to nine tasks. Between two tasks
+there are 20 to 35 seconds of action. A flight ends with a medal (bronze, silver, gold, platinum) and
+hides three moonstones and one secret passage. It can be broken off after any task and goes on there the
+next time.
 
 ### Moving
 
@@ -89,16 +96,42 @@ The bat flies forward along the level by itself; the player steers inside the fl
 | Read aloud | R | Speaker button | LB | Speaker button |
 | Pause | Esc | Pause button | Start | Pause button |
 
-- **Mosquitoes**: fly into them to catch them. Chains of catches raise the multiplier up to x5.
+- **Mosquitoes**: fly into them to catch them. Everything done well in a row (catches, rings, clean and
+  close passes) raises the multiplier up to x5. Catching a swarm to the last mosquito pays extra.
 - **Armoured mosquitoes** (red helmets) sting unless struck with a dash or stunned by echo.
-- **Echo** sends a glowing sound wave over the whole scene, uncovers hidden moonstones and stuns.
-- **Turbo** fills with catches and correct answers: a few seconds of comet-like flight.
+- **Shooters** spit drops. An echo silences them for a while, a dash knocks drops away.
+- **Golden mosquitoes** flee and get tired; a dash at the right moment catches them.
+- **Echo** sends a glowing sound wave over the whole scene, uncovers hidden moonstones and the doors of
+  secret passages, and stuns.
+- **Turbo** fills with everything done well and with correct answers: a few seconds of comet-like flight
+  in which walls burst.
 - **Moon rings** give a speed burst.
 - **In front of answers** the bat hovers below them, so that it never hides one. Left and right choose
   in a row; in a swarm each push of an arrow key or of the stick moves the aim to the next answer in
   that direction. A push during a strike counts from the lantern that is being struck, so quick players
   get where they point. A mouse or a finger simply points at the answer.
 
+### Dangers
+
+Everything dangerous can be seen in time and can be passed; the tests prove it with a bot for every
+flight. Things that come suddenly give a sign first: water bubbles before a geyser, a glow runs down
+before lightning, a cart shakes before it starts.
+
+| | |
+| --- | --- |
+| Things that stand | posts, beams, rocks, thorny rings; walls with openings, some of them rotten: a dash bursts them |
+| Things that move | teeth that snap, wheels and sails that turn, pendulums, things that drift and swing |
+| Things that come | logs, carts, fish, rockets: towards the bat or across its way |
+| Things that burst out | geysers, steam, spores, fireworks, lightning, in a steady rhythm |
+| Wind | pushes to one side, in gusts |
+| A chase | a flood, a hurricane or a hungry catfish behind; a crash lets it come nearer |
+| A captain | drops one after another, in a fan, as a curtain with one opening, in a spiral; he also charges himself, and a dash throws him back |
+
+While a task is on, all this stops. The captain waits behind his shield of numbers, which breaks with
+every right answer.
+
+How hard a flight is, is measured: a bot with slow hands (it decides three times a second and misses by
+most of a wing) gets two to eight blows in a flight of the first chapter and five to thirteen in the last.
 ### Challenges
 
 | Mechanic | In the game | Exam skill it trains |
@@ -117,23 +150,43 @@ of the first of two steps gets "Yes, that is the first step" and the hint for th
 
 ## 4. Learning core
 
-- 23 skills in 9 strands, each with three tiers. World 1 reaches tier 3 only for children who are
-  clearly ready for it.
+- 23 skills in 9 strands, each with three tiers. One run through world 1 asks about 128 tasks, and 16
+  more in the secret passages. A child who does well finishes tier 2 in most skills and gets to know
+  tier 3; a child who struggles stays with the first tier and practises it.
 - A tier is mastered after enough first-try answers; two unaided failures in a row bring the tier
   down again, silently.
-- Items come back after 1, 3, 7 and 16 days, mixed into ordinary levels.
+- Items come back after 1, 3, 7 and 16 days, mixed into ordinary flights and into the night patrol.
 - Parents see accuracy per skill, set which school topics have been taught, and cap the difficulty.
 
-## 5. Rewards
+## 5. Rewards, and reasons to come back
 
+Nobody plays the same thing eighteen times, so everything new to learn is in one run, and coming back
+is about flying: other bats, other skills, other ways through the same places.
+
+- **Medals** depend on the flight and on the answers: gold needs most tasks right at once, platinum
+  nearly all. An answer after a hint counts for more than half, so a child who asks for help every time
+  can still win gold. The scale is set with the test bot.
+- **Five badges** can be earned in every flight: Počtář (tasks right at the first try), Bez škrábnutí
+  (no crash, no sting), Lovec (three mosquitoes out of five), Průzkumník (all moonstones and the secret
+  passage) and Rychlík (time in the air; thinking does not count).
+- **The crew.** Seven more bats join, one for each kind of player: for a finished chapter, for secret
+  passages, for a race, for mosquitoes, for badges, for what has been learned. All of them are real
+  Czech species (Luna is a legend), and each one flies differently: farther echo, stardust from afar,
+  a smaller body, speed, longer combos, strength, a better dash, a stronger turbo.
+- **The flight school** sells seven skills in several steps for moonstones. The 48 stones of the world
+  are exactly enough for all of them.
+- **Secret passages**, one in each flight, open after an echo; some need a dash or turbo. At the end of
+  each waits an animal for the **album** of 24 night animals with a true fact about each.
+- **Other ways to fly** a finished flight: wild (everything is faster), in the dark (only the echo shows
+  the way), mirrored.
+- **The night patrol** is a new route every night, made from parts of a known flight, with a special
+  condition (wind, golden mosquitoes, no moon…) and with tasks that are due for review. It is the
+  everyday reason to come back, and the quiet way to repeat.
+- **Kousky** (feats): 35 things to be proud of, with progress.
 - **Stardust** buys fur colours, wing patterns, hats, scarves and trails in the wardrobe.
-- **Medals** unlock special items. They depend on the flight and on the answers: gold needs most
-  tasks right at once, platinum nearly all. An answer after a hint counts for more than half, so a
-  child who asks for help every time can still win gold. The scale was set with the test bot; whether
-  it suits a real child is one of the things to watch when she plays.
 - **Hvězdná mapa** (the star map): every skill is a constellation whose stars light up with mastery.
-- After about 25 minutes the sky brightens and Babička Echo suggests a rest: bats sleep by day.
-
+- After about 25 minutes the sky brightens and Babička Echo suggests a rest: bats sleep by day. A flight
+  that was broken off waits.
 ## 6. Weak computers
 
 The name of the graphics card gives a first guess of the quality. After that the game watches the time

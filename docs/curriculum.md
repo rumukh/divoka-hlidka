@@ -217,9 +217,10 @@ practically never meets the same task twice and every task can be reproduced in 
 
 - A tier has three stars. The first comes with the first right answer, the second when two of the last
   three were right, the third when the tier is mastered.
-- “Right” means at once and without a hint. A child who is always right moves up after **three**
-  answers. With 80 % it takes five or six. A child who is right half of the time stays in tier 1 and
-  gets practice, not harder tasks.
+- “Right” means at once and without a hint. A world is played once, so a child who does well should
+  soon reach what is new for it: whoever is always right moves up after **two** answers and finishes
+  the last tier after three. With 80 % it takes three or four. A child who is right half of the time
+  stays in tier 1 and gets practice, not harder tasks.
 - **Two misses in a row at tier 2 or 3** lead one tier down, silently. The stars stay, and when the
   child returns to the tier its lesson is offered once more. Taking a hint is not a miss.
 - While three skills are shaky, no new one is opened.
@@ -251,12 +252,18 @@ tasks have more steps, larger numbers and longer texts. Later worlds use the sam
 new skills or new tiers. The themes are only ideas; they keep the rule that the hero is an animal that
 keeps nature healthy.
 
+From the school year 2026/27 the exam follows the new national curriculum, and CERMAT has published
+[what changes](https://prijimacky.cermat.gov.cz/files/files/Specifikace-ve-vazbe-na-nova-RVP-ZV_2026-2027-shrnuti-zmen.pdf).
+For the later worlds this means: no pie charts, symmetry only has to be recognised and not drawn,
+units of length are converted only to the neighbouring unit, and nobody divides by a two-digit number
+on paper. The older papers counted above still contain some of these things.
+
 | World | When | New mathematics | Exam tasks it opens | Theme idea |
 | --- | --- | --- | --- | --- |
 | 1 Noční křídla | 3rd class | this page | the first rung | bats and mosquitoes |
-| 2 | 4th class, autumn | Numbers to 10,000 and then to a million, place value, rounding and estimating. Written addition and subtraction, multiplying and dividing by one digit. Perimeter of squares, rectangles and triangles. Seconds, days, timetables. | 1, 2, 6, 9 | ladybirds and aphids |
-| 3 | 4th class, spring | Fractions: writing, comparing, adding with equal denominators. “By a third more.” Written multiplication by two digits. Area in cm² and m². Finding **all** possibilities. Completing tables, stacked columns. Views and plans of cube buildings. Drawing symmetrical figures. | 2, 5, 8, 10, 11, 13 | the woodpecker and the bark beetle |
-| 4 | 5th class, autumn | Stories in three and four steps, prices and rates, proportion by reasoning. Logic and overlapping groups. Compound perimeters, plans and scale. Cuboids, painted cubes. The rule of a growing pattern. Pie charts. Decimal and negative numbers on the number line. | 3 to 6, 9 to 14 | the cleaner wrasse and the parasites of reef fish |
+| 2 | 4th class, autumn | Numbers to 10,000 and then to a million, place value, rounding and estimating. Written addition and subtraction, multiplying and dividing by one digit. Perimeter of squares, rectangles and triangles. Neighbouring units of length. Seconds, days, timetables. | 1, 2, 6, 9 | ladybirds and aphids |
+| 3 | 4th class, spring | Fractions: writing, comparing, adding with equal denominators. “By a third more.” Written multiplication by two digits. Area in cm² and m². Finding **all** possibilities. Completing tables, stacked columns. Views and plans of cube buildings. | 2, 5, 8, 11, 13 | the woodpecker and the bark beetle |
+| 4 | 5th class, autumn | Stories in three and four steps, prices and rates, proportion by reasoning. Logic and overlapping groups. Compound perimeters, plans and scale. Cuboids, painted cubes. The rule of a growing pattern. Decimal and negative numbers on the number line. | 3 to 6, 9 to 14 | the cleaner wrasse and the parasites of reef fish |
 | 5 | 5th class, January to April | No new material. Whole papers with 14 tasks, the answer sheet, choosing the order, checking, 70 minutes. A repair list made from the child's own mistakes. | all | oxpeckers and ticks |
 
 How the official requirements are spread over the worlds:

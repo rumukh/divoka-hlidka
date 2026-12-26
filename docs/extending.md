@@ -29,24 +29,48 @@ independently (`tests/learn/truth.ts`), so a new pattern usually needs a rule th
 
 The star map, the parents' page and the planning of repetitions pick it up by themselves.
 
-## A new level
+## A new flight
 
-1. **Script** in `src/game/levels`. A level is a list of sections; each bends the path (`turn` in
+1. **Script** in `src/game/levels`. A flight is a list of sections; each bends the path (`turn` in
    degrees, `rise` in units), sets the flight corridor (`width`, `height`) and lists what lies along it.
-   `cave.ts` is a good example. Add the id to `LevelId` and `LEVEL_IDS` in `src/game/types.ts` and the
-   script to `levels/index.ts`.
+   `src/game/types.ts` describes everything a script can say: obstacles that stand, swing, rush, cross
+   or burst out, wind, chases, races, attacks of a boss, secret passages. `levels/kit.ts` has building
+   blocks for the usual patterns (slalom, walls with openings, jaws, geysers…) which also lay the
+   stardust that shows the safe way. `rapids.ts` is a good example. Add the id to `LevelId` and
+   `CHAPTERS` in `src/game/types.ts` and the script to `levels/index.ts`.
 2. **Scenery** in `src/view/scenes`: a class that extends `LevelScenery`, places models along the
-   path and turns the `look` of obstacles into models. Register it and its model groups in
-   `scenes/index.ts`. Decorations stay out of the way of the hero and of the view to the answers:
-   `inTheWay` measures one, and `node tools/clear.mjs` checks the finished level.
-3. **Sounds**: name music, ambience and voice lines; the lines live in `content/voice-lines.json`.
-4. **Medals**: `par` is what a careful pilot reaches who knows everything but takes his time. Leave a
-   guess first; the test "gives platinum to a careful pilot" tells you when it does not fit.
+   path and turns the `look` of posts, beams, balls and falling things into models. Walls, rings, wheels
+   and jets are drawn by `src/view/hazards.ts`. Register it and its model groups in `scenes/index.ts`.
+   Zones may come in any order and more than once, because the night patrol shuffles the parts of a
+   flight. Decorations stay out of the way of the hero and of the view to the answers: `inTheWay`
+   measures one, and `node tools/clear.mjs` checks the finished flight.
+3. **Sounds**: name music, ambience and voice lines; the lines live in `content/voice-lines.json` and,
+   for the chapters, in `content/voice-lines-<chapter>.json`.
+4. **Numbers**: `node tools/world.mjs <id>` flies it with the test bot, prints how long and how hard it
+   is, and proposes `par` (for the medals) and `swift` (for the badge of the quick ones). As long as
+   `swift` is 999 the flight counts as unfinished and the gates below are not asked.
 5. A card picture `public/img/level-<id>.webp`.
 
-`npm test` proves that the level can be finished, also by a child who answers everything wrong and by
-one who never touches the controls, that every obstacle leaves a way around, and that nothing worth
-catching lies outside the corridor.
+`npm test` proves that the flight can be finished, also by a child who answers everything wrong and by
+one who never touches the controls, that every obstacle leaves a way, and that nothing worth catching
+lies outside the corridor. `tests/game/world.test.ts` holds what every finished flight has to be: about
+four minutes in the air, a real test for slow hands but fair to careful ones, something to do every few
+seconds, at least five kinds of obstacles, mosquitoes that can be caught, a secret passage, and a way
+that never crosses itself.
+
+## A new obstacle or attack
+
+Where an obstacle is at a moment and how near somebody is to it is decided in one place,
+`src/game/obstacles.ts`. The flight asks it about now, the bot about the next second, and the view draws
+with the same functions, so that what hits is what is seen. Attacks of a boss live in `duel.ts`. A new
+kind needs its geometry there, a branch in `Flight.place`, a drawing in `hazards.ts`, and a test in
+`tests/game/hazards.test.ts`; the bot learns it by itself.
+
+## A new bat, skill, badge, feat or animal
+
+These are plain lists in `src/game`: `crew.ts`, `school.ts`, `badges.ts`, `feats.ts`, `album.ts`,
+`modes.ts`. Goals are numbers of things that `progress.ts` can measure; add a new `Measure` there when
+none fits. `settle` in `src/save/save.ts` finds out what is new after each flight.
 
 ## A new world
 
@@ -55,9 +79,10 @@ are still written for the bat and would have to be opened up first:
 
 - `src/view/hero.ts` builds the bat, `src/game/looks.ts` lists her clothes.
 - `src/view/home.ts` is the picture behind the menus, with the bat above Moon Valley.
-- `src/save/save.ts` keeps the levels of one world, and `levelsScreen` in `src/ui/screens.ts` shows
-  one row of them. A choice of worlds belongs in front of it.
-- `Komárula`, `Jiskra` and the captains are named in `actors.ts`, `boss.ts` and `hud.ts`.
+- `src/save/save.ts` keeps the flights of one world, and the map in `src/ui` shows its four chapters. A
+  choice of worlds belongs in front of it.
+- The crew, the flight school, the album and the night patrol in `src/game` are about bats.
+- `Komárula`, `Jiskra` and the captains are named in `actors.ts`, `foes.ts` and `hud.ts`.
 
 The learning core needs no change: its state belongs to the child, not to the world, so everything
 learned in world 1 counts in world 2. Ideas for the topics and themes of the next worlds are in the
