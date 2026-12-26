@@ -3,11 +3,11 @@ import { supports } from '../learn/curriculum';
 import { type Mechanic, SKILLS, type Text } from '../learn/types';
 import { task } from './levels/kit';
 import { mirroredSection } from './modes';
-import type { ChapterId, LevelDef, Section, Spawn } from './types';
+import type { ChapterId, LevelDef, LevelId, Section, Spawn } from './types';
 
 /**
- * The night patrol: every night another route, put together from parts of the flights the player
- * already knows, with tasks that are due for review. The same night always gives the same route.
+ * The night patrol: every night another route, put together from parts of a flight the player already
+ * knows, with tasks that are due for review. The same night always gives the same route.
  */
 
 /** What is special tonight. */
@@ -39,6 +39,8 @@ export interface Patrol {
 /** Tasks of one night, in this order. */
 const TASKS: readonly Mechanic[] = ['pick', 'lock', 'tunnel', 'hunt', 'gates', 'lock'];
 const PARTS = 6;
+/** Steps through the flights: a prime greater than their number, so that none is left out. */
+const STRIDE = 17;
 
 /** Parts that can stand alone: no fights, races or first lessons. */
 const portable = (s: Section): boolean => !s.challenges?.length && !s.foe && !s.race && !s.chase && !s.tip && !s.cues?.length && s.length >= 380 && (s.spawn?.length ?? 0) > 12;
@@ -51,14 +53,12 @@ function plain(s: Section): Section {
 
 export function patrolOf(night: number, chapters: readonly ChapterId[], levels: Readonly<Record<string, LevelDef>>): Patrol {
   const rng = new Random(`night ${night}`);
-  const chapter = chapters[night % chapters.length] as ChapterId;
-  const omen = OMENS[Math.floor(night / chapters.length + night) % OMENS.length] as Omen;
-  const pool = rng.shuffle(
-    Object.values(levels)
-      .filter((l) => l.chapter === chapter)
-      .flatMap((l) => l.sections.filter(portable)),
-  );
-  const music = Object.values(levels).find((l) => l.chapter === chapter) as LevelDef;
+  const omen = OMENS[night % OMENS.length] as Omen;
+  // Another flight every night, and all of them before one comes again.
+  const known = Object.values(levels).filter((l) => chapters.includes(l.chapter) && l.sections.filter(portable).length >= 3);
+  const home = known[(night * STRIDE) % known.length] as LevelDef;
+  const { chapter } = home;
+  const pool = rng.shuffle(home.sections.filter(portable));
   const sections: Section[] = [];
   // Turns take turns, so that the way never closes to a circle.
   let side = rng.next() < 0.5 ? 1 : -1;
@@ -76,10 +76,11 @@ export function patrolOf(night: number, chapters: readonly ChapterId[], levels: 
     level: {
       id: 'patrol',
       chapter,
+      scenery: home.id as LevelId,
       name: { cs: 'Noční hlídka', en: 'Night patrol' },
       motto: omen.text,
-      music: music.music,
-      ambience: music.ambience,
+      music: 'patrol',
+      ambience: home.ambience,
       sections,
       skills: [],
       par: 9000,

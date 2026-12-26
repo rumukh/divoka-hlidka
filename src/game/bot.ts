@@ -19,6 +19,8 @@ export interface BotOptions {
   care?: number;
   /** Looks for secret passages. */
   explore?: boolean;
+  /** Goes for mosquitoes only, and dashes into the thick of them. */
+  hungry?: boolean;
   /** Slow hands: seconds until a decision is made and carried out, and how far it misses. */
   react?: number;
   aim?: number;
@@ -39,6 +41,7 @@ export class Bot {
   private readonly think: number;
   private readonly care: number;
   private readonly explore: boolean;
+  private readonly hungry: boolean;
   private readonly every: number;
   private readonly aim: number;
   private decided = -1;
@@ -58,6 +61,7 @@ export class Bot {
     this.think = options.think ?? 1.2;
     this.care = options.care ?? 1;
     this.explore = options.explore ?? false;
+    this.hungry = options.hungry ?? false;
     this.every = options.react ? Math.round(options.react / STEP) : EVERY;
     this.aim = options.aim ?? 0;
   }
@@ -150,6 +154,7 @@ export class Bot {
         continue;
       }
       if (ahead < 1 || ahead > 60 || e.hidden) continue;
+      if (this.hungry && e.kind !== 'bug' && e.kind !== 'gem' && e.kind !== 'door') continue;
       if (e.kind === 'dust' || e.kind === 'ring' || e.kind === 'gem' || (e.kind === 'door' && this.explore) || (e.kind === 'bug' && !e.armored)) {
         const cost = ahead + Math.hypot(e.x - flight.x, e.y - flight.y) * 1.6 - (e.kind === 'gem' || e.kind === 'door' ? 25 : 0);
         if (cost < best) {
@@ -232,6 +237,7 @@ export class Bot {
       if (ahead > 13) break;
       if (!e.alive || ahead < 0) continue;
       if (e.kind === 'bug' && e.armored && ahead < 12 && Math.hypot(e.x - flight.x, e.y - flight.y) < 3) return true;
+      if (this.hungry && e.kind === 'bug' && !e.gold && ahead < 4 && Math.hypot(e.x - flight.x, e.y - flight.y) < 2.9) return true;
       if (e.kind === 'bug' && e.gold && ahead < 7 && Math.hypot(e.x - flight.x, e.y - flight.y) < 2) return true;
       if (e.kind === 'wall' && e.brittle && ahead < 5.5 && gapTo(e, flight.x, flight.y, flight.now, 0.5) <= 0.9) return true;
       if (this.explore && e.kind === 'door' && e.needs === 'dash' && ahead < 5) return true;

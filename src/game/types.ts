@@ -134,6 +134,8 @@ export interface Secret {
 export interface LevelDef {
   id: LevelId | 'patrol';
   chapter: ChapterId;
+  /** The flight whose scenery is used, when it is not its own. */
+  scenery?: LevelId;
   name: Text;
   /** One line under the name. */
   motto: Text;

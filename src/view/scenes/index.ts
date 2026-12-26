@@ -1,12 +1,24 @@
 import { patiently } from '../../core/patience';
-import type { ChapterId, LevelDef } from '../../game/types';
+import { type ChapterId, chapterOf, type LevelDef, type LevelId } from '../../game/types';
 import type { ModelGroup } from '../assets';
 import type { Scenery, SceneryContext } from '../scenery';
 
-/** Sceneries are loaded with their chapter. */
-export const sceneryOf = (id: ChapterId): Promise<(context: SceneryContext) => Scenery> => patiently(() => load(id));
+type Maker = (context: SceneryContext) => Scenery;
 
-async function load(id: ChapterId): Promise<(context: SceneryContext) => Scenery> {
+/** The scenery of a flight: its own, or else the one of its chapter. Loaded when it is needed. */
+export const sceneryFor = (level: LevelDef): Promise<Maker> => patiently(() => own(level.scenery ?? (level.id as LevelId)));
+
+/** Flights with a scenery of their own get a case here. */
+async function own(id: LevelId): Promise<Maker> {
+  switch (id) {
+    default:
+      return load(chapterOf(id));
+  }
+}
+
+export const sceneryOf = (id: ChapterId): Promise<Maker> => patiently(() => load(id));
+
+async function load(id: ChapterId): Promise<Maker> {
   switch (id) {
     case 'pond': {
       const { PondScenery } = await import('./pond');

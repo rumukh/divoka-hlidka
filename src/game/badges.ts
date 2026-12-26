@@ -22,8 +22,8 @@ export const BADGES: readonly { id: BadgeId; name: Text; text: Text; earned(leve
   {
     id: 'hunter',
     name: t('Lovec', 'Hunter'),
-    text: t('Chyť aspoň tři komáry ze čtyř.', 'Catch at least three mosquitoes out of four.'),
-    earned: (_, r) => r.bugsTotal > 0 && r.bugs / r.bugsTotal >= 0.75,
+    text: t('Chyť aspoň tři komáry z každých pěti.', 'Catch at least three mosquitoes out of every five.'),
+    earned: (_, r) => r.bugsTotal > 0 && r.bugs / r.bugsTotal >= 0.6,
   },
   {
     id: 'scout',

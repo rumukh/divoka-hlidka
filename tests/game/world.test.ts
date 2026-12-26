@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+
+import { FlightPath } from '../../src/core/path';
+import { FixedTasks } from '../../src/dev/fixed-tasks';
+import { Bot, type BotOptions, CHILD } from '../../src/game/bot';
+import { Flight, STEP } from '../../src/game/flight';
+import { LEVELS } from '../../src/game/levels';
+import { OBSTACLES } from '../../src/game/obstacles';
+import { type ChapterId, CHAPTERS, type LevelDef, LEVEL_IDS, type Section } from '../../src/game/types';
+import type { FlightResult } from '../../src/game/types';
+
+/**
+ * What every finished flight of the world has to be: long enough, hard enough for its chapter but
+ * never unfair, full of things to do, and with a secret. A flight counts as finished as soon as its
+ * script has a real number for `swift`. `node tools/world.mjs` prints all these numbers.
+ */
+const FINISHED = LEVEL_IDS.filter((id) => LEVELS[id].swift < 900);
+
+/** Blows and stings that slow hands suffer in one flight, on average: at least and at most. */
+const HARD: Record<ChapterId, readonly [number, number]> = { cave: [2, 8], pond: [2.5, 9], town: [3.5, 11], storm: [4.5, 13] };
+/** Nobody has seen a flight before the first one. */
+const FIRST = [0.5, 5] as const;
+
+function fly(level: LevelDef, options: BotOptions, seed: string): FlightResult {
+  const flight = new Flight(level, new FixedTasks(), seed);
+  const bot = new Bot(flight, options);
+  for (let i = 0; i < 60 * 60 * 15 && !flight.finished; i++) {
+    flight.step(bot.next(STEP));
+    flight.events.length = 0;
+  }
+  expect(flight.finished).toBe(true);
+  return flight.result();
+}
+const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / list.length;
+const hits = (r: FlightResult): number => r.crashes + r.stings;
+const isTask = (s: Section): boolean => (s.challenges?.length ?? 0) > 0;
+
+describe.each(FINISHED)('finished flight %s', (id) => {
+  const level = LEVELS[id];
+  const path = new FlightPath(level.sections, level.start);
+  const careful = ['a', 'b', 'c'].map((seed) => fly(level, { think: 20 }, seed));
+
+  it('lasts about four minutes in the air and has its tasks', () => {
+    const air = mean(careful.map((r) => r.air));
+    expect(air).toBeGreaterThan(id === 'cave' ? 180 : 200);
+    expect(air).toBeLessThan(290);
+    expect(careful[0]?.answers).toBeGreaterThanOrEqual(7);
+    expect(careful[0]?.answers).toBeLessThanOrEqual(9);
+    // The badge for quick ones asks for about the pace of a good pilot.
+    expect(level.swift).toBeGreaterThan(air * 0.94);
+    expect(level.swift).toBeLessThan(air * 1.06);
+  });
+
+  it('lets a careful pilot through, and is a real test for slow hands', () => {
+    expect(mean(careful.map(hits))).toBeLessThanOrEqual(2);
+    const child = mean(['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => hits(fly(level, CHILD, seed))));
+    const [least, most] = id === 'cave' ? FIRST : HARD[level.chapter];
+    expect(child).toBeGreaterThanOrEqual(least);
+    expect(child).toBeLessThanOrEqual(most);
+  });
+
+  it('lets a determined hunter catch well over half of the mosquitoes', () => {
+    const share = mean(['a', 'b'].map((seed) => fly(level, { hungry: true }, seed)).map((r) => r.bugs / r.bugsTotal));
+    expect(share).toBeGreaterThan(0.62);
+  });
+
+  it('has a secret passage that can be found and that comes back', () => {
+    expect(level.secrets).toHaveLength(1);
+    const r = fly(level, { explore: true }, 'a');
+    expect(r.secrets).toEqual([0]);
+    expect(r.answers).toBeGreaterThanOrEqual(careful[0]?.answers ?? 0);
+  });
+
+  it('is full of things to do: something to catch and something to dodge all the time, in many ways', () => {
+    const kinds = new Set<string>();
+    level.sections.forEach((section, i) => {
+      const spawn = section.spawn ?? [];
+      for (const s of spawn) if (OBSTACLES.has(s.kind as never)) kinds.add(`${s.kind}${'move' in s && s.move ? '~' : ''}${'rush' in s && s.rush ? '>' : ''}${'cross' in s && s.cross ? '<' : ''}`);
+      if (isTask(section) || section.length < 200) return;
+      const places = [0, ...spawn.map((s) => s.at).sort((a, b) => a - b), section.length];
+      for (let k = 1; k < places.length; k++) expect((places[k] as number) - (places[k - 1] as number), `nothing at ${places[k - 1]} in part ${i} (${section.zone})`).toBeLessThan(110);
+      const after = level.sections[i - 1];
+      if (after && isTask(after)) for (const s of spawn) if (OBSTACLES.has(s.kind as never)) expect(s.at, `${s.kind} right after a task, part ${i}`).toBeGreaterThanOrEqual(36);
+    });
+    expect([...kinds].length, [...kinds].join(' ')).toBeGreaterThanOrEqual(id === 'cave' ? 4 : 5);
+  });
+
+  it('never leads the way back into itself', () => {
+    const step = 20;
+    const points = Array.from({ length: Math.floor(path.length / step) }, (_, i) => ({ ...path.frame(i * step) }));
+    let nearest = Infinity;
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 12; j < points.length; j++) {
+        const [a, b] = [points[i] as (typeof points)[number], points[j] as (typeof points)[number]];
+        nearest = Math.min(nearest, Math.hypot(a.px - b.px, a.pz - b.pz));
+      }
+    }
+    expect(nearest).toBeGreaterThan(70);
+  });
+});
+
+describe('the world', () => {
+  it('has four chapters with a captain at the end of each', () => {
+    for (const chapter of CHAPTERS) {
+      const last = LEVELS[chapter.levels.at(-1) as (typeof LEVEL_IDS)[number]];
+      if (!FINISHED.includes(last.id as never)) continue;
+      const fights = last.sections.filter((s) => s.foe);
+      expect(fights.length, last.id as string).toBeGreaterThan(1);
+      expect(last.sections.flatMap((s) => s.challenges ?? []).filter((c) => c.final)).toHaveLength(1);
+      expect(fly(last, {}, 'fight').foes).toBe(1);
+    }
+  });
+
+  it('asks about every skill at least four times in one run', () => {
+    const count = new Map<string, number>();
+    for (const id of LEVEL_IDS) for (const s of LEVELS[id].sections) for (const c of s.challenges ?? []) count.set(c.skills[0] as string, (count.get(c.skills[0] as string) ?? 0) + 1);
+    for (const [skill, n] of count) expect(n, skill).toBeGreaterThanOrEqual(LEVEL_IDS.length === FINISHED.length ? 4 : 2);
+    expect(count.size).toBe(23);
+  });
+});

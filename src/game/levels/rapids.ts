@@ -8,8 +8,8 @@ export const RAPIDS: LevelDef = {
   name: { cs: 'Podzemní řeka', en: 'The Underground River' },
   motto: { cs: 'Voda má dnes hodně naspěch.', en: 'The water is in a great hurry today.' },
   music: 'cave',
-  par: 9000,
-  swift: 999,
+  par: 13200,
+  swift: 204,
   ambience: 'amb_cave',
   skills: ['geometry.line', 'unknown.think', 'calc.muldiv', 'compare.more', 'calc.addsub', 'compare.which', 'unknown.box'],
   sections: [
