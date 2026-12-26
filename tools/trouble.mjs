@@ -196,7 +196,7 @@ const flying = (page, ms = 30000) => page.waitForFunction(() => window.game.run 
     return p.dust === 500 && p.levels.pond.medal === 3 && p.settings.gentle && localStorage.getItem('divoka-hlidka/v1').includes('4000');
   });
   expect('and neither tab wipes out what the other one has saved', kept);
-  await page.goto(new URL('favicon.svg', base).href);
+  await page.goto(new URL('img/keyart.webp', base).href);
   await other.evaluate(() => {
     window.game.saves.pilot.dust += 40;
     window.game.saves.save();
