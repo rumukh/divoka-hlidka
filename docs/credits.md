@@ -9,8 +9,8 @@
 
 ## Made with generative AI
 
-- **Story pages, portraits, key art and the icon**: OpenAI image model on Azure, from prompts and
-  renders of the game's own characters.
+- **Story pages, portraits, chapter pictures, level cards, the album of night animals, key art and the
+  icon**: OpenAI image model on Azure, from prompts and renders of the game's own characters.
 - **Music**: [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), run locally.
 - **Voices**: synthetic Czech voices of Microsoft Azure Speech. No real actor was recorded.
 

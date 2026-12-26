@@ -1,0 +1,438 @@
+{
+  "about": "Prompts and settings of the pictures for the sixteen flights: level cards, chapter panoramas, story pages between the chapters, faces for the subtitles and the album of night animals. Made in the same way as the pictures in story.json, see docs/art.md. The prompt of a picture is: the roles of its references, its own prompt, the style of its group. Where a place came out wrong it was repaired: the square `part` (x, y, size in pixels) was sent alone, enlarged to 1024x1024, with the polygons in `mask` as the place to change and the text of `repair` in front of the prompt, and then put back with a soft edge. The moon grows from flight to flight as in the game and is full only after the finale. Pack with pack.py.",
+  "repair": "Repair only the masked place of this picture and keep everything else exactly as it is: the same light, colours, sharpness and painting. In the masked place: ",
+  "refs": {
+    "hero-back34": { "from": "studio.html?show=hero&yaw=145&pitch=16&dist=6.2&t=1.05&moonyaw=20", "role": "the hero seen from behind, the identity authority for the body: a small round fluffy brown long-eared bat with warm chestnut fur and a cream belly, two huge long pointed ears of rosy skin with fine veins, two large wings of glowing rose and violet skin between dark plum finger bones, tiny dark feet." },
+    "hero-film": { "from": "public/img/keyart.webp, bat and firefly; the captains with their numbers are blurred away", "role": "the same hero from the front, the bat in the middle: the identity authority for the face (cream face, big round amber eyes, plum nose, two tiny fangs, a little tuft of hair between the ears) and for the finish of fur and light. The small orange firefly with big blue eyes and a round glowing yellow tail on the left is Jiskra, the friend who always flies along: keep her exact design." },
+    "card-cave": { "from": "public/img/level-cave.webp as it was in commit 9b2bc23, a screenshot of the game", "role": "an earlier card of the same series: the authority for the camera behind the hero, the size of the hero and the glow of the colours." },
+    "card-pond": { "from": "public/img/level-pond.webp as it was in commit 9b2bc23, a screenshot of the game", "role": "an earlier card of the same series: the authority for the camera behind the hero, the size of the hero, the moon with its faintly visible dark part and the glow of the colours." },
+    "card-town": { "from": "public/img/level-town.webp as it was in commit 9b2bc23, a screenshot of the game", "role": "an earlier card of the same series: the authority for the camera behind the hero, the size of the hero and the glow of the colours. Do not copy its clock." },
+    "card-storm": { "from": "public/img/level-storm.webp as it was in commit 9b2bc23, a screenshot of the game", "role": "an earlier card of the same series: the authority for the camera behind the hero, the size of the hero, the violet clouds and the glow of the colours." },
+    "painted-grove": { "from": "level-grove of this file", "role": "a finished card of the same series: the authority for the art style, the finish of fur and materials, the light, the camera behind the hero and the size of the hero. Take its style, not its mushrooms." },
+    "painted-mill": { "from": "level-mill of this file", "role": "a finished card of the same series: the authority for the art style, the finish of fur and materials, the light, the camera behind the hero and the size of the hero. Also the authority for the willow, the water lilies and the way the dark part of the moon stays faintly visible. Take nothing else from it, no mill." },
+    "painted-market": { "from": "level-market of this file", "role": "a finished card of the same series: the authority for the art style, the finish of fur and materials, the light, the camera behind the hero and the size of the hero. Also the authority for the old houses of the town and for the black cat on the right. Take nothing else from it, no stalls and no lampions." },
+    "painted-fleet": { "from": "level-fleet of this file", "role": "a finished card of the same series: the authority for the art style, the finish of fur and materials, the light, the camera behind the hero and the size of the hero. Take its style, not its airships." },
+    "frog": { "from": "story-chapter-pond of this file, one frog cut out", "role": "the frog, the design authority: chubby, glossy green with a cream belly, big golden eyes on top of the head, a very wide smile." },
+    "palace": { "from": "chapter-storm of this file, the palace cut out", "role": "the flying palace, the design authority: a gigantic swollen balloon of glowing wine-red glass between dark ribs, shaped like the belly of a mosquito, and below it on heavy chains a crooked dark little palace with pointed towers and many warm lit windows." },
+    "komarula": { "from": "public/img/story-intro-3.webp, the countess cut out", "role": "Countess Komarula, the identity authority: a vain mosquito countess with a towering purple swirl of hair, golden tiara, green eyes with heavy lids and long lashes, long golden needle nose, red lips, white ruff collar, wine-red bodice with puffed sleeves, a giant belly with golden and rose stripes and ruffles, long white gloves, a fan in rose and gold, glassy wings." },
+    "g-mill": { "from": "fly.html?level=pond&s=2255", "role": "a view of the pond in the game: the half-timbered mill with its red roof and wooden wheel on the right, and the moon with its faintly visible dark part." },
+    "g-palace": { "from": "fly.html?level=storm&s=1700", "role": "a view of the sky in the game: the striped wine-red balloon shaped like the belly of a mosquito, with a small crooked dark palace hanging below it." },
+    "g-clock": { "from": "fly.html?level=town&s=2480", "role": "the inside of the clock tower in the game: brick walls, wooden beams, big toothed wheels of brass and iron, moonbeams through the windows." },
+    "mosquito": { "from": "public/img/story-intro-2.webp, one mosquito", "role": "one of the little mosquitoes, the design authority for all of them: violet body, belly with red and pale stripes, big grumpy orange eyes with heavy lids, thin bent nose, glassy wings." },
+    "captain": { "from": "public/img/story-intro-3.webp, left captain; the lantern with its number is blurred away", "role": "an ordinary mosquito captain, the design authority for the whole family of captains: violet skin, big orange eyes with heavy violet lids, long golden needle nose with a small ball at its tip, moustache, thin violet arms and legs, white gloves, belly with pale and red stripes, glassy wings." },
+    "face-kapitan": { "from": "public/img/face-kapitan.webp", "role": "the portrait of an ordinary mosquito captain: the authority for the framing (head and shoulders in the middle), the background (blurred violet clouds with small warm lanterns), the light, the finish and the family look: violet skin, big orange eyes with heavy violet lids, long golden needle nose with a small ball at its tip, moustache, white gloves, glassy wings." },
+    "face-echo": { "from": "public/img/face-echo.webp", "role": "the portrait of another bat: the authority for the framing (head and shoulders in the middle), the background (blurred night garden with warm lanterns in the leaves), the light and the finish of the fur. Do not copy her glasses, her colours or her long ears." },
+    "rezek-front": { "from": "studio.html?portrait=1&bat=rezek", "role": "Rezek in the game, the identity authority: a young noctule bat with short dense rusty-orange fur, a dark brown muzzle, short broad rounded ears of dark reddish skin, big yellow-green eyes, two small fangs." },
+    "rezek-back": { "from": "studio.html?show=crew&yaw=180, Rezek cut out", "role": "Rezek in the game seen from behind: short rusty-red fur, short broad rounded ears, long narrow dark wings with orange edges." },
+    "rezek": { "from": "face-rezek of this file", "role": "the portrait of Rezek, the authority for his face: rusty-orange fur, dark brown muzzle, yellow-green eyes, short broad ears, cheeky one-sided grin." },
+    "sumec": { "from": "album-sumec of this file", "role": "the fish, the authority for its anatomy: broad flat head, two very long whiskers on the upper jaw and four short ones under the chin, one tiny fin on the back just behind the head, one long low fin along the belly, a small rounded tail fin, mottled olive-brown skin." },
+    "bodec": { "from": "face-bodec of this file", "role": "Captain Bodec, the identity authority: keep his exact face, miner's helmet with lamp, moustache, shirt and leather apron." },
+    "splouch": { "from": "face-splouch of this file", "role": "Captain Splouch, the identity authority: keep his exact face, brass diving helmet, moustache and striped bathing suit." },
+    "kudla": { "from": "face-kudla of this file", "role": "Captain Kudla, the identity authority: keep his exact face, dented armour, helmet and huge plume." },
+    "story-intro-1": { "from": "public/img/story-intro-1.webp", "role": "Moon Valley in an earlier picture of the story: the authority for the pond, the little Bohemian town, the castle and the art style." },
+    "story-intro-4": { "from": "public/img/story-intro-4.webp", "role": "an earlier picture of the story: the authority for the art style, the night colours and the finish." },
+    "story-outro-2": { "from": "public/img/story-outro-2.webp", "role": "an earlier picture of the story: the authority for the art style, the garden, the light and the way animals are painted." },
+    "album-series": { "from": "album-pustik of this file, a square of 840 pixels from (85, 20)", "role": "a finished page of the same album: the authority for the framing (size of the animal in the picture), the light, the blurred background, the dark soft corners and the finish. Take only the style from it, not the animal, not its branch." }
+  },
+  "groups": {
+    "level": {
+      "size": "1024x1152",
+      "quality": "high",
+      "packed": "640x720",
+      "style": "Look: a frame of a big-budget 3D animated feature film for children, the next card of the series: night full of colour and light, crisp soft fur and materials, glowing accents, volumetric light, clear depth in three layers, sense of speed. The hero and Jiskra are exactly as in the references, every wing, ear and foot correct. Upright card that must read clearly when it is small: few big shapes, strong silhouettes. Everything important is in the middle and in the upper two thirds; the outer corners stay calm, the bottom fifth is calmer and darker. Exciting, magical and friendly. A clean picture without any text, letters, digits, signs, logos or frame."
+    },
+    "chapter": {
+      "size": "2560x896",
+      "quality": "high",
+      "packed": "1600x560",
+      "style": "Look: a very wide panorama from a big-budget 3D animated feature film for children, night full of colour and light, rich indigo and violet shadows, small warm lights, soft volumetric light, layers of depth from a dark foreground to a glowing distance. The left third is calm, dark and almost empty with soft gradients because a title will be placed there. All important things lie in the middle band of the height, in the middle and on the right. No characters in the foreground. Magical and inviting. A clean picture without any text, letters, digits, signs, logos or frame."
+    },
+    "story": {
+      "size": "2496x1440",
+      "quality": "high",
+      "packed": "1600x923",
+      "style": "Look: a frame of a big-budget 3D animated feature film for children, rich deep indigo and violet night, warm small lights, soft volumetric moonlight, beautiful depth, crisp detail, charming and funny, never scary. Wide cinematic composition; the lower quarter is calm and darker because subtitles will be placed there. A clean picture without any text, letters, digits, signs, logos or frame."
+    },
+    "face": {
+      "size": "1024x1024",
+      "quality": "high",
+      "packed": "320x320",
+      "style": "Look: a character portrait from a big-budget 3D animated feature film for children, crisp soft detail, warm key light, cool rim of moonlight, charming and funny. Square; the head with everything on it is complete, in the middle and large, with air on all sides, because the picture will be cut to a circle and shown small. A clean picture without any text, letters, digits, signs, logos or frame."
+    },
+    "album": {
+      "note": "mlok, plch, jezevec, vydra, pustik, kuna, jezek and sova were made before the words about pictures under water were added to the style.",
+      "size": "1024x1024",
+      "quality": "high",
+      "packed": "512x512",
+      "style": "Look: a page of a precious nature album, painted by the artists of a 3D animated feature film: true to nature like in a good field guide in anatomy, number of limbs, proportions, markings and colours, lovingly lit, fine detail in fur, feathers, scales or skin, with only a touch of storybook charm. A real wild animal with natural eyes and a natural posture. Night: deep indigo and blue-green surroundings, a soft cool rim of moonlight from the upper left; on land a few tiny warm points of light far away in the blurred background, under water nothing but dim blue-green water and the moonlight from the surface. Square; one single animal, its whole body visible, fills about three quarters of the picture, in the middle, seen from the side or in three-quarter view; the corners fade into soft darkness. A clean picture without any text, letters, digits, logos or frame."
+    }
+  },
+  "pictures": [
+    {
+      "id": "level-cave",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "painted-grove"],
+      "prompt": "The crystal cave, the very first card of the series: a hall of giant crystals with an underground lake. The hero flies away from us low over the still dark lake into the depth of the hall, seen from behind and slightly above, in the middle of the picture, wings spread, from wing tip to wing tip half of the picture's width, with air on all sides; tiny Jiskra flies on the left beside the wing. On both sides six-sided crystals as tall as old trees grow out of the rock and lean towards each other like the pillars of a cathedral: violet and magenta on the left, teal and turquoise on the right, with clear facets and bright edges, glowing from inside, the far ones paler and bluer. The glowing water throws caustic light: fine rippling nets of pale turquoise light dance over the rock walls and the high vaulted ceiling. The lake mirrors the crystals and the rose wings in soft ripples. A few stalactites above, a few small glowing mushrooms on the shore, fine glittering dust in soft light beams from cracks high in the rock. Violet and teal on deep blue, full of wonder."
+    },
+    {
+      "id": "level-grove",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "card-cave"],
+      "prompt": "A forest of giant glowing mushrooms in a vast cave. The hero flies away from us between stems as thick as old trees, seen from behind and slightly above, in the middle of the picture, wings spread wide, from wing tip to wing tip half of the picture's width, with air on all sides; tiny Jiskra flies on the left beside the wing. Overhead the huge translucent caps glow turquoise, violet, magenta and one of them warm amber, with their lit gills visible from below. Along a mossy path below grow groups of small mushrooms with shining dots. Thousands of glowing spores drift through the air like stars and swirl behind the wings. Soft light beams, misty depth, the far mushrooms paler and bluer."
+    },
+    {
+      "id": "level-rapids",
+      "group": "level",
+      "refs": ["hero-film", "hero-back34", "card-cave"],
+      "prompt": "A wild underground river. This card shows the hero from the front: the hero races towards us, close above the water, in the middle of the picture, body tilted into a curve, wings spread, eyes wide with excitement, laughing; tiny Jiskra hurries along on the left. Directly behind the hero a gigantic turquoise flood wave with curling white foam fills the whole cave from wall to wall, lit from within. On the right a geyser shoots up between wet shiny rocks, a tall white column of steam and glittering drops. Blue crystals in the cave walls, spray flying past the camera, strong sense of speed. Turquoise and deep blue with a warm glow around the hero."
+    },
+    {
+      "id": "level-mine",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "card-cave", "mosquito"],
+      "prompt": "An old mine at night. The hero flies away from us along a gallery that is held up by crooked old timber beams, seen from behind and slightly above, in the middle of the picture, wings spread, from wing tip to wing tip half of the picture's width, with air on all sides; tiny Jiskra flies on the left beside the wing. Below, rusty narrow rails curve into the depth. On the right a wooden mine cart full of glowing violet and turquoise crystals rolls along the rails with two lit lanterns on it. Warm oil lamps hang from the beams in a long row that gets smaller in the distance. Ahead on the left two little mosquito miners with small round helmets with a lamp and tiny pickaxes hover by the rock wall and look round in surprise. Warm amber lamplight against cool blue and violet rock with crystal veins."
+    },
+    {
+      "id": "level-pond",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "painted-mill", "frog"],
+      "prompt": "The big pond at night, still and friendly. The hero flies away from us low above the mirror-like dark water, seen from behind and slightly above, in the middle of the picture, wings spread, from wing tip to wing tip half of the picture's width, with air on all sides; tiny Jiskra flies on the left beside the wing. On the left and on the right old weeping willows hang their long green curtains into the water and open like a gate to the wide pond; far behind lies a dark wooded shore with thin mist. In the lower left, big enough to read well, exactly one frog, the frog of image 4, sits on a big round lily pad with its front feet on the leaf and looks up at the hero in delight. Rose water lilies with a softly glowing heart float in small groups on the water, fireflies dance between the willow branches. In the upper right stands a big round moon that has only begun to grow: just the right third of its disc shines as a bright crescent, the left two thirds lie in shadow, dark blue and only faintly visible against the night sky. A narrow glittering path of its light lies on the water. Emerald and blue-green with deep blue and rose.",
+      "repairs": [
+        {"part": [486, 0, 512], "mask": [[[842, 144], [837, 175], [823, 203], [801, 225], [773, 239], [742, 244], [711, 239], [683, 225], [661, 203], [647, 175], [642, 144], [647, 113], [661, 85], [683, 63], [711, 49], [742, 44], [773, 49], [801, 63], [823, 85], [837, 113]]], "prompt": "a big round moon that is nearly a half moon: a little less than the right half of its disc shines bright with soft grey seas, the border between light and shadow is a gently curved upright line just to the right of the middle of the disc; the rest of the disc lies in shadow, dark blue and only faintly visible against the starry night sky. The disc keeps its size and its place, with a gentle glow on the bright side."}
+      ]
+    },
+    {
+      "id": "level-reeds",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "card-pond"],
+      "prompt": "A narrow winding passage through very high reeds on a pond at night. The hero flies away from us, low above dark mirror-like water, into the gap between two walls of reeds with brown cattails that are taller than trees, seen from behind and slightly above, in the middle of the picture, wings spread, the wingspan about 60 percent of the width; tiny Jiskra flies on the left beside the wing. Across the upper right side of the passage hangs a big round spider web between the stems, covered with dew drops that sparkle like pearls in the moonlight. Will-o'-the-wisps, small round pale mint-green flames with a soft halo, hover above the water and lead round the bend into the depth; their light is mirrored in the water. Green mist, a big low moon shining through it at the top left. Emerald and mint green with deep blue.",
+      "repairs": [
+        {"part": [30, 0, 512], "mask": [[[385, 133], [380, 164], [366, 192], [343, 215], [315, 229], [284, 234], [253, 229], [225, 215], [202, 192], [188, 164], [183, 133], [188, 102], [202, 74], [225, 51], [253, 37], [284, 32], [315, 37], [343, 51], [366, 74], [380, 102]]], "prompt": "a big round half moon: only the right half of its disc shines bright with soft grey seas, the left half of the disc lies in shadow, dark blue-grey and only faintly visible against the night sky, with a soft border between them; a gentle glow on the bright side. Thin mist passes over its lower edge, and the dark reeds and cattails stand in front of it as before."}
+      ]
+    },
+    {
+      "id": "level-mill",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "g-mill", "card-pond"],
+      "prompt": "An old Bohemian water mill at night. On the right stands the half-timbered mill with its sagging red roof, crooked chimney and warm lit windows; its giant mossy wooden water wheel, much bigger than the hero, turns in the middle right of the picture and throws glittering sheets of water and moonlit spray like silver dust. The hero flies away from us in a curve close past the wheel, seen from behind and slightly above, in the lower middle of the picture, tilted into the curve, wings spread, the wingspan about half of the width; tiny Jiskra flies on the left beside the wing. A little weir, wet stones with ferns, willows on the left, a big moon, three quarters full with its dark part faintly visible, at the top left. Warm windows and red roof against blue-green night."
+    },
+    {
+      "id": "level-deep",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "card-pond", "sumec"],
+      "prompt": "The deepest part of the pond at night. A giant, friendly, very old wels catfish, exactly the fish of image 4, leaps out of the water from the right to the left in one high arc right over the small hero: its long smooth body gets thinner and thinner towards the end, where the long low belly fin meets the small rounded tail fin; the only fin on its back is tiny and sits just behind the head; six whiskers. Water streams from its body in glittering ribbons. Behind the arc stands a very big half moon: its right half shines, its left half is dark and only faintly visible; it rims the fish with silver light. The hero flies below the arc, seen from behind, in the lower middle of the picture, looking up in amazement, wings spread, from wing tip to wing tip a third of the picture's width; tiny Jiskra flies on the left beside the wing. Rings of waves and splashes, a path of moonlight on the water, a far dark shore with spruces. Deep blue and silver."
+    },
+    {
+      "id": "level-town",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "painted-market"],
+      "prompt": "Above the roofs of a little old Bohemian town at night. The hero flies away from us through the gap between crooked brick chimneys, low over steep roofs of red clay tiles, seen from behind and slightly above, in the middle of the picture, tilted a little into the curve, wings spread, from wing tip to wing tip half of the picture's width, with air on all sides; tiny Jiskra flies on the left beside the wing. Near us on the left and on the right stands a tall chimney with a little tiled hat and a thin curl of smoke; around them gables and dormers with warm lit windows and flower boxes. On the ridge of the roof on the right, large enough to read well and clear against the sky, sits exactly one black cat with shining eyes and looks up at the hero. In the upper middle, farther away, the church tower rises high above all roofs: pale walls, narrow arched windows with warm light, on top a green copper onion dome with a slender golden spire. Behind it more and more red roofs down to dark hills. In the upper left a big round moon, a little more than half full: the right three fifths of its disc shine, the left two fifths lie in shadow, dark violet-blue and only faintly visible. Stars, light violet clouds. Violet and deep blue night, red roofs, golden windows.",
+      "repairs": [
+        {"part": [6, 0, 512], "mask": [[[391, 167], [385, 207], [367, 243], [338, 271], [302, 289], [262, 296], [223, 289], [187, 271], [158, 243], [140, 207], [134, 167], [140, 127], [158, 91], [187, 63], [223, 45], [262, 38], [302, 45], [338, 63], [367, 91], [385, 127]]], "prompt": "a big round moon, two thirds full: the right two thirds of its disc shine warm and bright with soft grey seas, the border between light and shadow bulges to the left, well to the left of the middle of the disc; the left third lies in shadow, dark violet-blue and only faintly visible against the night sky. The disc keeps its size and its place, and the violet cloud passes in front of its lower left part as before."}
+      ]
+    },
+    {
+      "id": "level-market",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "card-town"],
+      "prompt": "A night market on the square of a little old Bohemian town. The hero flies away from us above the lane between two rows of wooden stalls with striped awnings, seen from behind and slightly above, in the middle of the picture, wings spread, the wingspan about 60 percent of the width; tiny Jiskra flies on the left beside the wing. Overhead long strings of round paper lampions in red, orange, yellow, pink and turquoise swing between old houses with curved gables and lit windows and lead the eye into the depth. On the stalls apples, pumpkins, honey jars, wooden toys and plain gingerbread hearts. Shiny cobblestones mirror the lights. A black cat sits on an awning on the right and watches. The square is empty of people. Warm, festive, violet night sky with stars above the roofs."
+    },
+    {
+      "id": "level-clock",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "g-clock"],
+      "prompt": "Inside an old tower clock, right in the middle of the clockwork. The hero flies away from us between turning brass cogwheels as big as houses with thick polished teeth, seen from behind and slightly above, in the middle of the picture, tilted to slip through a gap between two wheels, wings spread, the wingspan about half of the width; tiny Jiskra flies on the left beside the wing. From the top centre a giant brass pendulum with a big round shining disc swings across the picture behind the hero's path. Iron axles, crooked wooden beams, small warm lanterns; blue moonbeams fall through arched windows and light up golden dust. Layers of ever smaller wheels in the misty depth. Gold and warm brown against blue moonlight.",
+      "repairs": [
+        {"part": [512, 0, 512], "mask": [[[903, 94], [901, 104], [896, 113], [889, 121], [880, 126], [870, 127], [859, 126], [850, 121], [843, 113], [838, 104], [836, 94], [838, 84], [843, 75], [850, 67], [859, 62], [870, 61], [880, 62], [889, 67], [896, 75], [901, 84]]], "prompt": "a small moon, three quarters full: its left edge lies in shadow, dark blue and only faintly visible, the rest shines bright with a soft glow in the blue night sky of the window."}
+      ]
+    },
+    {
+      "id": "level-castle",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "rezek-back", "rezek", "card-town"],
+      "prompt": "A race of two bats to a castle in the clouds. High above a sea of moonlit clouds an old Czech castle stands on a steep rock in the upper middle of the picture: white and ochre walls, many round and square towers with tall pointed red and slate-blue roofs, small lit windows, a stone bridge with arches. Two bats race side by side towards it, both leaving a thin trail of sparks, both small enough that all four wing tips are inside the picture with air around them. In the lower middle, nearer, seen from behind: the hero with the long ears and rose wings, from wing tip to wing tip less than half of the picture's width. In the middle right, a little ahead and smaller: his rival Rezek, the rusty-orange bat with short round ears and long narrow dark wings with orange edges, who looks back over his shoulder with the cheeky grin, the dark muzzle and the yellow-green eyes of his portrait. Exactly these two bats; tiny Jiskra flies beside the hero. Behind the towers on the left a big moon, four fifths full: its left edge is dark and only faintly visible. Violet, rose and gold.",
+      "repairs": [
+        {"part": [512, 330, 512], "mask": [[[925, 515], [1024, 540], [1024, 628], [985, 616], [925, 592]]], "prompt": "the wing of the rusty bat ends in one pointed tip well inside the picture, and to the right of the tip are only the blue and violet night clouds."}
+      ]
+    },
+    {
+      "id": "level-isles",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "card-storm"],
+      "prompt": "Flying islands high above a sea of clouds at night. Big chunks of rock float in the air, each with lush grass, wild flowers and a few small crooked trees on top and roots and thin waterfalls hanging from below; a swaying rope bridge joins two of them. A strong wind blows: grass and trees bend, leaves and dandelion seeds fly in long curved shining streams across the sky. The hero flies away from us in a steep curve between the islands, seen from behind and slightly above, in the middle of the picture, tilted, ears blown back, wings spread, the wingspan about 60 percent of the width; tiny Jiskra hurries along on the left. Big moon at the top right, stars, a soft green aurora. Blue-violet clouds, fresh green on the islands.",
+      "repairs": [
+        {"part": [512, 0, 512], "mask": [[[972, 156], [966, 193], [949, 227], [922, 254], [889, 271], [852, 277], [815, 271], [781, 254], [754, 227], [737, 193], [731, 156], [737, 119], [754, 85], [781, 59], [815, 42], [852, 36], [889, 42], [922, 59], [949, 85], [966, 119]]], "prompt": "a big warm golden moon, four fifths full: the left fifth of its disc lies in shadow, dark violet-blue and only faintly visible against the night sky, with a soft border, the rest shines with soft grey seas."}
+      ]
+    },
+    {
+      "id": "level-thunder",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "card-storm"],
+      "prompt": "The heart of a thundercloud. Huge towering walls of cloud in purple, indigo and magenta turn in a giant slow whirl around the middle, lit from inside; bright violet-white lightning branches from the top left and from the right around the hero's path and frames the picture. The hero, small and brave, flies away from us straight towards a round calm opening of soft golden moonlight in the centre of the whirl, seen from behind, in the middle of the picture, wings spread and glowing at the edges, the wingspan about 40 percent of the width; tiny Jiskra shines close beside the left wing. Fine glittering rain. Majestic and thrilling, beautiful rather than threatening.",
+      "repairs": [
+        {"part": [474, 228, 256], "mask": [[[606, 316], [585, 320], [569, 334], [562, 356], [566, 376], [576, 382], [585, 379], [583, 360], [584, 345], [591, 330]]], "prompt": "the left edge of the moon: a narrow sickle of its round disc lies in soft violet shadow, only faintly visible against the glowing sky, and passes softly into the bright golden part. The disc keeps its size and its round outline."}
+      ]
+    },
+    {
+      "id": "level-fleet",
+      "group": "level",
+      "refs": ["hero-back34", "hero-film", "g-palace", "mosquito"],
+      "prompt": "A fleet of mosquito airships sails between towering moonlit clouds. Each airship is a fat balloon in the shape of a mosquito's belly with wide wine-red and cream-gold stripes and brass ribs; below it hangs a small crooked wooden boat with lit round portholes, brass propellers and a brass trumpet. One big airship on the upper right, one on the left, more and more of them smaller in the distance. A few of the little mosquitoes in small red helmets lean over the railing and point in surprise. The hero flies away from us right through the middle of the fleet, seen from behind and slightly above, in the middle of the picture, wings spread, the wingspan about 55 percent of the width; tiny Jiskra flies on the left beside the wing. Violet and blue clouds, warm portholes, a moon almost full.",
+      "repairs": [
+        {"part": [367, 0, 512], "mask": [[[620, 44], [585, 50], [552, 70], [530, 100], [522, 142], [530, 185], [552, 216], [580, 236], [600, 240], [600, 205], [598, 180], [594, 150], [592, 120], [600, 95], [618, 80]]], "prompt": "the left edge of the moon: a narrow sickle of its disc lies in shadow, dark blue-grey and only faintly visible against the night sky, and passes softly into the bright part with its soft grey seas."}
+      ]
+    },
+    {
+      "id": "level-storm",
+      "group": "level",
+      "size": "1536x1728",
+      "refs": ["hero-back34", "hero-film", "painted-fleet", "palace", "komarula"],
+      "prompt": "The grand finale, the most splendid card of the whole series: the flying palace of Countess Komarula in the middle of purple thunderclouds. The palace of image 4 fills the upper two thirds of the picture, seen a little from below: its gigantic wine-red balloon glows from inside like a lampion, below it on heavy chains hangs the crooked palace with its many pointed towers, golden edges, lit windows, wine-red banners and two brass propellers. From the beams of the palace hang on chains five big lamp cages, round like bird cages, of polished brass with a ring on top and a small padlock; in each of them shines a ball of captured moonlight like a little moon, and broad silver-gold beams fan out through the bars and gild the clouds. In the middle of the palace on a balcony with a curved golden railing stands Countess Komarula, exactly as in image 5 but small, from head to belly free of anything in front of her and brightly lit: with one hand she holds up her open fan, the other hand rests on her hip, and she looks down her long golden nose at the little hero, highly indignant. The hero flies straight up towards her, seen from behind, in the lower middle of the picture, small and brave, wings spread with golden light on their edges, from wing tip to wing tip a third of the picture's width; tiny Jiskra flies on the left beside the wing and leaves a trail of sparks. On both sides thunderclouds in violet, indigo and magenta tower up like the curtains of a theatre, lit from inside by fine branches of violet lightning far behind. Theatrical, magnificent and funny. Violet and wine-red with much gold."
+    },
+    {
+      "id": "chapter-cave",
+      "group": "chapter",
+      "refs": ["story-intro-4", "card-cave"],
+      "prompt": "Panorama of the underground world. Left third: smooth dark indigo rock and soft violet haze. Then from the middle to the right: a hall with giant turquoise and magenta crystals, a grove of tall glowing mushrooms with floating spores, an underground river with a small waterfall and drifting mist that flows through the whole middle, and at the right end the entrance of an old mine with timber beams, narrow rails, a mine cart and warm lamps. From the ceiling hang a few tiny acorn-shaped bat houses with one round lit window each. Turquoise, violet and magenta with warm amber points."
+    },
+    {
+      "id": "chapter-pond",
+      "group": "chapter",
+      "refs": ["story-intro-1", "g-mill"],
+      "prompt": "Panorama of the big pond at night. Left third: calm dark water with thin mist and a dark wooded shore far away. Middle: a wide path of moonlight on the water below a big moon that is a little more than half full with its dark part faintly visible, water lilies with rose flowers, two small green frogs on lily pads far enough to be small. Right: a big weeping willow, a wall of reeds with cattails, and the old half-timbered mill with red roof, warm windows and a big wooden wheel. Fireflies above the water. Emerald, blue-green and deep blue with warm windows."
+    },
+    {
+      "id": "chapter-town",
+      "group": "chapter",
+      "refs": ["story-intro-1", "card-town"],
+      "prompt": "Panorama above the roofs of the little old Bohemian town at night. Left third: calm violet night sky with a few stars above low dark roofs. Middle: crooked red tiled roofs, gables, chimneys with thin smoke, a glow of colourful lampions from a market square between the houses, and a tall square clock tower with a round softly glowing dial that has only twelve plain golden dots and two hands. Right: the castle with many pointed towers and lit windows on its rock, rising out of a band of low clouds, and a big moon, three quarters full with its dark part faintly visible, beside it. A few paper sky lanterns drift upwards. Violet, rose and warm orange.",
+      "note": "A thin third hand of the clock was painted over by hand."
+    },
+    {
+      "id": "chapter-storm",
+      "group": "chapter",
+      "refs": ["story-intro-4", "g-palace", "card-storm"],
+      "prompt": "Panorama high above the clouds at night. Left third: calm soft dark violet clouds under a clear starry sky. Middle: a few small wild floating islands of rock with grass, flowers and one or two crooked trees on top, behind them a huge towering thundercloud lit from inside with a fine branch of violet lightning. Right: the flying palace of the mosquito countess, the only building in the picture, a crooked little dark palace with pointed towers and lit windows that hangs on chains below a gigantic swollen balloon with plain wine-red and dark stripes shaped like the belly of a mosquito; two small striped airships with lit portholes accompany it. At the top between the thundercloud and the balloon a moon, four fifths full, its left edge dark and only faintly visible. Sea of clouds below, lit by the moon. Violet, indigo and wine-red with warm lights.",
+      "repairs": [
+        {"part": [1526, 0, 512], "mask": [[[1880, 123], [1875, 153], [1861, 181], [1840, 202], [1812, 216], [1782, 221], [1752, 216], [1724, 202], [1703, 181], [1689, 153], [1684, 123], [1689, 93], [1703, 65], [1724, 44], [1752, 30], [1782, 25], [1812, 30], [1840, 44], [1861, 65], [1875, 93]]], "prompt": "a big bright silver moon, nine tenths full: the left edge of its disc lies in shadow, dark blue-grey and only faintly visible against the night sky, with a soft border, the rest shines with soft grey seas; a soft silver glow on the bright side."}
+      ]
+    },
+    {
+      "id": "story-chapter-cave",
+      "group": "story",
+      "refs": ["bodec", "captain", "hero-film", "hero-back34", "story-intro-4"],
+      "prompt": "The end of the first chapter: Captain Bodec, the mosquito miner, flees from the old mine. On the right the mouth of the mine opens in a rocky hillside: crooked timber beams, rails that come out of the dark, a mine cart. In front of it, left standing in a heap of stones in the light, is the big pickaxe with a wooden handle that Bodec has forgotten. Several round paper lanterns in golden frames hang on the beams and stand on the rails with their little doors wide open, and bright streams of silver-gold moonlight pour out of them, wind through the air and rise together to the moon in the upper left, which has grown to a half moon with its dark part faintly visible. In the upper middle Bodec buzzes away in a silly loopy zigzag marked by a thin trail of dust, seen from the front, full body: he holds on to his miner's helmet with one white glove, his moustache and leather apron flutter, his lamp blinks, and he looks back with a face of comic outrage. In the lower middle the small hero, seen from behind, hovers with raised wings and cheers with Jiskra beside him. Exactly one bat and one captain. Dark valley with a glittering pond far away. Slapstick, warm, triumphant."
+    },
+    {
+      "id": "story-chapter-pond",
+      "group": "story",
+      "refs": ["splouch", "captain", "hero-film", "story-intro-1"],
+      "prompt": "The end of the second chapter: Captain Splouch, the mosquito diver, floats away across the big pond. In the middle of the picture he sits in a yellow swimming ring shaped like a rubber duck with a duck's head in front, full body, his thin legs in the air, and drifts away from us to the right on small waves, half turned back to us, offended and splashing with one white glove; his small trident floats bent behind him, bubbles all around. In the left foreground three chubby green frogs sit on big lily pads and wave goodbye with raised front legs and wide smiles. Between water lilies float several round paper lanterns in golden frames with their little doors wide open; bright streams of silver-gold moonlight pour out of them, wind over the water and rise to the big moon at the upper right, which is now more than half full with its dark part faintly visible. High on the left the hero flies a small happy loop with Jiskra, seen from the front, small. Exactly one bat and one captain. Dark wooded shore, reeds, fireflies, mirror images in the water. Slapstick, cosy, happy.",
+      "repairs": [
+        {"part": [1400, 700, 640], "mask": [[[1668, 912], [1690, 900], [1726, 902], [1742, 926], [1738, 968], [1736, 1040], [1730, 1066], [1702, 1062], [1700, 985], [1672, 966]]], "prompt": "the shiny yellow swimming ring goes on with its round upper edge and drops of water, behind it the end of the glassy wing and the violet hip of the diver. He has just two legs, the two on the left."},
+        {"part": [80, 740, 512], "mask": [[[306, 958], [330, 958], [362, 984], [356, 1002], [330, 1000], [306, 980]]], "prompt": "the smooth pale green upper lip of the laughing frog and the dark red inside of its mouth."},
+        {"part": [1400, 0, 900], "mask": [[[2089, 201], [2080, 254], [2056, 301], [2018, 339], [1971, 363], [1918, 371], [1866, 363], [1818, 339], [1781, 301], [1756, 254], [1748, 201], [1756, 148], [1781, 101], [1818, 63], [1866, 39], [1918, 31], [1971, 39], [2018, 63], [2056, 101], [2080, 148]]], "prompt": "a big warm golden moon, a little more than half full: the left two fifths of its disc lie in shadow, dark violet-blue and only faintly visible against the night sky, the right three fifths shine bright with soft grey seas, with a soft border between them. The stream of golden sparks from the pond flows across the dark part and ends at the bright part."},
+        {"part": [400, 880, 512], "mask": [[[516, 1041], [534, 1037], [552, 1039], [557, 1046], [553, 1061], [536, 1061], [518, 1053]], [[701, 1122], [712, 1117], [725, 1118], [728, 1126], [723, 1134], [705, 1133]]], "prompt": "in each of the two masked places the smooth pale green upper lip of the laughing frog with its thin rosy edge, and below it the dark red inside of its open mouth."}
+      ]
+    },
+    {
+      "id": "story-chapter-town",
+      "group": "story",
+      "refs": ["kudla", "captain", "hero-film", "story-intro-1"],
+      "prompt": "The end of the third chapter: Captain Kudla, the vain mosquito knight, gives back the key of the castle. The scene is a castle terrace with a stone balustrade high above the little Bohemian town with its red roofs and lit windows; on the right a tall castle gate with towers. In the middle left Kudla hovers, full body, crooked in his heavy dented armour, one leg plate hanging loose, his huge plume bent over his helmet; with both white gloves and a deep theatrical bow he holds out a very big ornate old golden key and turns his face away with a hurt, proud look. On the right, facing him, the hero hovers in three-quarter view and reaches for the key with a happy smile, about as big as Kudla's body; Jiskra bounces above. On the balustrade and on the gate stand and hang several round paper lanterns in golden frames with their little doors wide open; bright streams of silver-gold moonlight pour out of them, wind through the air and rise to the big moon in the upper middle, which is almost full with only a thin dark edge. Exactly one bat and one captain. Funny, solemn and warm.",
+      "repairs": [
+        {"part": [1200, 420, 640], "mask": [[[1384, 640], [1440, 638], [1472, 650], [1478, 690], [1530, 708], [1600, 706], [1650, 700], [1660, 745], [1590, 758], [1510, 752], [1452, 732], [1384, 722]]], "prompt": "the fluffy cream-coloured chest of the bat with its brown flank goes on; to the left of it are the edge of its rose wing, the blue night sky and the dark wooded hills. The arms of the bat are its two wings."},
+        {"part": [900, 0, 720], "mask": [[[1379, 167], [1372, 212], [1351, 253], [1319, 285], [1278, 305], [1234, 313], [1189, 305], [1148, 285], [1116, 253], [1095, 212], [1088, 167], [1095, 122], [1116, 82], [1148, 50], [1189, 29], [1234, 22], [1278, 29], [1319, 50], [1351, 82], [1372, 122]]], "prompt": "a big warm golden moon, four fifths full: the left fifth of its disc lies in shadow, dark violet-blue and only faintly visible against the night sky, with a soft border, the rest shines with soft grey seas. The fine stream of golden sparks reaches its lower edge as before."}
+      ]
+    },
+    {
+      "id": "face-bodec",
+      "group": "face",
+      "refs": ["face-kapitan"],
+      "prompt": "The portrait of a new captain of the same family: Captain Bodec, a grumpy old mosquito miner. Same violet skin, same orange eyes with heavy violet lids, same long golden needle nose with a small ball at its tip. He wears a dented yellow-brown brass miner's helmet with one big round warm glowing lamp on its front; thick bushy grey eyebrows; an enormous bushy grey-white walrus moustache with a little black coal dust; a rust-red checked shirt with rolled-up sleeves under a dark brown leather apron with brass buckles. A white glove holds the wooden handle of a pickaxe on his shoulder; its small iron head is behind him. He grumbles and looks at us from under his brows, more funny than angry."
+    },
+    {
+      "id": "face-splouch",
+      "group": "face",
+      "refs": ["face-kapitan"],
+      "prompt": "The portrait of a new captain of the same family: Captain Splouch, a chatty mosquito diver. Same violet skin, same long golden needle nose with a small ball at its tip, but round cheerful orange eyes wide open below the heavy violet lids. He wears a big round polished brass diving helmet with rivets; its large round front window is open, so that his whole face, his nose and his curly ginger moustache come out of it, wet with drops of water. Below it a bathing suit with navy blue and white stripes and the upper edge of a bright yellow rubber duck swimming ring with the duck's little head at the side. A white glove waves. His mouth is open in the middle of a story; a few shiny bubbles rise around him."
+    },
+    {
+      "id": "face-kudla",
+      "group": "face",
+      "refs": ["face-kapitan"],
+      "prompt": "The portrait of a new captain of the same family: Captain Kudla, a vain mosquito knight. Same violet skin, same orange eyes with heavy violet lids, same long golden needle nose with a small ball at its tip. He wears shiny silver armour with golden edges, a big dent in the breastplate, and a silver knight's helmet with its visor pushed up so that the whole face is free; an enormous curled crimson ostrich plume falls from the helmet to one side; a thin black moustache with waxed tips curled upwards; a small violet cape. One white glove lies on his heart in a theatrical gesture. His chin is raised, one eyebrow up, very pleased with himself and with the poem he is reciting."
+    },
+    {
+      "id": "face-rezek",
+      "group": "face",
+      "refs": ["face-echo", "rezek-front"],
+      "prompt": "The portrait of a new bat: Rezek, a young cheeky noctule bat, a friendly rival. Head and shoulders, turned slightly to the side, in the middle. Short dense velvety rusty-red fur that shines golden in the light, a lighter orange chest, a dark brown broad short muzzle with a dark nose, short broad rounded ears of dark reddish-brown skin set low at the sides of the head, big yellow-green eyes, one eyebrow raised, a cheeky one-sided grin with one small fang. The folded dark brown wings with an orange shimmer frame his shoulders. Bold, quick, likeable, about ten years old in human years. This portrait shows only one character, Rezek; the background holds nothing but leaves, lanterns and night."
+    },
+    {
+      "id": "album-mlok",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a fire salamander, Salamandra salamandra. Glossy jet-black smooth skin with irregular bright yellow blotches and broken stripes along the back, the legs and the tail; broad flat head with big dark eyes and a yellow gland swelling behind each eye; plump body with fine grooves at the side; four short sturdy legs, four toes on each front foot and five on each hind foot; a round tail a little shorter than the body, without any fin. It walks over a wet mossy stone beside a small forest brook among fallen beech leaves after rain, with tiny drops on the moss."
+    },
+    {
+      "id": "album-plch",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: an edible dormouse, Glis glis. Like a small grey squirrel: soft silver-grey fur, white belly, big round black eyes with only a narrow dark ring around them and no mask, small round ears, long whiskers, a very long bushy grey tail. It sits on a beech branch and holds a beechnut in its front paws; beech leaves and prickly open beechnut husks around it, the tail hangs over the branch."
+    },
+    {
+      "id": "album-rak",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a noble crayfish, Astacus astacus. Dark olive-brown to reddish-brown shell; two big broad rough claws with brick-red undersides and a red spot at the joint of the claw; behind them exactly four pairs of thin walking legs; two very long red-brown antennae and short feelers between them; black eyes on short stalks; the abdomen of overlapping rings ends in a fan of five plates. It walks over pebbles on the bottom of a clear brook under water, moonlight falls in moving bright lines through the surface, green water moss sways beside a stone. Everything in the picture is under water; the background is only dark water, stones and plants.",
+      "repairs": [
+        {"part": [450, 350, 512], "mask": [[[636, 470], [662, 470], [690, 492], [712, 530], [720, 580], [716, 652], [688, 652], [688, 585], [678, 540], [655, 505], [636, 492]], [[680, 474], [700, 480], [726, 530], [752, 590], [772, 650], [784, 742], [756, 746], [748, 680], [730, 620], [706, 560], [684, 505]]], "prompt": "only what belongs behind it: the rough brown claw arm of the crayfish, dark blue-green water, water plants and pebbles, continued without a gap. The crayfish has just one pair of long antennae, the two that rise to the upper right."}
+      ]
+    },
+    {
+      "id": "album-jezevec",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a European badger, Meles meles. Strong low body with long grizzled grey hair on the back, black legs and belly; a white narrow head with two broad black stripes that run from near the nose over the eyes to the small ears with white tips, a white stripe in the middle; long claws on the front feet; short pale tail. It has just come out of the round earth entrance of its sett between the roots of an old oak and sniffs the night air; ferns and fresh dug earth."
+    },
+    {
+      "id": "album-rosnicka",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a European tree frog, Hyla arborea. Small and slender with perfectly smooth bright leaf-green skin on the back, cream belly, one unbroken dark brown stripe that begins at the nostril, runs through the eye and the eardrum and on along the whole flank, exactly on the border between the green back and the cream belly, down to the hip, where it makes a small loop upwards; golden eyes with a horizontal pupil, long thin legs, round sticky pads at the tips of all toes: exactly four toes on each front foot, exactly five on each hind foot. It sits in side view, facing right, on a slanting broad reed leaf above a pond, front feet on the leaf, the unbroken stripe on its flank completely visible, every toe spread and clearly visible, dew drops.",
+      "repairs": [
+        {"part": [150, 344, 680], "mask": [[[222, 700], [270, 690], [286, 712], [284, 800], [214, 800]], [[612, 632], [672, 640], [690, 700], [640, 730], [600, 700]]], "prompt": "in each of the two masked places one more slender toe with a round sticky pad at its tip grows out of the foot and rests on the leaf, of the same kind, colour and size as the toes beside it. So the hind foot has five toes and the front foot has four."}
+      ]
+    },
+    {
+      "id": "album-vydra",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a Eurasian otter, Lutra lutra. Long flexible body with dense wet chocolate-brown fur, paler throat and chest, broad flat head with a wide muzzle, dark nose, long stiff whiskers, small round ears, small dark eyes, short legs with webbed feet, a long thick tail that gets thinner towards the tip. It stands on a flat stone at the bank of a river, has just come out of the water and drips; rings on the water, reeds and alder roots."
+    },
+    {
+      "id": "album-pustik",
+      "group": "album",
+      "refs": ["story-outro-2"],
+      "prompt": "The animal: a tawny owl, Strix aluco. Big round head without any ear tufts, large completely black-brown eyes, round grey-brown face disc with a dark rim, two short pale stripes between the eyes, pale yellowish hooked beak, plump body with mottled brown and grey plumage like bark, dark streaks on the pale breast, a row of white spots on the shoulders, short tail, feet feathered down to the claws. It sits on a thick mossy oak branch in front of a dark hollow in the trunk and looks at us calmly, the body turned a little to the side, two feet on the branch."
+    },
+    {
+      "id": "album-sumec",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a wels catfish, Silurus glanis, very big and old. Under water. Long body without scales, smooth slimy skin, dark olive-grey marbled with paler spots, pale belly; broad flat head with a very wide mouth and tiny eyes; exactly six whiskers: two very long ones from the upper jaw and four short ones under the chin; one tiny fin on the back just behind the head, round side fins, one very long low fin along the belly that reaches to the small rounded tail fin. It glides over the muddy bottom of a pond past a sunken mossy root; dim green water, slanting moonbeams from the surface, a few small bubbles. Seen from the side and slightly from the front. Everything in the picture is under water; the background is only dark green water and water plants."
+    },
+    {
+      "id": "album-kuna",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a beech marten, Martes foina. Slender long body, grey-brown fur with pale underwool, darker legs, a pure white throat patch that splits into two points down to the front legs, pointed face with a pale pinkish nose, dark eyes, broad rounded ears with pale edges, long bushy tail. It walks along an old wooden roof beam in an attic; moonlight falls through a gap between the roof tiles, cobweb and a little straw, dust in the light."
+    },
+    {
+      "id": "album-jezek",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a western European hedgehog, Erinaceus europaeus. Dense coat of brown spines with cream-coloured tips on the back, bristly brown fur on the face, the sides and the belly, darker V-shaped mask around the eyes and down to the nose, pointed snout with a wet black nose, small black eyes, small round ears, short legs with five small claws on each foot. It walks through fallen autumn leaves in a garden and comes to a flat clay dish of fresh water; a few windfall apples and asters behind it, a far warm window as a blurred light."
+    },
+    {
+      "id": "album-sova",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a barn owl, Tyto alba, of the central European kind. Clean white heart-shaped face with a fine golden-brown rim, dark eyes, long pale beak half hidden in the feathers; golden-buff back with a silver-grey veil and tiny black and white dots; warm ochre breast with small dark dots; long legs with white feathers, two feet with pale claws; long wings folded that reach past the short tail. It sits on a rough wooden beam in a church tower beside an arched opening, through which the night sky and soft moonlight come in; the rim of a bronze bell in the blurred background."
+    },
+    {
+      "id": "album-vyr",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a Eurasian eagle-owl, Bubo bubo. Huge and powerful, two long feather tufts above the eyes, big glowing orange eyes, black hooked beak, white patch at the throat, tawny golden-brown plumage with bold black streaks on the breast and fine cross-lines on the belly, dark spotted wings, thick feathered legs and feet down to the big black claws. It sits upright on a rocky ledge with moss and ferns; the blurred outline of a castle ruin and a pale moon behind it."
+    },
+    {
+      "id": "album-lelek",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a European nightjar, Caprimulgus europaeus. A long slender bird that lies flat lengthwise along a thick dead pine branch and looks like a piece of bark: finely patterned grey, brown, buff and black plumage with dark streaks and a pale line below the cheek, long pointed wings and a long tail that lie along the branch, flat broad head, tiny short beak with a wide gape, a big dark eye half closed, tiny feet hidden under the body. Lichen on the branch, heather and pines in the blurred background. Seen from the side."
+    },
+    {
+      "id": "album-martinac",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a great peacock moth, Saturnia pyri, the biggest moth in Europe, with all four wings spread flat so that we see them from above, both sides exactly symmetrical. Broad rounded wings in grey-brown with fine zigzag lines, a dark corner at the root of the front wings and a wide cream-white band along the outer edge; one big round eye spot in the middle of each of the four wings: black centre, ring of brown, thin rings of white and dark red. Thick furry dark brown body with a pale collar behind the head and pale rings on the abdomen, two broad feathery antennae. It rests on the bark of an old pear tree with a few green leaves and small pears."
+    },
+    {
+      "id": "album-smrtihlav",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a death's-head hawkmoth, Acherontia atropos, seen from above with half-open wings. Long narrow front wings, dark brown with wavy lines and a fine dusting of yellow and grey, one tiny pale dot in the middle of each; short hind wings, golden yellow with two dark wavy bands; very thick furry body: on the dark brown thorax the famous pale yellow mark with two dark dots, soft and small, the abdomen golden yellow with black rings and a blue-grey stripe along its middle; short thick antennae with fine pale tips; six legs. It sits on the honeycomb at the edge of an old wooden beehive, a golden drop of honey shines beside it. Cosy, not gloomy.",
+      "repairs": [
+        {"part": [392, 56, 512], "mask": [[[720, 312], [715, 346], [699, 374], [676, 393], [648, 400], [620, 393], [597, 374], [581, 346], [576, 312], [581, 278], [597, 250], [620, 231], [648, 224], [676, 231], [699, 250], [715, 278]]], "prompt": "the furry dark brown back of the moth with its famous mark, painted gently: a soft pale ochre patch of short fur with blurred edges and two small soft dark dots in it. Only from far away it looks a little like a small sleepy face."}
+      ]
+    },
+    {
+      "id": "album-svetluska",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a male small firefly, Lamprohiza splendidula, very close. A slim flat beetle about one centimetre long: long soft grey-brown wing cases, a broad half-round pale brown shield that covers the head like the brim of a hat and has two clear window-like spots at its front edge, big black eyes below it, two short thin thread-like antennae, exactly six thin legs. It sits on the upper side of a bent blade of grass, seen from the side; the last two rings of its abdomen shine with a cool yellow-green light from below, which lights up the blade and small dew drops. In the blurred dark forest behind float the tiny green lights of other fireflies.",
+      "repairs": [
+        {"part": [180, 340, 512], "mask": [[[384, 534], [448, 530], [466, 536], [462, 552], [408, 564], [392, 640], [352, 690], [316, 692], [322, 664], [358, 622], [372, 566]]], "prompt": "the brown hairy underside of the beetle goes on smoothly, and below it are only the dark blurred night, the yellow-green glow and the wet blade of grass with its drops. The leg to the right of the masked place stays complete with its knee."}
+      ]
+    },
+    {
+      "id": "album-kobylka",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a male great green bush-cricket, Tettigonia viridissima, seen from the side. Slender leaf-green body with a fine brown stripe along the top of head and back, long green wings folded like a roof that reach far beyond the end of the body and beyond the knees of the hind legs, a small brown sound field at the root of the wings, two extremely thin antennae longer than the whole body, big oval eyes, exactly six legs: two pairs of thin spiny ones in front and one pair of very long jumping legs behind with a thick thigh. No long blade at the end of the body. It sits on a nettle stem and sings.",
+      "repairs": [
+        {"part": [400, 380, 512], "mask": [[[538, 534], [600, 520], [612, 526], [616, 546], [578, 558], [592, 650], [592, 726], [544, 728], [548, 665], [536, 560]]], "prompt": "the green ringed belly of the bush-cricket goes on with its smooth lower edge, and below it are only the dark blue blurred night and the nettle stem with its leaves. The thin leg to the right of the masked place stays complete with its knee."}
+      ]
+    },
+    {
+      "id": "album-rohac",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a male stag beetle, Lucanus cervus, seen in three-quarter view from above. Two huge shiny red-brown jaws like antlers, each with a tooth in the middle and a small fork at the tip; broad black head with a raised edge, black thorax, smooth dark chestnut-brown wing cases; exactly six strong legs with little thorns and double claws; two short bent antennae with a small comb at the end. It climbs on the rough mossy bark of an old oak, a few oak leaves and an acorn beside it.",
+      "repairs": [
+        {"part": [500, 150, 512], "mask": [[[692, 446], [716, 424], [748, 394], [790, 370], [832, 360], [860, 380], [858, 420], [832, 420], [826, 396], [798, 396], [762, 420], [724, 452], [708, 458], [694, 456]]], "prompt": "only the mossy bark of the old oak and the blurred dark night behind it, continued without a gap."}
+      ]
+    },
+    {
+      "id": "album-liska",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a red fox, Vulpes vulpes, in winter. Thick rusty-red coat, white cheeks, throat and chest, black backs of the large pointed ears, black stockings on all four slender legs, long bushy tail with a white tip, amber eyes with upright pupils, black nose. It stands on a snowy meadow at night, one front paw lifted, the head tilted down a little and both ears turned forward, and listens to something under the snow. Blue snow with fine sparkle, dry grass stalks, dark spruces in the blurred background."
+    },
+    {
+      "id": "album-ropucha",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a common toad, Bufo bufo. Broad heavy body with dry warty olive-brown to reddish-brown skin, pale speckled belly, copper-orange eyes with a horizontal pupil, a long bean-shaped gland behind each eye, short strong legs, four fingers on each front foot without pads, five toes on each hind foot. It walks through wet grass towards a pond in spring; yellow marsh marigolds, moss and old leaves around it, the water shines in the blurred background.",
+      "repairs": [
+        {"part": [80, 352, 672], "mask": [[[584, 768], [614, 768], [612, 806], [586, 808]], [[640, 786], [672, 786], [676, 836], [646, 838]], [[690, 764], [712, 760], [726, 800], [702, 804]], [[120, 672], [148, 672], [146, 700], [122, 702]], [[172, 678], [200, 676], [204, 706], [178, 706]], [[234, 672], [258, 668], [272, 706], [246, 710]], [[262, 660], [284, 662], [290, 692], [268, 694]]], "prompt": "each toe of the toad ends in a blunt, round, soft tip of the same warm brown warty skin as the toe, like a tiny finger; moss and grass around it."}
+      ]
+    },
+    {
+      "id": "album-slavik",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a common nightingale, Luscinia megarhynchos. A small slim songbird: plain warm brown above, reddish-brown long rounded tail, plain pale grey-buff breast without any spots, white throat, big dark eye with a thin pale ring, fine beak wide open in song, thin pinkish-brown legs with three toes in front and one behind. It sits on a twig in a blossoming hawthorn bush and sings into the night, the throat feathers puffed; white blossom and small lobed leaves around it, a pale moon in the blurred background."
+    },
+    {
+      "id": "album-krecek",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a European hamster, Cricetus cricetus, much bigger and more colourful than a pet hamster. Yellow-brown to reddish-brown back, coal-black belly, white patches on the cheek, on the side of the neck and behind the front leg, white muzzle and white feet, round dark ears with a pale edge, black eyes, very short tail. It stands upright on its hind legs beside the round hole of its burrow in a wheat field, holds an ear of wheat with both front paws and has visibly full cheeks; the black belly is clearly visible. Wheat stalks and a few blue cornflowers around it."
+    },
+    {
+      "id": "album-bobr",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a Eurasian beaver, Castor fiber. Big heavy body with dense brown fur, wet at the tips, blunt head with small round ears and small dark eyes, black nose, long orange front teeth clearly visible, small front paws like hands, large webbed hind feet, a broad flat scaly dark tail like a paddle that lies on the ground beside it. It sits on the river bank and gnaws at a willow branch that it holds in its front paws; beside it a gnawed pointed stump and pale wood chips, dark water behind."
+    },
+    {
+      "id": "album-colek",
+      "group": "album",
+      "refs": ["album-series"],
+      "prompt": "The animal: a male great crested newt, Triturus cristatus, in spring dress, under water. Long slim body with dark brown-black warty skin and round black spots, fine white dots along the sides, a high jagged crest like a little dragon from the head along the back, a gap at the root of the tail, then a second smooth crest on the flat tail with a silvery-blue stripe along its middle; bright orange belly with black blotches, visible from the side; golden eyes; exactly four legs, four fingers on each front foot and five toes on each hind foot. It swims slowly between green water plants in a pond, legs spread, moonbeams from the surface."
+    }
+  ]
+}

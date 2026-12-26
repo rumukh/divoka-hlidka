@@ -33,10 +33,11 @@ only for authoring are in `tools/source`.
 
 ## Pictures
 
-The story pages, portraits and the key art were made with an image model, using renders of the game's
-own models as references so that everybody looks the same as in the game. Prompts:
-`tools/art/story.json`. `python tools/art/pack.py <folder>` crops and packs them. The level cards are
-screenshots.
+The story pages, portraits, level cards, chapter pictures, album animals and the key art were made with
+an image model, using renders of the game's own models as references so that everybody looks the same
+as in the game. Every animal of the album was checked against its real markings. Prompts:
+`tools/art/story.json` and `tools/art/world.json`. `python tools/art/pack.py <folder>` crops and packs
+them. The portraits of the eight bats (`bat-<id>.webp`) are renders from `studio.html`.
 
 ## Sound
 
