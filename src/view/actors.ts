@@ -619,6 +619,12 @@ class Gate extends Target {
   }
 }
 
+/** The bodies for new answers, never one for two of them: first those that are free, then the ones that have been leaving for longest. */
+export function lend<T>(pool: readonly T[], leaving: ReadonlySet<T>, visible: (body: T) => boolean): T[] {
+  const busy = [...leaving].filter((body) => pool.includes(body) && visible(body));
+  return [...pool.filter((body) => !busy.includes(body)), ...busy];
+}
+
 // ------------------------------------------------------------------------------ the whole
 
 export interface ActorHooks {
@@ -750,12 +756,12 @@ export class Actors {
       t.leave();
       this.leaving.add(t);
     }
-    const free = this.pool(c).filter((t) => !this.leaving.has(t) || !t.root.visible);
+    const bodies = lend(this.pool(c), this.leaving, (t) => t.root.visible);
     // The rings of neighbouring gates must not cover each other.
     const [first, second] = c.options;
     const size = c.task.mechanic === 'gates' && first && second ? Math.min(1, Math.abs(second.x - first.x) / 8.4) : 1;
     this.active = c.options.map((option, i) => {
-      const target = (free[i] ?? this.pool(c)[i]) as Target;
+      const target = bodies[i] as Target;
       this.leaving.delete(target);
       target.size = size;
       target.show(option, this.hooks.lang(), c.task.mechanic === 'hunt' && !c.revealed);

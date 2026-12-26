@@ -136,10 +136,13 @@ function install() {
     renderer.clear(true, true, true);
     renderer.render(ids, camera);
     const full = count(list.length);
-    const share = all.map((n, i) => (full[i] > 0 ? n / full[i] : 1));
+    // An answer that shares its lantern with another one, or has none, is not in the picture at all.
+    const there = (i) => full[i] > 0 && show.actors.active[i].root.visible;
+    const share = all.map((n, i) => (c.options[i]?.gone ? 1 : there(i) ? n / full[i] : 0));
     const worst = Math.min(1, ...share);
     let by = '';
-    if (worst < 0.97) {
+    if (!there(share.indexOf(worst)) && worst === 0) by = 'nothing, it is missing';
+    else if (worst < 0.97) {
       const i = share.indexOf(worst);
       const gain = (hide) => draw(hide)[i] / full[i] - worst;
       const parts = [['hero', [show.hero.root]], ['Jiskra', [show.jiskra.root]], ['scenery', [show.scenery.group]], ['trails', show.tips.concat(show.comet).map((r) => r.mesh)]];
