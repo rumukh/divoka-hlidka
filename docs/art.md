@@ -71,7 +71,8 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/pad.mjs` | presses every key of the number pad with a real mouse and finger |
 | `node tools/fair.mjs` | compares the visible shape of every obstacle with the shape the bat collides with |
 | `node tools/play.mjs` | plays the whole world in real time with keyboard, mouse, gamepad and touch and reports errors and frame times; `--base` plays the published game instead |
-| `node tools/trouble.mjs` | lets the connection, the sound files, the graphics card and the storage fail and looks at what the player sees |
+| `node tools/trouble.mjs` | lets the connection, the sound files, the graphics card, the storage and the voice for reading aloud fail and looks at what the player sees |
+| `node tools/listen.mjs` | records what comes out of the loudspeaker while the bot plays and measures peaks and how far the voices stand out |
 | `node tools/profile.mjs pond:70` | shows what a frame costs, part by part |
 
 With `npm run dev`, `studio.html?show=hero` shows the hero alone and

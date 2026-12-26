@@ -220,6 +220,8 @@ export class Game {
     this.last = performance.now();
     requestAnimationFrame(this.frame);
     void this.sound.preload();
+    // Browsers look for their voices only when somebody asks. By the first task they have to be there.
+    Sound.readingVoice(lang(), true);
     this.sound.playMusic('title');
     void this.sound.loop('amb_night', 1.5);
     loading.classList.add('gone');
@@ -744,7 +746,7 @@ export class Game {
           this.saves.save();
         },
         back,
-        online !== null && !online.localService,
+        online === null ? 'none' : online.localService ? 'local' : 'online',
       ),
       back,
     );
@@ -868,6 +870,7 @@ export class Game {
         input: this.input,
         readTask: () => this.readTask(),
         readText: (text) => this.readText(text),
+        canRead: () => Sound.readingVoice(lang(), this.pilot.settings.onlineVoice) !== null,
         skillName: this.skillName,
         sound: (s) => this.sound.play(s),
         face,

@@ -17,8 +17,10 @@ listening demos) are in `.captures/audio` and are not part of the repository.
 - **`gain`** is the level in the game. Files are stored loud and equal (music -18 LUFS, voice
   -16 LUFS, effects with peaks at -3 dBFS); `gain` turns that into a mix. Voices have no `gain`: play
   them at 1. They are mono, and a mono file on two loudspeakers sounds 3 dB louder than its number.
-- **Put a limiter on the master bus** (`DynamicsCompressorNode`) or leave 3 dB of headroom. Music,
-  voice and a big effect together can reach +1 dBFS.
+- **The master bus has a limiter** (`DynamicsCompressorNode`), because music, voice and a big effect
+  together can reach +1 dBFS. Browsers raise the output of this node by 0.6 of what a full signal
+  loses, and so it clipped at first; a gain behind it takes that back. `node tools/listen.mjs` records
+  what comes out while the bot plays and measures peaks and how far the voices stand out.
 - **Turn the music down to about half under speech.** `scene.mp3` was mixed that way.
 - **Music** starts at 0 and jumps from `loopEnd` to `loopStart`. `loop = true` on an
   `AudioBufferSourceNode` is enough: the seam is built into the file. For a crossfade use a

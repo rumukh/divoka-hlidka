@@ -387,7 +387,8 @@ export function starMapScreen(skills: readonly SkillView[], back: () => void): H
 }
 // -------------------------------------------------------------------------------- settings
 
-export function settingsScreen(settings: Settings, changed: (key: keyof Settings) => void, back: () => void, canOnline: boolean): HTMLElement {
+/** `reader`: where the best voice for reading aloud comes from, if there is one. */
+export function settingsScreen(settings: Settings, changed: (key: keyof Settings) => void, back: () => void, reader: 'none' | 'local' | 'online'): HTMLElement {
   const range = (key: 'music' | 'sfx' | 'voice', label: 'setMusic' | 'setSfx' | 'setVoice'): HTMLElement =>
     h('label', { class: 'field' }, t(label), h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(settings[key]), oninput: (e: Event) => {
       settings[key] = Number((e.target as HTMLInputElement).value);
@@ -427,8 +428,8 @@ export function settingsScreen(settings: Settings, changed: (key: keyof Settings
         changed('quality');
       })),
       toggle('gentle', 'setGentle'),
-      toggle('autoRead', 'setAutoRead'),
-      canOnline ? toggle('onlineVoice', 'setOnline') : null,
+      reader === 'none' ? h('div', { class: 'field' }, h('small', {}, t('noReader'))) : toggle('autoRead', 'setAutoRead'),
+      reader === 'online' ? toggle('onlineVoice', 'setOnline') : null,
       h('div', { class: 'go' }, h('button', { class: 'btn ghost', onclick: () => {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void document.documentElement.requestFullscreen().catch(() => undefined);

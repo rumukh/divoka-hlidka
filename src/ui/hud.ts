@@ -13,6 +13,8 @@ export interface HudHooks {
   input: Input;
   readTask(): void;
   readText(text: Text): void;
+  /** Whether the browser has a voice for the language of the game. */
+  canRead(): boolean;
   skillName(id: SkillId): string;
   sound(id: string): void;
   /** Address of a portrait. */
@@ -360,7 +362,7 @@ export class Hud {
         task.figure ? figureNode(task.figure, lang(), 'pic') : null,
         h('div', { class: 'say' }, task.story ? h('div', { class: 'tale' }, taskText(tr(task.story))) : null, h('div', { class: `ask${math ? ' math' : ''}` }, taskText(prompt)), note),
       ),
-      h('div', { class: 'helpers' }, read, this.hintButton),
+      h('div', { class: 'helpers' }, this.hooks.canRead() ? read : null, this.hintButton),
     );
     this.layer.append(this.task);
     this.root.classList.add('thinking');

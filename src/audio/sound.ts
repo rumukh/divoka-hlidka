@@ -45,6 +45,9 @@ export const semitones = (n: number): number => 2 ** (n / 12);
 /** C major pentatonic, going up without end. */
 export const pentatonic = (step: number): number => semitones(12 * Math.floor(step / 5) + ([0, 2, 4, 7, 9][((step % 5) + 5) % 5] as number));
 
+/** The mix is held below this level (dB). */
+const CEILING = -5;
+
 export class Sound {
   private context: AudioContext | null = null;
   private master!: GainNode;
@@ -70,13 +73,18 @@ export class Sound {
     if (!this.context) {
       this.context = new AudioContext({ latencyHint: 'interactive' });
       const c = this.context;
+      // Music, a voice and an effect together may be louder than a loudspeaker can be.
       const limiter = c.createDynamicsCompressor();
-      limiter.threshold.value = -9;
-      limiter.ratio.value = 6;
-      limiter.attack.value = 0.003;
-      limiter.release.value = 0.2;
+      limiter.threshold.value = CEILING;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.18;
+      // Browsers make up for the loss: they raise everything by 0.6 of what a full signal loses. Undo it.
+      const level = c.createGain();
+      level.gain.value = 10 ** ((0.6 * CEILING * (1 - 1 / 20)) / 20);
       this.master = c.createGain();
-      this.master.connect(limiter).connect(c.destination);
+      this.master.connect(limiter).connect(level).connect(c.destination);
       const bus = (): GainNode => {
         const g = c.createGain();
         g.connect(this.master);
@@ -106,7 +114,7 @@ export class Sound {
   private applyVolumes(): void {
     if (!this.context) return;
     const t = this.context.currentTime;
-    this.musicBus.gain.setTargetAtTime(this.volumes.music * 0.8, t, 0.1);
+    this.musicBus.gain.setTargetAtTime(this.volumes.music * 1.2, t, 0.1);
     this.sfxBus.gain.setTargetAtTime(this.volumes.sfx, t, 0.05);
     this.voiceBus.gain.setTargetAtTime(this.volumes.voice * 1.25, t, 0.05);
     this.applyDuck();
@@ -320,10 +328,6 @@ export class Sound {
     const score = (v: SpeechSynthesisVoice): number =>
       (online && /natural/i.test(v.name) ? 10 : 0) + (/vlasta|jenny|libby|sonia/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : online ? 0 : -100);
     return all.sort((a, b) => score(b) - score(a)).find((v) => score(v) > -50) ?? null;
-  }
-
-  canRead(lang: Lang, online: boolean): boolean {
-    return Sound.readingVoice(lang, online) !== null;
   }
 
   /** Reads any text with the browser's voice. */

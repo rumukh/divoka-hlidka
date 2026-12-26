@@ -168,6 +168,7 @@ export const STRINGS = {
   setGentle: s('Klidnější kamera, bez záblesků', 'Calmer camera, no flashes'),
   setAutoRead: s('Číst úlohy nahlas samo', 'Read tasks aloud by itself'),
   setOnline: s('Přirozený hlas z internetu', 'Natural online voice'),
+  noReader: s('Tento prohlížeč neumí číst úlohy nahlas česky. Microsoft Edge to umí.', 'This browser cannot read tasks aloud. Microsoft Edge can.'),
   setFull: s('Celá obrazovka', 'Full screen'),
   setCredits: s(
     'Hlasy ve hře jsou umělé. Hudba, hlasy a obrázky vznikly s pomocí umělé inteligence (ACE-Step 1.5, Azure Speech, Azure OpenAI).',

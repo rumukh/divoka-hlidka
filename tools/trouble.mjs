@@ -1,7 +1,7 @@
 /**
  * What if something goes wrong around the game? A connection that drops for a moment or for good,
  * missing sounds, a graphics card that forgets everything (a laptop waking up), a blocked storage.
- *   node tools/trouble.mjs [prefix]
+ *   node tools/trouble.mjs [prefix] [--base http://127.0.0.1:4342/?debug]
  * Needs the same preview server as tools/tour.mjs. Saves pictures of what the player sees.
  */
 import { mkdirSync } from 'node:fs';
@@ -9,8 +9,9 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright-core';
 
-const prefix = process.argv[2] ?? 'trouble';
-const base = 'http://127.0.0.1:4342/?debug';
+const args = process.argv.slice(2);
+const prefix = args[0]?.startsWith('--') || !args[0] ? 'trouble' : args[0];
+const base = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'http://127.0.0.1:4342/?debug';
 mkdirSync('.captures', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 let problems = 0;
@@ -153,6 +154,46 @@ const flying = (page, ms = 30000) => page.waitForFunction(() => window.game.run 
   );
   const started = await ready(page).then(() => true, () => false);
   expect('the game starts when the browser forbids saving', started, page.crashes[0]);
+  await page.context().close();
+}
+// A browser with and without a voice that can read Czech. Voices appear only after the first question.
+for (const speaks of [true, false]) {
+  const page = await visit((p) =>
+    p.addInitScript((czech) => {
+      let asked = 0;
+      window.spoken = [];
+      const voices = [{ name: 'Voice of England', lang: 'en-GB', localService: true }, ...(czech ? [{ name: 'Microsoft Vlasta Online (Natural)', lang: 'cs-CZ', localService: false }] : [])];
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => (asked++ ? voices : []), speak: (u) => window.spoken.push(`${u.voice.name}: ${u.text}`), cancel: () => undefined } });
+    }, speaks),
+  );
+  await enter(page);
+  await page.evaluate(() => window.game.launch('cave'));
+  await flying(page);
+  await page.evaluate(async () => {
+    const { game, Bot } = window;
+    const { run } = game;
+    run.flight.source.lessonDue = () => undefined;
+    const bot = new Bot(run.flight, { think: 0.1 });
+    while (!run.flight.challenge) {
+      run.flight.step(bot.next(1 / 60));
+      for (const e of run.flight.events.splice(0)) game.event(run, e);
+    }
+  });
+  await page.waitForTimeout(1500);
+  const buttons = await page.locator('.task .helpers button').count();
+  if (speaks) {
+    await page.locator('.task .helpers button').first().click();
+    const spoken = await page.evaluate(() => window.spoken.at(-1) ?? '');
+    expect('a click reads the task aloud with the Czech voice', buttons === 2 && /^Microsoft Vlasta.*: .{8,}/.test(spoken), spoken);
+  } else expect('without a Czech voice there is no dead button', buttons === 1);
+  await page.evaluate(() => window.game.goHome());
+  await page.waitForSelector('.screen.home');
+  await page.locator('.home .foot .round').click();
+  await page.waitForTimeout(500);
+  const text = await page.locator('.dialog').innerText();
+  expect(speaks ? 'the settings offer to read aloud' : 'the settings explain why nothing is read aloud', speaks ? /nahlas samo/.test(text) : /Edge to umí/.test(text));
+  await shot(page, `voice-${speaks}`);
   await page.context().close();
 }
 console.log(`problems: ${problems}`);
