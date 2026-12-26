@@ -1,6 +1,6 @@
 import { FlightPath } from '../core/path';
 import { Random } from '../core/rng';
-import type { TaskResult } from '../learn/types';
+import type { Task, TaskResult } from '../learn/types';
 import type {
   Challenge,
   ChallengeSpec,
@@ -44,6 +44,17 @@ const AGAIN = [0.38, 0.24] as const;
 const LINGER = 0.5;
 /** A number lock takes numbers at once, also while the hero still shakes his head about the last one. */
 export const TYPING: ReadonlySet<Challenge['phase']> = new Set(['enter', 'think', 'wrong']);
+/** Is the wrong answer `given` the number from which the second hint goes on? Then the first step is done. */
+export function isHalfway(task: Task, given: string): boolean {
+  if (task.mechanic !== 'pick' && task.mechanic !== 'lock') return false;
+  // Some of the spaces do not break lines, and those in 1 000 belong to the number.
+  const joined = (text: string): string => text.replace(/\s/g, ' ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1');
+  const number = /^\d+/.exec(joined(given))?.[0];
+  if (number === undefined) return false;
+  // How the hints name a result on the way: "6 · 5 = 30", "V závorce je 10", "Dohromady ubíráš 40", "Je to 130 cm".
+  const named = `(?:=|V závorce (?:je|jsou)|ubíráš) ?${number}(?!\\d)|je to ${number} (?:cm|m|km|g|kg|Kč|min)`;
+  return new RegExp(named, 'i').test(joined(task.hints[1]?.text.cs ?? ''));
+}
 /** Pendulums hang from this height above the path and swing this far to each side (radians). */
 export const PENDULUM = { pivot: 14, swing: 0.3, pace: 1.5 };
 /** Obstacles that grow thinner towards their free end, like their models: share of the radius there, and over which length. */
@@ -666,6 +677,7 @@ export class Flight {
       thinkMs: 0,
       limit: stop,
       lastWrong: -1,
+      halfway: false,
       caught: 0,
     };
     this.challenge = challenge;
@@ -829,7 +841,7 @@ export class Flight {
     const c = this.challenge;
     if (!c || c.lesson || c.task.mechanic !== 'lock' || !TYPING.has(c.phase)) return;
     if (value === c.task.answer) this.success(c, -1);
-    else this.failure(c, -1);
+    else this.failure(c, -1, String(value));
   }
 
   /** Shows the next hint. Returns false when there is none left. */
@@ -892,9 +904,10 @@ export class Flight {
     this.phase(c, 'right');
   }
 
-  private failure(c: Challenge, index: number): void {
+  private failure(c: Challenge, index: number, given = c.options[index]?.label ?? ''): void {
     c.wrong++;
     c.lastWrong = index;
+    c.halfway = isHalfway(c.task, given);
     if (index >= 0) (c.options[index] as Option).gone = true;
     this.streak = 0;
     this.hurt = 0.5;
@@ -908,7 +921,8 @@ export class Flight {
         this.events.push({ type: 'solution' });
       }
     } else if (c.hints < c.task.hints.length) {
-      c.hints++;
+      // Who has done the first step needs the second hint: the first one asks for the number just given.
+      c.hints = c.halfway ? 2 : c.hints + 1;
       this.events.push({ type: 'hint', index: c.hints - 1 });
     }
     this.phase(c, 'wrong');

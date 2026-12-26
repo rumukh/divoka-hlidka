@@ -39,7 +39,9 @@ import {
   wardrobeScreen,
 } from '../ui/screens';
 import { lang, setLang, t, tr } from '../ui/strings';
+import { cardLevel, cardName, recalledGear, rememberGear } from './card';
 import { type Action, type Device, Input } from './input';
+import { firstGear, type Gear, GEARS, Pace } from './pace';
 import { LINES, Speaker } from './speaker';
 
 /** Everything between the browser and the parts of the game: screens, flights, sounds, saving. */
@@ -83,11 +85,12 @@ export class Game {
   private paused = false;
   private last = 0;
   private playedSince = performance.now();
-  private slow = 0;
-  /** Automatic resolution: good stretches, how many to wait for, and levels of quality to give up. */
-  private readonly pace = { good: 0, wait: 6, raised: false, drop: 0 };
-  private frames = 0;
+  /** How much this computer can draw in time. */
+  private readonly card = cardName();
+  private readonly pace = new Pace(recalledGear(this.card) ?? firstGear(cardLevel(this.card)));
   private storyNext: (() => void) | null = null;
+  /** From this moment on a story covers the whole picture, and nothing behind it has to be drawn. */
+  private covered = Infinity;
   private busy = false;
 
   constructor(root: HTMLElement) {
@@ -97,7 +100,8 @@ export class Game {
     const pilot = this.saves.pilot;
     setLang(pilot?.settings.lang ?? (navigator.language.startsWith('cs') || navigator.language.startsWith('sk') ? 'cs' : 'cs'));
     root.append(uprightNote());
-    this.stage = new Stage(canvas, this.wantedQuality(pilot));
+    this.stage = new Stage(canvas, this.chosen ?? (GEARS[this.pace.gear] as Gear).level);
+    this.adjust();
     this.stage.resize(innerWidth, innerHeight);
     this.input = new Input(canvas);
     this.input.onAction = (action, device) => this.action(action, device);
@@ -136,67 +140,37 @@ export class Game {
 
   // --------------------------------------------------------------------------- quality
 
-  /** The chosen quality, or the best one this computer can show smoothly. */
-  private wantedQuality(pilot: Pilot | null): QualityLevel {
-    const asked = pilot?.settings.quality ?? 'auto';
-    if (asked !== 'auto') return asked;
-    const levels: QualityLevel[] = ['low', 'medium', 'high', 'ultra'];
-    return levels[Math.max(0, levels.indexOf(this.cardLevel()) - Math.floor(this.pace.drop))] as QualityLevel;
+  /** The quality chosen in the settings, or null when the game finds the best one by itself. */
+  private get chosen(): QualityLevel | null {
+    const asked = this.saves.pilot?.settings.quality ?? 'auto';
+    return asked === 'auto' ? null : asked;
   }
 
-  /** A level from the name of the graphics card. */
-  private cardLevel(): QualityLevel {
-    try {
-      const gl = document.createElement('canvas').getContext('webgl2');
-      const info = gl?.getExtension('WEBGL_debug_renderer_info');
-      const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
-      gl?.getExtension('WEBGL_lose_context')?.loseContext();
-      if (/swiftshader|llvmpipe|basic render/i.test(name)) return 'low';
-      if (/RTX|RX [6-9]\d{3}|Arc\(TM\) [AB]|Apple M/i.test(name)) return 'high';
-      if (/GTX|Radeon|Iris|Apple/i.test(name)) return 'medium';
-      if (/Mali|Adreno|PowerVR/i.test(name)) return 'low';
-      return 'medium';
-    } catch {
-      return 'medium';
+  /** For the scene on the screen. */
+  private adjust(): void {
+    const { chosen } = this;
+    const { level, scale } = GEARS[this.pace.gear] as Gear;
+    this.stage.lighten(chosen ?? level, chosen ? 1 : scale);
+  }
+
+  /** Before a new scene is built. */
+  private equip(): void {
+    const { chosen } = this;
+    if (chosen) {
+      this.stage.setQuality(chosen);
+      return;
     }
+    const { level, scale } = this.pace.build();
+    this.stage.setQuality(level, scale);
   }
 
-  /**
-   * Lowers the resolution when the pictures come too slowly. Once they come in time for a while, it
-   * tries the next higher one; every try that fails makes the following one wait longer.
-   */
-  private watchSpeed(dt: number): void {
-    if (this.pilotQuality() !== 'auto' || document.hidden || dt > 0.25) return;
-    this.frames++;
-    this.slow += dt;
-    if (this.frames < 90) return;
-    const mean = this.slow / this.frames;
-    this.frames = 0;
-    this.slow = 0;
-    const { stage, pace } = this;
-    if (mean > 0.0225) {
-      if (pace.raised) pace.wait = Math.min(120, pace.wait * 2);
-      pace.good = 0;
-      pace.raised = false;
-      if (stage.scale > 0.6) this.rescale(stage.scale * 0.86);
-      else if (mean > 0.03) pace.drop = Math.min(3, pace.drop + 0.25);
-    } else if (mean < 0.0185) {
-      pace.good++;
-      if (stage.scale < 1 && pace.good >= pace.wait) {
-        pace.good = 0;
-        pace.raised = true;
-        this.rescale(stage.scale / 0.86);
-      }
+  /** `gap`: milliseconds since the last picture. */
+  private watchSpeed(gap: number): void {
+    if (this.chosen || document.hidden || gap > 1500) this.pace.rest();
+    else if (this.pace.picture(gap)) {
+      this.adjust();
+      rememberGear(this.card, this.pace.gear);
     }
-  }
-
-  private rescale(value: number): void {
-    this.stage.scale = Math.min(1, Math.max(0.6, value));
-    this.stage.resize(innerWidth, innerHeight);
-  }
-
-  private pilotQuality(): string {
-    return this.saves.pilot?.settings.quality ?? 'auto';
   }
 
   // ------------------------------------------------------------------------------ start
@@ -251,16 +225,21 @@ export class Game {
 
   private readonly frame = (now: number): void => {
     requestAnimationFrame(this.frame);
-    const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
+    const gap = now - this.last;
+    const dt = Math.min(0.1, Math.max(0, gap / 1000));
     this.last = now;
     this.input.poll();
+    if (now > this.covered) {
+      this.pace.rest();
+      return;
+    }
     const { run } = this;
     if (run) {
       if (!this.paused) {
         this.stage.tick(dt);
         this.fly(run, dt, now);
-        this.watchSpeed(dt);
-      }
+        this.watchSpeed(gap);
+      } else this.pace.rest();
       if (this.run) run.show.render();
       return;
     }
@@ -269,7 +248,8 @@ export class Game {
       this.home.look(this.input.pointer.x, this.input.pointer.y);
       this.home.update(dt);
       this.home.render();
-    }
+      this.watchSpeed(gap);
+    } else this.pace.rest();
   };
 
   private fly(run: Run, dt: number, now: number): void {
@@ -642,7 +622,7 @@ export class Game {
   private adopt(): void {
     setLang(this.pilot.settings.lang);
     this.applyVolumes();
-    this.stage.setQuality(this.wantedQuality(this.pilot));
+    this.adjust();
     this.home?.setLook(this.pilot.look, false);
     if (this.home) this.home.wantPhase = moonlight(this.pilot);
   }
@@ -744,7 +724,7 @@ export class Game {
             setLang(settings.lang);
             this.openSettings(back);
           }
-          if (key === 'quality') this.stage.setQuality(this.wantedQuality(this.pilot));
+          if (key === 'quality') this.adjust();
           this.saves.save();
         },
         back,
@@ -795,6 +775,7 @@ export class Game {
     this.speaker.stop();
     const finish = (): void => {
       this.storyNext = null;
+      this.covered = Infinity;
       this.sound.hush();
       if (!this.pilot.seen.includes(name)) this.pilot.seen.push(name);
       this.saves.save();
@@ -812,6 +793,7 @@ export class Game {
     );
     this.open(story.root, finish);
     this.storyNext = story.next;
+    this.covered = performance.now() + 1000;
   }
 
   // ----------------------------------------------------------------------------- flight
@@ -824,7 +806,7 @@ export class Game {
   private async launch(id: LevelId): Promise<void> {
     if (this.busy || !levelOpen(this.pilot, id)) return;
     this.busy = true;
-    if (this.pace.drop >= 1) this.stage.setQuality(this.wantedQuality(this.pilot));
+    this.equip();
     const level = LEVELS[id] as LevelDef;
     this.speaker.stop();
     this.sound.stopLoops();
@@ -890,8 +872,6 @@ export class Game {
     this.run = run;
     this.paused = false;
     this.busy = false;
-    this.frames = 0;
-    this.slow = 0;
     this.ui.append(hud.root);
     this.input.clear();
     this.input.flying = true;
@@ -952,6 +932,7 @@ export class Game {
     this.input.flying = false;
     this.sound.stopLoops();
     this.sound.setCalm(0);
+    this.equip();
     this.home = new Home(this.stage, this.pilot.look);
     this.home.update(0.016);
     this.sound.playMusic('title');
@@ -972,7 +953,7 @@ export class Game {
     this.sound.setCalm(0);
     run.hud.hushSpeech();
     const news = learnNews(run.news, this.skillName);
-    if (booked.firstTime) news.unshift(t('moonGrows'));
+    if (booked.firstTime) news.unshift(t(run.id === 'storm' ? 'moonFull' : 'moonGrows'));
     for (const item of LOOK_ITEMS) if (item.needs && !before.has(item.id) && this.available(item.needs)) news.push(`${t('wardrobe')}: ${tr(item.name)}`);
     const index = LEVEL_IDS.indexOf(run.id);
     const nextId = LEVEL_IDS[index + 1];

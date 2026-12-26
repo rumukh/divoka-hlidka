@@ -134,6 +134,8 @@ export interface Challenge {
   limit: number;
   /** The last wrong option, for its explanation. */
   lastWrong: number;
+  /** The last wrong answer was the result of the first step: right so far, only not finished. */
+  halfway: boolean;
   /** Everything had to be caught (hunt): caught so far. */
   caught: number;
 }

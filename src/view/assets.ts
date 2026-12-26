@@ -36,8 +36,22 @@ export class Assets {
     const texture = await this.track(patiently(() => this.images.loadAsync(url(`textures/${name}`))));
     texture.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     if (repeat) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.anisotropy = 8;
+    texture.anisotropy = this.sharpness;
+    this.sharp.add(texture);
     return texture;
+  }
+
+  /** Anisotropic filtering keeps textures sharp at flat angles; weak cards cannot afford it. */
+  private sharpness = 8;
+  private readonly sharp = new Set<THREE.Texture>();
+
+  sharpen(value: number): void {
+    if (value === this.sharpness) return;
+    this.sharpness = value;
+    for (const texture of this.sharp) {
+      texture.anisotropy = value;
+      texture.needsUpdate = true;
+    }
   }
 
   /** Textures and the models every level needs. */

@@ -36,6 +36,8 @@ Rules of the game: [docs/design.md](docs/design.md).
 | Read the task aloud | R | button | LB | button |
 | Pause | Esc | button | Start | button |
 
+Any current browser with WebGL 2 will do. On weak computers the game lowers its detail by itself.
+
 Microsoft Edge is recommended: it has the best Czech voices for reading tasks aloud. These voices are
 an online service, see *Privacy* in [docs/design.md](docs/design.md).
 

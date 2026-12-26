@@ -271,6 +271,7 @@ export class Hero {
   private readonly parts = new Map<string, THREE.Object3D>();
   private readonly furUniforms;
   private readonly furMaterials: THREE.ShaderMaterial[] = [];
+  private readonly furry: THREE.InstancedBufferGeometry[] = [];
   private readonly wings: { mesh: THREE.Mesh; uniforms: ReturnType<typeof wingMaterial>['uniforms'] }[] = [];
   private readonly eyes: ReturnType<typeof eyeMaterial>;
   private readonly lids: THREE.Object3D[] = [];
@@ -380,6 +381,7 @@ export class Hero {
       shell.index = geometry.index;
       for (const name of ['position', 'normal', 'color']) shell.setAttribute(name, geometry.getAttribute(name));
       shell.instanceCount = lid ? 1 : shells;
+      if (!lid) this.furry.push(shell);
       const mesh = new THREE.Mesh(shell, fur);
       mesh.frustumCulled = false;
       return mesh;
@@ -388,6 +390,13 @@ export class Hero {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;
     return mesh;
+  }
+
+  /** Fewer layers of fur take less time to draw. */
+  setShells(count: number): void {
+    if (this.furUniforms.uShells.value === count) return;
+    this.furUniforms.uShells.value = count;
+    for (const geometry of this.furry) geometry.instanceCount = count;
   }
 
   private show(name: string, visible: boolean): void {

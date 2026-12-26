@@ -86,9 +86,15 @@ export class Home {
   }
 
   private build(look: HeroLook): Hero {
-    const hero = new Hero(this.stage.assets.scene('hero'), { look, shells: Math.max(20, this.stage.quality.shells + 6), density: 52 });
+    const hero = new Hero(this.stage.assets.scene('hero'), { look, shells: this.shells, density: 52 });
     hero.root.position.set(0, 0, -24);
     return hero;
+  }
+
+  /** The bat is large here, so his fur is thicker than in flight. */
+  private get shells(): number {
+    const { shells } = this.stage.quality;
+    return shells < 12 ? 14 : shells + 6;
   }
 
   setLook(look: HeroLook, celebrate = true): void {
@@ -162,6 +168,7 @@ export class Home {
     this.pose.joy = this.joy;
     this.pose.steerY = 0.12;
     this.pose.gaze = gaze.set(this.pointer.x * 0.5 + (this.view === 'title' ? -0.25 : 0.2), this.pointer.y * 0.35 + 0.05, 1);
+    this.hero.setShells(this.shells);
     this.hero.update(dt, this.pose);
     G.uHeroPos.value.copy(this.hero.root.position);
     // Always beside the bat and inside the picture: above his wing, in the wardrobe below it.

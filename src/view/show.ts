@@ -217,6 +217,7 @@ export class Show {
     pose.joy = flight.joy;
     pose.shout = this.shout;
     pose.calm = this.focus;
+    this.hero.setShells(stage.quality.shells);
     this.hero.update(dt, pose);
     this.hero.root.getWorldPosition(this.v);
     G.uHeroPos.value.copy(this.v);

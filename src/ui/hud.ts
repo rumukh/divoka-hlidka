@@ -417,8 +417,8 @@ export class Hud {
 
   private why(): string | undefined {
     const c = this.flight.challenge;
-    const text = c && c.lastWrong >= 0 ? c.options[c.lastWrong]?.why : undefined;
-    return text ? tr(text) : undefined;
+    const text = c?.options[c.lastWrong]?.why;
+    return text ? tr(text) : c?.halfway ? t('halfway') : undefined;
   }
 
   private showHint(index: number): void {

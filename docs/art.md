@@ -73,6 +73,7 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/play.mjs` | plays the whole world in real time with keyboard, mouse, gamepad and touch and reports errors and frame times; `--base` plays the published game instead |
 | `node tools/trouble.mjs` | lets the connection, the sound files, the graphics card, the storage and the voice for reading aloud fail and looks at what the player sees |
 | `node tools/listen.mjs` | records what comes out of the loudspeaker while the bot plays and measures peaks and how far the voices stand out |
+| `node tools/slow.mjs` | plays with the graphics drawn by the processor, about as slow as an old laptop, and reports how smooth it is and which quality the game chooses; `--real` uses the real card |
 | `node tools/profile.mjs pond:70` | shows what a frame costs, part by part |
 
 With `npm run dev`, `studio.html?show=hero` shows the hero alone and

@@ -173,6 +173,15 @@ uniform vec3 uVein;
 #ifdef GROUND
 uniform sampler2D tC2, tN2, tM2, tC3, tN3, tM3;
 #endif
+#if defined(TRIPLANAR) || defined(GROUND)
+/** Adds a texture with the weight w. What does not show is not read: that is most of the work on weak cards. */
+void layer(sampler2D tc, sampler2D tm, sampler2D tn, vec2 uv, vec2 dx, vec2 dy, float w, inout vec3 c, inout vec3 m, inout vec3 n) {
+  if (w <= 0.0) return;
+  c += textureGrad(tc, uv, dx, dy).rgb * w;
+  m += textureGrad(tm, uv, dx, dy).rgb * w;
+  n += (textureGrad(tn, uv, dx, dy).rgb * 2.0 - 1.0) * w;
+}
+#endif
 #ifdef LEAF
 uniform sampler2D tLeaves;
 #endif
@@ -201,15 +210,17 @@ void main() {
   #ifdef TRIPLANAR
     // Cave rock: the texture is projected from three sides, so walls of any shape stay sharp.
     vec3 wt = pow(abs(N), vec3(4.0));
+    wt = max(wt / dot(wt, vec3(1.0)) - 0.05, 0.0);
     wt /= dot(wt, vec3(1.0));
-    vec2 px = vW.zy * uTile.x, py = vW.xz * uTile.x, pz = vW.xy * uTile.x;
-    vec3 c = texture2D(tC, px).rgb * wt.x + texture2D(tC, py).rgb * wt.y + texture2D(tC, pz).rgb * wt.z;
-    vec3 m = texture2D(tM, px).rgb * wt.x + texture2D(tM, py).rgb * wt.y + texture2D(tM, pz).rgb * wt.z;
-    vec3 nx = texture2D(tN, px).xyz * 2.0 - 1.0, ny = texture2D(tN, py).xyz * 2.0 - 1.0, nz = texture2D(tN, pz).xyz * 2.0 - 1.0;
-    nx = vec3(nx.xy * uTile.y + N.zy, abs(nx.z) * N.x);
-    ny = vec3(ny.xy * uTile.y + N.xz, abs(ny.z) * N.y);
-    nz = vec3(nz.xy * uTile.y + N.xy, abs(nz.z) * N.z);
-    N = normalize(nx.zyx * wt.x + ny.xzy * wt.y + nz.xyz * wt.z);
+    vec3 at = vW * uTile.x, dx = dFdx(at), dy = dFdy(at);
+    vec3 c = vec3(0.0), m = c, nx = c, ny = c, nz = c;
+    layer(tC, tM, tN, at.zy, dx.zy, dy.zy, wt.x, c, m, nx);
+    layer(tC, tM, tN, at.xz, dx.xz, dy.xz, wt.y, c, m, ny);
+    layer(tC, tM, tN, at.xy, dx.xy, dy.xy, wt.z, c, m, nz);
+    nx = vec3(nx.xy * uTile.y + N.zy * wt.x, abs(nx.z) * N.x);
+    ny = vec3(ny.xy * uTile.y + N.xz * wt.y, abs(ny.z) * N.y);
+    nz = vec3(nz.xy * uTile.y + N.xy * wt.z, abs(nz.z) * N.z);
+    N = normalize(nx.zyx + ny.xzy + nz.xyz);
     color *= c * 2.0;
     ao *= mix(0.4, 1.0, m.r);
     f.gloss = mix(80.0, 12.0, m.g);
@@ -235,10 +246,12 @@ void main() {
     float patchy = texture2D(uNoise, vW.xz * 0.011).r + (texture2D(uNoise, vW.xz * 0.07).g - 0.5) * 0.3;
     float grassy = smoothstep(0.38, 0.58, patchy);
     float steep = smoothstep(0.84, 0.66, N.y);
-    vec2 g1 = vW.xz * uTile.x, g2 = vW.xz * uTile.x * 1.31, g3 = vec2(vW.x + vW.z, vW.y * 1.4) * 0.11;
-    vec3 c = mix(mix(texture2D(tC, g1).rgb, texture2D(tC2, g2).rgb, grassy), texture2D(tC3, g3).rgb, steep);
-    vec3 m = mix(mix(texture2D(tM, g1).rgb, texture2D(tM2, g2).rgb, grassy), texture2D(tM3, g3).rgb, steep);
-    vec3 bumpy = mix(mix(texture2D(tN, g1).rgb, texture2D(tN2, g2).rgb, grassy), texture2D(tN3, g3).rgb, steep) * 2.0 - 1.0;
+    vec2 flat_ = vW.xz * uTile.x, wall = vec2(vW.x + vW.z, vW.y * 1.4) * 0.11;
+    vec2 fx = dFdx(flat_), fy = dFdy(flat_);
+    vec3 c = vec3(0.0), m = c, bumpy = c;
+    layer(tC, tM, tN, flat_, fx, fy, (1.0 - grassy) * (1.0 - steep), c, m, bumpy);
+    layer(tC2, tM2, tN2, flat_ * 1.31, fx * 1.31, fy * 1.31, grassy * (1.0 - steep), c, m, bumpy);
+    layer(tC3, tM3, tN3, wall, dFdx(wall), dFdy(wall), steep, c, m, bumpy);
     N = normalize(vec3(bumpy.x * uTile.y, 0.0, -bumpy.y * uTile.y) + N * bumpy.z);
     color *= c * 2.0;
     ao *= mix(0.4, 1.0, m.r);

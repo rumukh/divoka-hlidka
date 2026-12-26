@@ -23,6 +23,8 @@ export interface WaterLook {
 export const POND_WATER: WaterLook = { deep: '#061a2c', shallow: '#1a6a5e', foam: '#cfe9ff', scale: 0.035, waves: 0.55, flow: 0.15 };
 
 export class Water {
+  /** Off while the computer is too slow for mirror images: then the water shows only the sky. */
+  static mirrors = true;
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly target: THREE.WebGLRenderTarget | null;
   private readonly camera = new THREE.PerspectiveCamera();
@@ -138,7 +140,8 @@ export class Water {
 
   /** Draws the mirror image. Call before the main picture. */
   mirror(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
-    if (!this.target || !this.mesh.visible || camera.position.y <= this.level + 0.05) return;
+    this.uniforms.uMirror.value = this.target && Water.mirrors ? 1 : 0;
+    if (!this.target || !Water.mirrors || !this.mesh.visible || camera.position.y <= this.level + 0.05) return;
     const { camera: virtual, level } = this;
     camera.updateMatrixWorld();
     // Mirror the camera at the plane y = level.

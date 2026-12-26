@@ -45,6 +45,7 @@ export const STRINGS = {
 
   hint: s('Nápověda', 'Hint'),
   read: s('Přečti mi to', 'Read it to me'),
+  halfway: s('Ano, to je první krok. Ještě jeden zbývá.', 'Yes, that is the first step. One more to go.'),
   solution: s('Řešíme spolu', 'Solving it together'),
   lessonTitle: s('Jak na to?', 'How does it work?'),
   lessonGo: s('Už to umím!', 'Got it!'),
@@ -96,6 +97,7 @@ export const STRINGS = {
   resDust: s('Hvězdný prach', 'Stardust'),
   nextLevel: s('Další let', 'Next flight'),
   moonGrows: s('Měsíc zase o kousek dorostl.', 'The moon has grown a little.'),
+  moonFull: s('Měsíc je zase celý!', 'The moon is whole again!'),
   restGo: s('Jdu si odpočinout', 'I’ll take a rest'),
   restMore: s('Ještě jeden let', 'One more flight'),
 

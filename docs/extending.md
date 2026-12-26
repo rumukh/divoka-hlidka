@@ -68,4 +68,6 @@ roadmap of [curriculum.md](curriculum.md).
 - No time limit for thinking, and nothing that can be lost.
 - A new kind of task is always taught before it is asked.
 - Every hint and solution belongs to the exact task on the screen.
+- Whatever costs much time to draw belongs to a quality level (`QUALITY` in `src/view/stage.ts`) and can go
+  at any moment. `node tools/slow.mjs --level <id>` shows what a new level does to a weak computer.
 - Text on the screen stays short; the exam is about reading, so the text is precise and natural Czech.

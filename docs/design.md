@@ -112,7 +112,8 @@ The bat flies forward along the level by itself; the player steers inside the fl
 
 A first-try answer counts as mastered evidence. A wrong strike breaks a fake lantern, removes that
 option and brings up the hint. After the second miss the worked solution is shown and the right
-lantern glows, so the child always finishes by doing the correct thing.
+lantern glows, so the child always finishes by doing the correct thing. An answer that is the result
+of the first of two steps gets "Yes, that is the first step" and the hint for the second one.
 
 ## 4. Learning core
 
@@ -133,7 +134,19 @@ lantern glows, so the child always finishes by doing the correct thing.
 - **Hvězdná mapa** (the star map): every skill is a constellation whose stars light up with mastery.
 - After about 25 minutes the sky brightens and Babička Echo suggests a rest: bats sleep by day.
 
-## 6. Privacy
+## 6. Weak computers
+
+The name of the graphics card gives a first guess of the quality. After that the game watches the time
+between two pictures (`src/app/pace.ts`). When they come too late it goes down within seconds as far as
+needed: resolution first, then shadows, mirror images, smooth edges and layers of fur. When all goes
+well for a while it carefully tries more. It remembers the result for the next visit, and it notices
+when the screen or the processor is the slow part, where fewer pixels would only look worse.
+
+Drawn by the processor alone, without any graphics card, the cave reaches about 24 pictures a second,
+the pond 18 and the town 15 (Ryzen 7 5800X, `node tools/slow.mjs`). Nobody has tried a real old laptop
+yet. Who prefers a fixed quality finds it in the settings.
+
+## 7. Privacy
 
 No accounts, no tracking. Progress lives in the browser, and the name the child types never leaves
 the device.
