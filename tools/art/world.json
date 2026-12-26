@@ -143,8 +143,10 @@
       "refs": ["hero-back34", "hero-film", "g-clock"],
       "prompt": "Inside an old tower clock, right in the middle of the clockwork. The hero flies away from us between turning brass cogwheels as big as houses with thick polished teeth, seen from behind and slightly above, in the middle of the picture, tilted to slip through a gap between two wheels, wings spread, the wingspan about half of the width; tiny Jiskra flies on the left beside the wing. From the top centre a giant brass pendulum with a big round shining disc swings across the picture behind the hero's path. Iron axles, crooked wooden beams, small warm lanterns; blue moonbeams fall through arched windows and light up golden dust. Layers of ever smaller wheels in the misty depth. Gold and warm brown against blue moonlight.",
       "repairs": [
-        {"part": [512, 0, 512], "mask": [[[903, 94], [901, 104], [896, 113], [889, 121], [880, 126], [870, 127], [859, 126], [850, 121], [843, 113], [838, 104], [836, 94], [838, 84], [843, 75], [850, 67], [859, 62], [870, 61], [880, 62], [889, 67], [896, 75], [901, 84]]], "prompt": "a small moon, three quarters full: its left edge lies in shadow, dark blue and only faintly visible, the rest shines bright with a soft glow in the blue night sky of the window."}
-      ]
+        {"part": [512, 0, 512], "mask": [[[903, 94], [901, 104], [896, 113], [889, 121], [880, 126], [870, 127], [859, 126], [850, 121], [843, 113], [838, 104], [836, 94], [838, 84], [843, 75], [850, 67], [859, 62], [870, 61], [880, 62], [889, 67], [896, 75], [901, 84]]], "prompt": "a small moon, three quarters full: its left edge lies in shadow, dark blue and only faintly visible, the rest shines bright with a soft glow in the blue night sky of the window."},
+        {"part": [750, 0, 256], "mask": [[[884, 70], [874, 69], [864, 74], [857, 83], [855, 94], [857, 106], [864, 115], [874, 120], [884, 119], [886, 94]]], "prompt": "the left half of the small bright moon. The moon is three quarters full: its shining surface with soft grey seas goes on from the right and fills most of the masked place, the border between light and shadow bulges round to the left, and only a narrow sickle at the left edge of the round disc lies in shadow, dark blue and faintly visible against the blue night sky. The right edge, the size and the place of the moon stay as they are."}
+      ],
+      "note": "The second repair starts from the result of the first."
     },
     {
       "id": "level-castle",
