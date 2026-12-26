@@ -9,7 +9,7 @@ import { Flight, STEP } from '../game/flight';
 import { LEVELS } from '../game/levels';
 import { DEFAULT_LOOK } from '../game/looks';
 import type { LevelDef, LevelId } from '../game/types';
-import { MODELS, sceneryOf } from '../view/scenes';
+import { modelsOf, sceneryOf } from '../view/scenes';
 import { Show } from '../view/show';
 import { type QualityLevel, Stage } from '../view/stage';
 import { FixedTasks } from './fixed-tasks';
@@ -23,7 +23,7 @@ stage.resize(innerWidth, innerHeight);
 const missing: string[] = [];
 await Promise.all([
   stage.loadCore(),
-  ...MODELS[level.chapter].map((g) =>
+  ...modelsOf(level).map((g) =>
     stage.assets.group(g).catch(() => {
       missing.push(g);
     }),

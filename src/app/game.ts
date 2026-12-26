@@ -13,7 +13,7 @@ import { Random } from '../core/rng';
 import { bookFlight, levelOpen, moonlight, newPilot, type Pilot, SaveStore, today } from '../save/save';
 import { url } from '../view/assets';
 import { Home } from '../view/home';
-import { MODELS, sceneryOf } from '../view/scenes';
+import { modelsOf, sceneryOf } from '../view/scenes';
 import { Show } from '../view/show';
 import { type QualityLevel, Stage } from '../view/stage';
 import { choosable, h, moveFocus } from '../ui/dom';
@@ -896,7 +896,7 @@ export class Game {
     await pause(60);
     bar.style.width = '18%';
     const began = performance.now();
-    const [scenery] = await Promise.all([sceneryOf(level.chapter), ...MODELS[level.chapter].map((g) => this.stage.assets.group(g))]);
+    const [scenery] = await Promise.all([sceneryOf(level.chapter), ...modelsOf(level).map((g) => this.stage.assets.group(g))]);
     bar.style.width = '55%';
     await pause(30);
     this.disposeRun();

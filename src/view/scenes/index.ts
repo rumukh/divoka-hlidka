@@ -1,5 +1,6 @@
 import { patiently } from '../../core/patience';
-import type { ChapterId } from '../../game/types';
+import type { ChapterId, LevelDef } from '../../game/types';
+import type { ModelGroup } from '../assets';
 import type { Scenery, SceneryContext } from '../scenery';
 
 /** Sceneries are loaded with their chapter. */
@@ -27,9 +28,12 @@ async function load(id: ChapterId): Promise<(context: SceneryContext) => Scenery
 }
 
 /** Groups of models each chapter needs. The secret passages are made of the stones of the cave. */
-export const MODELS: Record<ChapterId, readonly ('cave' | 'trees' | 'pond' | 'town' | 'storm')[]> = {
+const MODELS: Record<ChapterId, readonly ModelGroup[]> = {
   cave: ['cave', 'trees', 'town'],
   pond: ['trees', 'pond', 'cave'],
   town: ['town', 'trees', 'cave'],
   storm: ['storm', 'cave'],
 };
+
+/** All groups of models that have to be loaded before a level starts. */
+export const modelsOf = (level: LevelDef): readonly ModelGroup[] => [...MODELS[level.chapter]];
