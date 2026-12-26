@@ -1,5 +1,6 @@
 /**
- * Plays the cave with nothing but fingers, from the first screen to the result: real touches on a
+ * Solves every task of the cave with nothing but fingers, from the first screen to the result, while the
+ * test bot flies the stretches in between: real touches on a
  * tablet and a small phone. No keyboard or mouse may be mentioned on the way, and nothing may be cut
  * off. A screen held upright asks to be turned.
  *   node tools/fingers.mjs [prefix] [--sizes 1180x820,844x390,740x340]
@@ -85,7 +86,7 @@ for (const size of sizes) {
     });
   const solve = async (what) => {
     const id = await page.evaluate(() => window.game.run.flight.challenge.id);
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < 30; k++) {
       const state = await page.evaluate(() => ({ id: window.game.run.flight.challenge?.id ?? 0, phase: window.game.run.flight.challenge?.phase }));
       if (state.id !== id || state.phase === 'done') break;
       const at = state.phase === 'think' ? await answer() : null;
@@ -143,6 +144,9 @@ for (const size of sizes) {
   await foreign('the first task');
   await shot('pick');
   await solve('a row of lanterns');
+  await skipTo(2);
+  await lesson();
+  await solve('the second row of lanterns');
   await skipTo(3);
   await lesson();
   await foreign('the swarm');
@@ -154,6 +158,7 @@ for (const size of sizes) {
   await skipTo(4);
   await lesson();
   await shot('chain');
+  await solve('the sequence');
   await skipTo(5);
   await lesson();
   await foreign('the tunnels');
