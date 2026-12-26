@@ -453,7 +453,7 @@ export class Game {
     const c = run.flight.challenge;
     const mechanic = c?.task.mechanic;
     // Nobody says "a fake lantern" where there is none.
-    const unfit = mechanic === 'gates' ? ['wrong.1'] : mechanic === 'tunnel' || mechanic === 'lock' ? ['wrong.1', 'wrong.2', 'praise.6'] : [];
+    const unfit = mechanic === 'gates' ? ['wrong.1', 'wrong.2'] : mechanic === 'tunnel' || mechanic === 'lock' ? ['wrong.1', 'wrong.2', 'praise.6'] : [];
     if (event.correct) {
       if (!event.last) {
         sound.play('correct', { gain: 0.7, rate: semitones(Math.min(12, (c?.caught ?? 1) * 2 - 2)) });

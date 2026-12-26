@@ -1,4 +1,4 @@
-import type { Flight } from '../game/flight';
+import { type Flight, TYPING } from '../game/flight';
 import type { Challenge, FlightEvent, Tip } from '../game/types';
 import type { Explanation, Lesson, SkillId, Text } from '../learn/types';
 import type { Action, Device, Input } from '../app/input';
@@ -226,7 +226,6 @@ export class Hud {
           this.pad.root.classList.remove('shake');
           void this.pad.root.offsetWidth;
           this.pad.root.classList.add('shake');
-          this.type('clear');
         }
         break;
       case 'hint':
@@ -507,23 +506,18 @@ export class Hud {
 
   type(key: string): void {
     const { pad, flight } = this;
-    if (!pad || flight.challenge?.phase !== 'think') {
-      if (key === 'clear' && pad) {
-        pad.value = '';
-        this.drawPad();
-      }
-      return;
-    }
+    const { challenge } = flight;
+    if (!pad || !challenge || !TYPING.has(challenge.phase)) return;
     if (key === 'ok') {
       if (pad.value === '') return;
+      const misses = challenge.wrong;
       flight.typed(Number(pad.value));
-      return;
-    }
-    if (key === 'erase') {
+      // Empty at once: the first digit of the next try must not get lost.
+      if (challenge.wrong > misses) pad.value = '';
+    } else if (key === 'erase') {
       pad.value = pad.value.slice(0, -1);
       this.hooks.sound('key_del');
-    } else if (key === 'clear') pad.value = '';
-    else if (pad.value.length < 5) {
+    } else if (pad.value.length < 5) {
       pad.value = (pad.value + key).replace(/^0+(?=\d)/, '');
       this.hooks.sound('key');
     }

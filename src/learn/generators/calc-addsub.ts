@@ -649,8 +649,8 @@ function swarm(tier: Tier, rng: Rng): HuntTask {
     bad: wrong.flatMap((value) => some(value, 2)),
     hints: (goods, bads) => [
       say(
-        `Spočítej nejdřív jen jednotky. Výsledek musí končit číslicí ${digits}.`,
-        `Work out just the ones first. The result must end in ${digits}.`,
+        `Spočítej nejdřív jednotky: výsledek musí končit číslicí ${digits}. Pak zkontroluj i desítky.`,
+        `Work out the ones first: the result must end in ${digits}. Then check the tens as well.`,
       ),
       example(goods[0] as string, bads[0] as string),
     ],

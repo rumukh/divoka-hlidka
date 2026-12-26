@@ -215,6 +215,64 @@ describe('the flight', () => {
     expect(flight.challenge?.solved).toBe(true);
   });
 
+  it('lets a push count from the lantern that was just struck, and later from the one with the ring', () => {
+    const neighbour = (all: readonly Option[], from: Option, dx: number, dy: number): Option | undefined =>
+      all
+        .filter((o) => !o.gone && o !== from)
+        .map((o) => ({ o, along: (o.x - from.x) * dx + (o.y - from.y) * dy, aside: Math.abs(dx ? o.y - from.y : o.x - from.x) }))
+        .filter(({ along }) => along >= 1)
+        .sort((a, b) => a.along + a.aside * 2 - b.along - b.aside * 2)[0]?.o;
+    const swarm = (): { flight: Flight; c: NonNullable<Flight['challenge']> } => {
+      const flight = new Flight(level, new FixedTasks(), 'push');
+      const bot = new Bot(flight, { think: 0.2 });
+      while (flight.challenge?.task.mechanic !== 'hunt' || flight.challenge.phase !== 'think') flight.step(bot.next(STEP));
+      flight.echoWait = 0;
+      flight.step({ ...NO_INPUT, echo: true });
+      for (let n = 0; n < 40; n++) flight.step(NO_INPUT);
+      return { flight, c: flight.challenge };
+    };
+    const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+    let looked = 0;
+    for (let index = 0; index < 9; index++) {
+      for (const [x, y] of directions) {
+        for (const wait of [0, 9, 18, 27, 45]) {
+          const { flight, c } = swarm();
+          const from = c.options[index] as Option;
+          const wanted = neighbour(c.options, from, x, y);
+          if (!wanted) continue;
+          flight.strike(index);
+          for (let n = 0; n < wait; n++) flight.step(NO_INPUT);
+          for (let n = 0; n < 3; n++) flight.step({ ...NO_INPUT, x, y });
+          for (let n = 0; n < 100; n++) flight.step(NO_INPUT);
+          expect(c.options[c.target]?.label, `${from.label}, push ${x},${y} after ${wait} steps`).toBe(wanted.label);
+          looked++;
+        }
+      }
+    }
+    expect(looked).toBeGreaterThan(80);
+    const { flight, c } = swarm();
+    flight.strike(c.options.findIndex((o) => o.good));
+    for (let n = 0; n < 150; n++) flight.step(NO_INPUT);
+    const ring = c.options[c.target] as Option;
+    const [x, y] = directions.find(([dx, dy]) => neighbour(c.options, ring, dx, dy)) as readonly [number, number];
+    const wanted = neighbour(c.options, ring, x, y);
+    for (let n = 0; n < 3; n++) flight.step({ ...NO_INPUT, x, y });
+    expect(c.options[c.target]?.label).toBe(wanted?.label);
+  });
+
+  it('takes the next number at once after a wrong one', () => {
+    const flight = new Flight({ ...level, sections: [{ zone: 'home', length: 300, challenges: [{ mechanic: 'lock', skills: ['unknown.think'] }] }] }, new FixedTasks(), 'again');
+    while (flight.challenge?.phase !== 'think') flight.step(NO_INPUT);
+    const c = flight.challenge;
+    if (c.task.mechanic !== 'lock') throw new Error('no lock');
+    flight.typed(c.task.answer + 1);
+    for (let n = 0; n < 5; n++) flight.step(NO_INPUT);
+    expect(c.phase).toBe('wrong');
+    flight.typed(c.task.answer);
+    expect(c.phase).toBe('right');
+    expect(c.wrong).toBe(1);
+  });
+
   it('keeps the hero in his place when a typed number is wrong', () => {
     const flight = new Flight({ ...level, sections: [{ zone: 'home', length: 300, challenges: [{ mechanic: 'lock', skills: ['unknown.think'] }] }] }, new FixedTasks(), 'typed');
     while (flight.challenge?.phase !== 'think') flight.step(NO_INPUT);

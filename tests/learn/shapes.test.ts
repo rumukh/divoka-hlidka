@@ -94,6 +94,14 @@ describe('drawn shapes', () => {
     for (const shape of NEVER_FOLDS) expect(folds(shape), shape).toBe(false);
   });
 
+  it('have either equal sides or plainly different ones, because nobody can measure them', () => {
+    for (const shape of ['rectangle', 'trapezoid', 'rightTriangle', 'lopsided'] as const) {
+      const points = corners(shape) as Point[];
+      const lengths = points.map(([x, y], i) => Math.hypot(x - (points.at(i - 1) as Point)[0], y - (points.at(i - 1) as Point)[1]));
+      expect(Math.max(...lengths) / Math.min(...lengths), shape).toBeGreaterThan(1.45);
+    }
+  });
+
   it('has a square on the diamond’s side: the rhombus must not look like a turned square', () => {
     const [top, right, bottom, left] = corners('rhombus') as [Point, Point, Point, Point];
     const [tall, wide] = [Math.hypot(top[0] - bottom[0], top[1] - bottom[1]), Math.hypot(left[0] - right[0], left[1] - right[1])];

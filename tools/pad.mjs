@@ -93,12 +93,17 @@ for (const [kind, width, height] of [['mouse', 1280, 720], ['mouse', 1920, 1080]
     if ((await value()) !== '') fail(`${kind} ${width}x${height}: erasing after ${key.label} left "${await value()}"`);
   }
   const answer = await page.evaluate(() => String(window.game.run.flight.challenge.task.answer));
+  // A wrong number first, and then the right one without any pause: no digit may get lost.
+  for (const digit of String(Number(answer) + 1)) await press(keys.find((k) => k.label === digit));
+  await press(ok);
+  if ((await value()) !== '') fail(`${kind} ${width}x${height}: a wrong number stays on the display ("${await value()}")`);
   for (const digit of answer) await press(keys.find((k) => k.label === digit));
+  if ((await value()) !== answer) fail(`${kind} ${width}x${height}: ${answer} typed right after a wrong number, but the display shows "${await value()}"`);
   await press(ok);
   await page.waitForTimeout(500);
-  const state = await page.evaluate(() => ({ answers: window.game.run.flight.answers, wrong: window.game.run.flight.challenge?.wrong ?? 0 }));
-  if (state.answers !== 6 || state.wrong > 0) fail(`${kind} ${width}x${height}: the right answer ${answer} was not accepted (${JSON.stringify(state)})`);
-  console.log(`${kind} ${width}x${height}: 10 digits, erase and OK pressed, answer ${answer} typed`);
+  const state = await page.evaluate(() => ({ answers: window.game.run.flight.answers }));
+  if (state.answers !== 6) fail(`${kind} ${width}x${height}: the right answer ${answer} was not accepted (${JSON.stringify(state)})`);
+  console.log(`${kind} ${width}x${height}: 10 digits, erase and OK pressed, answer ${answer} typed right after a wrong one`);
   await context.close();
 }
 console.log(`problems: ${bad}`);

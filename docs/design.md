@@ -96,7 +96,8 @@ The bat flies forward along the level by itself; the player steers inside the fl
 - **Moon rings** give a speed burst.
 - **In front of answers** the bat hovers below them, so that it never hides one. Left and right choose
   in a row; in a swarm each push of an arrow key or of the stick moves the aim to the next answer in
-  that direction. A mouse or a finger simply points at the answer.
+  that direction. A push during a strike counts from the lantern that is being struck, so quick players
+  get where they point. A mouse or a finger simply points at the answer.
 
 ### Challenges
 

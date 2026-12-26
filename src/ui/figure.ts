@@ -71,7 +71,8 @@ export function shapePath(shape: ShapeName): string {
     case 'butterfly':
       return 'M0 -0.25C0.25 -1.05 1.1 -1.0 0.95 -0.35C0.88 -0.05 0.5 0.05 0.2 0.05C0.65 0.1 0.8 0.5 0.55 0.75C0.3 0.95 0.08 0.6 0 0.3C-0.08 0.6 -0.3 0.95 -0.55 0.75C-0.8 0.5 -0.65 0.1 -0.2 0.05C-0.5 0.05 -0.88 -0.05 -0.95 -0.35C-1.1 -1.0 -0.25 -1.05 0 -0.25Z';
     case 'lopsided':
-      return poly([[-0.85, -0.45], [0.15, -0.9], [0.95, 0.05], [0.35, 0.85], [-0.55, 0.6]]);
+      // So crooked that nobody needs a ruler to see that its sides are not equal.
+      return poly([[-0.35, -0.9], [0.9, 0], [0.8, 0.6], [-0.25, 0.75], [-0.85, -0.4]]);
   }
 }
 

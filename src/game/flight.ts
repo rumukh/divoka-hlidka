@@ -40,6 +40,10 @@ const AIM = 0.57;
 export const HOVER = -1.3;
 /** Seconds until a direction held down moves the aim in a swarm once more: the first time, and then. */
 const AGAIN = [0.38, 0.24] as const;
+/** After a strike in a swarm the aim goes on by itself. For so many seconds a push still counts from the lantern that was struck. */
+const LINGER = 0.5;
+/** A number lock takes numbers at once, also while the hero still shakes his head about the last one. */
+export const TYPING: ReadonlySet<Challenge['phase']> = new Set(['enter', 'think', 'wrong']);
 /** Pendulums hang from this height above the path and swing this far to each side (radians). */
 export const PENDULUM = { pivot: 14, swing: 0.3, pace: 1.5 };
 /** Obstacles that grow thinner towards their free end, like their models: share of the radius there, and over which length. */
@@ -373,14 +377,13 @@ export class Flight {
     const agility = AGILITY * (this.turbo > 0 ? 1.15 : 1) * (c ? 0.85 : 1);
     this.vx += (ix * agility - this.vx) * (1 - Math.exp(-dt * 10));
     this.vy += (iy * agility * 0.78 - this.vy) * (1 - Math.exp(-dt * 10));
+    const swarm = c?.task.mechanic === 'hunt';
+    if (c && swarm && this.pointed < 0) this.browse(c, clamp(input.x, -1, 1), clamp(input.y, -1, 1), dt);
     if (c && c.phase !== 'strike') {
       // Below the answers: in front of a row he chooses by flying left and right, in a swarm he follows
       // the answer he aims at.
       this.vy = (HOVER + this.steerY * 0.3 - this.y) * 5;
-      if (c.task.mechanic === 'hunt') {
-        if (this.pointed < 0) this.browse(c, ix, iy, dt);
-        this.vx = (this.sight.x * AIM - this.x) * 5;
-      }
+      if (swarm) this.vx = (this.sight.x * AIM - this.x) * 5;
     }
     this.x += this.vx * dt;
     this.y += this.vy * dt;
@@ -402,7 +405,10 @@ export class Flight {
     }
   }
 
-  /** A push moves the aim to the next answer in that direction; held down, it goes on step by step. */
+  /**
+   * A push moves the aim to the next answer in that direction; held down, it goes on step by step. Pushes
+   * count during a strike as well: whoever plays quickly is already on the way to the next lantern.
+   */
   private browse(c: Challenge, ix: number, iy: number, dt: number): void {
     const { push, sight } = this;
     const flat = Math.abs(ix) >= Math.abs(iy);
@@ -412,12 +418,12 @@ export class Flight {
     push.x = dx;
     push.y = dy;
     push.wait = held ? push.wait - dt : 0;
-    if ((dx === 0 && dy === 0) || push.wait > 0 || c.phase !== 'think') return;
+    if ((dx === 0 && dy === 0) || push.wait > 0 || c.phase === 'enter' || c.phase === 'done') return;
     push.wait = AGAIN[held ? 1 : 0];
     let best = -1;
     let least = Infinity;
     c.options.forEach((o, i) => {
-      if (o.gone || i === c.target) return;
+      if (o.gone) return;
       const along = (o.x - sight.x) * dx + (o.y - sight.y) * dy;
       const aside = Math.abs(dx ? o.y - sight.y : o.x - sight.x);
       if (along < 1 || along + aside * 2 >= least) return;
@@ -427,8 +433,6 @@ export class Flight {
     if (best < 0) return;
     const { x, y } = c.options[best] as Option;
     Object.assign(sight, { x, y });
-    c.target = best;
-    this.events.push({ type: 'target', index: best });
   }
 
   // ------------------------------------------------------------------------------ meetings
@@ -788,7 +792,8 @@ export class Flight {
     });
     if (this.pointed >= 0 && c.options[this.pointed]?.gone === false) best = this.pointed;
     const aimed = c.options[best];
-    if (aimed) Object.assign(this.sight, { x: aimed.x, y: aimed.y });
+    const lingers = swarm && this.pointed < 0 && c.caught + c.wrong > 0 && c.t < LINGER;
+    if (aimed && !lingers) Object.assign(this.sight, { x: aimed.x, y: aimed.y });
     if (best !== c.target) {
       c.target = best;
       if (best >= 0) this.events.push({ type: 'target', index: best });
@@ -802,6 +807,7 @@ export class Flight {
     const o = c.options[index];
     if (!o || o.gone) return;
     c.target = index;
+    Object.assign(this.sight, { x: o.x, y: o.y });
     this.strikeFrom = { x: this.x, y: this.y };
     this.dash = 1;
     this.dashWait = 0.2;
@@ -821,7 +827,7 @@ export class Flight {
   /** Answer of a number lock. */
   typed(value: number): void {
     const c = this.challenge;
-    if (!c || c.task.mechanic !== 'lock' || c.phase !== 'think') return;
+    if (!c || c.lesson || c.task.mechanic !== 'lock' || !TYPING.has(c.phase)) return;
     if (value === c.task.answer) this.success(c, -1);
     else this.failure(c, -1);
   }
