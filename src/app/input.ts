@@ -74,7 +74,9 @@ export class Input {
 
   private readonly keydown = (e: KeyboardEvent): void => {
     if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (this.onType?.(e.key)) {
+    // On a Czech keyboard the digits need Shift: what counts is the place of the key, not the character.
+    const typed = /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1] ?? e.key;
+    if (this.onType && (!e.repeat || typed === 'Backspace') && this.onType(typed)) {
       e.preventDefault();
       this.use('keyboard');
       return;

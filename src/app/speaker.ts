@@ -36,12 +36,13 @@ export class Speaker {
     if (!this.playing) void this.run();
   }
 
-  /** Something short from a group, only when nobody speaks and not too often. */
-  chat(prefix: string, chance = 1, pause = 5): void {
+  /** Something short from a group (not one of `except`), only when nobody speaks and not too often. */
+  chat(prefix: string, chance = 1, pause = 5, except: readonly string[] = []): void {
     const now = performance.now();
     if (this.busy || now - this.lastChat < pause * 1000 || Math.random() > chance) return;
-    const all = [...LINES.keys()].filter((k) => k.startsWith(prefix) && !this.recent.includes(k));
-    const id = all[Math.floor(Math.random() * all.length)] ?? [...LINES.keys()].find((k) => k.startsWith(prefix));
+    const any = (list: readonly string[]): string | undefined => list[Math.floor(Math.random() * list.length)];
+    const all = [...LINES.keys()].filter((k) => k.startsWith(prefix) && !except.includes(k));
+    const id = any(all.filter((k) => !this.recent.includes(k))) ?? any(all);
     if (!id) return;
     this.recent.push(id);
     if (this.recent.length > 6) this.recent.shift();

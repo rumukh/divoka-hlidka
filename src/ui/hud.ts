@@ -316,10 +316,15 @@ export class Hud {
       const note = this.task.querySelector('.note');
       const left = c.options.filter((o) => o.good && !o.gone).length;
       const { device } = this.hooks.input;
-      const text = c.revealed ? t('left', { n: left }) : device;
-      if (note && note.getAttribute('data-s') !== text) {
-        note.setAttribute('data-s', text);
-        note.replaceChildren(...(c.revealed ? [text] : this.how(c, device)));
+      const count = c.revealed ? [t('left', { n: left })] : [];
+      // Until the first strike the card also says how it is done.
+      const how = !c.revealed || c.caught + c.wrong === 0;
+      const state = `${count.join('')}${how ? device : ''}`;
+      if (note && note.getAttribute('data-s') !== state) {
+        note.setAttribute('data-s', state);
+        // The card leaves space between elements only, not between pieces of text.
+        const parts = [...count, ...(count.length && how ? ['·'] : [])].map((part) => h('span', {}, part));
+        note.replaceChildren(...parts, ...(how ? this.how(c, device) : []));
       }
     }
     this.hintButton?.toggleAttribute('disabled', c.solved || c.hints >= c.task.hints.length);
@@ -329,7 +334,7 @@ export class Hud {
   private how(c: Challenge, device: Device): (Node | string)[] {
     const { mechanic } = c.task;
     const key = (action: Action): Node[] => (device === 'touch' ? [] : [h('span', { class: 'key' }, keyName(action, device))]);
-    if (mechanic === 'hunt') return [icon('echo'), t('sendEcho'), ...key('echo')];
+    if (mechanic === 'hunt' && !c.revealed) return [icon('echo'), t('sendEcho'), ...key('echo')];
     const gate = mechanic === 'gates' || mechanic === 'tunnel';
     if (device === 'touch') return [t(gate ? 'tipGateTouch' : 'tipAimTouch')];
     return [t(gate ? 'tipGate' : 'tipAim'), ...key('dash')];
@@ -471,7 +476,7 @@ export class Hud {
     this.hooks.input.onType = (key) => {
       if (/^\d$/.test(key)) this.type(key);
       else if (key === 'Backspace' || key === 'Delete') this.type('erase');
-      else if (key === 'Enter') this.type('ok');
+      else if (key === 'Enter' || key === ' ') this.type('ok');
       else return false;
       return true;
     };

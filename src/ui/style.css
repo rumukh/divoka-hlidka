@@ -263,7 +263,7 @@ p { margin: 0; text-wrap: pretty; }
 /* ------------------------------------------------------------------------------ star map */
 .starmap .sky { position: absolute; inset: 5.4rem 1.5rem 4.4rem; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 1fr; gap: 0.7rem; }
 .constellation { position: relative; border-radius: 1.3rem; padding: 0.55rem 0.7rem; display: grid; grid-template-rows: 1fr auto; background: radial-gradient(90% 90% at 50% 35%, rgba(60, 76, 200, 0.42), rgba(16, 21, 74, 0.5)); border: 0.07rem solid rgba(150, 165, 255, 0.22); min-height: 0; }
-.constellation svg { width: 100%; height: 100%; min-height: 0; }
+.constellation svg { overflow: visible; width: 100%; height: 100%; min-height: 0; }
 .constellation.lit { border-color: rgba(255, 224, 138, 0.6); }
 .constellation h3 { font-size: 0.98rem; text-align: center; line-height: 1.15; }
 .constellation h3 small { margin-left: 0.45em; font-size: 0.86em; color: var(--soft); white-space: nowrap; }

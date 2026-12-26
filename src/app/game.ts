@@ -452,6 +452,8 @@ export class Game {
     const { sound, speaker } = this;
     const c = run.flight.challenge;
     const mechanic = c?.task.mechanic;
+    // Nobody says "a fake lantern" where there is none.
+    const unfit = mechanic === 'gates' ? ['wrong.1'] : mechanic === 'tunnel' || mechanic === 'lock' ? ['wrong.1', 'wrong.2', 'praise.6'] : [];
     if (event.correct) {
       if (!event.last) {
         sound.play('correct', { gain: 0.7, rate: semitones(Math.min(12, (c?.caught ?? 1) * 2 - 2)) });
@@ -468,13 +470,13 @@ export class Game {
       if (c?.spec.boss) return;
       if ([3, 5, 8].includes(event.streak)) speaker.chat(`streak.${event.streak}`, 1, 0);
       else if (mechanic === 'pick' && Math.random() < 0.35) speaker.chat('cap.ouch', 1, 0);
-      else speaker.chat('praise.', 0.9, 0);
+      else speaker.chat('praise.', 0.9, 0, unfit);
     } else {
       sound.play('wrong');
       if (mechanic === 'lock') sound.play('lock_no');
       speaker.stop();
       if (mechanic === 'pick' && Math.random() < 0.4) speaker.chat('cap.ha', 1, 0);
-      else speaker.chat('wrong.', 0.9, 0);
+      else speaker.chat('wrong.', 0.9, 0, unfit);
     }
   }
 

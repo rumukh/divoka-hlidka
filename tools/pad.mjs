@@ -1,11 +1,14 @@
 /**
  * Presses every key of the number pad with a real mouse and a real finger (not by script), so that
- * anything lying over a key is noticed. Then types the right answer the same way.
- *   node tools/pad.mjs
+ * anything lying over a key is noticed. Then types the right answer the same way. Real keyboards follow:
+ * the number row of an English and of a Czech one (which has letters there), and the number block.
+ *   node tools/pad.mjs [--base http://127.0.0.1:4342/?debug]
  * Needs the same preview server as tools/tour.mjs.
  */
 import { chromium } from 'playwright-core';
 
+const args = process.argv.slice(2);
+const base = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'http://127.0.0.1:4342/?debug';
 const browser = await chromium.launch({
   channel: 'msedge',
   headless: true,
@@ -16,12 +19,12 @@ const fail = (text) => {
   bad++;
   console.log('PROBLEM', text);
 };
-for (const [kind, width, height] of [['mouse', 1280, 720], ['mouse', 1920, 1080], ['touch', 1280, 720], ['touch', 1024, 768]]) {
+for (const [kind, width, height] of [['mouse', 1280, 720], ['mouse', 1920, 1080], ['touch', 1280, 720], ['touch', 1024, 768], ['english', 1280, 720], ['czech', 1280, 720], ['block', 1280, 720]]) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: kind === 'touch' });
   const page = await context.newPage();
   page.on('pageerror', (e) => fail(String(e.stack ?? e).slice(0, 600)));
   const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
-  await page.goto('http://127.0.0.1:4342/?debug', { timeout: 180000 });
+  await page.goto(base, { timeout: 180000 });
   await ready();
   await page.fill('input[type=text]', 'Blesk');
   await page.keyboard.press('Enter');
@@ -54,7 +57,7 @@ for (const [kind, width, height] of [['mouse', 1280, 720], ['mouse', 1920, 1080]
   if (kind === 'mouse') {
     await page.mouse.move(width / 2, height / 2);
     await page.mouse.move(width / 2 + 40, height / 2 + 20);
-  } else await page.touchscreen.tap(width * 0.3, height * 0.6);
+  } else if (kind === 'touch') await page.touchscreen.tap(width * 0.3, height * 0.6);
   await page.waitForTimeout(700);
   const keys = await page.evaluate(() =>
     [...document.querySelectorAll('.pad .keys button')].map((k) => {
@@ -63,9 +66,20 @@ for (const [kind, width, height] of [['mouse', 1280, 720], ['mouse', 1920, 1080]
     }),
   );
   if (keys.length !== 12) fail(`${kind} ${width}x${height}: ${keys.length} keys instead of 12`);
+  const cdp = await context.newCDPSession(page);
+  /** A real press of the key at this place, with the character that the keyboard has there. */
+  const type = async (label) => {
+    const digit = /^\d$/.test(label);
+    const code = digit ? `${kind === 'block' ? 'Numpad' : 'Digit'}${label}` : label;
+    const key = digit && kind === 'czech' ? 'é+ěščřžýáí'[Number(label)] : label;
+    const windowsVirtualKeyCode = digit ? (kind === 'block' ? 96 : 48) + Number(label) : { Backspace: 8, Enter: 13 }[label];
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key, windowsVirtualKeyCode, ...(digit ? { text: key } : {}) });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', code, key, windowsVirtualKeyCode });
+  };
   const press = async (key) => {
     if (kind === 'mouse') await page.mouse.click(key.x, key.y);
-    else await page.touchscreen.tap(key.x, key.y);
+    else if (kind === 'touch') await page.touchscreen.tap(key.x, key.y);
+    else await type(key === keys[5] ? 'Backspace' : key === keys[11] ? 'Enter' : key.label);
     await page.waitForTimeout(130);
   };
   const value = () => page.evaluate(() => window.game.run.hud.pad?.value ?? null);
