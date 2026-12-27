@@ -160,6 +160,8 @@ async function boss(who: FoeId): Promise<void> {
     'studio',
   );
   flight.s = 100;
+  // The opening shot is long over.
+  flight.time = 60;
   const foe: Foe = { who, ahead: mode === 'charge' ? num('ahead', 12) : 34, x: 0, y: 0, hits: num('hits', 0), lives: 3, mode: 'wait', t: 0 };
   flight.duel.foe = foe;
   const sparks = new Sparks(1500);

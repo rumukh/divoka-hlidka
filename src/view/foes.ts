@@ -53,6 +53,8 @@ const NEAREST = 20;
 const SIGN = 0.85;
 const START = 40;
 const RAM = 46;
+/** Seconds until the opening shot looks ahead: before that nobody would see him come. */
+const OPENING = 2.2;
 /** Who gets into this ring is hit. */
 const DANGER = RAM_REACH + 0.5;
 
@@ -555,6 +557,8 @@ export class Foes {
   /** How far the camera is behind the flight after a strike (see `Show`), and the strikes counted so far. */
   private behind = 0;
   private struck = 0;
+  /** Struck at a number lock he stays beside it until its leaves open: behind them nobody would see what he does. */
+  private readonly held = { ahead: 0, x: 0, y: 0, known: false };
   private readonly frame = emptyFrame();
   private readonly p = new THREE.Vector3();
   private readonly q = new THREE.Vector3();
@@ -595,6 +599,7 @@ export class Foes {
     Object.assign(this.moment, { mode: 'wait', t: 0, breath: 0, recoil: 0, laugh: 0, dizzy: 0, hits: 0 });
     this.age = this.away = this.flash = this.level = this.spin = 0;
     this.besideX = this.besideY = 0;
+    this.held.known = false;
   }
 
   handle(event: FlightEvent, flight: Flight): void {
@@ -612,6 +617,7 @@ export class Foes {
           sparks.burst({ position: this.p, count: 26, colors, spread: 12, size: 0.6, life: 0.6, shape: 6, radius: 3 }, now);
           break;
         case 'parried':
+          this.held.known = false;
           this.flash = 1;
           this.spin = 1;
           this.burst.fire(this.p, colors[0] as string, 9, 0.5);
@@ -619,6 +625,7 @@ export class Foes {
           break;
         case 'hit':
         case 'down':
+          this.held.known = flight.challenge?.task.mechanic === 'lock';
           this.flash = 1;
           this.burst.fire(this.p, '#8a5a6a', 14, 0.7);
           sparks.burst({ position: this.p, count: 110, colors, spread: 20, size: 0.6, life: 1.3, radius: f.style.shield * 0.8, power: 1.2 }, now);
@@ -668,7 +675,7 @@ export class Foes {
     if (!figure) return;
     const { style, root } = figure;
     const t = G.uTime.value;
-    this.age += dt;
+    if (flight.time > OPENING) this.age += dt;
 
     if (foe) {
       if (foe.mode === 'aim' && moment.mode !== 'aim' && !goal.known) Object.assign(goal, { x: flight.x, y: flight.y, known: true });
@@ -710,6 +717,14 @@ export class Foes {
       const past = smoothstep(-ahead, 0.5, 5);
       x += (goal.x < flight.x ? -1 : 1) * 6 * past;
       y += 8 * past;
+    }
+    const { held } = this;
+    if (guard) Object.assign(held, { ahead, x, y });
+    else if (held.known && (mode === 'hurt' || mode === 'beaten')) {
+      const stay = 1 - smoothstep(moment.t, 0.5, 0.95);
+      ahead = lerp(ahead, held.ahead, stay);
+      x = lerp(x, held.x, stay);
+      y = lerp(y, held.y, stay);
     }
     place(root, flight.path, flight.s + step + ahead - this.behind, x, y);
 
