@@ -1,0 +1,1275 @@
+{
+ "from": "6e9be44",
+ "day": 20821,
+ "save": {
+  "version": 1,
+  "current": "fixture",
+  "pilots": [
+   {
+    "id": "fixture",
+    "name": "Ušanka",
+    "created": 20800,
+    "look": {
+     "fur": "lilac",
+     "wings": "dusk",
+     "hat": null,
+     "neck": null,
+     "trail": "dust"
+    },
+    "owned": [
+     "fur:chestnut",
+     "fur:midnight",
+     "fur:lilac",
+     "wings:dusk",
+     "trail:dust"
+    ],
+    "dust": 15388,
+    "levels": {
+     "cave": {
+      "plays": 1,
+      "best": 17830,
+      "medal": 4,
+      "gems": 3,
+      "badges": [
+       "sums",
+       "clean",
+       "hunter",
+       "scout"
+      ],
+      "secret": true,
+      "modes": [],
+      "air": 221.45000000006837
+     },
+     "grove": {
+      "plays": 1,
+      "best": 17995,
+      "medal": 4,
+      "gems": 3,
+      "badges": [
+       "sums",
+       "clean"
+      ],
+      "secret": false,
+      "modes": [],
+      "air": 230.66666666674237
+     },
+     "rapids": {
+      "plays": 1,
+      "best": 13850,
+      "medal": 3,
+      "gems": 3,
+      "badges": [
+       "clean",
+       "scout"
+      ],
+      "secret": true,
+      "modes": [],
+      "air": 235.43333333341283
+     },
+     "mine": {
+      "plays": 1,
+      "best": 13640,
+      "medal": 3,
+      "gems": 2,
+      "badges": [
+       "clean"
+      ],
+      "secret": false,
+      "modes": [],
+      "air": 234.8833333334124
+     },
+     "pond": {
+      "plays": 1,
+      "best": 17480,
+      "medal": 4,
+      "gems": 3,
+      "badges": [
+       "sums",
+       "clean",
+       "scout"
+      ],
+      "secret": true,
+      "modes": [],
+      "air": 257.33333333342796
+     },
+     "reeds": {
+      "plays": 1,
+      "best": 19095,
+      "medal": 4,
+      "gems": 1,
+      "badges": [
+       "sums",
+       "clean"
+      ],
+      "secret": false,
+      "modes": [],
+      "air": 236.18333333341343
+     },
+     "mill": {
+      "plays": 1,
+      "best": 17850,
+      "medal": 4,
+      "gems": 2,
+      "badges": [
+       "sums",
+       "clean"
+      ],
+      "secret": true,
+      "modes": [],
+      "air": 264.48333333342146
+     },
+     "deep": {
+      "plays": 1,
+      "best": 13250,
+      "medal": 3,
+      "gems": 2,
+      "badges": [
+       "clean"
+      ],
+      "secret": false,
+      "modes": [],
+      "air": 238.26666666674842
+     },
+     "town": {
+      "plays": 1,
+      "best": 17785,
+      "medal": 3,
+      "gems": 2,
+      "badges": [
+       "clean"
+      ],
+      "secret": true,
+      "modes": [],
+      "air": 255.51666666676215
+     }
+    },
+    "learn": {
+     "version": 1,
+     "skills": {
+      "calc.addsub": {
+       "tier": 3,
+       "stars": {
+        "1": 3,
+        "2": 3,
+        "3": 2
+       },
+       "recent": [
+        true,
+        true
+       ],
+       "misses": 0,
+       "attempts": 8,
+       "firstTry": 7,
+       "pace": 669,
+       "last": 20819,
+       "due": 20822,
+       "box": 1,
+       "taught": [
+        1,
+        2,
+        3
+       ]
+      },
+      "calc.muldiv": {
+       "tier": 3,
+       "stars": {
+        "1": 3,
+        "2": 3,
+        "3": 1
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 5,
+       "firstTry": 5,
+       "pace": 907,
+       "last": 20817,
+       "due": 20820,
+       "box": 1,
+       "taught": [
+        1,
+        2,
+        3
+       ]
+      },
+      "unknown.box": {
+       "tier": 2,
+       "stars": {
+        "1": 3,
+        "2": 1,
+        "3": 0
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 3,
+       "firstTry": 3,
+       "pace": 500,
+       "last": 20816,
+       "due": 20819,
+       "box": 1,
+       "taught": [
+        1,
+        2
+       ]
+      },
+      "unknown.think": {
+       "tier": 2,
+       "stars": {
+        "1": 3,
+        "2": 1,
+        "3": 0
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 3,
+       "firstTry": 3,
+       "pace": 500,
+       "last": 20816,
+       "due": 20819,
+       "box": 1,
+       "taught": [
+        1,
+        2
+       ]
+      },
+      "compare.more": {
+       "tier": 2,
+       "stars": {
+        "1": 3,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        false
+       ],
+       "misses": 1,
+       "attempts": 6,
+       "firstTry": 4,
+       "pace": 500,
+       "last": 20818,
+       "due": 20819,
+       "box": 0,
+       "taught": [
+        1,
+        2
+       ]
+      },
+      "compare.times": {
+       "tier": 2,
+       "stars": {
+        "1": 3,
+        "2": 1,
+        "3": 0
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 3,
+       "firstTry": 3,
+       "pace": 500,
+       "last": 20818,
+       "due": 20821,
+       "box": 1,
+       "taught": [
+        1,
+        2
+       ]
+      },
+      "compare.which": {
+       "tier": 2,
+       "stars": {
+        "1": 3,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [],
+       "misses": 0,
+       "attempts": 4,
+       "firstTry": 3,
+       "pace": 500,
+       "last": 20819,
+       "due": 20826,
+       "box": 2,
+       "taught": [
+        1
+       ]
+      },
+      "parts.picture": {
+       "tier": 2,
+       "stars": {
+        "1": 3,
+        "2": 1,
+        "3": 0
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 3,
+       "firstTry": 3,
+       "pace": 500,
+       "last": 20818,
+       "due": 20821,
+       "box": 1,
+       "taught": [
+        1,
+        2
+       ]
+      },
+      "parts.of": {
+       "tier": 1,
+       "stars": {
+        "1": 2,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        false,
+        true,
+        true,
+        false,
+        true
+       ],
+       "misses": 0,
+       "attempts": 5,
+       "firstTry": 3,
+       "pace": 500,
+       "last": 20818,
+       "due": 20819,
+       "box": 0,
+       "taught": [
+        1
+       ]
+      },
+      "story.steps": {
+       "tier": 3,
+       "stars": {
+        "1": 3,
+        "2": 3,
+        "3": 0
+       },
+       "recent": [],
+       "misses": 0,
+       "attempts": 4,
+       "firstTry": 4,
+       "pace": 500,
+       "last": 20819,
+       "due": 20822,
+       "box": 1,
+       "taught": [
+        1,
+        2
+       ]
+      },
+      "story.share": {
+       "tier": 3,
+       "stars": {
+        "1": 3,
+        "2": 3,
+        "3": 2
+       },
+       "recent": [
+        true,
+        true
+       ],
+       "misses": 0,
+       "attempts": 6,
+       "firstTry": 6,
+       "pace": 500,
+       "last": 20818,
+       "due": 20821,
+       "box": 1,
+       "taught": [
+        1,
+        2,
+        3
+       ]
+      },
+      "pattern.sequence": {
+       "tier": 2,
+       "stars": {
+        "1": 3,
+        "2": 1,
+        "3": 0
+       },
+       "recent": [
+        false,
+        true
+       ],
+       "misses": 0,
+       "attempts": 4,
+       "firstTry": 3,
+       "pace": 1867,
+       "last": 20817,
+       "due": 20820,
+       "box": 1,
+       "taught": [
+        1,
+        2
+       ]
+      },
+      "pattern.figure": {
+       "tier": 1,
+       "stars": {
+        "1": 2,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        true,
+        false,
+        true
+       ],
+       "misses": 0,
+       "attempts": 3,
+       "firstTry": 2,
+       "pace": 500,
+       "last": 20817,
+       "due": 20820,
+       "box": 1,
+       "taught": [
+        1
+       ]
+      },
+      "units.time": {
+       "tier": 1,
+       "stars": {
+        "1": 1,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 1,
+       "firstTry": 1,
+       "pace": 500,
+       "last": 20819,
+       "due": 20820,
+       "box": 0,
+       "taught": [
+        1
+       ]
+      },
+      "units.length": {
+       "tier": 1,
+       "stars": {
+        "1": 1,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        true,
+        false
+       ],
+       "misses": 1,
+       "attempts": 2,
+       "firstTry": 1,
+       "pace": 500,
+       "last": 20819,
+       "due": 20820,
+       "box": 0,
+       "taught": [
+        1
+       ]
+      },
+      "geometry.shapes": {
+       "tier": 1,
+       "stars": {
+        "1": 1,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        true,
+        false
+       ],
+       "misses": 1,
+       "attempts": 2,
+       "firstTry": 1,
+       "pace": 500,
+       "last": 20819,
+       "due": 20820,
+       "box": 0,
+       "taught": [
+        1
+       ]
+      },
+      "geometry.symmetry": {
+       "tier": 1,
+       "stars": {
+        "1": 1,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 1,
+       "firstTry": 1,
+       "pace": 500,
+       "last": 20819,
+       "due": 20820,
+       "box": 0,
+       "taught": [
+        1
+       ]
+      },
+      "geometry.grid": {
+       "tier": 1,
+       "stars": {
+        "1": 1,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 1,
+       "firstTry": 1,
+       "pace": 500,
+       "last": 20819,
+       "due": 20820,
+       "box": 0,
+       "taught": [
+        1
+       ]
+      },
+      "geometry.cubes": {
+       "tier": 3,
+       "stars": {
+        "1": 3,
+        "2": 3,
+        "3": 1
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 5,
+       "firstTry": 5,
+       "pace": 500,
+       "last": 20818,
+       "due": 20821,
+       "box": 1,
+       "taught": [
+        1,
+        2,
+        3
+       ]
+      },
+      "geometry.line": {
+       "tier": 1,
+       "stars": {
+        "1": 2,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        false,
+        true,
+        true
+       ],
+       "misses": 0,
+       "attempts": 3,
+       "firstTry": 2,
+       "pace": 500,
+       "last": 20819,
+       "due": 20822,
+       "box": 1,
+       "taught": [
+        1
+       ]
+      },
+      "data.chart": {
+       "tier": 3,
+       "stars": {
+        "1": 3,
+        "2": 3,
+        "3": 1
+       },
+       "recent": [
+        false,
+        true
+       ],
+       "misses": 0,
+       "attempts": 6,
+       "firstTry": 5,
+       "pace": 500,
+       "last": 20818,
+       "due": 20819,
+       "box": 0,
+       "taught": [
+        1,
+        2,
+        3
+       ]
+      },
+      "calc.order": {
+       "tier": 1,
+       "stars": {
+        "1": 1,
+        "2": 0,
+        "3": 0
+       },
+       "recent": [
+        true
+       ],
+       "misses": 0,
+       "attempts": 1,
+       "firstTry": 1,
+       "pace": 500,
+       "last": 20819,
+       "due": 20820,
+       "box": 0,
+       "taught": [
+        1
+       ]
+      }
+     },
+     "history": [
+      "data.chart|nejvíce 1: kaštany Ema 4, Vojta 16, Matěj 2",
+      "parts.of|1/2 z 8:Ema-Matěj",
+      "story.share|9 po 3 girlandy",
+      "compare.times|9 :3:Vlnka-Fousek",
+      "parts.of|1/2 z 22:půda",
+      "parts.picture|1/2:bar 1/2:1/3 1/5",
+      "data.chart|obě noci 1: kaštany Ema 13/11, Matěj 3/12, Vojta 15/7",
+      "story.share|27 po 4 nejméně háčky",
+      "pattern.sequence|− 3: 33, 30, 27 (5)",
+      "compare.more|31 −7:reeds-lilies",
+      "pattern.figure|úhel 1 5.",
+      "story.steps|18+11−7",
+      "parts.of|1/2 z 12:věž",
+      "compare.times|3 je :2:bridge-Long St",
+      "data.chart|o kolik 0 3: kaštany Klára 20, Vojta 12, Ema 18, Matěj 6",
+      "parts.picture|3/4:bar 3/4:1/4 4/5",
+      "data.chart|dvojice: komáři Šiška 8, Tlapka 18, Fousek 11, Rezek 7",
+      "story.share|21 po 5 nejméně háčky",
+      "calc.addsub|=100:75 + 25",
+      "story.steps|19+14−10",
+      "parts.of|1/4 z 24",
+      "data.chart|sloupec 1: hvězdy Vojta 50/70, Klára 10/30, Matěj 60/80",
+      "geometry.cubes|do 3x3x2 211/211/200",
+      "compare.more|18 je o +10:pond-garden",
+      "story.share|40 po 6 nejvíce svíčky",
+      "story.steps|6·6+8 loďky",
+      "parts.of|1/4 z 32",
+      "story.share|2×9 na řady po 3",
+      "units.time|3/4 h",
+      "units.length|1 m + 50 cm",
+      "geometry.shapes|obdélník: rectangle rhombus square",
+      "geometry.grid|obsah 0203101112132021222330314041",
+      "units.length|3 m 50 cm v cm",
+      "geometry.symmetry|mřížka 0,1 1,0 1,1 1,2 2,2",
+      "geometry.line|70 na ose 0–100 po 10",
+      "calc.addsub|>100:83 + 18",
+      "calc.order|10 + 4 · 5",
+      "story.steps|6·4+8 loďky",
+      "geometry.shapes|obdélník: rectangle trapezoid triangle",
+      "compare.which|22 a 8 o kolik:Tlapka-Vrápek"
+     ]
+    },
+    "settings": {
+     "lang": "cs",
+     "music": 0.4,
+     "sfx": 0.85,
+     "voice": 1,
+     "quality": "auto",
+     "gentle": false,
+     "autoRead": false,
+     "onlineVoice": true,
+     "disabled": [
+      "units.mass"
+     ],
+     "maxTier": 3,
+     "rest": 25,
+     "calm": false
+    },
+    "seen": [
+     "intro"
+    ],
+    "days": [
+     {
+      "day": 20815,
+      "seconds": 2652,
+      "answers": 82,
+      "firstTry": 69
+     }
+    ],
+    "bat": "siska",
+    "crew": [
+     "usak",
+     "vlnka",
+     "vrapek",
+     "siska"
+    ],
+    "looks": {},
+    "learned": {
+     "magnet": 1
+    },
+    "tally": {
+     "flights": 10,
+     "bugs": 1542,
+     "gold": 6,
+     "near": 73,
+     "passes": 90,
+     "formations": 47,
+     "parries": 0,
+     "smashed": 0,
+     "races": 0,
+     "escapes": 4,
+     "foes": 2,
+     "answers": 82,
+     "firstTry": 69,
+     "clean": 9,
+     "combo": 46,
+     "streak": 8,
+     "nights": 1
+    },
+    "feats": [
+     "first",
+     "formation1",
+     "combo1",
+     "clean1",
+     "secret1",
+     "bugs1",
+     "gold1",
+     "cave",
+     "passes",
+     "bugs2",
+     "sums1",
+     "pond",
+     "clean2",
+     "near",
+     "escapes"
+    ],
+    "album": [
+     "mlok",
+     "kobylka",
+     "rak",
+     "rosnicka",
+     "pustik",
+     "rohac",
+     "kuna",
+     "ropucha"
+    ],
+    "patrol": {
+     "day": 20819,
+     "row": 1,
+     "best": 4000
+    },
+    "pause": {
+     "level": "market",
+     "mode": "normal",
+     "at": {
+      "s": 3055,
+      "secrets": [],
+      "challenges": 4,
+      "points": 6715,
+      "dust": 562,
+      "bugs": 80,
+      "gems": 1,
+      "bestCombo": 22,
+      "crashes": 0,
+      "stings": 0,
+      "answers": 4,
+      "firstTry": 3,
+      "helped": 0,
+      "streak": 1,
+      "time": 116.31666666666135,
+      "air": 105.33333333332864,
+      "near": 7,
+      "passes": 0,
+      "formations": 1,
+      "parries": 0,
+      "gold": 0,
+      "smashed": 0,
+      "races": 0,
+      "escapes": 0,
+      "foes": 0,
+      "charge": 0.9900000000000004
+     }
+    }
+   }
+  ]
+ },
+ "seen": {
+  "measures": {
+   "levels": 9,
+   "chapters": 2,
+   "stones": 21,
+   "secrets": 5,
+   "badges": 18,
+   "platinum": 5,
+   "gold3": 9,
+   "wild": 0,
+   "dark": 0,
+   "mirror": 0,
+   "stars": 81,
+   "skills": 0,
+   "flights": 10,
+   "bugs": 1542,
+   "answers": 82,
+   "firstTry": 69,
+   "streak": 8,
+   "combo": 46,
+   "nights": 1,
+   "clean": 9
+  },
+  "most": {
+   "levels": 16,
+   "chapters": 4,
+   "stones": 48,
+   "secrets": 16,
+   "badges": 80
+  },
+  "moon": 0.5700000000000001,
+  "stones": 20,
+  "next": "market",
+  "open": [
+   "cave",
+   "grove",
+   "rapids",
+   "mine",
+   "pond",
+   "reeds",
+   "mill",
+   "deep",
+   "town",
+   "market"
+  ],
+  "onward": {
+   "to": "pause",
+   "pause": {
+    "level": "market",
+    "mode": "normal",
+    "at": {
+     "s": 3055,
+     "secrets": [],
+     "challenges": 4,
+     "points": 6715,
+     "dust": 562,
+     "bugs": 80,
+     "gems": 1,
+     "bestCombo": 22,
+     "crashes": 0,
+     "stings": 0,
+     "answers": 4,
+     "firstTry": 3,
+     "helped": 0,
+     "streak": 1,
+     "time": 116.31666666666135,
+     "air": 105.33333333332864,
+     "near": 7,
+     "passes": 0,
+     "formations": 1,
+     "parries": 0,
+     "gold": 0,
+     "smashed": 0,
+     "races": 0,
+     "escapes": 0,
+     "foes": 0,
+     "charge": 0.9900000000000004
+    }
+   }
+  },
+  "chapters": [
+   "cave",
+   "pond"
+  ],
+  "corners": [
+   [
+    "map",
+    false
+   ],
+   [
+    "patrol",
+    true
+   ],
+   [
+    "crew",
+    true
+   ],
+   [
+    "school",
+    true
+   ],
+   [
+    "wardrobe",
+    true
+   ],
+   [
+    "album",
+    true
+   ],
+   [
+    "feats",
+    true
+   ],
+   [
+    "stars",
+    true
+   ]
+  ],
+  "perks": {
+   "speed": 1,
+   "agility": 1,
+   "body": 0.5,
+   "dash": 1,
+   "dashWait": 1,
+   "turbo": 1,
+   "charge": 1.5,
+   "echo": 1,
+   "stun": 1,
+   "magnet": 1.3,
+   "combo": 1.7,
+   "shields": 0,
+   "reflect": false,
+   "crush": false,
+   "comet": false,
+   "sense": false
+  },
+  "skills": [
+   {
+    "skill": "calc.addsub",
+    "status": "learning",
+    "tier": 3,
+    "stars": {
+     "1": 3,
+     "2": 3,
+     "3": 2
+    },
+    "attempts": 8,
+    "firstTryRate": 0.875,
+    "pace": 669,
+    "due": 20822,
+    "disabled": false
+   },
+   {
+    "skill": "calc.muldiv",
+    "status": "review",
+    "tier": 3,
+    "stars": {
+     "1": 3,
+     "2": 3,
+     "3": 1
+    },
+    "attempts": 5,
+    "firstTryRate": 1,
+    "pace": 907,
+    "due": 20820,
+    "disabled": false
+   },
+   {
+    "skill": "calc.order",
+    "status": "learning",
+    "tier": 1,
+    "stars": {
+     "1": 1,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 1,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20820,
+    "disabled": false
+   },
+   {
+    "skill": "unknown.box",
+    "status": "review",
+    "tier": 2,
+    "stars": {
+     "1": 3,
+     "2": 1,
+     "3": 0
+    },
+    "attempts": 3,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20819,
+    "disabled": false
+   },
+   {
+    "skill": "unknown.think",
+    "status": "review",
+    "tier": 2,
+    "stars": {
+     "1": 3,
+     "2": 1,
+     "3": 0
+    },
+    "attempts": 3,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20819,
+    "disabled": false
+   },
+   {
+    "skill": "compare.more",
+    "status": "review",
+    "tier": 2,
+    "stars": {
+     "1": 3,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 6,
+    "firstTryRate": 0.6666666666666666,
+    "pace": 500,
+    "due": 20819,
+    "disabled": false
+   },
+   {
+    "skill": "compare.times",
+    "status": "review",
+    "tier": 2,
+    "stars": {
+     "1": 3,
+     "2": 1,
+     "3": 0
+    },
+    "attempts": 3,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20821,
+    "disabled": false
+   },
+   {
+    "skill": "compare.which",
+    "status": "learning",
+    "tier": 2,
+    "stars": {
+     "1": 3,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 4,
+    "firstTryRate": 0.75,
+    "pace": 500,
+    "due": 20826,
+    "disabled": false
+   },
+   {
+    "skill": "parts.picture",
+    "status": "review",
+    "tier": 2,
+    "stars": {
+     "1": 3,
+     "2": 1,
+     "3": 0
+    },
+    "attempts": 3,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20821,
+    "disabled": false
+   },
+   {
+    "skill": "parts.of",
+    "status": "learning",
+    "tier": 1,
+    "stars": {
+     "1": 2,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 5,
+    "firstTryRate": 0.6,
+    "pace": 500,
+    "due": 20819,
+    "disabled": false
+   },
+   {
+    "skill": "story.steps",
+    "status": "learning",
+    "tier": 3,
+    "stars": {
+     "1": 3,
+     "2": 3,
+     "3": 0
+    },
+    "attempts": 4,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20822,
+    "disabled": false
+   },
+   {
+    "skill": "story.share",
+    "status": "review",
+    "tier": 3,
+    "stars": {
+     "1": 3,
+     "2": 3,
+     "3": 2
+    },
+    "attempts": 6,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20821,
+    "disabled": false
+   },
+   {
+    "skill": "pattern.sequence",
+    "status": "review",
+    "tier": 2,
+    "stars": {
+     "1": 3,
+     "2": 1,
+     "3": 0
+    },
+    "attempts": 4,
+    "firstTryRate": 0.75,
+    "pace": 1867,
+    "due": 20820,
+    "disabled": false
+   },
+   {
+    "skill": "pattern.figure",
+    "status": "learning",
+    "tier": 1,
+    "stars": {
+     "1": 2,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 3,
+    "firstTryRate": 0.6666666666666666,
+    "pace": 500,
+    "due": 20820,
+    "disabled": false
+   },
+   {
+    "skill": "units.time",
+    "status": "learning",
+    "tier": 1,
+    "stars": {
+     "1": 1,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 1,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20820,
+    "disabled": false
+   },
+   {
+    "skill": "units.length",
+    "status": "learning",
+    "tier": 1,
+    "stars": {
+     "1": 1,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 2,
+    "firstTryRate": 0.5,
+    "pace": 500,
+    "due": 20820,
+    "disabled": false
+   },
+   {
+    "skill": "geometry.shapes",
+    "status": "learning",
+    "tier": 1,
+    "stars": {
+     "1": 1,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 2,
+    "firstTryRate": 0.5,
+    "pace": 500,
+    "due": 20820,
+    "disabled": false
+   },
+   {
+    "skill": "geometry.symmetry",
+    "status": "learning",
+    "tier": 1,
+    "stars": {
+     "1": 1,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 1,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20820,
+    "disabled": false
+   },
+   {
+    "skill": "geometry.grid",
+    "status": "learning",
+    "tier": 1,
+    "stars": {
+     "1": 1,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 1,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20820,
+    "disabled": false
+   },
+   {
+    "skill": "geometry.cubes",
+    "status": "review",
+    "tier": 3,
+    "stars": {
+     "1": 3,
+     "2": 3,
+     "3": 1
+    },
+    "attempts": 5,
+    "firstTryRate": 1,
+    "pace": 500,
+    "due": 20821,
+    "disabled": false
+   },
+   {
+    "skill": "geometry.line",
+    "status": "learning",
+    "tier": 1,
+    "stars": {
+     "1": 2,
+     "2": 0,
+     "3": 0
+    },
+    "attempts": 3,
+    "firstTryRate": 0.6666666666666666,
+    "pace": 500,
+    "due": 20822,
+    "disabled": false
+   },
+   {
+    "skill": "data.chart",
+    "status": "review",
+    "tier": 3,
+    "stars": {
+     "1": 3,
+     "2": 3,
+     "3": 1
+    },
+    "attempts": 6,
+    "firstTryRate": 0.8333333333333334,
+    "pace": 500,
+    "due": 20819,
+    "disabled": false
+   }
+  ]
+ }
+}
