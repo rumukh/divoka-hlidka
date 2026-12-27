@@ -2,8 +2,10 @@
 
 The game grows from the 3rd class towards one goal: the entrance exam to an eight-year gymnasium,
 CERMAT *Matematika 5*. A child who is in the 3rd class in the school year 2026/27 sits it in April
-2029. This page explains what the exam asks for, how the 23 skills of the learning core lead to it,
+2029. This page explains what the exam asks for, how the 23 mathematical skills of the learning core lead to it,
 what world 1 covers, and what later worlds have to bring.
+
+The exam has a second part of equal weight, Czech. It has [a page of its own](curriculum-czech.md).
 
 The names, goals, classes and mechanics below are the ones in `src/learn/curriculum.ts`; that file is
 the source, this page is the explanation.
@@ -15,7 +17,7 @@ the source, this page is the explanation.
   set of true or false statements (ANO / NE). Tasks 9 to 12 offer five answers, A to E. Task 13
   matches three questions to six answers.
 - A wrong answer costs nothing, so a guess is always better than an empty box. Partial points exist.
-- The entrance exam has a second part, Czech language (60 minutes). See the roadmap at the end.
+- The entrance exam has a second part, Czech language (60 minutes): see [curriculum-czech.md](curriculum-czech.md).
 
 ## 2. What the exam really asks
 
@@ -300,18 +302,6 @@ How the official requirements are spread over the worlds:
 | Solids | cube buildings | 3, 4: names of solids, views, cuboids |
 | Unusual problems, regularities | sequences, growing patterns | 3, 4: logic, lists of all possibilities |
 
-**The Czech language part.** It is worth as many points as mathematics and fits the six mechanics well:
-
-| Mechanic | Czech task |
-| --- | --- |
-| pick | *i* or *y*, *s* or *z*, capital letters: the right letter shines in the lantern |
-| gates | word classes; case, number and gender; the meaning of a word |
-| tunnel | true or false statements about a short text |
-| hunt | all verbs in the swarm; all words with the same root; all *vyjmenovaná slova* |
-| chain | sentences of a story in the right order |
-| lock | writing the missing word or ending |
-
-The 3rd class could begin at once with *vyjmenovaná slova*, word classes and reading a short text for
-detail. The learning core needs new skill ids, generators and lessons for it; tiers, stars, reviews and
-the parents' page work unchanged. A theme that would suit it: swallows on the wires, sitting like words
-in a sentence, and the flies around them.
+**The Czech language part.** It is worth as many points as mathematics. Its first rung is the Night Library of world 1:
+spelling, words, kinds of words and reading, with eight skills in the same learning core.
+[curriculum-czech.md](curriculum-czech.md) says what it covers and what waits for later worlds.

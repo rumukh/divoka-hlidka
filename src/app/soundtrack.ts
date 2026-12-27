@@ -2,7 +2,7 @@ import type { Sound } from '../audio/sound';
 import { pentatonic, semitones } from '../audio/sound';
 import manifest from '../audio/manifest.json';
 import type { Flight } from '../game/flight';
-import type { ChapterId, Entity, FlightEvent, LevelDef } from '../game/types';
+import { type ChapterId, type Entity, type FlightEvent, inLibrary, type LevelDef } from '../game/types';
 import type { Speaker } from './speaker';
 
 /** Everything that is heard during a flight: effects, chatter, music that follows the danger, loops. */
@@ -12,14 +12,16 @@ const MATERIAL: Readonly<Record<string, string>> = {
   planks: 'wood', boards: 'wood', trunk: 'wood', log: 'wood', barrel: 'wood', crate: 'wood', cart: 'wood', timber: 'wood', branch: 'wood', mast: 'wood', root: 'wood', reeds: 'wood', gate: 'wood',
   web: 'web', laundry: 'web', cloud: 'web', kite: 'web', balloon: 'web', mushroom: 'web', sack: 'web',
   crystal: 'glass', lampion: 'glass', icicle: 'glass', chandelier: 'glass',
+  case: 'wood', cabinet: 'wood', plank: 'wood', gangway: 'wood', ladder: 'wood',
+  map: 'paper', page: 'paper', flyer: 'paper', tome: 'paper', folio: 'paper', pile: 'paper',
 };
 const LOUD = 0.35;
 
 /** What is behind the hero, as a loop. */
-const BEHIND: Readonly<Record<string, string>> = { flood: 'flood_loop', catfish: 'flood_loop', hurricane: 'wind_loop', swarm: 'buzz' };
+const BEHIND: Readonly<Record<string, string>> = { flood: 'flood_loop', catfish: 'flood_loop', hurricane: 'wind_loop', swarm: 'buzz', avalanche: 'avalanche_loop' };
 
 /** Falling water that is heard before it is seen: flight, part of it, loudness. */
-const WATERFALLS: Readonly<Record<string, Readonly<Record<string, number>>>> = { mine: { gate: 0.5, exit: 1.4 }, rapids: { falls: 0.6 } };
+const WATERFALLS: Readonly<Record<string, Readonly<Record<string, number>>>> = { mine: { gate: 0.5, exit: 1.4 }, rapids: { falls: 0.6 }, ink: { falls: 0.6 } };
 
 const HOME: Record<ChapterId, string> = { cave: 'cave', pond: 'pond', town: 'town', storm: 'boss', library: 'library' };
 const known = (track: string): boolean => track in manifest.music;
@@ -53,7 +55,7 @@ export class Soundtrack {
 
   /** What belongs to the movement stops, the place itself can still be heard. */
   hush(): void {
-    for (const id of ['turbo_loop', 'wind_loop', 'flood_loop', 'buzz']) this.hold(id, 0);
+    for (const id of ['turbo_loop', 'wind_loop', 'flood_loop', 'avalanche_loop', 'buzz']) this.hold(id, 0);
   }
 
   /** Loops and music that follow what is going on. Call it for every picture. */
@@ -66,7 +68,7 @@ export class Soundtrack {
     const near = chaser && !challenge ? 0.25 + 0.75 * clamp(1 - chaser.gap / (chaser.start * 1.2), 0, 1) : 0;
     const behind = chaser ? BEHIND[chaser.look] : undefined;
     this.hold('wind_loop', behind === 'wind_loop' ? Math.max(wind, near) : wind > 0.06 ? wind : 0);
-    this.hold('flood_loop', behind === 'flood_loop' ? near : 0);
+    for (const id of ['flood_loop', 'avalanche_loop']) this.hold(id, behind === id ? near : 0);
     // The swarm in the fog hums until it is caught.
     this.hold('buzz', behind === 'buzz' ? near * 0.6 : challenge?.task.mechanic === 'hunt' ? 0.35 : 0);
   }
@@ -188,7 +190,7 @@ export class Soundtrack {
         break;
       case 'gem':
         sound.play('gem');
-        speaker.chat('gem.', 1, 3);
+        speaker.chat(inLibrary(level.id) ? 'letter.' : 'gem.', 1, 3);
         break;
       case 'reveal':
         if (this.things.get(event.id)?.kind === 'door') {
@@ -265,7 +267,8 @@ export class Soundtrack {
     sound.setCalm(1);
     if (mechanic === 'pick') {
       sound.play('captain_in', { delay: 0.35, gain: 0.8 });
-      if (!speaker.busy) speaker.chat('cap.in', 0.5, 16);
+      // One of them talks about counting, another one about reading.
+      if (!speaker.busy) speaker.chat('cap.in', 0.5, 16, [flight.challenge?.task.skill.match(/^(spell|words|grammar|read)\./) ? 'cap.in3' : 'cap.in4']);
     } else if (mechanic === 'hunt') sound.play('swarm_in', { delay: 0.2 });
   }
 
@@ -311,5 +314,14 @@ export class Soundtrack {
     else if (cue === 'bells') for (let i = 0; i < 4; i++) sound.play('bell', { delay: i * 0.9, gain: 0.8, rate: i % 2 ? semitones(-5) : 1 });
     else if (cue === 'frogs') for (let i = 0; i < 5; i++) sound.play(i % 2 ? 'frog_a' : 'frog_b', { delay: i * 0.24, pan: i / 2.5 - 1, rate: 0.9 + Math.random() * 0.3 });
     else if (cue === 'thunder') sound.play('lightning');
+    else if (cue === 'topple') sound.play('topple');
+    else if (cue === 'crash') for (let i = 0; i < 3; i++) sound.play('topple', { delay: i * 0.35, gain: 1 - i * 0.25, rate: 0.8 + i * 0.12, pan: (i - 1) * 0.5 });
+    else if (cue === 'ink' || cue === 'gush') sound.play('gush');
+    else if (cue === 'unfold') sound.play('unfold');
+    else if (cue === 'turn') sound.play('page_big');
+    else if (cue === 'open') {
+      sound.play('page_big', { rate: 0.75 });
+      sound.play('book_open', { delay: 0.5, gain: 0.8 });
+    }
   }
 }

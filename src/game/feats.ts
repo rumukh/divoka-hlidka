@@ -12,12 +12,16 @@ export interface Feat {
 
 const feat = (id: string, what: Goal['what'], goal: number, dust: number, cs: string, en: string, textCs: string, textEn: string): Feat => ({ id, name: { cs, en }, text: { cs: textCs, en: textEn }, goal: { what, goal }, dust });
 
+/** Those that belong to the library. Without Czech nobody can reach them. */
+export const LIBRARY_FEATS: ReadonlySet<string> = new Set(['library', 'pages1', 'pages2', 'letters']);
+
 export const FEATS: readonly Feat[] = [
   feat('first', 'flights', 1, 50, 'První let', 'First flight', 'Doleť poprvé do cíle.', 'Reach the end for the first time.'),
   feat('cave', 'level:mine', 1, 100, 'Ven z jeskyní', 'Out of the caves', 'Poraz kapitána Bodce.', 'Beat Captain Bodec.'),
   feat('pond', 'level:deep', 1, 100, 'Pán rybníka', 'Master of the pond', 'Poraz kapitána Šploucha.', 'Beat Captain Šplouch.'),
   feat('town', 'level:castle', 1, 100, 'Klíč od městečka', 'The key to the town', 'Poraz kapitána Kudlu.', 'Beat Captain Kudla.'),
   feat('storm', 'level:storm', 1, 300, 'Měsíc je zpátky', 'The moon is back', 'Poraz hraběnku Komárulu.', 'Beat Countess Komárula.'),
+  feat('library', 'level:blot', 1, 150, 'Nový čtenář', 'A new reader', 'Poraz kapitána Kaňku.', 'Beat Captain Kaňka.'),
 
   feat('bugs1', 'bugs', 200, 60, 'Svačina', 'A snack', 'Chyť 200 komárů.', 'Catch 200 mosquitoes.'),
   feat('bugs2', 'bugs', 1000, 120, 'Hostina', 'A feast', 'Chyť 1 000 komárů.', 'Catch 1,000 mosquitoes.'),
@@ -43,7 +47,11 @@ export const FEATS: readonly Feat[] = [
   feat('streak', 'streak', 15, 150, 'Patnáct v řadě', 'Fifteen in a row', 'Vyřeš patnáct úloh za sebou bez chyby.', 'Solve fifteen tasks in a row without a mistake.'),
   feat('skills', 'skills', 8, 250, 'Skoro páťák', 'Nearly a fifth-grader', 'Dotáhni osm dovedností až na nejvyšší stupeň.', 'Take eight skills to the highest level.'),
 
-  feat('secret1', 'secrets', 1, 60, 'Tajná chodba', 'A secret passage', 'Najdi první tajnou chodbu.', 'Find your first secret passage.'),
+  feat('pages1', 'pages', 4, 80, 'Čtenář', 'Reader', 'Přečti čtyři stránky Knihy nocí.', 'Read four pages of the Book of Nights.'),
+  feat('pages2', 'pages', 24, 300, 'Od začátku do konce', 'From cover to cover', 'Přečti všech 24 stránek Knihy nocí.', 'Read all 24 pages of the Book of Nights.'),
+  feat('letters', 'letters', 12, 200, 'Slovo ze zlata', 'A word of gold', 'Najdi všech 12 zlatých písmen.', 'Find all 12 golden letters.'),
+
+  feat('secret1', 'passages', 1, 60, 'Tajná chodba', 'A secret passage', 'Najdi první tajnou chodbu.', 'Find your first secret passage.'),
   feat('secret2', 'secrets', 16, 300, 'Mapa v hlavě', 'A map in your head', 'Najdi všech 16 tajných chodeb.', 'Find all 16 secret passages.'),
   feat('stones', 'stones', 48, 300, 'Celý poklad', 'The whole treasure', 'Najdi všech 48 měsíčních kamenů.', 'Find all 48 moonstones.'),
   feat('badges', 'badges', 40, 200, 'Plná hruď', 'A chest full of badges', 'Získej 40 odznaků.', 'Earn 40 badges.'),

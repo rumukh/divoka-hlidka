@@ -676,6 +676,7 @@ def medal_4(rng):
 # The other modules add their effects to the same register.
 import sfx_air  # noqa: E402, F401
 import sfx_duel  # noqa: E402, F401
+import sfx_library  # noqa: E402, F401
 
 
 def render(ids: list[str]) -> dict[str, dict]:

@@ -7,7 +7,7 @@ from scipy import signal
 
 from synth import (
     CRYSTAL, GLASS, SR, TAU, band, boom, brass, bubble, buzz, celesta, count, curve, decay, high,
-    low, mix, modal, noise, note, penta, pulse, pulse_at, sine, strings, ticks, unit, vowel,
+    low, mix, modal, noise, note, penta, pulse, pulse_at, sine, strings, ticks, unit, vowel, wander,
 )
 
 EFFECTS: dict[str, tuple] = {}
@@ -131,7 +131,7 @@ def splash(rng, seconds: float, size: float, drops: int, spray: float, body: flo
     """Water: a slap, foamy noise that breaks up into drops, and many small bubbles."""
     t = ticks(seconds)
     foam = signal.sosfiltfilt(signal.butter(1, 45, fs=SR, output="sos"), np.abs(rng.standard_normal(len(t))))
-    foam /= foam.mean()
+    foam = np.maximum(foam / foam.mean(), 0)
     slap = band(noise(rng, 0.3), 1100 / size, 0.5) * decay(0.3, 0.03 * size, 0.002)
     sweep = curve(seconds, (0, 900 / size), (0.15 * size, 3000), (seconds, 2000 / size), shape="exp")
     wash = band(noise(rng, seconds, -1.5), sweep, 0.5) * (0.4 + 0.6 * foam**1.5)
@@ -189,6 +189,16 @@ def rolling(rng, seconds: float, strokes, tone: tuple[float, float], middle: flo
     edge = band(noise(rng, seconds, -2), path * 2.1, 0.5) * level**1.4
     snap = high(noise(rng, seconds), 1200) * level**2.4 * np.exp(-t / 0.25)
     return mix((0, unit(body), 1.0), (0, unit(edge), middle), (0, unit(snap), crack))
+
+
+def creak(rng, seconds: float, slow: float, fast: float, size: float = 1.0) -> np.ndarray:
+    """Old wood that rubs on wood: it sticks and slips, from `slow` to `fast` times a second."""
+    rate = slow * (fast / slow) ** (0.5 + 0.5 * wander(rng, seconds, 4, False))
+    slips = np.flatnonzero(np.diff(np.floor(np.cumsum(rate) / SR)))
+    train = np.zeros(count(seconds))
+    train[slips] = rng.uniform(0.35, 1, len(slips))
+    ringing = sum(share * band(train, freq * size, 22) for freq, share in ((290, 1.0), (520, 0.8), (870, 0.7), (1420, 0.45), (2300, 0.25)))
+    return unit(ringing * curve(seconds, (0, 0), (0.3 * seconds, 1), (0.75 * seconds, 0.7), (seconds, 0)))
 
 
 def field(rng, freq: float, seconds: float, tau: float, depth: float):

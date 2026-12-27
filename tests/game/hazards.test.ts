@@ -7,6 +7,7 @@ import { LEVELS } from '../../src/game/levels';
 import { mirrored, setUp } from '../../src/game/modes';
 import { gapTo, jetAt } from '../../src/game/obstacles';
 import { patrolOf } from '../../src/game/patrol';
+import { type SkillId, subjectOf } from '../../src/learn';
 import { combine, PLAIN } from '../../src/game/perks';
 import { type Entity, type FlightEvent, type FlightInput, type HeroId, type LevelDef, NO_INPUT, type Section, type Spawn } from '../../src/game/types';
 
@@ -397,5 +398,30 @@ describe('other ways to fly', () => {
       expect(flight.crashes + flight.stings, `night ${night}`).toBeLessThanOrEqual(5);
     }
     expect(omens.size).toBeGreaterThan(3);
+  });
+
+  it('half of the night patrol is Czech once the library has been visited, and every other night there is a page to read', () => {
+    const met: SkillId[] = ['spell.first', 'spell.letters', 'words.family', 'words.meaning', 'grammar.kinds', 'read.facts', 'read.whole'];
+    const maths = new Set<string>();
+    const pages: boolean[] = [];
+    for (let night = 20000; night < 20012; night++) {
+      const { level, pace } = patrolOf(night, ['cave', 'pond', 'town', 'storm'], LEVELS, met);
+      const asked = level.sections.flatMap((s) => s.challenges ?? []);
+      const czech = asked.filter((c) => c.skills.every((id) => subjectOf(id) === 'czech'));
+      const sums = asked.filter((c) => c.skills.every((id) => subjectOf(id) === 'maths'));
+      expect([czech.length, sums.length], `night ${night}`).toEqual([3, 3]);
+      // Nothing that she has not met in the library.
+      expect(czech.flatMap((c) => c.skills)).not.toContain('spell.second');
+      for (const c of asked) expect(c.skills.length).toBeGreaterThan(0);
+      sums.forEach((c) => maths.add(c.mechanic));
+      // Both questions about a page come one after the other.
+      const reading = level.sections.map((s) => (s.challenges ?? []).filter((c) => c.skills[0]?.startsWith('read.')).length).filter((n) => n > 0);
+      expect(reading).toEqual(night % 2 === 0 ? [2] : []);
+      pages.push(reading.length > 0);
+      expect(play(level, {}, { pace }).flight.answers).toBe(6);
+    }
+    expect(pages.filter(Boolean)).toHaveLength(6);
+    // Maths keeps every way to answer, spread over the nights.
+    expect([...maths].sort()).toEqual(['gates', 'hunt', 'lock', 'pick', 'tunnel']);
   });
 });

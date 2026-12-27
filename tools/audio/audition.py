@@ -125,6 +125,19 @@ PARTS = {
             "en-US-Steffan:DragonHDLatestNeural", "en-GB-Ollie:DragonHDLatestNeural", "en-US-FableMultilingualNeuralHD", "cs-CZ-Grant:MAI-Voice-2.1",
         ],
     },
+    "kanka": {
+        "styles": ["joking", "cheerful"],
+        "lines": [
+            "Já jsem kapitán Kaňka! Nejkulatější kapitán na světě! Hik!",
+            "Písmenka? Samé háčky a čárky! Kaňka, to je krása!",
+            "Kdo mi chodí do spíže? Modrý, černý, fialový… Hik! Nechybí tu něco?",
+            "Dost! Vzdávám se! Já totiž… já neumím číst. Hik.",
+        ],
+        "voices": [
+            f"en-US-Brian:{OMNI2}", f"en-US-Andrew:{OMNI}", f"en-US-Caleb:{OMNI}", f"en-US-Lewis:{OMNI}", f"zh-CN-Yunqi:{OMNI}", f"en-AU-William:{OMNI2}", f"en-US-Davis:{OMNI}", f"en-US-Adam:{OMNI}",
+            "en-US-Adam:DragonHDLatestNeural", "en-US-Davis:DragonHDLatestNeural", "en-US-Jimmie:DragonHDLatestNeural", "en-US-OnyxMultilingualNeuralHD", "cs-CZ-AntoninNeural", "cs-CZ-Grant:MAI-Voice-2.1",
+        ],
+    },
     "rezek": {
         "styles": ["joking", "excited"],
         "lines": [
@@ -158,7 +171,7 @@ def audition(speech: Speech, voice: str, style: str | None, lines: list[str]) ->
         try:
             if not path.exists():
                 path.write_bytes(speech.synthesize(ssml(voice, body)))
-            verdict = judge(speech, path, {"cs": text})
+            verdict = judge(speech, path, {"id": name, "cs": text})
         except RuntimeError as error:
             result["error"] = str(error)[:160]
             continue

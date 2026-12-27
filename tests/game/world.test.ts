@@ -6,7 +6,7 @@ import { Bot, type BotOptions, CHILD } from '../../src/game/bot';
 import { Flight, STEP } from '../../src/game/flight';
 import { LEVELS } from '../../src/game/levels';
 import { OBSTACLES } from '../../src/game/obstacles';
-import { type ChapterId, CHAPTERS, type LevelDef, LEVEL_IDS, type Section } from '../../src/game/types';
+import { ALL_LEVELS, type ChapterId, type LevelDef, LEVEL_IDS, type LevelId, LIBRARY, PLACES, type Section } from '../../src/game/types';
 import type { FlightResult } from '../../src/game/types';
 
 /**
@@ -14,7 +14,7 @@ import type { FlightResult } from '../../src/game/types';
  * never unfair, full of things to do, and with a secret. A flight counts as finished as soon as its
  * script has a real number for `swift`. `node tools/world.mjs` prints all these numbers.
  */
-const FINISHED = LEVEL_IDS.filter((id) => LEVELS[id].swift < 900);
+const FINISHED = ALL_LEVELS.filter((id) => LEVELS[id].swift < 900);
 
 /** Blows and stings that slow hands suffer in one flight, on average: at least and at most. */
 const HARD: Record<ChapterId, readonly [number, number]> = { cave: [2, 8], pond: [2.5, 9], town: [3.5, 11], storm: [4.5, 13], library: [2.5, 9] };
@@ -100,9 +100,9 @@ describe.each(FINISHED)('finished flight %s', (id) => {
 });
 
 describe('the world', () => {
-  it('has four chapters with a captain at the end of each', () => {
-    for (const chapter of CHAPTERS) {
-      const last = LEVELS[chapter.levels.at(-1) as (typeof LEVEL_IDS)[number]];
+  it('has a captain at the end of every chapter and of the library', () => {
+    for (const chapter of PLACES) {
+      const last = LEVELS[chapter.levels.at(-1) as LevelId];
       if (!FINISHED.includes(last.id as never)) continue;
       const fights = last.sections.filter((s) => s.foe);
       expect(fights.length, last.id as string).toBeGreaterThan(1);
@@ -114,7 +114,21 @@ describe('the world', () => {
   it('asks about every skill at least four times in one run', () => {
     const count = new Map<string, number>();
     for (const id of LEVEL_IDS) for (const s of LEVELS[id].sections) for (const c of s.challenges ?? []) count.set(c.skills[0] as string, (count.get(c.skills[0] as string) ?? 0) + 1);
-    for (const [skill, n] of count) expect(n, skill).toBeGreaterThanOrEqual(LEVEL_IDS.length === FINISHED.length ? 4 : 2);
+    for (const [skill, n] of count) expect(n, skill).toBeGreaterThanOrEqual(4);
     expect(count.size).toBe(23);
+  });
+
+  it('asks about every Czech topic at least four times in one run of the library, and reads one page in each flight', () => {
+    const count = new Map<string, number>();
+    for (const id of LIBRARY.levels) {
+      const tasks = LEVELS[id].sections.flatMap((s) => s.challenges ?? []);
+      for (const c of tasks) count.set(c.skills[0] as string, (count.get(c.skills[0] as string) ?? 0) + 1);
+      expect(tasks.filter((c) => c.skills[0] === 'read.facts'), id).toHaveLength(2);
+      expect(tasks.filter((c) => c.skills[0] === 'read.whole'), id).toHaveLength(1);
+      // Only lanterns, gates, swarms and tunnels can carry words.
+      for (const c of tasks) expect(['pick', 'gates', 'hunt', 'tunnel']).toContain(c.mechanic);
+    }
+    for (const [skill, n] of count) expect(n, skill).toBeGreaterThanOrEqual(4);
+    expect([...count.keys()].sort()).toEqual(['grammar.kinds', 'read.facts', 'read.whole', 'spell.first', 'spell.letters', 'spell.second', 'words.family', 'words.meaning']);
   });
 });

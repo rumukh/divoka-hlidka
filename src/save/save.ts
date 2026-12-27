@@ -354,7 +354,8 @@ export const patrolOpen = (pilot: Pilot): boolean => measure(pilot, 'chapters') 
 export function moonlight(pilot: Pilot | null): number {
   if (!pilot) return 0.1;
   if (done(pilot, 'storm')) return 1;
-  return Math.min(0.9, 0.1 + 0.05 * measure(pilot, 'levels') + 0.004 * measure(pilot, 'platinum'));
+  const bright = LEVEL_IDS.filter((id) => pilot.levels[id]?.medal === 4).length;
+  return Math.min(0.9, 0.1 + 0.05 * measure(pilot, 'levels') + 0.004 * bright);
 }
 
 /** Stones that can still be spent at the flight school. */

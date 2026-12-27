@@ -16,11 +16,12 @@ export const NAMES: Partial<Record<string, Text>> = {
   bodec: { cs: 'Kapitán Bodec', en: 'Captain Bodec' },
   splouch: { cs: 'Kapitán Šplouch', en: 'Captain Šplouch' },
   kudla: { cs: 'Kapitán Kudla', en: 'Captain Kudla' },
+  kanka: { cs: 'Kapitán Kaňka', en: 'Captain Kaňka' },
   rezek: { cs: 'Rezek', en: 'Rezek' },
 };
 
 /** Those on the side of the mosquitoes. */
-export const VILLAINS: ReadonlySet<string> = new Set(['komarula', 'kapitan', 'bodec', 'splouch', 'kudla']);
+export const VILLAINS: ReadonlySet<string> = new Set(['komarula', 'kapitan', 'bodec', 'splouch', 'kudla', 'kanka']);
 
 /** The portrait of somebody who speaks. */
 export const face = (who: string): HTMLElement => photo(`face-${who}`, VILLAINS.has(who) ? 'helmet' : 'bat', 'face');

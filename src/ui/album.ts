@@ -1,9 +1,9 @@
 import { ALBUM, type Creature } from '../game/album';
 import { LEVELS } from '../game/levels';
 import { measure } from '../game/progress';
-import type { LevelId } from '../game/types';
+import { inLibrary, type LevelId } from '../game/types';
 import type { Text } from '../learn/types';
-import type { Pilot } from '../save/save';
+import { hasCzech, type Pilot } from '../save/save';
 import { gauge, h, icon, photo } from './dom';
 import { header } from './screens';
 import { t, tr } from './strings';
@@ -25,12 +25,16 @@ export function hint({ goal: { what, goal } }: Creature): string {
   return goal > 1 ? t('hintGold', { n: goal }) : t('hintGoldOne');
 }
 
+/** Everybody who can be met. Without Czech nobody comes to the animals of the library. */
+export const albumOf = (pilot: Pilot): Creature[] => ALBUM.filter((c) => hasCzech(pilot) || pilot.album.includes(c.id) || !(c.goal.what.startsWith('secret:') && inLibrary(c.goal.what.slice(7) as LevelId)));
+
 export function albumScreen(pilot: Pilot, hooks: AlbumHooks): HTMLElement {
   const has = (c: Creature): boolean => pilot.album.includes(c.id);
-  const first = ALBUM.find((c) => has(c) && hooks.isNew(c.id)) ?? ALBUM.find(has) ?? (ALBUM[0] as Creature);
+  const all = albumOf(pilot);
+  const first = all.find((c) => has(c) && hooks.isNew(c.id)) ?? all.find(has) ?? (all[0] as Creature);
   let chosen: Creature | null = null;
   const page = h('div', { class: 'animal' });
-  const grid = h('div', { class: 'animals' });
+  const grid = h('div', { class: 'animals', style: { '--columns': String(Math.ceil(all.length / 4)), '--low': String(Math.ceil(all.length / 3)) } });
   const choose = (c: Creature): void => {
     if (chosen === c) return;
     chosen = c;
@@ -58,7 +62,7 @@ export function albumScreen(pilot: Pilot, hooks: AlbumHooks): HTMLElement {
     page.querySelector<HTMLElement>('.btn')?.focus({ preventScroll: true });
   };
   grid.append(
-    ...ALBUM.map((c) => {
+    ...all.map((c) => {
       const found = has(c);
       return h(
         'button',
@@ -70,6 +74,6 @@ export function albumScreen(pilot: Pilot, hooks: AlbumHooks): HTMLElement {
   );
   choose(first);
   const top = header(t('album'), hooks.back);
-  top.append(h('div', { class: 'purse' }, icon('paw'), outOf(pilot.album.length, ALBUM.length)));
+  top.append(h('div', { class: 'purse' }, icon('paw'), outOf(pilot.album.length, all.length)));
   return h('div', { class: 'screen album shade' }, top, h('div', { class: 'panel open-book' }, grid, page));
 }

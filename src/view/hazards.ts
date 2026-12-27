@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { emptyFrame, type FlightPath, type Frame } from '../core/path';
 import { type Flight, STEP } from '../game/flight';
 import { gapTo, PENDULUM, placeAt, rotorAngle, type Spot, swingAt } from '../game/obstacles';
-import type { Entity, EntityKind, FlightEvent, Section } from '../game/types';
+import { LETTERS } from '../game/library';
+import type { Entity, EntityKind, FlightEvent, LevelId, Section } from '../game/types';
 import type { Assets } from './assets';
 import { Portal } from './burrow';
 import type { Debris, Flash, Sparks } from './effects';
@@ -16,6 +17,7 @@ import { place } from './place';
 import { Signs } from './signs';
 import { propFor, standInKey, standInParts } from './standin';
 import { materialName } from './surface';
+import { goldenLetter } from './treasure';
 import { setCloudSpark } from './wall-storm';
 import { makeWall, type WallModel, type WallStyle } from './walls';
 
@@ -217,9 +219,12 @@ export class Hazards {
         case 'ring':
           inner.add(this.actor('moonring'));
           break;
-        case 'gem':
-          inner.add(this.actor('moonstone'));
+        case 'gem': {
+          // In the library it is the next letter of the word that she collects.
+          const letters = LETTERS[this.c.flight.level.id as LevelId];
+          inner.add(letters ? goldenLetter(letters[Math.min(letters.length - 1, this.c.flight.gems)] as string) : this.actor('moonstone'));
           break;
+        }
         case 'door':
           thing.portal = new Portal(e, this.c.flight.level.secrets?.[e.secret]?.theme ?? 'crystal', this.cave);
           inner.add(thing.portal.group);

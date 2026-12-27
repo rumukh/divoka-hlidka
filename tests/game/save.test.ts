@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { ALBUM } from '../../src/game/album';
 import { FEATS } from '../../src/game/feats';
 import { LEVELS } from '../../src/game/levels';
+import { measure, MOST } from '../../src/game/progress';
 import { SCHOOL } from '../../src/game/school';
-import { type FlightResult, LEVEL_IDS, type LevelId } from '../../src/game/types';
-import { BADGE_DUST, bookFlight, bookPatrol, dress, give, learn, levelOpen, lookOf, moonlight, newPilot, nextLevel, owns, patrolOpen, perksOf, restorePilot, SaveStore, settle, stones } from '../../src/save/save';
+import { ALL_LEVELS, type FlightResult, LEVEL_IDS, type LevelId, LIBRARY } from '../../src/game/types';
+import { emptyLearnState, PAGES, SKILLS, subjectOf } from '../../src/learn';
+import { BADGE_DUST, bookFlight, bookPatrol, dress, give, landsOf, learn, levelOpen, lookOf, moonlight, newPilot, nextInLibrary, nextLevel, owns, patrolOpen, perksOf, restorePilot, SaveStore, settle, stones } from '../../src/save/save';
 
 class FakeStorage {
   readonly map = new Map<string, string>();
@@ -251,16 +254,48 @@ describe('progress', () => {
 
   it('promises only feats that can be reached', () => {
     const pilot = newPilot('Blesk');
-    for (const id of LEVEL_IDS) {
+    for (const id of ALL_LEVELS) {
       for (const mode of ['normal', 'wild', 'dark', 'mirror'] as const) {
         bookFlight(pilot, LEVELS[id], result({ medal: 4, gems: 3, secrets: [0], firstTry: 6, crashes: 0, stings: 0, bugs: 100, bugsTotal: 100, air: 0, gold: 1, races: 1, escapes: 1, near: 5, passes: 5, formations: 3, parries: 3, smashed: 3, bestCombo: 70 }), mode, 20);
       }
     }
     for (let night = 1; night <= 15; night++) bookPatrol(pilot, night, result());
+    pilot.learn = { ...emptyLearnState(), pages: Object.fromEntries(PAGES.map(({ id }) => [id, { day: 1, asked: [0, 1] }])) };
     const missing = (settle(pilot), FEATS.filter((f) => !pilot.feats.includes(f.id)).map((f) => f.id));
     // This one is about learning, not about flying.
     expect(missing).toEqual(['skills']);
     expect(pilot.crew).toHaveLength(7);
-    expect(pilot.album).toHaveLength(24);
+    expect(pilot.album).toHaveLength(ALBUM.length);
+  });
+
+  it('counts the library for itself: it changes neither the moon nor the stones, and no goal gets harder', () => {
+    const pilot = newPilot('Blesk');
+    bookFlight(pilot, LEVELS.cave, result({ gems: 1 }));
+    const before = { moon: moonlight(pilot), stones: stones(pilot), next: nextLevel(pilot) };
+    for (const id of LIBRARY.levels) bookFlight(pilot, LEVELS[id], result({ medal: 4, gems: 3, secrets: [0] }), 'wild');
+    expect({ moon: moonlight(pilot), stones: stones(pilot), next: nextLevel(pilot) }).toEqual(before);
+    for (const what of ['levels', 'chapters', 'stones', 'secrets', 'badges'] as const) expect(MOST[what], what).toBe({ levels: 16, chapters: 4, stones: 48, secrets: 16, badges: 80 }[what]);
+    expect(measure(pilot, 'levels')).toBe(1);
+    expect(measure(pilot, 'letters')).toBe(12);
+    // How well somebody flies counts everywhere.
+    expect([measure(pilot, 'wild'), measure(pilot, 'platinum'), measure(pilot, 'passages')]).toEqual([4, 4, 4]);
+    expect(pilot.flown).toBe('czech');
+    expect(settle(pilot).creatures.map((c) => c.id)).toEqual(['stirek', 'rybenka', 'srsen', 'pokoutnik']);
+  });
+
+  it('opens the library after the first flight, and one flight after the other', () => {
+    const pilot = newPilot('Blesk');
+    expect(levelOpen(pilot, 'books')).toBe(false);
+    bookFlight(pilot, LEVELS.cave, result());
+    expect([levelOpen(pilot, 'books'), levelOpen(pilot, 'ink')]).toEqual([true, false]);
+    bookFlight(pilot, LEVELS.books, result());
+    expect([levelOpen(pilot, 'ink'), levelOpen(pilot, 'rapids')]).toEqual([true, false]);
+    expect(nextInLibrary(pilot)).toBe('ink');
+    expect(landsOf(pilot)[0]?.id).toBe('library');
+    // Parents have switched Czech off: no library, but nothing is lost.
+    pilot.settings.disabled = SKILLS.filter((id) => subjectOf(id) === 'czech');
+    expect(nextInLibrary(pilot)).toBeNull();
+    expect(landsOf(pilot).map(({ id }) => id)).toEqual(['cave', 'pond', 'town', 'storm']);
+    expect(pilot.levels.books?.medal).toBeGreaterThan(0);
   });
 });

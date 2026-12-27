@@ -6,6 +6,8 @@
 - **Sound effects and ambiences**: synthesised by scripts (`tools/audio`).
 - **Code, texts and tasks**: written for this project with the help of AI agents. The formats of the
   exam papers were studied, but no task is taken from them.
+- **Words of the Czech tasks**: written for this game, and partly taken from the word bank of *Perlové moře*, another
+  game of the same owner (MIT licence).
 
 ## Made with generative AI
 
@@ -28,3 +30,7 @@ elsewhere.
 | three.js | [threejs.org](https://threejs.org) | MIT |
 
 NASA does not endorse this game.
+
+Used only as a tool while making the game, and not contained in it: the dictionary
+[MorfFlex CZ 2.0](http://hdl.handle.net/11234/1-4794) with MorphoDiTa (Institute of Formal and Applied Linguistics,
+Charles University; CC BY-NC-SA), which checks every Czech word.

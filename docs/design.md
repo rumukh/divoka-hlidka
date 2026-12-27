@@ -17,8 +17,11 @@ so far. Later worlds plug into the same learning core and the same level machine
 - Target exam: CERMAT *Matematika 5* (eight-year gymnasium, sat in the 5th class): 14 tasks, 50
   points, mostly word problems. World 1 is the **beginner rung** of every topic in that exam that a
   flying game can carry. See [curriculum.md](curriculum.md).
+- The other half of that exam, *Český jazyk a literatura 5*, has a place of its own in the world, the
+  **Night Library**: spelling, words and reading. See [curriculum-czech.md](curriculum-czech.md).
 - Language: Czech, because the exam is in Czech and reading the task is half the task. Every text
-  also exists in English (a switch in the settings) so that parents can follow.
+  also exists in English (a switch in the settings) so that parents can follow. The words and pages of
+  the Czech tasks stay Czech in both languages.
 
 ## 2. Principles
 
@@ -60,6 +63,7 @@ after the finale.
 | Kapitáni | Mosquito captains with helmets, moustaches and big egos. They carry the lanterns. |
 | Bodec, Šplouch, Kudla | Three captains who each guard a part of the valley: a grumpy miner, a chatty diver, a vain knight who rhymes badly. |
 | Rezek | A cheeky young noctule bat. Races the player to the castle, and joins the patrol when he loses. |
+| Kapitán Kaňka | A captain as round as an inkpot who drinks the letters out of books and hiccups. He has a secret: he cannot read. |
 | Hraběnka Komárula | The boss: a mosquito countess with a ruff collar, a tiara and a very long nose. Funny, not scary. |
 
 Facts stay true: bats see well, Czech bats eat only insects and never drink blood, only female
@@ -81,6 +85,29 @@ A flight takes six to eight minutes: about four in the air, and seven to nine ta
 there are 20 to 35 seconds of action. A flight ends with a medal (bronze, silver, gold, platinum) and
 hides three moonstones and one secret passage. It can be broken off after any task and goes on there the
 next time.
+
+### The Night Library
+
+Next to the cave stands Noční knihovna, and in it lies the Kniha nocí, the book that remembers everything
+about the valley. The mosquitoes have found out that ink is sweet, and now its words are full of holes. Four
+flights lead through the library and out of it, 36 tasks about Czech, a good half hour:
+
+| Flight | What it is like |
+| --- | --- |
+| Regálový kaňon | Through a window into shelves as high as cliffs, where books fly like birds and ladders roll by themselves |
+| Inkoustová řeka | A river of ink with quills, paper boats and compasses on tiptoe, and a sea in which letters swim |
+| Papírový les | A pop-up book as large as a hill: the forest unfolds in front of the bat |
+| Kaňkovo doupě | Stamps, sealing wax and a larder of inkwells; at the end the duel with Kapitán Kaňka |
+
+- The library opens after the first flight, so a child can start with it at once. It is a **branch**, not a part
+  of the way to Komárula: the moon, the moonstones, the flight school and all goals of the world count the 16
+  flights as before. How well somebody flies (medals, passages, wild and dark flights) counts everywhere.
+- Instead of moonstones there are three **golden letters** in each flight; in their order they spell DIVOKÁ HLÍDKA.
+- Each flight has one **page of the Kniha nocí**. The child reads it in peace; then it stays beside the questions
+  until they are answered, as in the exam. Every page that has been read is kept in the Kniha nocí in the menu. Twenty
+  more come on night patrols.
+- The big button on the title suggests maths and Czech in turns, and the night patrol asks both.
+- Parents can switch off single topics or Czech as a whole. Then the library is not on the map.
 
 ### Moving
 
@@ -139,11 +166,11 @@ who find that too easy. `node tools/world.mjs` prints the numbers.
 
 | Mechanic | In the game | Exam skill it trains |
 | --- | --- | --- |
-| `pick` | Three captains with lanterns; dash into the right one | Choosing among offered answers (A to E) |
-| `gates` | Three glowing gates with shapes or pictures; fly through the right one | Pictures, shapes, symmetry |
-| `tunnel` | Two tunnels, ANO and NE | True or false statements (A/N) |
+| `pick` | Three captains with lanterns; dash into the right one | Choosing among offered answers (A to E); the letter that is missing in a word |
+| `gates` | Three glowing gates with shapes, pictures or words; fly through the right one | Pictures, shapes, symmetry; kinds of words |
+| `tunnel` | Two tunnels, ANO and NE | True or false statements (A/N), also about a text |
 | `chain` | Rows of numbers; follow the sequence | Patterns and regularities, fluent counting |
-| `hunt` | A swarm in the fog; use echo and catch every number that fits | Sorting, "find all solutions" |
+| `hunt` | A swarm in the fog; use echo and catch every number or word that fits | Sorting, "find all solutions" |
 | `lock` | A number lock on a gate; type the answer | Open answers without options |
 
 A first-try answer counts as mastered evidence. A wrong strike breaks a fake lantern, removes that
@@ -153,12 +180,13 @@ of the first of two steps gets "Yes, that is the first step" and the hint for th
 
 ## 4. Learning core
 
-- 23 skills in 9 strands, each with three tiers. One run through world 1 asks about 128 tasks, and 16
-  more in the secret passages. A child who does well finishes tier 2 in most skills and gets to know
+- 31 skills in 13 strands, 23 of mathematics and 8 of Czech, each with three tiers. One run through the 16
+  flights of world 1 asks about 128 tasks, and 16 more in the secret passages; the library adds 36 and 4. A child who does well finishes tier 2 in most skills and gets to know
   tier 3; a child who struggles stays with the first tier and practises it.
 - A tier is mastered after enough first-try answers; two unaided failures in a row bring the tier
   down again, silently.
 - Items come back after 1, 3, 7 and 16 days, mixed into ordinary flights and into the night patrol.
+- Each subject has its own strength, and single words that went wrong come back until they stick.
 - Parents see accuracy per skill, set which school topics have been taught, and cap the difficulty.
 
 ## 5. Rewards, and reasons to come back
@@ -179,15 +207,17 @@ is about flying: other bats, other skills, other ways through the same places.
 - **The flight school** sells seven skills in several steps for moonstones. The 48 stones of the world
   are exactly enough for all of them.
 - **Secret passages**, one in each flight, open after an echo; some need a dash or turbo. At the end of
-  each waits an animal for the **album** of 24 night animals with a true fact about each.
+  each waits an animal for the **album** of 28 night animals with a true fact about each.
 - **Other ways to fly** a finished flight: wild (everything is faster), in the dark (only the echo shows
   the way), mirrored.
 - **The night patrol** is a new route every night, made from parts of a known flight, with a special
   condition (wind, golden mosquitoes, no moon…) and with tasks that are due for review. It is the
   everyday reason to come back, and the quiet way to repeat.
-- **Kousky** (feats): 35 things to be proud of, with progress.
+- **Kousky** (feats): 39 things to be proud of, with progress.
+- **Kniha nocí** (the Book of Nights): 24 pages, each of them unreadable under ink until it has been read.
 - **Stardust** buys fur colours, wing patterns, hats, scarves and trails in the wardrobe.
-- **Hvězdná mapa** (the star map): every skill is a constellation whose stars light up with mastery.
+- **Hvězdná mapa** (the star map): every skill is a constellation whose stars light up with mastery. Mathematics and
+  Czech have a sky each.
 - After about 25 minutes the sky brightens and Babička Echo suggests a rest: bats sleep by day. A flight
   that was broken off waits.
 

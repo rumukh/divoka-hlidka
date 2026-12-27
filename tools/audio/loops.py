@@ -16,7 +16,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from parts import kvak, mosquito, rolling
+from parts import creak, kvak, mosquito, rolling, splash
+from sfx_library import book, flap, leaf
 from synth import (
     CRYSTAL, METAL, SR, STONE, TAU, WOOD, _blep_saw, _room, band, bubble, celesta, count, curve, db,
     decay, high, loudness, low, mix, modal, noise, note, penta, pulse, rng_for, sine, ticks, unit,
@@ -260,16 +261,6 @@ def waterfall(rng):
     return 0.3 * unit(out) + space(place(size, foam) * 0.07, 0.7, 0.2, 0.5, 211)
 
 
-def creak(rng, seconds: float, slow: float, fast: float, size: float = 1.0) -> np.ndarray:
-    """Old wood that rubs on wood: it sticks and slips, from `slow` to `fast` times a second."""
-    rate = slow * (fast / slow) ** (0.5 + 0.5 * wander(rng, seconds, 4, False))
-    slips = np.flatnonzero(np.diff(np.floor(np.cumsum(rate) / SR)))
-    train = np.zeros(count(seconds))
-    train[slips] = rng.uniform(0.35, 1, len(slips))
-    ringing = sum(share * band(train, freq * size, 22) for freq, share in ((290, 1.0), (520, 0.8), (870, 0.7), (1420, 0.45), (2300, 0.25)))
-    return unit(ringing * curve(seconds, (0, 0), (0.3 * seconds, 1), (0.75 * seconds, 0.7), (seconds, 0)))
-
-
 def drops_of(rng, seconds: float, gap: tuple[float, float]) -> list:
     """Single drops that fall here and there."""
     out, at = [], rng.uniform(0.2, 0.8)
@@ -441,7 +432,79 @@ def amb_clock(rng):
     return beat + train + space(place(size, ropes) * 0.055, 1.3, 0.4, 0.6, 233) + 0.045 * unit(draft) + 0.012 * unit(hum)
 
 
+@loop(26, -36)
+def amb_library(rng):
+    """A great hall at night: a clock far away, pages that settle, wood that works, and a book on the wing."""
+    seconds, size = 26, count(26)
+    draft = np.stack([round_trip(lambda x, f: band(x, f, 2), noise(rng, seconds, -4), 230 * moving(rng, seconds, 0.25, 0.3)) * moving(rng, seconds, 0.3, 0.5) for _ in range(2)], axis=1)
+
+    def beat(pitch: float) -> np.ndarray:
+        case = unit(modal(430 * pitch, WOOD, 0.014, 0.12, rng, attack=0.001))
+        return low(mix((0, case, 1.0), (0, unit(band(noise(rng, 0.03), 1700 * pitch, 0.8) * decay(0.03, 0.004, 0.0004)), 0.5)), 2600)
+
+    # Slow, so that it never argues with the beat of the music.
+    clock = [(1.3 * k, beat(1.0 if k % 2 else 0.88), 0.8, 0.4) for k in range(20)]
+    pages = [(rng.uniform(0, seconds), leaf(rng, rng.uniform(0.35, 0.6), 150, 0.8, rng.uniform(0.8, 1.1)), rng.uniform(0.2, 1) ** 1.6, rng.uniform(-0.9, 0.9)) for _ in range(12)]
+    for at, side in ((6.2, 1), (18.6, -1)):
+        # It comes from one side, passes overhead and is gone.
+        for k in range(9):
+            near = np.sin(np.pi * (k + 1) / 10)
+            pages.append((at + 0.24 * k, mix((0, flap(rng, 1.8), 1.0), (0, leaf(rng, 0.17, 45, 0.4), 0.35)), 0.75 * near**1.5, side * (0.9 - 0.2 * k)))
+    boards = [(at, creak(rng, length, 8, 26, big), gain, pan) for at, length, big, gain, pan in ((2.7, 1.3, 0.5, 0.8, -0.6), (12.4, 1.0, 0.7, 0.5, 0.7), (22.9, 1.6, 0.45, 0.7, -0.1))]
+    falls = [(at, book(rng, big), gain, pan) for at, big, gain, pan in ((9.9, 1.3, 0.8, -0.8), (15.3, 0.9, 0.5, 0.6))]
+    hall = space(place(size, clock) * 0.05, 1.9, 0.55, 0.6, 241) + space(place(size, boards) * 0.03, 1.9, 0.5, 0.6, 242) + space(place(size, falls) * 0.06, 2.1, 0.55, 0.7, 243)
+    return hall + space(place(size, pages) * 0.07, 1.6, 0.3, 0.5, 244) + 0.035 * unit(draft)
+
+
+@loop(24, -35)
+def amb_ink(rng):
+    """Thick dark water that has all the time in the world."""
+    seconds, size = 24, count(24)
+    flow = np.zeros((size, 2))
+    for channel in range(2):
+        source = noise(rng, seconds, -3)
+        path = 310 * moving(rng, seconds, 0.6, 0.35)
+        flow[:, channel] = unit(round_trip(lambda x, f: band(x, f, 0.9), source, path)) * moving(rng, seconds, 1.2, 0.5) + 0.3 * unit(round_trip(lambda x, f: band(x, f * 3.1, 1.4), source, path)) * moving(rng, seconds, 2.4, 0.7)
+    gulps = [(rng.uniform(0, seconds), bubble(np.exp(rng.uniform(np.log(140), np.log(560))), rng.uniform(0.02, 0.06), rng.uniform(0.4, 1.4)), rng.uniform(0.15, 1) ** 1.6, rng.uniform(-0.9, 0.9)) for _ in range(40)]
+    waves = [((k + rng.uniform(-0.3, 0.3)) * seconds / 9, low(splash(rng, 1.0, 1.7, 3, 0.04, 0.5), 1300), rng.uniform(0.4, 1), rng.uniform(-0.7, 0.7)) for k in range(9)]
+    shore = space(place(size, gulps) * 0.055, 1.1, 0.25, 0.6, 245) + space(place(size, waves) * 0.03, 1.2, 0.25, 0.7, 246)
+    return shore + space(place(size, drops_of(rng, seconds, (0.6, 2.2))) * 0.11, 1.7, 0.2, 0.5, 247) + 0.05 * unit(flow)
+
+
+@loop(24, -35)
+def amb_paper(rng):
+    """A forest in which every leaf is one: the wind counts them."""
+    seconds, size = 24, count(24)
+    gust = np.clip(0.5 + 0.55 * wander(rng, seconds, 0.35), 0.08, 1) ** 1.5
+    leaves = []
+    for _ in range(2600):
+        at, tau = rng.uniform(0, seconds), rng.uniform(0.0005, 0.0035)
+        crack = unit(band(noise(rng, 8 * tau), np.exp(rng.uniform(np.log(1600), np.log(7500))), 1.1) * decay(8 * tau, tau, 0.0004))
+        leaves.append((at, crack, rng.uniform(0.05, 1) ** 2 * gust[count(at) % size], rng.uniform(-0.95, 0.95)))
+    sheets = [(rng.uniform(0, seconds), leaf(rng, rng.uniform(0.3, 0.7), 140, rng.uniform(0.5, 1.4), rng.uniform(0.75, 1.1)), rng.uniform(0.2, 1) ** 1.5, rng.uniform(-0.9, 0.9)) for _ in range(11)]
+    breeze = np.stack([round_trip(lambda x, f: band(x, f, 0.7), noise(rng, seconds, -2.5), 620 * moving(rng, seconds, 0.4, 0.4)) for _ in range(2)], axis=1) * gust[:, None]
+    wood = space(place(size, leaves) * 0.075, 0.5, 0.12, 0.5, 248) + space(place(size, sheets) * 0.05, 0.7, 0.16, 0.5, 249)
+    return wood + 0.05 * unit(breeze) + 0.012 * crickets(rng, seconds, 0, 4)
+
+
 # --- weather and water that come closer: the game sets how loud they are -----------------------
+
+
+@loop(9, -21)
+def avalanche_loop(rng):
+    """One bookcase falls against the next, and what stood on it comes along."""
+    seconds, size = 9, count(9)
+    out = np.zeros((size, 2))
+    surge = moving(rng, seconds, 2.0, 0.35)
+    for channel in range(2):
+        source = noise(rng, seconds, -2.5)
+        for freq, q, share, rate in ((46, 0.9, 1.0, 1.6), (105, 0.8, 0.95, 2.6), (240, 0.8, 0.7, 5), (610, 0.8, 0.45, 9), (1500, 0.8, 0.22, 14)):
+            out[:, channel] += share * unit(round_trip(lambda x: band(x, freq, q), source * moving(rng, seconds, rate, 0.55)))
+        out[:, channel] *= surge
+    cases = [((k + rng.uniform(-0.25, 0.25)) * seconds / 11, modal(rng.uniform(62, 120), WOOD, rng.uniform(0.05, 0.09), 0.6, rng, attack=0.003), rng.uniform(0.6, 1), rng.uniform(-0.5, 0.5)) for k in range(11)]
+    tumbling = [(rng.uniform(0, seconds), book(rng, rng.uniform(0.7, 1.6)), rng.uniform(0.15, 1) ** 1.4, rng.uniform(-0.85, 0.85)) for _ in range(75)]
+    pages = [(rng.uniform(0, seconds), leaf(rng, rng.uniform(0.2, 0.45), 90, 0.6), rng.uniform(0.2, 1) ** 1.5, rng.uniform(-0.9, 0.9)) for _ in range(26)]
+    return 0.24 * unit(out) + space(place(size, cases) * 0.12, 1.0, 0.25, 0.7, 250) + space(place(size, tumbling) * 0.1, 0.8, 0.2, 0.6, 251) + space(place(size, pages) * 0.06, 0.6, 0.15, 0.5, 252)
 
 
 @loop(12, -25)

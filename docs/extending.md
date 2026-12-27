@@ -4,7 +4,7 @@ The game has four layers that know little about each other:
 
 | Layer | Folder | Knows about |
 | --- | --- | --- |
-| Learning core | `src/learn` | skills, tasks, hints, what comes next. Nothing about bats or 3D. |
+| Learning core | `src/learn` | subjects, skills, tasks, hints, what comes next. Nothing about bats or 3D. |
 | Flight | `src/game` | path, things along it, challenges, points. No drawing, no browser. |
 | View | `src/view` | how a flight looks. |
 | Application | `src/app`, `src/ui`, `src/audio`, `src/save` | screens, input, sound, saving. |
@@ -20,14 +20,24 @@ independently (`tests/learn/truth.ts`), so a new pattern usually needs a rule th
 
 ## A new skill
 
-1. Add its id to `SKILLS` in `src/learn/types.ts`.
+1. Add its id to `SKILLS` in `src/learn/types.ts`. The strand before the dot belongs to a subject
+   (`STRAND_INFO` in `curriculum.ts`); each subject has its own strength, history and sky of stars.
 2. Describe it in `src/learn/curriculum.ts`: name, strand, goals and class of each tier, the exam
-   tasks it leads to, and the mechanics it supports.
+   tasks it leads to, and the mechanics it supports. A skill made of single facts, such as spelling, also says
+   how many different `words` have to be right; its generator then names the word of a task as `item`.
 3. Write its generator and register it in `src/learn/generators/index.ts`.
 4. Write lessons ("Jak na to?") in `src/learn/lessons.ts`.
 5. Name it in the `skills` of a level and in one of its challenges.
 
 The star map, the parents' page and the planning of repetitions pick it up by themselves.
+
+## New words, sentences and pages for the Czech tasks
+
+Their material is written down, not calculated. Words and sentences are in `tools/czech/source.mjs` (from there
+`node tools/czech/build.mjs` writes `content/words.json`), pages in `content/pages.json`. After a change two checks
+belong to it, because no test can know whether Czech is right: `tools/czech/check.py` asks a dictionary, and
+`tools/czech/blind.mjs` makes question sheets for a second reader who does not see our answers. The tests fail as long as a
+page is not the one that was read. [curriculum-czech.md](curriculum-czech.md) explains the rules for fair tasks.
 
 ## A new flight
 
@@ -88,7 +98,8 @@ are still written for the bat and would have to be opened up first:
 - `Komárula`, `Jiskra` and the captains are named in `actors.ts`, `foes.ts` and `hud.ts`.
 
 The learning core needs no change: its state belongs to the child, not to the world, so everything
-learned in world 1 counts in world 2. Ideas for the topics and themes of the next worlds are in the
+learned in world 1 counts in world 2. The Night Library could move into another world as it is: its topics, words and
+pages know nothing about bats, and `src/game/library.ts` holds what is special about its flights. Ideas for the topics and themes of the next worlds are in the
 roadmap of [curriculum.md](curriculum.md).
 
 ## Rules worth keeping

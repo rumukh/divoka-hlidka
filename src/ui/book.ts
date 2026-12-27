@@ -12,6 +12,7 @@ import { outOf } from './words';
 export interface BookHooks {
   isNew(id: string): boolean;
   looked(id: string): void;
+  sound(id: string): void;
   /** Reads a page aloud. Here nothing is asked any more. */
   read: ((text: string) => void) | null;
   back(): void;
@@ -25,6 +26,7 @@ export function bookScreen(pilot: Pilot, hooks: BookHooks): HTMLElement {
   const grid = h('div', { class: 'leaves' });
   const choose = (page: Page): void => {
     if (chosen === page) return;
+    if (chosen) hooks.sound('leaf');
     chosen = page;
     const found = whole.has(page.id);
     sheet.classList.toggle('inked', !found);

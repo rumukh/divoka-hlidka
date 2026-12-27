@@ -74,12 +74,21 @@ async function load(id: LevelId): Promise<Maker> {
       const { StormScenery } = await import('./storm');
       return (context) => new StormScenery(context);
     }
-    case 'books':
-    case 'ink':
-    case 'paper':
+    case 'books': {
+      const { BooksScenery } = await import('./books');
+      return (context) => new BooksScenery(context);
+    }
+    case 'ink': {
+      const { InkScenery } = await import('./ink');
+      return (context) => new InkScenery(context);
+    }
+    case 'paper': {
+      const { PaperScenery } = await import('./paper');
+      return (context) => new PaperScenery(context);
+    }
     case 'blot': {
-      const { TownScenery } = await import('./town');
-      return (context) => new TownScenery(context);
+      const { BlotScenery } = await import('./blot');
+      return (context) => new BlotScenery(context);
     }
   }
 }
@@ -90,7 +99,7 @@ const MODELS: Record<ChapterId, readonly ModelGroup[]> = {
   pond: ['trees', 'pond', 'cave'],
   town: ['town', 'trees', 'cave'],
   storm: ['storm', 'cave'],
-  library: ['town', 'trees', 'cave', 'pond'],
+  library: ['cave'],
 };
 
 /** What single flights need besides. */
@@ -102,6 +111,10 @@ const MORE: Partial<Record<LevelId, readonly ModelGroup[]>> = {
   storm: ['court', 'trees', 'isles'],
   town: ['pond'],
   castle: ['pond', 'storm'],
+  books: ['books', 'trees'],
+  ink: ['town', 'trees', 'pond'],
+  paper: ['town', 'trees', 'pond'],
+  blot: ['town', 'trees', 'pond'],
 };
 
 /** All groups of models that have to be loaded before a level starts. */
@@ -110,6 +123,7 @@ export const modelsOf = (level: LevelDef): readonly ModelGroup[] => [
   'hazards',
   // The night patrol borrows the scenery of a flight, and needs its models.
   ...(MORE[level.scenery ?? (level.id as LevelId)] ?? []),
-  // The big captains; Komárula is with the other insects.
-  ...(level.sections.some((s) => s.foe && s.foe.who !== 'komarula') ? (['bosses'] as const) : []),
+  // The big captains. Kaňka has a file of his own, and Komárula is with the other insects.
+  ...(level.sections.some((s) => s.foe && s.foe.who !== 'komarula' && s.foe.who !== 'kanka') ? (['bosses'] as const) : []),
+  ...(level.sections.some((s) => s.foe?.who === 'kanka') ? (['kanka'] as const) : []),
 ];

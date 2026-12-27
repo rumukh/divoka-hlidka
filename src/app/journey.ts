@@ -25,7 +25,11 @@ export const chaptersDone = (pilot: Pilot): ChapterId[] => CHAPTERS.filter((c) =
 
 const libraryDone = (pilot: Pilot): boolean => LIBRARY.levels.every((id) => finished(pilot, id));
 
-export const patrolFor = (pilot: Pilot, night: number): Patrol => patrolOf(night, [...chaptersDone(pilot), ...(libraryDone(pilot) ? [LIBRARY.id] : [])], LEVELS);
+/** What the library has asked so far: that comes to the patrol, too. For whoever plays in English the patrol stays with numbers. */
+const metInLibrary = (pilot: Pilot): SkillId[] =>
+  hasCzech(pilot) && pilot.settings.lang === 'cs' ? LIBRARY.levels.filter((id) => finished(pilot, id)).flatMap((id) => LEVELS[id].sections.flatMap((s) => (s.challenges ?? []).flatMap((c) => c.skills))) : [];
+
+export const patrolFor = (pilot: Pilot, night: number): Patrol => patrolOf(night, [...chaptersDone(pilot), ...(libraryDone(pilot) ? [LIBRARY.id] : [])], LEVELS, metInLibrary(pilot));
 
 // ------------------------------------------------------------------------- break and go on
 

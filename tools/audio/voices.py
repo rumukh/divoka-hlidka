@@ -103,6 +103,12 @@ CAST = {
         "takes": 6, "drama": 1.6, "gap": 0.26, "formant": 0.94, "pitch": 206, "pull": 0.9,
         "lively": 5.8, "speed": 1.1,
     },
+    # A round glutton full of ink: soft, slow and good-natured, his belly wobbles while he talks.
+    "kanka": {
+        "voice": f"en-US-Adam:{OMNI}", "styles": ["joking", "cheerful", "excited"], "rate": 0,
+        "takes": 6, "drama": 1.6, "gap": 0.42, "formant": 0.88, "pitch": 136, "pull": 0.6,
+        "lively": 6.2, "speed": 0.98,
+    },
 }
 
 DIRECTIONS: dict[str, dict] = json.loads((HERE / "directions.json").read_text(encoding="utf-8"))["lines"]
@@ -203,7 +209,7 @@ def canon(text: str) -> list[str]:
 
 
 # Cries. A recogniser writes them down in many ways, and nobody has to understand them.
-NOISES = set("au jau ou ó oh ach uf brr fí fíí fú fu jú ju júú hepčí hepčík pst pšt ps pss psss blub bub bum duc he hm hmm jupí ha".split())
+NOISES = set("au jau ou ó oh ach uf brr fí fíí fú fu jú ju júú hepčí hepčík pst pšt ps pss psss blub bub bum duc he hm hmm jupí ha hik hyk hic".split())
 
 
 def understood(heard: str, text: str) -> bool:
@@ -479,6 +485,15 @@ def character(x: np.ndarray, line: dict) -> np.ndarray:
         for freq, gain, q in ((215, 2.5, 0.9), (950, 1.5, 1.0), (5200, -2.0, 0.8)):
             x = peak_eq(x, freq, gain, q)
         return reverb(compress(x, -20, 2.2), 0.24, 0.028, damping=0.45, seed=98)
+    if who == "kanka":
+        # A big soft barrel: warm at the bottom, dull at the top, and it wobbles like jelly.
+        wobble = 1 + 0.013 * np.sin(TAU * 5.3 * np.arange(len(x)) / SR)
+        x = np.interp(np.cumsum(wobble), np.arange(len(x)), x)
+        x = high(x, 65)
+        for freq, gain, q in ((175, 3.5, 0.9), (430, 2.0, 1.1), (900, -2.5, 1.0), (2300, 2.0, 1.2), (6000, -3.0, 0.7)):
+            x = peak_eq(x, freq, gain, q)
+        x = mosquito(compress(x, -21, 2.3), line["id"], 0.06, 0.02, 48)
+        return reverb(x, 0.35, 0.03, damping=0.65, gap=0.01, seed=99)
     # kapitan: a tin soldier with a tiny megaphone.
     x = high(x, 260)
     for freq, gain, q in ((520, -3.0, 1.0), (1500, 4.0, 1.2), (3000, 2.5, 1.4)):

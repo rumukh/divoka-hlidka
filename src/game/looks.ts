@@ -55,6 +55,7 @@ export const FURS: Record<string, FurLook> = {
   ember: { base: '#c9503a', belly: '#ffe0bd', dark: '#5e2233', ear: '#ffb08a', iris: '#ffe14d' },
   candy: { base: '#ff9fcf', belly: '#c9f0ff', dark: '#b07cf0', ear: '#ffe0a8', iris: '#5fd0ff', sheen: '#8fd8ff' },
   panther: { base: '#3b3a5c', belly: '#6a6794', dark: '#201d3a', ear: '#a884c8', iris: '#a8ff5a', marks: 'spots', sheen: '#6f8cff' },
+  blotted: { base: '#f4e6c2', belly: '#fffaf0', dark: '#2f3fc8', ear: '#ffcfa8', iris: '#5b6cff', marks: 'spots', sheen: '#8f9bff' },
   tiger: { base: '#f0913a', belly: '#fff6e2', dark: '#3a1d24', ear: '#ffc0a0', iris: '#7dff8a', marks: 'stripes' },
   // By nature: the other bats of the patrol.
   vlnka: { base: '#9d7a62', belly: '#eaf0fa', dark: '#6a4c42', ear: '#f0b8ae', iris: '#6fc4ff' },
@@ -76,6 +77,7 @@ export const WINGS: Record<string, WingLook> = {
   galaxy: { pattern: 6, root: '#1a1048', tip: '#7a2fd0', glow: '#ff8df0', power: 1.5 },
   rainbow: { pattern: 7, root: '#3a2f8f', tip: '#ffffff', glow: '#ffffff', power: 0.9 },
   dragon: { pattern: 11, root: '#0d4a3a', tip: '#2fd06a', glow: '#ffe27a', power: 1.1 },
+  ink: { pattern: 4, root: '#0d1048', tip: '#3a48d8', glow: '#c4a8ff', power: 1.2 },
   frost: { pattern: 15, root: '#123a7a', tip: '#3f86c0', glow: '#dff4ff', power: 0.6 },
   // By nature: the other bats of the patrol.
   vlnka: { pattern: 9, root: '#3a4a72', tip: '#8fb4c8', glow: '#c8f0ff', power: 0.7 },
@@ -96,6 +98,7 @@ export const TRAILS: Record<string, TrailLook> = {
   music: { colors: ['#8dffb8', '#ffe27a', '#ff8df0'], shape: 5 },
   sparkler: { colors: ['#ffffff', '#ffd76a', '#ff8a4a'], shape: 6 },
   rainbow: { colors: ['#ff6a8a', '#7dff9a', '#6ab4ff'], shape: 0 },
+  ink: { colors: ['#4a5cff', '#7a5cff', '#b4c0ff'], shape: 3 },
 };
 
 const item = (slot: LookSlot, id: string, cs: string, en: string, price: number, needs?: LookItem['needs'], quest?: readonly [cs: string, en: string]): LookItem => ({
@@ -121,6 +124,8 @@ export const LOOK_ITEMS: readonly LookItem[] = [
   item('fur', 'panther', 'Panteří', 'Panther', 1200, { what: 'secrets', goal: 5 }, ['Najdi pět tajných chodeb.', 'Find five secret passages.']),
   item('fur', 'tiger', 'Tygří', 'Tiger', 1500, { what: 'foes', goal: 2 }, ['Poraz dva velké kapitány.', 'Beat two of the big captains.']),
 
+  item('fur', 'blotted', 'Papír s kaňkami', 'Blotted paper', 1300, { what: 'letters', goal: 12 }, ['Najdi všech dvanáct zlatých písmen.', 'Find all twelve golden letters.']),
+
   item('wings', 'dusk', 'Soumrak', 'Dusk', 0),
   item('wings', 'stars', 'Hvězdná obloha', 'Starry sky', 500),
   item('wings', 'butterfly', 'Motýl', 'Butterfly', 600),
@@ -128,6 +133,7 @@ export const LOOK_ITEMS: readonly LookItem[] = [
   item('wings', 'flames', 'Plameny', 'Flames', 800, { level: 'pond' }),
   item('wings', 'aurora', 'Polární záře', 'Aurora', 1000, { level: 'town' }),
   item('wings', 'frost', 'Ledové květy', 'Frost flowers', 1100, { what: 'nights', goal: 3 }, ['Leť na tři noční hlídky.', 'Fly three night patrols.']),
+  item('wings', 'ink', 'Inkoust', 'Ink', 1000, { what: 'letters', goal: 8 }, ['Najdi osm zlatých písmen.', 'Find eight golden letters.']),
   item('wings', 'rainbow', 'Duha', 'Rainbow', 1200, { stars: 30 }),
   item('wings', 'dragon', 'Dračí šupiny', 'Dragon scales', 2000, { what: 'gold3', goal: 8 }, ['Získej osm zlatých medailí.', 'Win eight gold medals.']),
   item('wings', 'galaxy', 'Galaxie', 'Galaxy', 3000, { level: 'storm' }),
@@ -158,6 +164,7 @@ export const LOOK_ITEMS: readonly LookItem[] = [
   item('trail', 'snow', 'Sněhové vločky', 'Snowflakes', 500),
   item('trail', 'music', 'Notičky', 'Music notes', 600, { level: 'pond' }),
   item('trail', 'sparkler', 'Prskavka', 'Sparkler', 800, { level: 'market' }),
+  item('trail', 'ink', 'Kapičky inkoustu', 'Drops of ink', 600, { what: 'letters', goal: 4 }, ['Najdi čtyři zlatá písmena.', 'Find four golden letters.']),
   item('trail', 'rainbow', 'Duhový prach', 'Rainbow dust', 900, { what: 'badges', goal: 15 }, ['Získej patnáct odznaků.', 'Earn fifteen badges.']),
 ];
 

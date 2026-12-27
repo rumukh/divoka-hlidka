@@ -1,6 +1,6 @@
-import { type Feat, FEATS } from '../game/feats';
+import { type Feat, FEATS, LIBRARY_FEATS } from '../game/feats';
 import { type Measure, measure } from '../game/progress';
-import type { Pilot } from '../save/save';
+import { hasCzech, type Pilot } from '../save/save';
 import { gauge, h, icon } from './dom';
 import { dust } from './drawings';
 import { header } from './screens';
@@ -27,13 +27,15 @@ const NUMBERS: readonly (readonly [Measure, StringKey])[] = [
 export function inOrder(pilot: Pilot, isNew: (id: string) => boolean): Feat[] {
   const share = (f: Feat): number => Math.min(1, measure(pilot, f.goal.what) / f.goal.goal);
   const rank = (f: Feat): number => (pilot.feats.includes(f.id) ? (isNew(f.id) ? 0 : 2) : 1);
-  return [...FEATS].sort((a, b) => rank(a) - rank(b) || share(b) - share(a));
+  // Without Czech there is no library, unless something was won there before.
+  return FEATS.filter((f) => hasCzech(pilot) || !LIBRARY_FEATS.has(f.id) || pilot.feats.includes(f.id)).sort((a, b) => rank(a) - rank(b) || share(b) - share(a));
 }
 
 export function featsScreen(pilot: Pilot, isNew: (id: string) => boolean, back: () => void): HTMLElement {
   const top = header(t('feats'), back);
-  top.append(h('div', { class: 'purse' }, icon('cup'), outOf(pilot.feats.length, FEATS.length)));
-  const rows = inOrder(pilot, isNew).map((feat, i) => {
+  const feats = inOrder(pilot, isNew);
+  top.append(h('div', { class: 'purse' }, icon('cup'), outOf(pilot.feats.length, feats.length)));
+  const rows = feats.map((feat, i) => {
     const done = pilot.feats.includes(feat.id);
     const { what, goal } = feat.goal;
     const have = Math.min(goal, measure(pilot, what));

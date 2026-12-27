@@ -9,6 +9,8 @@ import type { Flash, Sparks } from './effects';
 import { filmMaterial } from './film';
 import { gearMaterial } from './gear';
 import { G, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
+import { farewell, FAREWELL, Kanka } from './kanka';
+import { kankaMaterial, Letters } from './kanka-ink';
 import { place } from './place';
 import { materialName } from './surface';
 
@@ -45,7 +47,8 @@ const STYLES: Record<FoeId, Style> = {
   splouch: { size: 2.95, heart: 0.5, rest: 0.1, head: 1.2, shield: 7.4, middle: 0.15, tone: ['#25b8ff', '#9ff0ff', '#e8ffff'], warn: '#ff8c12', sparks: ['#6fe0ff', '#ffe04a', '#ffffff'], loses: ['ring'], left: -4, right: [19.5, 2.4] },
   kudla: { size: 2.85, heart: 0.5, rest: 0.2, head: 1.2, shield: 7.6, middle: 0.35, tone: ['#9a5cff', '#ffd98a', '#f4e8ff'], warn: '#ff3a7a', sparks: ['#c79bff', '#ffd36b', '#ffffff'], loses: ['armour', 'helmet'], left: -4, right: [19.5, 2] },
   komarula: { size: 2.3, heart: 0.9, rest: 0, head: 2.35, shield: 8.6, middle: 0.26, tone: ['#ff4080', '#ff9e59', '#ffcc99'], warn: '#ff3a4a', sparks: ['#ff7a9a', '#ffd36b', '#ffffff'], loses: ['tiara'], left: -4, right: [19.5, 1.6] },
-  kanka: { size: 2.85, heart: 0.5, rest: 0.1, head: 1.2, shield: 7.4, middle: 0.15, tone: ['#3a4bd8', '#a9b8ff', '#eef0ff'], warn: '#ff3a7a', sparks: ['#5a6bff', '#c9d2ff', '#ffffff'], loses: ['helmet'], left: -4, right: [19.5, 2.4] },
+  // He does not fly head first, he rolls: around the middle of his belly.
+  kanka: { size: 2.65, heart: 0.35, rest: 0.1, head: -0.27, shield: 7.9, middle: 0.38, tone: ['#4a62ff', '#a9b8ff', '#eef0ff'], warn: '#ff3a7a', sparks: ['#5a6bff', '#c9d2ff', '#ffffff'], loses: ['helmet', 'pot'], left: -7, right: [19.5, 2.4] },
 };
 
 /** Except in a charge he never comes nearer to the hero than this: the camera flies right behind him. */
@@ -77,6 +80,10 @@ interface Moment {
   laugh: number;
   dizzy: number;
   hits: number;
+  /** For Captain Kaňka, who loses ink all the time and drinks some before he spits (see `Situation` in kanka.ts). */
+  spent: number;
+  soon: number;
+  words: 1 | -1;
 }
 
 /** One boss: his model and his body language. */
@@ -92,6 +99,7 @@ class Figure {
   private readonly stars: THREE.Object3D[] = [];
   private readonly lost: { node: THREE.Object3D; speed: THREE.Vector3; spin: THREE.Vector3; age: number }[] = [];
   private readonly cycle = Math.random() * 6;
+  readonly kanka: Kanka | null;
   size: number;
 
   constructor(
@@ -106,11 +114,12 @@ class Figure {
       if (node !== this.model && node.name.startsWith(`${who}_`)) this.parts.set(node.name.slice(who.length + 1), { node, at: node.position.clone() });
       if (!(node instanceof THREE.Mesh)) return;
       const name = materialName(node.material);
-      node.material = name === 'film' ? filmMaterial() : gearMaterial(name, 'boss');
+      node.material = (who === 'kanka' ? kankaMaterial(name) : null) ?? (name === 'film' ? filmMaterial() : gearMaterial(name, 'boss'));
       if (node.material instanceof THREE.ShaderMaterial && node.material.uniforms.uFlash) this.materials.add(node.material);
       node.frustumCulled = false;
     });
     this.root.add(this.model);
+    this.kanka = who === 'kanka' ? new Kanka(this.parts) : null;
     // Little stars circle around the head after a blow.
     const head = this.part('head');
     if (head && assets.has('star')) {
@@ -183,9 +192,10 @@ class Figure {
     const ha = Math.sin(t * 20) * m.laugh;
     const { model } = this;
     const focus = lerp(now.heart, this.style.head, now.dive);
-    model.rotation.set(now.lean + ha * 0.03, now.turn, now.tilt, 'YXZ');
+    const lean = now.lean + (this.kanka?.roll ?? 0);
+    model.rotation.set(lean + ha * 0.03, now.turn, now.tilt, 'YXZ');
     model.scale.setScalar(this.size);
-    model.position.set(0, -focus * Math.cos(now.lean) * this.size + Math.abs(ha) * 0.35, -focus * Math.sin(now.lean) * this.size * now.dive);
+    model.position.set(0, -focus * Math.cos(lean) * this.size + Math.abs(ha) * 0.35, -focus * Math.sin(lean) * this.size * now.dive);
 
     const swing = Math.sin(t * 1.9);
     this.set('head', now.headX + ha * 0.12 - m.recoil * 0.12, now.headY, now.headZ + swing * 0.03);
@@ -222,12 +232,16 @@ class Figure {
         this.set('arm_d', now.legs * 0.4, 0, -Math.sin(t * 2.2) * 0.05);
         if (!this.gone('tiara')) this.set('tiara', ha * 0.04, 0, -askew * 0.7, pop * 0.6);
         break;
+      case 'kanka':
+        if (!this.gone('helmet')) this.set('helmet', 0, 0, askew * 0.6, pop);
+        this.kanka?.move(dt, m, model, (name) => this.gone(name));
+        break;
     }
 
     this.stars.forEach((star, i) => {
       star.visible = m.dizzy > 0.05 && this.root.visible;
       const a = t * 5.2 + (i / this.stars.length) * Math.PI * 2;
-      const crown = this.who === 'komarula' ? 1.0 : 0.95;
+      const crown = this.who === 'komarula' ? 1.0 : this.who === 'kanka' ? 1.5 : 0.95;
       star.position.set(Math.cos(a) * 0.85, crown + Math.sin(a * 2) * 0.06, Math.sin(a) * 0.85);
       star.rotation.y = -a;
       star.scale.setScalar(0.55 * Math.min(1, m.dizzy * 2));
@@ -250,6 +264,10 @@ class Figure {
   private gesture(m: Moment, t: number): void {
     const w = this.want;
     const { who } = this;
+    if (this.kanka) {
+      this.kanka.pose(w, m, t);
+      return;
+    }
     const beat = (speed: number, lag = 0): number => Math.sin(t * speed + lag);
     // One gesture after another: 0 to 1 while it lasts, again and again.
     const turnOf = (n: number, of: number, long = 3.2): number => {
@@ -396,10 +414,11 @@ class Figure {
 
 // -------------------------------------------------------------------------------- the shield
 
-let digits: THREE.CanvasTexture | null = null;
-/** Numbers and signs, scattered; they run over the shields of all bosses. */
-function digitsTexture(): THREE.CanvasTexture {
-  if (digits) return digits;
+const scripts = new Map<string, THREE.CanvasTexture>();
+/** Numbers and signs, scattered; they run over the shields of all bosses. In the library they are letters. */
+function digitsTexture(signs = '0123456789+−·:='): THREE.CanvasTexture {
+  const found = scripts.get(signs);
+  if (found) return found;
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 512;
@@ -409,7 +428,6 @@ function digitsTexture(): THREE.CanvasTexture {
   c.fillStyle = '#fff';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  const signs = '0123456789+−·:=';
   let seed = 7;
   const next = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let y = 0; y < 6; y++) {
@@ -419,9 +437,10 @@ function digitsTexture(): THREE.CanvasTexture {
       c.fillText(signs[Math.floor(next() * signs.length)] as string, (x + 0.5 + (y % 2) * 0.5) * 79, (y + 0.5) * 85);
     }
   }
-  digits = new THREE.CanvasTexture(canvas);
+  const digits = new THREE.CanvasTexture(canvas);
   digits.wrapS = THREE.RepeatWrapping;
   digits.anisotropy = 4;
+  scripts.set(signs, digits);
   return digits;
 }
 
@@ -543,7 +562,11 @@ export class Foes {
   private readonly shield = makeShield();
   private readonly mark = makeMark();
   private readonly lane = makeLane();
-  private readonly moment: Moment = { mode: 'wait', t: 0, breath: 0, recoil: 0, laugh: 0, dizzy: 0, hits: 0 };
+  private readonly moment: Moment = { mode: 'wait', t: 0, breath: 0, recoil: 0, laugh: 0, dizzy: 0, hits: 0, spent: 0, soon: Infinity, words: 1 };
+  /** The letters that Captain Kaňka loses. */
+  private letters: Letters | null = null;
+  /** Tasks of the fight that were solved before a flight was broken off. The engine counts anew after that. */
+  private before = 0;
   /** The last that was seen of him: he flies away from there when the engine has no use for him. */
   private readonly last = { ahead: 0, x: 0, y: 0 };
   private readonly goal = { x: 0, y: 0, known: false };
@@ -582,13 +605,20 @@ export class Foes {
   }
 
   /** He appears high above and comes down. */
-  private call(who: FoeId): void {
+  private call(who: FoeId, flight?: Flight): void {
+    this.before = flight ? Math.max(0, solved(flight) - (flight.duel.foe?.hits ?? 0)) : 0;
     let { figure } = this;
     if (figure?.who !== who || figure.broken) {
+      figure?.kanka?.dispose();
       figure?.root.removeFromParent();
       figure = new Figure(this.assets, who);
       this.figure = figure;
       this.group.add(figure.root);
+    }
+    figure.kanka?.arrive();
+    if (figure.kanka && !this.letters) {
+      this.letters = new Letters();
+      this.group.add(this.letters.mesh);
     }
     const u = this.shield.material.uniforms as Record<string, THREE.IUniform>;
     const { tone, warn, shield } = figure.style;
@@ -596,8 +626,9 @@ export class Foes {
     (u.uSign as THREE.IUniform<THREE.Color>).value.set(tone[1]);
     (u.uBlow as THREE.IUniform<THREE.Color>).value.set(tone[2]);
     (u.uRadius as THREE.IUniform).value = shield;
+    (u.tDigits as THREE.IUniform).value = digitsTexture(who === 'kanka' ? 'aábcčdďeěhiíjklmnoóprřsštťuůvyýzž' : undefined);
     for (const mesh of [this.mark, this.lane]) (mesh.material.uniforms.uColor as THREE.IUniform<THREE.Color>).value.set(warn);
-    Object.assign(this.moment, { mode: 'wait', t: 0, breath: 0, recoil: 0, laugh: 0, dizzy: 0, hits: 0 });
+    Object.assign(this.moment, { mode: 'wait', t: 0, breath: 0, recoil: 0, laugh: 0, dizzy: 0, hits: 0, spent: 0, soon: Infinity });
     this.age = this.away = this.flash = this.level = this.spin = 0;
     this.besideX = this.besideY = 0;
     this.held.known = false;
@@ -607,7 +638,7 @@ export class Foes {
     const { figure, moment, sparks } = this;
     const now = G.uTime.value;
     if (event.type === 'foe') {
-      if (event.phase === 'enter') this.call(event.who);
+      if (event.phase === 'enter') this.call(event.who, flight);
       const f = this.figure;
       if (!f) return;
       const colors = f.style.sparks;
@@ -623,17 +654,22 @@ export class Foes {
           this.spin = 1;
           this.burst.fire(this.p, colors[0] as string, 9, 0.5);
           sparks.burst({ position: this.p, count: 60, colors, spread: 18, size: 0.7, life: 0.9, shape: 1, radius: 2, power: 1.4 }, now);
+          f.kanka?.jolt(1);
+          this.spill(f, flight, 7);
           break;
         case 'hit':
         case 'down':
           this.held.known = flight.challenge?.task.mechanic === 'lock';
           this.flash = 1;
-          this.burst.fire(this.p, '#8a5a6a', 14, 0.7);
+          this.burst.fire(this.p, f.kanka ? '#5a62c8' : '#8a5a6a', 14, 0.7);
           sparks.burst({ position: this.p, count: 110, colors, spread: 20, size: 0.6, life: 1.3, radius: f.style.shield * 0.8, power: 1.2 }, now);
           if (event.phase === 'down') {
             const { tx, ty, tz } = flight.path.frame(flight.s, this.frame);
-            f.drop(this.group, this.q.set(tx, ty, tz).multiplyScalar(flight.speed + 24));
+            // Captain Kaňka stays where he is, and so does what he loses.
+            f.drop(this.group, this.q.set(tx, ty, tz).multiplyScalar(flight.speed + (f.kanka ? 4 : 24)));
           }
+          f.kanka?.jolt(1.4);
+          this.spill(f, flight, event.phase === 'down' ? 70 : 40);
           break;
         default:
           break;
@@ -652,13 +688,21 @@ export class Foes {
     }
   }
 
+  /** The letters fly out of him, together with the flight. */
+  private spill({ kanka, style, root }: Figure, flight: Flight, count: number, size = 1): void {
+    if (!kanka || !this.letters) return;
+    const { tx, ty, tz } = flight.path.frame(flight.s, this.frame);
+    this.letters.burst({ position: root.position, count, velocity: this.q.set(tx, ty, tz).multiplyScalar(flight.speed * 1.5), spread: 26 * size, size: 1.05, life: 2.4, radius: style.size * size }, G.uTime.value);
+  }
+
   /** Seconds until the next attack in the script, or Infinity. He takes a deep breath before it. */
-  private next(flight: Flight): number {
+  private next(flight: Flight, charges = true): number {
     const { attacks } = flight.section.foe ?? {};
     if (!attacks) return Infinity;
     const start = flight.path.starts[flight.path.section(flight.s)] ?? 0;
     let least = Infinity;
     for (const attack of attacks) {
+      if (attack.kind === 'charge' && !charges) continue;
       const left = start + attack.at - flight.s;
       if (left > 0) least = Math.min(least, left);
     }
@@ -671,7 +715,7 @@ export class Foes {
     this.struck = flight.struck;
     // In a secret passage nobody is waiting.
     const foe = flight.way === 0 ? flight.duel.foe : null;
-    if (foe && (!this.figure || this.figure.who !== foe.who)) this.call(foe.who);
+    if (foe && (!this.figure || this.figure.who !== foe.who)) this.call(foe.who, flight);
     const { figure, moment, last, goal } = this;
     if (!figure) return;
     const { style, root } = figure;
@@ -681,7 +725,7 @@ export class Foes {
     if (foe) {
       if (foe.mode === 'aim' && moment.mode !== 'aim' && !goal.known) Object.assign(goal, { x: flight.x, y: flight.y, known: true });
       if (foe.mode !== 'aim' && foe.mode !== 'charge') goal.known = false;
-      Object.assign(moment, { mode: foe.mode, t: foe.t, hits: foe.hits });
+      Object.assign(moment, { mode: foe.mode, t: foe.t, hits: foe.hits, spent: foe.lives > 0 ? Math.min(1, (foe.hits + this.before) / foe.lives) : 0, words: aside ? -1 : 1 });
       Object.assign(last, { ahead: foe.ahead, x: foe.x, y: foe.y });
       this.away = 0;
     } else {
@@ -689,9 +733,13 @@ export class Foes {
       goal.known = false;
       last.ahead += dt * (20 + 60 * this.away);
       last.y += dt * 70 * this.away;
+      if (moment.mode === 'beaten') moment.t += dt;
     }
+    this.letters?.update(t);
     const { mode } = moment;
-    root.visible = foe !== null || (flight.way === 0 && this.away < 1.2 && mode !== 'beaten');
+    // Captain Kaňka does not run away when he is beaten. He has to say something first.
+    const stays = figure.kanka !== null && mode === 'beaten';
+    root.visible = foe !== null || (flight.way === 0 && (stays ? moment.t < FAREWELL : this.away < 1.2 && mode !== 'beaten'));
     if (!root.visible) {
       this.shield.visible = this.mark.visible = this.lane.visible = false;
       figure.update(dt, moment);
@@ -702,6 +750,7 @@ export class Foes {
     moment.recoil = Math.max(0, moment.recoil - dt * 5.5);
     moment.laugh = Math.max(0, moment.laugh - dt * 0.45);
     moment.dizzy = mode === 'hurt' ? Math.max(0, 1 - moment.t / 1.7) : mode === 'beaten' ? 1 : damp(moment.dizzy, 0, 6, dt);
+    if (figure.kanka) moment.soon = mode === 'attack' ? this.next(flight, false) : Infinity;
 
     // Where he is. The engine counts from the hero; between two steps of it the picture goes on.
     const step = (flight.speed + 30 * flight.dash * flight.dash) * STEP * alpha;
@@ -727,6 +776,9 @@ export class Foes {
       x = lerp(x, held.x, stay);
       y = lerp(y, held.y, stay);
     }
+    let turn = mode === 'beaten' ? moment.t * 7 : 0;
+    let share = mode === 'beaten' ? Math.max(0.05, 1 - moment.t / 4.8) : 1;
+    if (stays) ({ ahead, x, y, turn, size: share } = farewell(moment.t, held));
     place(root, flight.path, flight.s + step + ahead - this.behind, x, y);
 
     // He keeps an eye on the player.
@@ -736,13 +788,15 @@ export class Foes {
     this.spin = Math.max(0, this.spin - dt * 1.1);
     root.rotateY(yaw + (mode === 'wait' ? 0.35 * Math.sin(t * 0.8) : 0) + enter * enter * 9);
     if (this.spin > 0) root.rotateX(-this.spin * this.spin * 9);
-    if (mode === 'beaten') root.rotateZ(moment.t * 7);
-    figure.size = style.size * (mode === 'beaten' ? Math.max(0.05, 1 - moment.t / 4.8) : 1);
+    if (mode === 'beaten') root.rotateZ(turn);
+    figure.size = style.size * share;
     this.flash = Math.max(0, this.flash - dt * 2.2);
     figure.flash(this.flash * 0.7);
     figure.update(dt, moment);
 
-    this.trail(dt, mode, figure);
+    if (stays) this.ink(dt, figure, flight);
+    else this.trail(dt, mode, figure);
+    if (figure.kanka?.hiccup) this.hiccup(figure, flight);
     this.guard(dt, guard, figure);
     this.warn(dt, mode, ahead, flight, step);
   }
@@ -762,6 +816,26 @@ export class Foes {
       figure.part('helmet')?.localToWorld(this.p.set(0.4, 0.95, -0.7));
       sparks.burst({ position: this.p, count: 1, colors: ['#bff4ff', '#7fdcff'], spread: 1.4, size: 0.75, life: 1.3, shape: 3, gravity: -5, power: 1 }, now);
     }
+  }
+
+  /** What is left in him comes out while he whizzes about. */
+  private ink(dt: number, figure: Figure, flight: Flight): void {
+    if (this.moment.t > 1.8 || Math.random() > dt * 40) return;
+    this.spill(figure, flight, 2, 0.3);
+    const { tx, ty, tz } = flight.path.frame(flight.s, this.frame);
+    this.sparks.burst({ position: figure.root.position, count: 3, colors: figure.style.sparks, velocity: this.q.set(tx, ty, tz).multiplyScalar(flight.speed), spread: 8, size: 0.6, life: 0.9, gravity: 9 }, G.uTime.value);
+  }
+
+  /** Hik! Something always comes out: a bubble, and now and then a letter. */
+  private hiccup(figure: Figure, flight: Flight): void {
+    const { kanka, nose } = figure;
+    if (!kanka) return;
+    kanka.hiccup = false;
+    const now = G.uTime.value;
+    const { tx, ty, tz } = flight.path.frame(flight.s, this.frame);
+    this.q.set(tx, ty, tz).multiplyScalar(flight.speed);
+    this.sparks.burst({ position: nose, count: 4, colors: ['#8f9dff', '#c4b0ff', '#dfe6ff'], velocity: this.q, spread: 3, size: 0.85, life: 1.5, shape: 3, gravity: -5, power: 1.1 }, now);
+    if (this.moment.mode === 'beaten' || Math.random() < 0.6) this.letters?.burst({ position: nose, count: 1, velocity: this.q.multiplyScalar(1.6), spread: 2, size: 0.9, life: 2, rise: 5, radius: 0.2 }, now);
   }
 
   private guard(dt: number, want: number, figure: Figure): void {
@@ -812,8 +886,15 @@ export class Foes {
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
+    this.letters?.dispose();
+    this.figure?.kanka?.dispose();
     this.figure?.flash(0);
     this.figure = null;
   }
+}
+
+/** Tasks of a fight in the parts of the level that lie behind the hero. */
+function solved({ level, path, s }: Flight): number {
+  return level.sections.reduce((n, section, i) => n + ((path.starts[i + 1] ?? Infinity) <= s ? (section.challenges?.filter((c) => c.boss).length ?? 0) : 0), 0);
 }
 const euler = new THREE.Euler();

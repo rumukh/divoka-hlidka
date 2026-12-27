@@ -326,7 +326,7 @@ export class Game {
       const { lesson, reading } = c;
       this.speaker.stop();
       hud.hushSpeech();
-      this.sound.play('ui_open');
+      this.sound.play(lesson ? 'ui_open' : 'book_open');
       this.input.flying = false;
       const done = (): void => {
         run.lesson = null;
@@ -335,11 +335,12 @@ export class Game {
         this.sound.hush();
         if (lesson) flight.lessonSeen();
         else flight.pageRead();
-        this.sound.play('ui_ok');
+        this.sound.play(lesson ? 'ui_ok' : 'leaf');
         // The question comes now, not at the start of the task.
         if (!c.lesson && !c.reading && this.pilot.settings.autoRead) setTimeout(() => this.readTask(), 900);
       };
       // First what is new about such tasks, then the page itself.
+      if (!lesson) this.speaker.chat('page.', 1, 0);
       run.lesson = lesson ? hud.openLesson(lesson, done) : hud.openPage(reading as NonNullable<typeof reading>, done);
     }
     show.edge = hud.edge;
@@ -888,6 +889,7 @@ export class Game {
           looked(pilot, 'page', id);
           this.saves.save();
         },
+        sound: (s) => this.sound.play(s, { gain: 0.8 }),
         // The pages are Czech, whatever the language of the game is.
         read: Sound.readingVoice('cs', pilot.settings.onlineVoice)
           ? (text) => {

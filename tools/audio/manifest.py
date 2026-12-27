@@ -18,9 +18,10 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+# First: the order in which the effects are registered is their order in the manifest.
+from sfx import EFFECTS  # isort: skip
 from loops import LEAD, LOOPS
 from parts import VARY
-from sfx import EFFECTS
 from synth import db, integrated, loudness, true_peak
 from voices import load_lines
 
@@ -29,13 +30,14 @@ AUDIO = ROOT / "public" / "audio"
 WORK = ROOT / ".captures" / "audio"
 RATE = 44100
 # Megabytes. Music and voices are loaded one by one when they are needed, effects all at the start.
-MUSIC_LIMIT, EFFECTS_LIMIT, VOICE_LIMIT = 37.0, 9.0, 14.0
+MUSIC_LIMIT, EFFECTS_LIMIT, VOICE_LIMIT = 46.0, 10.0, 18.0
 
 # Level of each track in the game. All files have the same loudness; under speech less is more.
 MUSIC_GAIN = {
     "title": 0.8, "cave": 0.7, "pond": 0.7, "town": 0.7, "boss": 0.75, "victory": 0.9, "story": 0.55,
     "grove": 0.7, "river": 0.7, "mine": 0.7, "reeds": 0.7, "mill": 0.7, "market": 0.7, "clock": 0.68, "castle": 0.7,
     "isles": 0.7, "thunder": 0.72, "duel": 0.75, "chase": 0.75, "patrol": 0.7,
+    "library": 0.7, "ink": 0.7, "paper": 0.7, "den": 0.7,
 }
 # The others go on where they were when they come back soon.
 MUSIC_FRESH = {"duel", "chase"}

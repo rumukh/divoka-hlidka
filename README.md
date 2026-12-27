@@ -1,7 +1,8 @@
 # Divoká hlídka
 
 *Divoká hlídka* ("Wild Patrol") is a 3D action game in the browser that prepares a Czech
-primary-school child for the entrance exam to an eight-year gymnasium (CERMAT *Matematika 5*).
+primary-school child for the entrance exam to an eight-year gymnasium (CERMAT *Matematika 5* and *Český jazyk a
+literatura 5*).
 
 World 1, **Noční křídla** (Night Wings), is for the 3rd class: the player is a young bat who catches
 mosquitoes at night, frees stolen moonlight from numbered lanterns, and in the end meets the vainest
@@ -17,16 +18,19 @@ mosquito in the world.
   mushrooms, an underground river, an old mine, a pond, a windmill, a night market, the inside of a
   tower clock, a castle, flying islands, a thundercloud, a mosquito fleet and a palace in the storm.
   Geysers, wheels, lightning, wind, chases, a race, three captains and a countess to beat.
-- 23 mathematical skills in three tiers each, chosen for the child as she plays, repeated after 1, 3,
+- The Night Library: four more flights for Czech, through a canyon of bookshelves, down a river of ink and into a
+  forest that unfolds like a pop-up book, to a captain who drinks letters and has a secret.
+- 23 mathematical skills and 8 of Czech (spelling, words, reading) in three tiers each, chosen for the child as she plays, repeated after 1, 3,
   7 and 16 days. Every task has hints for exactly that task and a worked solution.
 - No time limit for thinking, no lives, no game over.
 - Reasons to come back: seven more bats with talents of their own, a flight school, secret passages,
-  badges, an album of 24 night animals, wild, dark and mirrored flights, and a night patrol that is
+  badges, an album of 28 night animals, a book of 24 pages to read, wild, dark and mirrored flights, and a night patrol that is
   different every night.
 - Czech with recorded voices; English as a second language for the texts.
 - A wardrobe, a star map of what has been learned, and a page for parents.
 
-What it teaches and how that leads to the exam: [docs/curriculum.md](docs/curriculum.md).
+What it teaches and how that leads to the exam: [docs/curriculum.md](docs/curriculum.md) for mathematics,
+[docs/curriculum-czech.md](docs/curriculum-czech.md) for Czech.
 Rules of the game: [docs/design.md](docs/design.md).
 
 ## Controls

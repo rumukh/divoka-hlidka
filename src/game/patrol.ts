@@ -1,9 +1,9 @@
 import { Random } from '../core/rng';
-import { supports } from '../learn/curriculum';
-import { type Mechanic, SKILLS, type Text } from '../learn/types';
+import { subjectOf, supports } from '../learn/curriculum';
+import { type Mechanic, type SkillId, SKILLS, type SubjectId, type Text } from '../learn/types';
 import { task } from './levels/kit';
 import { mirroredSection } from './modes';
-import type { ChapterId, LevelDef, LevelId, Section, Spawn } from './types';
+import type { ChallengeSpec, ChapterId, LevelDef, LevelId, Section, Spawn } from './types';
 
 /**
  * The night patrol: every night another route, put together from parts of a flight the player already
@@ -36,9 +36,35 @@ export interface Patrol {
   dark: boolean;
 }
 
-/** Tasks of one night, in this order. */
+/** Tasks of one night, in this order: one after each part of the way. */
 const TASKS: readonly Mechanic[] = ['pick', 'lock', 'tunnel', 'hunt', 'gates', 'lock'];
 const PARTS = 6;
+
+/** Everything of a subject that can be asked like this, except the pages: they have a place of their own. */
+const about = (subject: SubjectId, mechanic: Mechanic): SkillId[] => SKILLS.filter((id) => subjectOf(id) === subject && !id.startsWith('read.') && (supports(id, mechanic, 1) || supports(id, mechanic, 2)));
+const sums = (mechanic: Mechanic): ChallengeSpec => ({ mechanic, skills: about('maths', mechanic), review: true });
+const words = (mechanic: Mechanic, met: readonly SkillId[]): ChallengeSpec => ({ mechanic, or: (['pick', 'tunnel'] as const).filter((other) => other !== mechanic), skills: about('czech', mechanic).filter((id) => met.includes(id)), review: true });
+
+/**
+ * What is asked in a night. With Czech, half of the tasks are Czech; number locks stay with maths, and the
+ * subjects swap the other four places from night to night. Every other night two of the Czech tasks are about
+ * a page of the Kniha nocí, which has to be read once for both of them.
+ */
+function tasksOf(night: number, met: readonly SkillId[]): ChallengeSpec[][] {
+  if (met.length === 0) return TASKS.map((mechanic) => [sums(mechanic)]);
+  if (night % 2 === 0) {
+    const page: ChallengeSpec[] = [
+      { mechanic: 'tunnel', skills: ['read.facts'], or: ['pick'], review: true },
+      { mechanic: 'pick', skills: [night % 4 === 0 ? 'read.whole' : 'read.facts'], or: ['tunnel'], review: true },
+    ];
+    // The page takes one of the six places, so that the other five have one task each.
+    return [[words(night % 4 === 0 ? 'hunt' : 'gates', met)], [sums('lock')], page, [sums(night % 4 === 0 ? 'gates' : 'hunt')], [], [sums('lock')]];
+  }
+  const turn = ((night - 1) / 2) % 4;
+  let word = 0;
+  // Of the four places without a lock one is for maths, every night another one.
+  return TASKS.map((mechanic) => [mechanic === 'lock' || word++ === turn ? sums(mechanic) : words(mechanic, met)]);
+}
 /** Steps through the flights: a prime greater than their number, so that none is left out. */
 const STRIDE = 23;
 
@@ -51,7 +77,8 @@ function plain(s: Section): Section {
   return { ...rest, spawn: (s.spawn ?? []).filter((x) => x.kind !== 'gem' && x.kind !== 'door' && !(x.kind === 'bugs' && x.gold)) };
 }
 
-export function patrolOf(night: number, chapters: readonly ChapterId[], levels: Readonly<Record<string, LevelDef>>): Patrol {
+/** `met`: Czech topics from the library so far. As soon as there are any, half of the tasks are Czech. */
+export function patrolOf(night: number, chapters: readonly ChapterId[], levels: Readonly<Record<string, LevelDef>>, met: readonly SkillId[] = []): Patrol {
   const rng = new Random(`night ${night}`);
   const omen = OMENS[night % OMENS.length] as Omen;
   // Another flight every night, and all of them before one comes again.
@@ -62,13 +89,14 @@ export function patrolOf(night: number, chapters: readonly ChapterId[], levels: 
   const sections: Section[] = [];
   // Turns take turns, so that the way never closes to a circle.
   let side = rng.next() < 0.5 ? 1 : -1;
+  const tasks = tasksOf(night, met);
   for (let i = 0; i < PARTS; i++) {
     let part = plain(pool[i % pool.length] as Section);
     if (Math.sign(part.turn ?? side) !== side) part = mirroredSection(part);
     side = -side;
     sections.push(marked({ ...part, climb: i % 2 ? 2 : -2 }, omen.id, rng));
-    const mechanic = TASKS[i] as Mechanic;
-    sections.push(task(part.zone, { mechanic, skills: SKILLS.filter((id) => supports(id, mechanic, 1) || supports(id, mechanic, 2)), review: true }));
+    const asked = tasks[i] as ChallengeSpec[];
+    if (asked.length > 0) sections.push(task(part.zone, asked));
   }
   const last = plain(pool[PARTS % pool.length] as Section);
   sections.push({ zone: last.zone, length: 260, width: 12, height: 6.5, climb: 2, spawn: [{ kind: 'dust', pattern: 'helix', at: 40, count: 30, gap: 3, amp: 4.6 }, { kind: 'ring', at: 60 }, { kind: 'ring', at: 140 }] });

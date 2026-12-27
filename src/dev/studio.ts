@@ -4,9 +4,9 @@
  *   studio.html?show=crew&yaw=180                     all bats side by side (hat=, neck=, fur= for all of them)
  *   studio.html?show=hats&bat=rezek&yaw=30            one bat with every hat, or show=necks, furs, wings
  *   studio.html?portrait=1&bat=luna                   head and shoulders before a night-blue ground
- *   studio.html?show=bodec&mode=attack&at=0.4&dist=16 a boss (splouch, kudla, komarula), 0.4 s into a mode:
+ *   studio.html?show=bodec&mode=attack&at=0.4&dist=16 a boss (splouch, kudla, komarula, kanka), 0.4 s into a mode:
  *                                                     wait, attack, aim, charge, guard, hurt, beaten
- *                                                     (hits=2, breath: before a volley)
+ *                                                     (hits=2, lives=4, breath: before a volley)
  * Poses of the bats: speed, sx, sy, dash, turbo, joy, hurt, shout, calm. `live` keeps it moving.
  */
 import * as THREE from 'three';
@@ -151,7 +151,7 @@ function sheet(heroes: readonly (readonly [name: string, hero: Hero])[]): void {
 /** A boss in front of nobody, seen from any side. He looks at the player, who is where he always is. */
 async function boss(who: FoeId): Promise<void> {
   const assets = new Assets();
-  await Promise.all([assets.group('bugs'), assets.group('props'), ...(who === 'komarula' ? [] : [assets.group('bosses')])]);
+  await Promise.all([assets.group('bugs'), assets.group('props'), ...(who === 'komarula' ? [] : [assets.group(who === 'kanka' ? 'kanka' : 'bosses')])]);
   const mode = (q.get('mode') ?? 'wait') as Foe['mode'];
   const attacks = q.has('breath') ? [{ at: 105, kind: 'aim' as const }] : [];
   const flight = new Flight(
@@ -162,7 +162,7 @@ async function boss(who: FoeId): Promise<void> {
   flight.s = 100;
   // The opening shot is long over.
   flight.time = 60;
-  const foe: Foe = { who, ahead: mode === 'charge' ? num('ahead', 12) : 34, x: 0, y: 0, hits: num('hits', 0), lives: 3, mode: 'wait', t: 0 };
+  const foe: Foe = { who, ahead: mode === 'charge' ? num('ahead', 12) : 34, x: 0, y: 0, hits: num('hits', 0), lives: num('lives', 3), mode: 'wait', t: 0 };
   flight.duel.foe = foe;
   const sparks = new Sparks(1500);
   const flash = new Flash();
@@ -208,7 +208,7 @@ const density = num('density', 64);
 const make = (id: HeroId, look: HeroLook): Hero => new Hero(gltf.scene, { bat: id, look, shells, density });
 const items = (slot: 'hat' | 'neck'): (string | null)[] => [null, ...LOOK_ITEMS.filter((i) => i.slot === slot).map((i) => i.id)];
 
-if (['bodec', 'splouch', 'kudla', 'komarula'].includes(show)) await boss(show as FoeId);
+if (['bodec', 'splouch', 'kudla', 'komarula', 'kanka'].includes(show)) await boss(show as FoeId);
 else if (show === 'crew') sheet((Object.keys(BUILDS) as HeroId[]).map((id) => [id, make(id, lookOf(id))]));
 else if (show === 'hats') sheet(items('hat').map((id) => [id ?? '', make(bat, lookOf(bat, { hat: id }))]));
 else if (show === 'necks') sheet(items('neck').map((id) => [id ?? '', make(bat, lookOf(bat, { neck: id }))]));
