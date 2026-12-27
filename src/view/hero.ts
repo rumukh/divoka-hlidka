@@ -79,7 +79,7 @@ ${GLSL_SHARED}
 ${GLSL_NOISE}
 ${GLSL_ATMOSPHERE}
 uniform vec3 uFur, uBelly, uDark, uTint, uSheen;
-uniform float uDensity, uShells, uGhost, uShine, uMarks, uCrescent;
+uniform float uDensity, uShells, uGhost, uShine, uSleek, uMarks, uCrescent;
 
 // The hairs stand on two interleaved lattices, turned against the axes and jittered, so that
 // no rows show. x = distance to the nearest hair, yzw = its random numbers.
@@ -103,6 +103,8 @@ void main() {
   float wide = 0.5 * (xx + yy + sqrt((xx - yy) * (xx - yy) + 4.0 * xy * xy));
   float pixel = sqrt(max(xx * yy - xy * xy, 0.0) / max(wide, 1e-12)) * uDensity;
   float far = smoothstep(0.45, 1.6, pixel) * 0.85;
+  // Smooth hair lies close: the dark undercoat must not show as dots between its shining tips.
+  float calm = max(far, uSleek);
 
   vec4 near = hair(TURN * vBase * uDensity * 0.8, normalize(TURN * normalize(vLocalN)));
   float reach = 0.55 + 0.45 * near.y;
@@ -132,13 +134,13 @@ void main() {
     color = mix(color, uDark * 0.32, moon);
   }
   // Every hair has its own shade; light tips over a darker undercoat.
-  color *= mix(0.8 + 0.4 * near.z, 0.9 + 0.2 * noise3(vBase * vec3(16.0, 16.0, 5.0)), far);
-  color = mix(color * color * 0.7, color * 1.12, mix(smoothstep(0.0, 0.7, vH + 0.16), 0.86, far));
+  color *= mix(0.8 + 0.4 * near.z, 0.9 + 0.2 * noise3(vBase * vec3(16.0, 16.0, 5.0)), calm);
+  color = mix(color * color * 0.7, color * 1.12, mix(smoothstep(0.0, 0.7, vH + 0.16), 0.86, calm));
 
   vec3 N = normalize(vN);
   vec3 V = normalize(cameraPosition - vW);
   vec3 L = uMoonDir;
-  float occlusion = mix(mix(0.5, 1.0, pow(vH, 0.6)), 0.9, far);
+  float occlusion = mix(mix(0.5, 1.0, pow(vH, 0.6)), 0.9, calm);
   float wrap = max(dot(N, L) * 0.6 + 0.4, 0.0);
   vec3 light = uMoonColor * wrap * wrap * 1.15 + ambientLight(N) * 2.0;
   // A soft light from behind the camera keeps the hero readable against the moon.
@@ -151,7 +153,7 @@ void main() {
   lit += (uMoonColor * 0.42 + color * 0.75 + uAmbientTop * 0.5) * rim * (0.35 + 1.1 * back) * mix(smoothstep(0.1, 1.0, vH), 0.7, far);
   vec3 T = normalize(N + vec3(0.0, -0.25, 0.0) + (near.yzw - 0.5) * 0.3);
   float sine = sqrt(max(1.0 - pow(dot(T, normalize(L + V)), 2.0), 0.0));
-  lit += uMoonColor * color * pow(sine, 26.0) * 0.28 * vH * uShine;
+  lit += uMoonColor * color * pow(sine, 26.0) * 0.28 * mix(vH, 0.5, uSleek) * uShine;
   lit += uSheen * (0.3 * pow(1.0 - max(dot(N, V), 0.0), 1.6) * (0.4 + 0.6 * vH) + 0.02 + moon * 0.3);
   gl_FragColor = vec4(atmosphere(lit, vW, N) * uGhost, alpha);
 }`;
@@ -375,6 +377,7 @@ export class Hero {
       uTint: { value: new THREE.Vector3(1, 1, 1) },
       uSheen: { value: new THREE.Color(fur.sheen ?? 0) },
       uShine: { value: build.shine },
+      uSleek: { value: build.sleek },
       uMarks: { value: fur.marks ? MARKS[fur.marks] : 0 },
       uCrescent: { value: build.halo },
       uShells: { value: shells },

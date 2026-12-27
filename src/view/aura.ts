@@ -310,7 +310,7 @@ class Wind {
           void main() {
             vec3 light = uAmbientTop * 1.4 + uMoonColor * 0.6 + 0.35;
             if (vKind < 0.5) {
-              float a = (1.0 - vP.y * vP.y) * smoothstep(1.0, 0.1, abs(vP.x)) * vA;
+              float a = max(1.0 - vP.y * vP.y, 0.0) * smoothstep(1.0, 0.1, abs(vP.x)) * vA;
               gl_FragColor = vec4(light * a * 0.7, a * 0.15);
             } else {
               float a = smoothstep(1.0, 0.75, length(vP * vec2(1.0, 1.0 + 0.9 * abs(vP.x)))) * min(vA, 1.0);

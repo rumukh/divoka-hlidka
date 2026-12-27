@@ -1,16 +1,19 @@
 import { patiently } from '../../core/patience';
-import { type ChapterId, chapterOf, type LevelDef, type LevelId } from '../../game/types';
+import type { ChapterId, LevelDef, LevelId } from '../../game/types';
 import type { ModelGroup } from '../assets';
 import type { Scenery, SceneryContext } from '../scenery';
 
 type Maker = (context: SceneryContext) => Scenery;
 
-/** The scenery of a flight: its own, or else the one of its chapter. Loaded when it is needed. */
-export const sceneryFor = (level: LevelDef): Promise<Maker> => patiently(() => own(level.scenery ?? (level.id as LevelId)));
+/** Every flight has a scenery of its own, loaded when it is needed. The night patrol borrows one. */
+export const sceneryFor = (level: LevelDef): Promise<Maker> => patiently(() => load(level.scenery ?? (level.id as LevelId)));
 
-/** Flights with a scenery of their own get a case here. */
-async function own(id: LevelId): Promise<Maker> {
+async function load(id: LevelId): Promise<Maker> {
   switch (id) {
+    case 'cave': {
+      const { CaveScenery } = await import('./cave');
+      return (context) => new CaveScenery(context);
+    }
     case 'grove': {
       const { GroveScenery } = await import('./grove');
       return (context) => new GroveScenery(context);
@@ -23,17 +26,9 @@ async function own(id: LevelId): Promise<Maker> {
       const { MineScenery } = await import('./mine');
       return (context) => new MineScenery(context);
     }
-    case 'isles': {
-      const { IslesScenery } = await import('./isles');
-      return (context) => new IslesScenery(context);
-    }
-    case 'thunder': {
-      const { ThunderScenery } = await import('./thunder');
-      return (context) => new ThunderScenery(context);
-    }
-    case 'fleet': {
-      const { FleetScenery } = await import('./fleet');
-      return (context) => new FleetScenery(context);
+    case 'pond': {
+      const { PondScenery } = await import('./pond');
+      return (context) => new PondScenery(context);
     }
     case 'reeds': {
       const { ReedScenery } = await import('./reeds');
@@ -47,6 +42,10 @@ async function own(id: LevelId): Promise<Maker> {
       const { DeepScenery } = await import('./deep');
       return (context) => new DeepScenery(context);
     }
+    case 'town': {
+      const { TownScenery } = await import('./town');
+      return (context) => new TownScenery(context);
+    }
     case 'market': {
       const { MarketScenery } = await import('./market');
       return (context) => new MarketScenery(context);
@@ -59,30 +58,21 @@ async function own(id: LevelId): Promise<Maker> {
       const { CastleScenery } = await import('./castle');
       return (context) => new CastleScenery(context);
     }
-    default:
-      return load(chapterOf(id));
-  }
-}
-
-export const sceneryOf = (id: ChapterId): Promise<Maker> => patiently(() => load(id));
-
-async function load(id: ChapterId): Promise<Maker> {
-  switch (id) {
-    case 'pond': {
-      const { PondScenery } = await import('./pond');
-      return (context) => new PondScenery(context);
+    case 'isles': {
+      const { IslesScenery } = await import('./isles');
+      return (context) => new IslesScenery(context);
     }
-    case 'town': {
-      const { TownScenery } = await import('./town');
-      return (context) => new TownScenery(context);
+    case 'thunder': {
+      const { ThunderScenery } = await import('./thunder');
+      return (context) => new ThunderScenery(context);
+    }
+    case 'fleet': {
+      const { FleetScenery } = await import('./fleet');
+      return (context) => new FleetScenery(context);
     }
     case 'storm': {
       const { StormScenery } = await import('./storm');
       return (context) => new StormScenery(context);
-    }
-    default: {
-      const { CaveScenery } = await import('./cave');
-      return (context) => new CaveScenery(context);
     }
   }
 }

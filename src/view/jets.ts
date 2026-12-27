@@ -244,8 +244,10 @@ void main() {
     glow += uTone * exp(-abs(y - 0.2) * 1.1 - x * x * 1.5) * (0.22 + 1.2 * warn * (0.75 + 0.25 * sin(uTime * 18.0)));
   #elif LOOK == 3
     float n = tex(vec2(x * 0.18 + seed, y * 0.05 - uTime * 0.7));
-    float wave = 0.05 * sin(y * 1.9 - uTime * 11.0 + seed * 40.0) + 0.04 * sin(y * 3.7 - uTime * 15.0);
-    float body = smoothstep(1.02 + wave, 0.35, ax) * inside * front * end * power;
+    // The water between the bubbles has no edge of its own; the bubbles alone show how wide it is.
+    float wide = 0.92 + 0.06 * sin(y * 1.9 - uTime * 11.0 + seed * 40.0) + 0.05 * sin(y * 3.7 - uTime * 15.0) + (rough - 0.45) * 0.45;
+    float core = clamp(1.0 - (ax * ax) / (wide * wide), 0.0, 1.0);
+    float body = core * core * smoothstep(-0.5, 1.8, y) * inside * front * end * power;
     vec2 u = vec2(x * vSize.x, y + seed * 61.0);
     // Large ones in the middle, smaller ones around them.
     vec2 f = foam(u, 2.4, 11.0, 3.0, 0.5), g = foam(u, 1.3, 15.0, 11.0, 0.0), h = foam(u, 0.72, 20.0, 23.0, 0.5);
@@ -254,7 +256,6 @@ void main() {
     c = mix(vec3(0.16, 0.5, 0.66) * (air + 0.4) * (0.5 + 0.9 * n), skin, clamp(f.x + g.x + h.x, 0.0, 1.0));
     a = clamp(body * (0.22 + 0.22 * n) + (f.y + g.y * 0.9 + h.y * 0.8) * show, 0.0, 0.92);
     glow += skin * (f.x + g.x * 0.8 + h.x * 0.6) * show * 0.3;
-    glow += vec3(0.4, 0.85, 1.0) * smoothstep(0.3, 0.0, abs(ax - 0.93 - wave)) * show * 0.16;
     glow += uTone * exp(-abs(y) * 1.4 - x * x * 1.7) * (0.12 + warn * 0.8);
   #elif LOOK == 4
     // A fountain of fire: white in the middle, golden threads around it.

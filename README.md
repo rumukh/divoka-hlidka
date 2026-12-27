@@ -13,11 +13,16 @@ mosquito in the world.
 
 ## What is in it
 
-- Four levels: a crystal cave, a pond, the roofs and the clock tower of a small town, and a flying
-  castle in a storm with a boss fight.
+- 16 flights in four chapters, about two hours for one run: crystal caves, a forest of glowing
+  mushrooms, an underground river, an old mine, a pond, a windmill, a night market, the inside of a
+  tower clock, a castle, flying islands, a thundercloud, a mosquito fleet and a palace in the storm.
+  Geysers, wheels, lightning, wind, chases, a race, three captains and a countess to beat.
 - 23 mathematical skills in three tiers each, chosen for the child as she plays, repeated after 1, 3,
   7 and 16 days. Every task has hints for exactly that task and a worked solution.
 - No time limit for thinking, no lives, no game over.
+- Reasons to come back: seven more bats with talents of their own, a flight school, secret passages,
+  badges, an album of 24 night animals, wild, dark and mirrored flights, and a night patrol that is
+  different every night.
 - Czech with recorded voices; English as a second language for the texts.
 - A wardrobe, a star map of what has been learned, and a page for parents.
 

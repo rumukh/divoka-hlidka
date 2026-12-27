@@ -217,14 +217,18 @@ export class Ribbon {
           vec4 a = viewMatrix * vec4(position, 1.0);
           vNear = smoothstep(2.0, 7.5, -a.z);
           vec4 b = viewMatrix * vec4(aBefore, 1.0);
-          vec2 d = normalize(a.xy / -a.z - b.xy / -b.z + vec2(1e-6, 0.0));
+          // The direction on the screen, without dividing by a depth that is zero beside the camera.
+          vec2 d = a.xy * max(-b.z, 0.5) - b.xy * max(-a.z, 0.5);
+          float l = length(d);
+          d = l > 1e-5 ? d / l : vec2(1.0, 0.0);
           a.xy += vec2(-d.y, d.x) * aSide.x * uWidth * (1.0 - aSide.y * 0.85);
           gl_Position = projectionMatrix * a;
         }`,
       fragmentShader: /* glsl */ `
         varying vec2 vS; varying float vNear; uniform vec3 uColor; uniform float uPower;
         void main() {
-          float across = (1.0 - vS.x * vS.x) * vNear;
+          // Never below zero: at smoothed edges vS.x is a little more than 1, and light would be taken away.
+          float across = max(1.0 - vS.x * vS.x, 0.0) * vNear;
           float along = pow(max(1.0 - vS.y, 0.0), 1.7);
           gl_FragColor = vec4(uColor * uPower * across * along, 1.0);
         }`,

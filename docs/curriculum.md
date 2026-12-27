@@ -107,79 +107,94 @@ Every skill has three tiers. Tier 1 is what a child knows by the December of the
 the spring of the 3rd class, and tier 3 is the start of the 4th class and the first taste of the exam.
 “Classes” says in which class Czech schools usually teach tier 1, 2 and 3. Schools and textbooks
 differ, so parents can switch off a skill that has not been taught yet and can cap the tier. “Played
-as” lists the mechanics and “Level” the home of the skill among the four levels, both from
-[design.md](design.md).
+as” lists the mechanics and “Flights” the flights (1 to 16) in which the skill has a task of its own,
+both described in [design.md](design.md).
 
 Numbers stay within 100, at tier 3 within 1,000 with round numbers, and every task can be solved in
 the head.
 
+One run through the world asks 128 tasks and, for those who find all secret passages, 16 more. 40 of
+the 128 are open answers without options, like tasks 1 to 6 of the exam. Skills that weigh much in the
+exam come more often: two-step stories ten times, charts eight, parts of an amount, the order of
+operations, squares and perimeter, cube buildings and growing patterns seven times each. What one run
+brings depends on the child; a simulation of 60 children for each row says:
+
+| Right at the first try | Tier 1 finished | Tier 2 finished | Tier 3 finished | Tasks at tier 3 |
+| --- | --- | --- | --- | --- |
+| 95 % | 22 of 23 skills | 20 | 9 | 45 |
+| 90, 85 and 80 % at tier 1, 2 and 3 | 22 | 16 | 4 | 34 |
+| 80 % | 19 | 12 | 3 | 24 |
+| 65 % | 6 | 1 | 0 | 3 |
+
+What is still open after one run comes back in the night patrol.
+
 ### Calculation (Počítání)
 
-| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Flights |
 | --- | --- | --- | --- | --- | --- | --- |
-| `calc.addsub` | Adds and subtracts within 100 without carrying and with whole tens. | The same with carrying. | Adds three numbers in a clever order; round hundreds up to 1,000. | 2, 3, 4 | pick, tunnel, lock, hunt | 1 |
-| `calc.muldiv` | Times tables of 2, 3, 4, 5 and 10. | All the tables, and division within them. | Whole tens too: 30 · 4, 240 : 6. | 2, 3, 4 | pick, tunnel, lock, chain, hunt | 1 |
-| `calc.order` | Multiplication before addition and subtraction. | Brackets. | Two products or quotients: 45 − 15 : 5. | 3, 3, 4 | pick, tunnel, lock | 4 |
+| `calc.addsub` | Adds and subtracts within 100 without carrying and with whole tens. | The same with carrying. | Adds three numbers in a clever order; round hundreds up to 1,000. | 2, 3, 4 | pick, tunnel, lock, hunt | 1, 2, 3, 7 |
+| `calc.muldiv` | Times tables of 2, 3, 4, 5 and 10. | All the tables, and division within them. | Whole tens too: 30 · 4, 240 : 6. | 2, 3, 4 | pick, tunnel, lock, chain, hunt | 1, 2, 3, 5, 6 |
+| `calc.order` | Multiplication before addition and subtraction. | Brackets. | Two products or quotients: 45 − 15 : 5. | 3, 3, 4 | pick, tunnel, lock | 11, 12, 13, 14, 16 |
 
 ### Unknown numbers (Neznámé číslo)
 
-| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Flights |
 | --- | --- | --- | --- | --- | --- | --- |
-| `unknown.box` | □ in a sum or a difference. | □ in multiplication and division. | □ with two operations. | 2, 3, 4 | pick, lock | 1 |
-| `unknown.think` | The secret number after one operation. | Multiplying, dividing, halves. | Two steps backwards. | 3, 3, 4 | pick, lock | 1, 4 |
+| `unknown.box` | □ in a sum or a difference. | □ in multiplication and division. | □ with two operations. | 2, 3, 4 | pick, lock | 1, 2, 4, 15 |
+| `unknown.think` | The secret number after one operation. | Multiplying, dividing, halves. | Two steps backwards. | 3, 3, 4 | pick, lock | 1, 3, 4, 13 |
 
 ### Comparing (Porovnávání)
 
-| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Flights |
 | --- | --- | --- | --- | --- | --- | --- |
-| `compare.more` | An amount greater or smaller by a given number. | The turned sentence: who has more? | Both together, when one amount is not given. | 2, 3, 4 | pick, tunnel, lock | 2 |
-| `compare.times` | An amount several times greater or smaller. | The turned sentence. | Both together, drawn as equal parts. | 3, 3, 4 | pick, tunnel, lock | 2 |
-| `compare.which` | *O kolik více?* | *Kolikrát více?* | Tells the two questions apart. | 2, 3, 4 | pick, tunnel, lock | 1, 4 |
+| `compare.more` | An amount greater or smaller by a given number. | The turned sentence: who has more? | Both together, when one amount is not given. | 2, 3, 4 | pick, tunnel, lock | 3, 4, 5, 6 |
+| `compare.times` | An amount several times greater or smaller. | The turned sentence. | Both together, drawn as equal parts. | 3, 3, 4 | pick, tunnel, lock | 5, 6, 7, 8, 15 |
+| `compare.which` | *O kolik více?* | *Kolikrát více?* | Tells the two questions apart. | 2, 3, 4 | pick, tunnel, lock | 1, 2, 3, 4, 14, 16 |
 
 ### Parts of a whole (Části celku)
 
-| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Flights |
 | --- | --- | --- | --- | --- | --- | --- |
-| `parts.picture` | A half, a third, a quarter in a picture. | Two thirds, three quarters; parts must be equal. | The same amount in different pictures. | 3, 4, 4 | gates | 2 |
-| `parts.of` | A half, a third, a quarter of a small number. | A fifth, a sixth, a tenth. | What is left, several parts, the whole from a part. | 3, 3, 4 | pick, tunnel, lock | 2 |
+| `parts.picture` | A half, a third, a quarter in a picture. | Two thirds, three quarters; parts must be equal. | The same amount in different pictures. | 3, 4, 4 | gates | 5, 6, 7, 15 |
+| `parts.of` | A half, a third, a quarter of a small number. | A fifth, a sixth, a tenth. | What is left, several parts, the whole from a part. | 3, 3, 4 | pick, tunnel, lock | 5, 6, 7, 8, 14, 16 |
 
 ### Word problems (Slovní úlohy)
 
-| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Flights |
 | --- | --- | --- | --- | --- | --- | --- |
-| `story.steps` | Something is added, something is taken away. | A multiplication, then adding or subtracting. | Shopping; a number that is not needed. | 3, 3, 4 | pick, lock | 4 |
-| `story.share` | Fair sharing. | Remainders, and what to do with them. | The most, the fewest, when two things meet again. | 2, 3, 4 | pick, lock | 2 |
+| `story.steps` | Something is added, something is taken away. | A multiplication, then adding or subtracting. | Shopping; a number that is not needed. | 3, 3, 4 | pick, lock | 7, 8, 10, 13, 14, 15, 16 |
+| `story.share` | Fair sharing. | Remainders, and what to do with them. | The most, the fewest, when two things meet again. | 2, 3, 4 | pick, lock | 5, 6, 7, 8, 15, 16 |
 
 ### Sequences and patterns (Řady a vzory)
 
-| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Flights |
 | --- | --- | --- | --- | --- | --- | --- |
-| `pattern.sequence` | Grows by the same number. | Falls, or doubles. | Growing jumps, two rules taking turns. | 2, 3, 4 | chain, pick | 1 |
-| `pattern.figure` | The next figure. | A later figure that is not drawn. | Squares and triangles; the rule backwards. | 3, 3, 4 | pick, lock | 4 |
+| `pattern.sequence` | Grows by the same number. | Falls, or doubles. | Growing jumps, two rules taking turns. | 2, 3, 4 | chain, pick | 1, 2, 4, 13 |
+| `pattern.figure` | The next figure. | A later figure that is not drawn. | Squares and triangles; the rule backwards. | 3, 3, 4 | pick, lock | 4, 6, 11, 13, 15, 16 |
 
 ### Units (Jednotky)
 
-| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Flights |
 | --- | --- | --- | --- | --- | --- | --- |
-| `units.time` | Full and half hours (*půl osmé* = 7:30), 60 minutes. | *Čtvrt na, tři čtvrtě na*, how long it took. | Across the full hour. | 2, 3, 4 | pick, tunnel, lock, gates | 3 |
-| `units.length` | m and cm. | cm and mm, km and m. | Mixed units in one task. | 3, 3, 4 | pick, tunnel, lock, hunt | 3 |
-| `units.mass` | kg and g, half a kilo, estimates. | Adding, subtracting, comparing. | A price by weight; balanced scales. | 3, 3, 4 | pick, tunnel, lock | 3 |
+| `units.time` | Full and half hours (*půl osmé* = 7:30), 60 minutes. | *Čtvrt na, tři čtvrtě na*, how long it took. | Across the full hour. | 2, 3, 4 | pick, tunnel, lock, gates | 9, 11, 12 |
+| `units.length` | m and cm. | cm and mm, km and m. | Mixed units in one task. | 3, 3, 4 | pick, tunnel, lock, hunt | 9, 12, 14 |
+| `units.mass` | kg and g, half a kilo, estimates. | Adding, subtracting, comparing. | A price by weight; balanced scales. | 3, 3, 4 | pick, tunnel, lock | 10, 12, 14, 15 |
 
 ### Geometry (Geometrie)
 
-| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Flights |
 | --- | --- | --- | --- | --- | --- | --- |
-| `geometry.shapes` | Names of the basic shapes. | Sides and corners, pentagon, hexagon. | Turned shapes, right angles, equal sides. | 2, 3, 4 | gates, tunnel | 3 |
-| `geometry.symmetry` | Two matching halves. | The second half of a picture. | The distance from the axis; the odd one out. | 3, 4, 4 | gates, tunnel | 3 |
-| `geometry.grid` | Counting squares. | Perimeter. | Half squares; a side from the perimeter. | 3, 4, 4 | pick, lock | 3 |
-| `geometry.cubes` | Everything can be seen. | Hidden cubes. | What is missing to a full cube or cuboid. | 2, 3, 4 | pick, lock | 4 |
-| `geometry.line` | Reading a number. | How much one gap is worth. | Halfway between two numbers; tens and hundreds. | 2, 3, 4 | pick, lock | 3 |
+| `geometry.shapes` | Names of the basic shapes. | Sides and corners, pentagon, hexagon. | Turned shapes, right angles, equal sides. | 2, 3, 4 | gates, tunnel | 9, 10, 12, 13 |
+| `geometry.symmetry` | Two matching halves. | The second half of a picture. | The distance from the axis; the odd one out. | 3, 4, 4 | gates, tunnel | 9, 10, 11, 14 |
+| `geometry.grid` | Counting squares. | Perimeter. | Half squares; a side from the perimeter. | 3, 4, 4 | pick, lock | 9, 10, 11, 12, 14 |
+| `geometry.cubes` | Everything can be seen. | Hidden cubes. | What is missing to a full cube or cuboid. | 2, 3, 4 | pick, lock | 2, 4, 8, 13, 15, 16 |
+| `geometry.line` | Reading a number. | How much one gap is worth. | Halfway between two numbers; tens and hundreds. | 2, 3, 4 | pick, lock | 3, 9, 12 |
 
 ### Charts and tables (Grafy a tabulky)
 
-| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Level |
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as | Flights |
 | --- | --- | --- | --- | --- | --- | --- |
-| `data.chart` | One value; the most and the least. | Two values; a column between two lines. | Together, *kolikrát*, is the statement true? | 3, 3, 4 | pick, tunnel, lock | 2 |
+| `data.chart` | One value; the most and the least. | Two values; a column between two lines. | Together, *kolikrát*, is the statement true? | 3, 3, 4 | pick, tunnel, lock | 5, 6, 7, 8, 10, 13 |
 
 ## 5. How a task is made
 

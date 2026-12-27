@@ -57,7 +57,7 @@ export class Dust {
             vec3 c = vC * (0.75 + 0.65 * f) + vec3(1.0, 0.9, 0.6) * pow(f, 14.0) * 1.2 + vec3(1.0, 0.75, 0.3) * pow(max(1.0 - f, 0.0), 3.0) * 0.8;
             float d = distance(vW, cameraPosition);
             c = mix(c, hazeColor(-V), hazeAmount(cameraPosition, -V, d) * 0.6);
-            gl_FragColor = vec4(c * 1.15 + echoLight(vW, N) * 0.4, 1.0);
+            gl_FragColor = vec4(c * mix(0.5, 1.15, smoothstep(2.5, 8.0, d)) + echoLight(vW, N) * 0.4, 1.0);
           }`,
       }),
     );
@@ -77,7 +77,9 @@ export class Dust {
           void main() {
             vP = position.xy;
             float a = uTime * 2.6 + dot(aPlace.xyz, vec3(0.13, 0.0, 0.17));
-            vA = (0.75 + 0.25 * sin(a * 1.7)) * exp(-distance(aPlace.xyz, cameraPosition) * 0.014) * max(1.0, aPlace.w * aPlace.w);
+            // Close to the camera the halo would fill the picture.
+            float d = distance(aPlace.xyz, cameraPosition);
+            vA = (0.75 + 0.25 * sin(a * 1.7)) * exp(-d * 0.014) * max(1.0, aPlace.w * aPlace.w) * smoothstep(3.0, 8.0, d);
             vec4 m = viewMatrix * vec4(aPlace.xyz, 1.0);
             m.xy += position.xy * 1.5 * aPlace.w;
             gl_Position = projectionMatrix * m;
