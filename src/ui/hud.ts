@@ -1,12 +1,15 @@
 import type { FlightPath } from '../core/path';
 import { type Flight, TURBO_TIME, TYPING } from '../game/flight';
-import type { Challenge, FlightEvent, HeroId, Tip } from '../game/types';
-import type { Explanation, Lesson, SkillId, Text } from '../learn/types';
+import { LETTERS } from '../game/library';
+import type { Challenge, FlightEvent, HeroId, LevelId, Tip } from '../game/types';
+import { type Page, pageOf } from '../learn/pages';
+import type { Explanation, Lesson, SkillId, Task, Text } from '../learn/types';
 import type { Action, Device, Input } from '../app/input';
 import { face, NAMES, VILLAINS } from './cast';
 import { figureNode, h, icon, moveFocus, taskText } from './dom';
 import { figureSvg } from './figure';
 import { Gauges } from './gauges';
+import { treasures } from './treasures';
 import { type Cover, sideCard } from './layout';
 import { lang, number, t, tr } from './strings';
 
@@ -33,6 +36,15 @@ export function keyName(action: Action, device: Device): string {
   if (device === 'mouse') return ({ dash: t('keyClick'), echo: t('keyRight'), turbo: t('keyWheel'), hint: 'H', read: 'R', pause: 'Esc' } as Record<string, string>)[action] ?? '';
   if (device === 'touch') return action === 'dash' ? t('keyTap') : '';
   return ({ dash: t('keySpace'), echo: 'E', turbo: t('keyShift'), hint: 'H', read: 'R', pause: 'Esc' } as Record<string, string>)[action] ?? '';
+}
+
+/** The text of a page, sentence by sentence, always in Czech. */
+export const leaf = (page: Page): HTMLElement => h('p', { class: 'leaf', lang: 'cs' }, ...page.text.map((sentence, i) => h('span', { 'data-at': i }, `${sentence} `)));
+
+/** Long answers stand on the card, their letters are on the lanterns. */
+function answers(task: Task): HTMLElement | null {
+  if (task.mechanic !== 'pick' || !task.options.some(({ text }) => text)) return null;
+  return h('ul', { class: 'answers' }, ...task.options.map(({ label, text }) => h('li', {}, h('b', {}, label), h('span', {}, text ? tr(text) : ''))));
 }
 
 export class Hud {
@@ -173,11 +185,7 @@ export class Hud {
     }
     if (flight.gems !== this.shownStones) {
       this.shownStones = flight.gems;
-      this.stones.replaceChildren(...[0, 1, 2].map((i) => {
-        const node = icon('moonstone');
-        if (i < flight.gems) node.classList.add('on');
-        return node;
-      }));
+      this.stones.replaceChildren(...treasures(flight.level.id, flight.gems));
     }
     // A secret passage leads away from the line of progress, and back to the same place.
     if (flight.way === 0) {
@@ -233,7 +241,7 @@ export class Hud {
         else this.showTip('turbo', 3.5);
         break;
       case 'gem':
-        this.toast(t('gemFound'));
+        this.toast(t(LETTERS[this.flight.level.id as LevelId] ? 'letterFound' : 'gemFound'));
         break;
       case 'tip':
         this.showTip(event.tip, event.tip === 'steer' ? 1.3 : 10);
@@ -246,6 +254,7 @@ export class Hud {
         break;
       case 'answer':
         if (event.correct && event.last) {
+          this.fillIn();
           this.toast(`+${event.points}`, 'good');
           if (event.streak >= 3) setTimeout(() => this.toast(t('streak', { n: event.streak }), 'low'), 650);
           this.closeHelp();
@@ -340,7 +349,7 @@ export class Hud {
     const c = this.flight.challenge;
     if (!c) return;
     if (c.lesson && !this.lesson) return;
-    if (this.lastTask !== c && !c.lesson && c.t > 0.05) {
+    if (this.lastTask !== c && !c.lesson && !c.reading && c.t > 0.05) {
       this.lastTask = c;
       this.openTask(c);
     }
@@ -392,12 +401,13 @@ export class Hud {
     this.hintButton = h('button', { class: 'btn ghost round', 'aria-label': t('hint'), tabindex: '-1', onclick: () => this.hooks.input.press('hint') }, icon('bulb'));
     this.task = h(
       'div',
-      { class: `task${this.side ? ' side' : ''}` },
+      { class: `task${this.side ? ' side' : ''}${task.page ? ' paged' : ''}` },
       h(
         'div',
         { class: 'card panel' },
+        task.page ? leaf(pageOf(task.page.id) as Page) : null,
         task.figure ? figureNode(task.figure, lang(), 'pic') : null,
-        h('div', { class: 'say' }, task.story ? h('div', { class: 'tale' }, taskText(tr(task.story))) : null, h('div', { class: `ask${math ? ' math' : ''}` }, taskText(prompt)), note),
+        h('div', { class: 'say' }, task.story ? h('div', { class: 'tale' }, taskText(tr(task.story))) : null, h('div', { class: `ask${math ? ' math' : ''}` }, taskText(prompt)), answers(task), note),
       ),
       h('div', { class: 'helpers' }, this.hooks.canRead() ? read : null, this.hintButton),
     );
@@ -440,8 +450,10 @@ export class Hud {
       h('h3', {}, face('echo'), icon(name), title),
       extra ? h('p', { class: 'why' }, taskText(extra)) : null,
       h('p', {}, taskText(tr(what.text))),
-      what.figure ? h('div', { html: figureSvg(what.figure, lang()) }) : null,
+      what.figure ? (what.figure.kind === 'paper' ? figureNode(what.figure, lang(), 'pic') : h('div', { html: figureSvg(what.figure, lang()) })) : null,
     );
+    // The sentences that matter shine on the page itself.
+    for (const sentence of this.task?.querySelectorAll('.leaf [data-at]') ?? []) sentence.classList.toggle('look', what.look?.includes(Number(sentence.getAttribute('data-at'))) ?? false);
     this.root.classList.add('helped');
     this.aside = !this.side && innerHeight <= 480;
     // Next to a side card the help continues the column; the right side belongs to the flight.
@@ -466,6 +478,15 @@ export class Hud {
   private showSolution(): void {
     const c = this.flight.challenge;
     if (c) this.explain(t('solution'), 'check', c.task.solution, 'sol', this.why());
+  }
+
+  /** A right answer washes the ink away: the letter is back in its word. */
+  private fillIn(): void {
+    const task = this.flight.challenge?.task;
+    if (task?.figure?.kind !== 'paper' || task.solution.figure?.kind !== 'paper' || !task.figure.lines[0]?.includes('_')) return;
+    const whole = figureNode(task.solution.figure, lang(), 'pic');
+    whole.classList.add('whole');
+    this.task?.querySelector('.pic')?.replaceWith(whole);
   }
 
   private closeHelp(): void {
@@ -599,6 +620,26 @@ export class Hud {
     show();
     go.focus();
     return { next };
+  }
+
+  /** A page of the Kniha nocí, to be read in peace before the first question about it. Its title is the last thing to come back. */
+  openPage(page: Page, done: () => void): { next(): void } {
+    const close = (): void => {
+      if (!this.lesson) return;
+      this.lesson.remove();
+      this.lesson = null;
+      done();
+    };
+    const go = h('button', { class: 'btn gold', 'data-first': true, onclick: close }, h('span', {}, t('pageDone')), icon('play'));
+    this.lesson = h(
+      'div',
+      { class: 'screen lesson reading shade' },
+      h('div', { class: 'sheet-of-paper' }, h('h2', { 'aria-label': t('pageUntitled') }, taskText('_ _ _')), leaf(page)),
+      h('div', { class: 'bar' }, face('echo'), h('p', {}, t('pageAsk')), go),
+    );
+    this.root.append(this.lesson);
+    go.focus();
+    return { next: close };
   }
 
   get lessonOpen(): boolean {

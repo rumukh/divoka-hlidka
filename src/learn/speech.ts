@@ -1,13 +1,15 @@
 /**
  * Turns the text of a task into something a text-to-speech voice reads correctly: operators and
  * units become words, times are read as times, and Czech numbers are written out in the right case
- * and gender ("ze 12 žab" → "ze dvanácti žab", "2 žáby" → "dvě žáby").
+ * and gender ("ze 12 žab" → "ze dvanácti žab", "2 žáby" → "dvě žáby"). A word with a letter missing is
+ * read whole, as in a dictation, and single letters get their names.
  */
 
 import { NOUNS, UNITS, ordinal, plural, timesSpoken, words } from './czech';
 import type { Case, Gender, Noun, Unit } from './czech';
 import { wordsEn } from './english';
 import type { Lang } from './types';
+import { WORDS, full } from './words';
 
 interface Token {
   text: string;
@@ -153,8 +155,36 @@ function ordinalForm(next: string): Parameters<typeof ordinal>[1] {
   return next.endsWith('a') ? 'f' : 'm';
 }
 
+/** What a word with a gap sounds like. The missing letters sound the same whichever is right. */
+const WHOLE: ReadonlyMap<string, string> = new Map(
+  [...WORDS.sentences, ...WORDS.spelled].flatMap((gap): [string, string][] => {
+    const { test = '', l } = gap;
+    const at = test.lastIndexOf(l);
+    return [[gap.w, full(gap)], ...(at < 0 ? [] : [[`${test.slice(0, at)}_${test.slice(at + l.length)}`, test] as [string, string]])];
+  }),
+);
+
+const LETTERS: Record<string, string> = {
+  b: 'bé', c: 'cé', č: 'čé', d: 'dé', ď: 'ďé', f: 'ef', h: 'há', ch: 'chá', j: 'jé', k: 'ká', l: 'el', m: 'em', n: 'en', ň: 'eň', p: 'pé', r: 'er', ř: 'eř', s: 'es', š: 'eš', t: 'té', ť: 'ťé', v: 'vé', z: 'zet', ž: 'žet',
+  i: 'měkké i', í: 'dlouhé měkké i', y: 'ypsilon', ý: 'dlouhé ypsilon', ú: 'dlouhé u s čárkou', ů: 'u s kroužkem', ě: 'e s háčkem',
+};
+
+/** The name of a letter, or nothing when the token is a word: "v lese", "i když". */
+function letterName(tokens: Token[], i: number): string | undefined {
+  const { text } = tokens[i] as Token;
+  const name = LETTERS[text.toLowerCase()];
+  if (!name) return undefined;
+  if (/^[yýíúůě]$/.test(text)) return name;
+  const next = tokens[i + 1]?.text;
+  const alone = next === undefined || /^[.,;:!?…]$/.test(next) || (text === 'i' && next === 'nebo' && tokens[i + 2]?.text === 'í');
+  if (alone) return name;
+  // A capital in the middle of a sentence is a letter, at its beginning it is mostly a preposition.
+  const starts = i === 0 || /^[.!?…:]$/.test(tokens[i - 1]?.text ?? '');
+  return /^\p{Lu}/u.test(text) && (!starts || next === 'je') ? name : undefined;
+}
+
 function speakCzech(text: string): string {
-  const tokens = tokenize(text);
+  const tokens = tokenize(text.replace(/\p{L}*_\p{L}*/gu, (gap) => WHOLE.get(gap) ?? gap.replace('_', '')));
   const out = new Sentence();
   /** Open brackets: true for one inside an expression. */
   const brackets: boolean[] = [];
@@ -220,7 +250,7 @@ function speakCzech(text: string): string {
 
     if (isWord(token)) {
       if (word !== 'a') carried = undefined;
-      out.add(word === 'ANO' || word === 'NE' ? word.toLowerCase() : word);
+      out.add(letterName(tokens, i) ?? (word === 'ANO' || word === 'NE' ? word.toLowerCase() : word));
       continue;
     }
 

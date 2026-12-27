@@ -1,5 +1,6 @@
 import { FlightPath } from '../core/path';
 import { Random } from '../core/rng';
+import { pageOf } from '../learn/pages';
 import type { Task, TaskResult } from '../learn/types';
 import { Duel } from './duel';
 import { awayFrom, axisAt, CRUMBLY, depthOf, gapTo, girth, jetAt, OBSTACLES, PENDULUM, placeAt, type Spot, swingAt } from './obstacles';
@@ -94,7 +95,7 @@ export interface FlightOptions {
 const COUNTERS = ['points', 'dust', 'bugs', 'gems', 'bestCombo', 'crashes', 'stings', 'answers', 'firstTry', 'helped', 'streak', 'time', 'air', 'near', 'passes', 'formations', 'parries', 'gold', 'smashed', 'races', 'escapes', 'foes', 'charge'] as const;
 
 /** What is needed to go on with a flight later. Plain data. */
-export type Snapshot = { s: number; secrets: number[]; challenges: number } & Record<(typeof COUNTERS)[number], number>;
+export type Snapshot = { s: number; secrets: number[]; challenges: number; page?: string } & Record<(typeof COUNTERS)[number], number>;
 
 /** The level itself or one of its secret passages. */
 interface Way {
@@ -183,6 +184,9 @@ export class Flight {
   streak = 0;
   /** Numbers of the secret passages found. */
   readonly secrets: number[] = [];
+  /** The page that lies open: the next questions are about it, too. */
+  page: string | undefined;
+  private closed = false;
   finished = false;
   private dustRun = 0;
   private dustPause = 0;
@@ -421,7 +425,7 @@ export class Flight {
   snapshot(): Snapshot {
     const { path, section } = this.ways[0] as Way;
     const counters = Object.fromEntries(COUNTERS.map((key) => [key, this[key]])) as Record<(typeof COUNTERS)[number], number>;
-    return { s: path.starts[section + 1] ?? this.s, secrets: [...this.secrets], challenges: this.challengeCount, ...counters };
+    return { s: path.starts[section + 1] ?? this.s, secrets: [...this.secrets], challenges: this.challengeCount, ...(this.page === undefined ? {} : { page: this.page }), ...counters };
   }
 
   private resume(from: Snapshot): void {
@@ -431,6 +435,11 @@ export class Flight {
     this.s = from.s;
     this.challengeCount = Number(from.challenges) || 0;
     this.secrets.push(...(from.secrets ?? []));
+    if (typeof from.page === 'string') {
+      // It was read some time ago, so it is shown again before the next question.
+      this.page = from.page;
+      this.closed = true;
+    }
     main.section = main.path.section(from.s) - 1;
     main.lines = main.lines.filter((line) => line.s >= from.s);
     main.cues = main.cues.filter((cue) => cue.s >= from.s);
@@ -1104,21 +1113,31 @@ export class Flight {
 
   private begin(): void {
     const { spec, limit } = this.current.queue.shift() as { spec: ChallengeSpec; limit: number };
-    const still = spec.mechanic !== 'pick' && spec.mechanic !== 'hunt';
-    const stop = still ? Math.min(Math.max(limit, this.s + 20), this.s + 40) : Math.max(limit, this.s + 20);
-    const anchor = still ? stop + (spec.mechanic === 'lock' ? 23 : spec.mechanic === 'chain' ? 14 : 18) : -1;
     const task = this.source.next({
       skills: spec.skills,
       mechanic: spec.mechanic,
+      ...(spec.or === undefined ? {} : { or: spec.or }),
       ...(spec.review === undefined ? {} : { review: spec.review }),
       ...(spec.maxTier === undefined ? {} : { maxTier: spec.maxTier }),
+      ...(this.page === undefined ? {} : { page: this.page }),
     });
+    // The task says how it is played: it may be another way than the level has planned.
+    const { mechanic } = task;
+    const still = mechanic !== 'pick' && mechanic !== 'hunt';
+    const stop = still ? Math.min(Math.max(limit, this.s + 20), this.s + 40) : Math.max(limit, this.s + 20);
+    const anchor = still ? stop + (mechanic === 'lock' ? 23 : mechanic === 'chain' ? 14 : 18) : -1;
     const lesson = this.source.lessonDue(task);
+    const reading = task.page && (this.closed || task.page.id !== this.page) ? pageOf(task.page.id) : undefined;
+    if (task.page) {
+      this.page = task.page.id;
+      this.closed = false;
+    }
     const challenge: Challenge = {
       id: ++this.challengeCount,
       spec,
       task,
       lesson,
+      reading,
       phase: 'enter',
       t: 0,
       options: [],
@@ -1135,6 +1154,7 @@ export class Flight {
       lastWrong: -1,
       halfway: false,
       caught: 0,
+      missed: new Set(),
     };
     this.challenge = challenge;
     this.layout(challenge);
@@ -1164,7 +1184,9 @@ export class Flight {
         c.options = task.options.map((o, i) =>
           make(o.label, i === task.correct, xs[i] as number, task.mechanic === 'gates' ? 1.2 : 1 - (i % 2) * 0.55, {
             ...(o.figure ? { figure: o.figure } : {}),
+            ...(o.text ? { text: o.text } : {}),
             ...(o.why ? { why: o.why } : {}),
+            ...(o.item ? { item: o.item } : {}),
           }),
         );
         break;
@@ -1189,7 +1211,7 @@ export class Flight {
         c.options = task.items.map((item, i) => {
           const row = Math.floor(i / columns);
           const col = i % columns;
-          return make(item.label, item.good, (xs[col] as number) + (row % 2 ? 0.9 : -0.7), 1.1 + ((rows - 1) / 2 - row) * tall + (col === 1 ? 0.5 : 0));
+          return make(item.label, item.good, (xs[col] as number) + (row % 2 ? 0.9 : -0.7), 1.1 + ((rows - 1) / 2 - row) * tall + (col === 1 ? 0.5 : 0), item.item ? { item: item.item } : {});
         });
         break;
       }
@@ -1205,7 +1227,7 @@ export class Flight {
     if (c.anchor >= 0) c.distance = Math.max(1, c.anchor - this.s);
     switch (c.phase) {
       case 'enter':
-        if (c.t > (c.task.mechanic === 'chain' && c.row > 0 ? 0.12 : 0.9) && !c.lesson) this.phase(c, 'think');
+        if (c.t > (c.task.mechanic === 'chain' && c.row > 0 ? 0.12 : 0.9) && !c.lesson && !c.reading) this.phase(c, 'think');
         break;
       case 'think': {
         c.thinkMs += dt * 1000;
@@ -1293,6 +1315,14 @@ export class Flight {
     c.t = 0;
   }
 
+  /** The child has read the page. Only now the question is asked, and the clock for quick answers starts. */
+  pageRead(): void {
+    const c = this.challenge;
+    if (!c?.reading) return;
+    c.reading = undefined;
+    c.t = 0;
+  }
+
   /** Answer of a number lock. */
   typed(value: number): void {
     const c = this.challenge;
@@ -1360,6 +1390,7 @@ export class Flight {
         hintUsed: c.hints > 0,
         wrong: c.wrong,
         ms: Math.round(c.thinkMs),
+        ...(c.missed.size > 0 ? { missed: [...c.missed] } : {}),
       };
       for (const event of this.source.report(result)) this.events.push({ type: 'learn', event });
       if (spec.boss) this.duel.strike(spec.final === true);
@@ -1372,6 +1403,10 @@ export class Flight {
     c.lastWrong = index;
     c.halfway = isHalfway(c.task, given);
     if (index >= 0) (c.options[index] as Option).gone = true;
+    const word = c.options[index]?.item;
+    if (word) c.missed.add(word);
+    // Of a swarm only the words that went wrong come back, of everything else the one that was asked for.
+    if (c.task.mechanic !== 'hunt' && c.task.item) c.missed.add(c.task.item);
     this.streak = 0;
     this.hurt = 0.5;
     this.dash = 0;
@@ -1381,6 +1416,7 @@ export class Flight {
     if (enough && !c.solved) {
       if (c.task.mechanic !== 'chain') {
         c.solved = true;
+        for (const o of c.options) if (o.good && !o.gone && o.item) c.missed.add(o.item);
         this.events.push({ type: 'solution' });
       }
     } else if (c.hints < c.task.hints.length) {
@@ -1454,6 +1490,7 @@ export class Flight {
       races: this.races,
       escapes: this.escapes,
       foes: this.foes,
+      ...(this.page === undefined ? {} : { page: this.page }),
     };
   }
 }

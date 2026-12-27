@@ -13,6 +13,10 @@ export interface Text {
   en: string;
 }
 
+/** Maths and Czech count for themselves: who is quick at sums must not be rushed through spelling. */
+export const SUBJECTS = ['maths', 'czech'] as const;
+export type SubjectId = (typeof SUBJECTS)[number];
+
 export const STRANDS = [
   'calc',
   'unknown',
@@ -23,6 +27,10 @@ export const STRANDS = [
   'units',
   'geometry',
   'data',
+  'spell',
+  'words',
+  'grammar',
+  'read',
 ] as const;
 export type StrandId = (typeof STRANDS)[number];
 
@@ -50,6 +58,14 @@ export const SKILLS = [
   'geometry.cubes',
   'geometry.line',
   'data.chart',
+  'spell.first',
+  'spell.second',
+  'spell.letters',
+  'words.family',
+  'words.meaning',
+  'grammar.kinds',
+  'read.facts',
+  'read.whole',
 ] as const;
 export type SkillId = (typeof SKILLS)[number];
 
@@ -206,6 +222,15 @@ export interface ExprFigure {
   lines: { text: string; mark?: [number, number] }[];
 }
 
+/**
+ * Czech words or sentences on a sheet of paper. `_` is an ink blot where a letter is missing, `*word*`
+ * is a marked word or the marked part of one.
+ */
+export interface PaperFigure {
+  kind: 'paper';
+  lines: string[];
+}
+
 export type Figure =
   | BarsFigure
   | DotsFigure
@@ -218,7 +243,8 @@ export type Figure =
   | ChartFigure
   | TableFigure
   | PatternFigure
-  | ExprFigure;
+  | ExprFigure
+  | PaperFigure;
 
 // ---------------------------------------------------------------------------------------------
 // Tasks
@@ -227,6 +253,8 @@ export type Figure =
 export interface Explanation {
   text: Text;
   figure?: Figure;
+  /** Sentences of the page that this is about, counted from 0. */
+  look?: number[];
 }
 
 interface TaskBase {
@@ -235,10 +263,16 @@ interface TaskBase {
   /** Names the underlying fact, so that the same task does not come back too soon. */
   key: string;
   /**
-   * What to do or find, at most about 90 characters. `□` marks a missing number.
+   * What to do or find, at most about 90 characters. `□` marks a missing number, `_` a missing letter.
    * Multiplication is `·`, division is `:`, minus is `−` (U+2212).
    */
   prompt: Text;
+  /** Read aloud instead of the prompt, where the prompt has a gap: "Co chybí ve slově kobyla?" */
+  spoken?: Text;
+  /** The word that this task is about. The learner brings it back when it went wrong. */
+  item?: string;
+  /** The page that has to be read first, and which of its questions this is. */
+  page?: { id: string; ask: number };
   /** The situation, for word problems: at most about 170 characters, short sentences. */
   story?: Text;
   figure?: Figure;
@@ -249,9 +283,16 @@ interface TaskBase {
 }
 
 export interface Option {
-  /** Written on the lantern: at most 7 characters. May be empty when `figure` is given. */
+  /**
+   * Written on the lantern: at most 7 characters, or a word of at most 9. A gate has room for a long name.
+   * May be empty when `figure` is given.
+   */
   label: string;
   figure?: Figure;
+  /** A long answer. It stands on the card, and only its letter (`label`) on the lantern. */
+  text?: Text;
+  /** The word on this lantern, whole, when the learner should bring it back after a mistake. */
+  item?: string;
   /** For wrong options: what the child probably did, phrased kindly. */
   why?: Text;
 }
@@ -279,7 +320,7 @@ export interface ChainTask extends TaskBase {
 /** Catch every item that fits the prompt. 8 or 9 items, 3 to 5 of them good. */
 export interface HuntTask extends TaskBase {
   mechanic: 'hunt';
-  items: { label: string; good: boolean }[];
+  items: { label: string; good: boolean; item?: string }[];
 }
 
 /** Type the number. */
@@ -314,6 +355,11 @@ export interface SkillInfo {
   exam: Text;
   /** Mechanics the generator supports, for each tier. */
   mechanics: Record<Tier, Mechanic[]>;
+  /**
+   * For skills made of single facts: how many different words have to be right before a tier is done. One
+   * who knows how "kobyla" is spelled need not know "netopýr"; with the rules of maths it is different.
+   */
+  words?: number;
 }
 
 /** Seeded random source; see `src/core/rng.ts`. */
@@ -326,7 +372,16 @@ export interface Rng {
   shuffle<T>(items: readonly T[]): T[];
 }
 
-export type Generator = (tier: Tier, mechanic: Mechanic, rng: Rng) => Task;
+/** What the learner would like to have asked. A generator keeps to it where it can. */
+export interface Wish {
+  /** Words that went wrong some days ago, the most urgent one first. */
+  items?: readonly string[];
+  /** The page to ask about, and the questions that have been asked already. */
+  page?: string;
+  asked?: readonly number[];
+}
+
+export type Generator = (tier: Tier, mechanic: Mechanic, rng: Rng, wish?: Wish) => Task;
 
 // ---------------------------------------------------------------------------------------------
 // The learner
@@ -352,13 +407,34 @@ export interface SkillState {
   box: number;
   /** Tiers whose lesson has been shown. */
   taught: Tier[];
+  /** For skills made of single facts: words that were right at the first try at the current tier. */
+  right?: string[];
 }
 
+/** A word that went wrong and will come back. */
+export interface ItemState {
+  /** How often it has been right since then. */
+  box: number;
+  /** Day on which it comes back. */
+  due: number;
+}
+
+export interface PageState {
+  /** Day on which it was read last. */
+  day: number;
+  /** Questions that have been asked. */
+  asked: number[];
+}
+
+/** Whatever is not there was not needed yet: saves from before the Czech tasks have no words and no pages. */
 export interface LearnState {
   version: 1;
   skills: Partial<Record<SkillId, SkillState>>;
-  /** Keys of the last tasks, newest last (at most 40). */
+  /** Keys of the last tasks, newest last (at most 40 for each subject). */
   history: string[];
+  /** By "skill|word". */
+  items?: Record<string, ItemState>;
+  pages?: Record<string, PageState>;
 }
 
 export interface LearnSettings {
@@ -369,9 +445,16 @@ export interface LearnSettings {
 }
 
 export interface TaskRequest {
-  /** Candidates; the engine picks among them. Must contain at least one enabled skill. */
+  /**
+   * Candidates; the engine picks among them. When none of them is enabled it takes others, but only from
+   * the same subject.
+   */
   skills: readonly SkillId[];
   mechanic: Mechanic;
+  /** Other ways to ask, if the parents left no skill that can be played with `mechanic`. */
+  or?: readonly Mechanic[];
+  /** The page that lies open. Its other questions come before a new page. */
+  page?: string;
   /** Prefer a due review from the candidates when there is one. */
   review?: boolean;
   /** Tiers above this are not offered in this place of the level. */
@@ -385,6 +468,8 @@ export interface TaskResult {
   hintUsed: boolean;
   /** Number of wrong tries. */
   wrong: number;
+  /** Words that went wrong: caught by mistake, or left over when the game showed the solution. */
+  missed?: readonly string[];
   /** Thinking time. */
   ms: number;
 }

@@ -1,17 +1,17 @@
-import { BADGES } from '../game/badges';
+import { badgesFor } from '../game/badges';
 import { batOf } from '../game/crew';
 import { LEVELS } from '../game/levels';
 import { type ModeId, MODES } from '../game/modes';
 import type { Patrol } from '../game/patrol';
-import { type HeroId, LEVEL_IDS, type LevelId } from '../game/types';
+import { type HeroId, type LevelId, numberOf } from '../game/types';
 import type { SkillId } from '../learn/types';
 import type { Pause, Pilot } from '../save/save';
 import { batName, portrait } from './cast';
 import { h, icon, photo } from './dom';
 import { dust, medalSvg, modeIcon, pin } from './drawings';
-import { moons } from './map';
 import { header } from './screens';
 import { number, t, tr } from './strings';
+import { haul } from './treasures';
 import { prose } from './words';
 
 /** The last look before a flight: what it is like, what can be won, how and with whom to fly. */
@@ -84,10 +84,10 @@ export function briefingScreen(pilot: Pilot, id: LevelId, pause: Pause | null, s
   const level = LEVELS[id];
   const p = pilot.levels[id];
   let mode: ModeId = pause?.mode ?? 'normal';
-  const badges = BADGES.map((b) => {
+  const badges = badgesFor(id).map((b) => {
     const have = p?.badges.includes(b.id) ?? false;
     const soFar = b.id === 'swift' && !have && p?.air ? ` ${t('soFar', { n: Math.ceil(p.air) })}` : '';
-    return h('li', { class: have ? 'have' : '' }, pin(b.id, have), h('span', {}, h('b', {}, tr(b.name)), ` ${prose(b.text).replace('{n}', String(level.swift))}${soFar}`));
+    return h('li', { class: have ? 'have' : '' }, pin(b.id, have, '', b.sign), h('span', {}, h('b', {}, tr(b.name)), ` ${prose(b.text).replace('{n}', String(level.swift))}${soFar}`));
   });
   const start = pause
     ? [
@@ -107,9 +107,9 @@ export function briefingScreen(pilot: Pilot, id: LevelId, pause: Pause | null, s
         'div',
         { class: 'look' },
         photo(`level-${id}`, 'wing'),
-        h('span', { class: 'num' }, String(LEVEL_IDS.indexOf(id) + 1)),
+        h('span', { class: 'num' }, String(numberOf(id))),
         p?.medal ? h('span', { class: 'medal', html: medalSvg(p.medal) }) : null,
-        h('div', { class: 'under' }, moons(p?.gems ?? 0), p?.best ? h('span', { class: 'best' }, h('small', {}, t('best')), number(p.best)) : null),
+        h('div', { class: 'under' }, haul(id, p?.gems ?? 0), p?.best ? h('span', { class: 'best' }, h('small', {}, t('best')), number(p.best)) : null),
       ),
       h(
         'div',

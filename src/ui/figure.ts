@@ -395,5 +395,14 @@ export function figureSvg(figure: Figure, lang: Lang): string {
       });
       return svg(w, figure.lines.length * 40 + 8, out, figure.lines.map((l) => l.text).join('; '));
     }
+    case 'paper': {
+      // On a page `paperNode` sets these lines as text that can wrap; this is the picture of them.
+      const w = Math.max(...figure.lines.map((line) => line.length)) * 14 + 28;
+      const lines = figure.lines.map((line, i) => {
+        const parts = line.split('*').map((part, k) => `<tspan${k % 2 ? ` fill="${TONES.b}"` : ''}>${esc(part.replace(/_/g, '●'))}</tspan>`);
+        return `<text x="${r1(w / 2)}" y="${24 + i * 36}" font-size="24" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${INK}">${parts.join('')}</text>`;
+      });
+      return svg(w, figure.lines.length * 36 + 12, lines.join(''), figure.lines.join('; ').replace(/\*/g, ''));
+    }
   }
 }

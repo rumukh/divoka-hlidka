@@ -1,6 +1,7 @@
 /** Tiny helpers for building the interface. */
 
 import type { Figure, Lang } from '../learn/types';
+import { BLOT_PATH } from './blot';
 import { figureSvg } from './figure';
 
 type Child = Node | string | null | undefined | false;
@@ -52,6 +53,7 @@ const ICONS: Record<string, string> = {
   bat: '<path d="M12 8.800C10.600 6.400 9.200 5.200 8.700 5c.3 1.400.4 2.500.5 3.700C5.600 7 2.500 8.300.6 11.600c2.400-.6 3.700-.1 4.200 1.700 1.700-.6 3-.2 3.600 1.500 1.300-.5 2.500 0 3.600 2.700 1.100-2.700 2.300-3.200 3.600-2.700.6-1.700 1.900-2.100 3.600-1.500.5-1.800 1.800-2.300 4.200-1.700-1.900-3.300-5-4.600-8.600-2.900.1-1.200.2-2.300.5-3.700-.5.200-1.900 1.400-3.300 3.800z" fill="currentColor"/>',
   school: '<path d="M12 4L1.800 9 12 14l10.200-5z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/><path d="M6 12.500v4.300c3 2.900 9 2.900 12 0v-4.300l-6 2.900z" fill="currentColor" opacity=".75"/><path d="M20.600 10v6.200" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="20.600" cy="17.600" r="1.500" fill="currentColor"/>',
   book: '<path d="M12 6.300C9.500 4.300 6 4 2.800 4.800v13.400C6 17.400 9.500 17.700 12 19.700c2.500-2 6-2.300 9.200-1.500V4.800C18 4 14.500 4.300 12 6.300z" fill="currentColor" opacity=".35"/><path d="M12 6.300C9.500 4.300 6 4 2.800 4.800v13.400C6 17.400 9.500 17.700 12 19.700c2.500-2 6-2.300 9.200-1.500V4.800C18 4 14.500 4.300 12 6.300zm0 0v13.400" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  pages: '<path d="M6.500 2.800H15l4 4v12.400a2 2 0 0 1-2 2H6.500a2 2 0 0 1-2-2V4.800a2 2 0 0 1 2-2z" fill="currentColor"/><path d="M8 9.500h7.500M8 13h7.500M8 16.500h4.500" stroke="#141a55" stroke-width="1.800" stroke-linecap="round" opacity=".75"/><path d="M15 2.800v4h4" fill="none" stroke="#141a55" stroke-width="1.400" stroke-linejoin="round" opacity=".6"/>',
   paw: '<path d="M12 11.800c-2.900 0-5.600 3.400-5.600 5.900 0 2.600 2.700 2.500 5.600 2.500s5.600.1 5.600-2.500c0-2.500-2.700-5.900-5.600-5.900z" fill="currentColor"/><ellipse cx="4.900" cy="11.300" rx="2" ry="2.600" transform="rotate(-24 4.900 11.300)" fill="currentColor"/><ellipse cx="9.200" cy="6.800" rx="2.100" ry="2.900" transform="rotate(-7 9.200 6.800)" fill="currentColor"/><ellipse cx="14.800" cy="6.800" rx="2.100" ry="2.900" transform="rotate(7 14.800 6.800)" fill="currentColor"/><ellipse cx="19.100" cy="11.300" rx="2" ry="2.600" transform="rotate(24 19.100 11.300)" fill="currentColor"/>',
   cup: '<path d="M7 3.500h10V9a5 5 0 0 1-10 0z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/><path d="M7 5H3.600c0 3.400 1.200 5.200 3.800 5.600M17 5h3.400c0 3.400-1.200 5.200-3.800 5.600" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 13.500v4M8 20.300h8" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>',
   sky: '<path d="M4 17.500l5.500-9 4.700 5.200L20 5.500" fill="none" stroke="currentColor" stroke-width="1.700" stroke-dasharray="2 2.200" stroke-linecap="round"/><path d="M9.500 4.500l1 2.900 2.900 1-2.900 1-1 2.900-1-2.900-2.900-1 2.900-1zM4 14.500l.8 2.200 2.200.8-2.200.8L4 20.500l-.8-2.200-2.200-.8 2.200-.8zM14.300 10.800l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8zM20 2l.9 2.600 2.600.9-2.600.9L20 9l-.9-2.600-2.600-.9 2.600-.9z" fill="currentColor"/>',
@@ -112,12 +114,20 @@ export function photo(name: string, instead: string | Element, kind = ''): HTMLE
 /** A bar that is filled to a share of its length. */
 export const gauge = (share: number, kind = ''): HTMLElement => h('span', { class: `gauge ${kind}` }, h('i', { style: { width: `${Math.round(Math.min(1, Math.max(0, share)) * 1000) / 10}%` } }));
 
-/** Text of a task: `□` becomes a drawn box, line breaks are balanced by CSS. */
+/** Where a letter is missing, a mosquito has left a blot of ink. */
+const BLOT = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${BLOT_PATH}" fill="currentColor"/><ellipse cx="14.500" cy="13.500" rx="3.200" ry="2" fill="#fff" opacity=".35" transform="rotate(-28 14.500 13.500)"/></svg>`;
+
+/** Text of a task: `□` becomes a drawn box, `_` a blot of ink, `*this*` is marked. CSS balances the lines. */
 export function taskText(text: string): DocumentFragment {
   const fragment = document.createDocumentFragment();
-  text.split('□').forEach((part, i) => {
-    if (i > 0) fragment.append(h('span', { class: 'box', 'aria-label': '?' }));
-    fragment.append(part);
+  text.split('*').forEach((piece, k) => {
+    const into = k % 2 ? h('mark') : fragment;
+    for (const part of piece.split(/([□_])/)) {
+      if (part === '□') into.append(h('span', { class: 'box', 'aria-label': '?' }));
+      else if (part === '_') into.append(h('span', { class: 'blot', 'aria-label': '?', html: BLOT }));
+      else into.append(part);
+    }
+    if (into !== fragment) fragment.append(into);
   });
   return fragment;
 }
@@ -170,6 +180,8 @@ export function moveFocus(root: HTMLElement, direction: 'left' | 'right' | 'up' 
 
 /** A figure that grows with the text around it, like everything else on the page. */
 export function figureNode(figure: Figure, lang: Lang, className: string, size = 1): HTMLElement {
+  // A long sentence has to wrap, so words on paper are set as text. A word alone is written large.
+  if (figure.kind === 'paper') return h('div', { class: `${className} paper ${figure.lines.length === 1 && !figure.lines[0]?.includes(' ') ? 'word' : ''}`, lang: 'cs' }, ...figure.lines.map((line) => h('p', {}, taskText(line))));
   const box = h('div', { class: className, html: figureSvg(figure, lang) });
   const svg = box.querySelector('svg');
   if (svg) svg.style.width = `${((Number(svg.getAttribute('width')) || 200) / 16) * size}rem`;

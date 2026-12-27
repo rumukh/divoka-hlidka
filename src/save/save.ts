@@ -8,9 +8,11 @@ import { type ModeId, MODES, type TrialId } from '../game/modes';
 import { combine, type Perks } from '../game/perks';
 import { BEST, measure, reached, TALLIES, type Tally } from '../game/progress';
 import { type LessonId, SCHOOL, schoolPerks, spent } from '../game/school';
-import type { FlightResult, HeroId, LevelDef, LevelId } from '../game/types';
-import { chapterOf, CHAPTERS, LEVEL_IDS } from '../game/types';
-import type { Lang, LearnState, SkillId, Tier } from '../learn/types';
+import type { Chapter, FlightResult, HeroId, LevelDef, LevelId } from '../game/types';
+import { ALL_LEVELS, chapterOf, CHAPTERS, inLibrary, LEVEL_IDS, LIBRARY, PLACES } from '../game/types';
+import { subjectOf } from '../learn/curriculum';
+import { SKILLS } from '../learn/types';
+import type { Lang, LearnState, SkillId, SubjectId, Tier } from '../learn/types';
 
 /**
  * Saved games. They stay in this browser (localStorage, one key for all pilots); parents can export
@@ -100,6 +102,8 @@ export interface Pilot {
   album: string[];
   patrol: PatrolLog;
   pause: Pause | null;
+  /** What the last flight was about, so that the other subject can be suggested next. */
+  flown: SubjectId;
 }
 
 export interface SaveFile {
@@ -152,6 +156,7 @@ export function newPilot(name: string, lang: Lang = 'cs'): Pilot {
     album: [],
     patrol: { day: 0, row: 0, best: 0 },
     pause: null,
+    flown: 'maths',
   };
 }
 
@@ -167,7 +172,7 @@ export function restorePilot(value: unknown): Pilot | null {
   if (typeof v.name !== 'string' || typeof v.id !== 'string') return null;
   const base = newPilot(v.name);
   const levels: Pilot['levels'] = {};
-  for (const id of LEVEL_IDS) {
+  for (const id of ALL_LEVELS) {
     const p = v.levels?.[id];
     if (p && typeof p.best === 'number') {
       levels[id] = {
@@ -191,7 +196,7 @@ export function restorePilot(value: unknown): Pilot | null {
   if (isObject(v.learned)) for (const { id, steps } of SCHOOL) if (count(v.learned[id])) learned[id] = count(v.learned[id], steps.length);
   const tally: Pilot['tally'] = {};
   if (isObject(v.tally)) for (const key of TALLIES) if (count(v.tally[key])) tally[key] = count(v.tally[key]);
-  const pause = isObject(v.pause) && isObject(v.pause.at) && LEVEL_IDS.includes(v.pause.level as LevelId) ? (v.pause as unknown as Pause) : null;
+  const pause = isObject(v.pause) && isObject(v.pause.at) && ALL_LEVELS.includes(v.pause.level as LevelId) ? (v.pause as unknown as Pause) : null;
   const owned = new Set([...base.owned, ...(Array.isArray(v.owned) ? v.owned.filter((x): x is string => typeof x === 'string') : [])]);
   return {
     ...base,
@@ -214,6 +219,7 @@ export function restorePilot(value: unknown): Pilot | null {
     album: known(ALBUM.map((c) => c.id), v.album),
     patrol: { day: count(v.patrol?.day), row: count(v.patrol?.row), best: count(v.patrol?.best) },
     pause,
+    flown: v.flown === 'czech' ? 'czech' : 'maths',
   };
 }
 
@@ -316,14 +322,30 @@ export class SaveStore {
 
 const done = (pilot: Pilot, id: LevelId): boolean => (pilot.levels[id]?.medal ?? 0) > 0;
 
-/** A flight opens when the one before it is done. Whoever has flown it before may do so again. */
-export function levelOpen(pilot: Pilot, id: LevelId): boolean {
-  const i = LEVEL_IDS.indexOf(id);
-  return i === 0 || done(pilot, id) || done(pilot, LEVEL_IDS[i - 1] as LevelId);
+/** The flight that opens this one; null for the very first. The library opens after the first flight of the world. */
+export function opener(id: LevelId): LevelId | null {
+  const way = inLibrary(id) ? LIBRARY.levels : LEVEL_IDS;
+  const i = way.indexOf(id);
+  return i > 0 ? (way[i - 1] as LevelId) : inLibrary(id) ? (LEVEL_IDS[0] as LevelId) : null;
 }
 
-/** The flight to go on with: the first one that is open and not done. */
+/** A flight opens when the one before it is done. Whoever has flown it before may do so again. */
+export function levelOpen(pilot: Pilot, id: LevelId): boolean {
+  const before = opener(id);
+  return before === null || done(pilot, id) || done(pilot, before);
+}
+
+/** The flight of the world to go on with: the first one that is open and not done. */
 export const nextLevel = (pilot: Pilot): LevelId | null => LEVEL_IDS.find((id) => levelOpen(pilot, id) && !done(pilot, id)) ?? null;
+
+/** Parents can switch off Czech altogether. Then there is no library. */
+export const hasCzech = (pilot: Pilot): boolean => SKILLS.some((id) => subjectOf(id) === 'czech' && !pilot.settings.disabled.includes(id));
+
+/** What lies on the map. The library is next door to the home cave. */
+export const landsOf = (pilot: Pilot): readonly Chapter[] => (hasCzech(pilot) ? [LIBRARY, ...CHAPTERS] : CHAPTERS);
+
+/** The same in the library. */
+export const nextInLibrary = (pilot: Pilot): LevelId | null => (hasCzech(pilot) ? (LIBRARY.levels.find((id) => levelOpen(pilot, id) && !done(pilot, id)) ?? null) : null);
 
 /** The night patrol flies as soon as there is a chapter to fly through. */
 export const patrolOpen = (pilot: Pilot): boolean => measure(pilot, 'chapters') > 0;
@@ -468,9 +490,10 @@ export function bookFlight(pilot: Pilot, level: LevelDef, result: FlightResult, 
   const dust = result.dust + result.medal * 20 + (firstTime ? 60 : 0) + newBadges.length * BADGE_DUST + (MODES.find((m) => m.id === trial)?.dust ?? 0);
   pilot.dust += dust;
   pilot.pause = null;
+  pilot.flown = inLibrary(id) ? 'czech' : 'maths';
   tally(pilot, result, streak);
   logDay(pilot, result);
-  const chapter = firstTime && CHAPTERS.find((c) => c.id === chapterOf(id))?.levels.at(-1) === id;
+  const chapter = firstTime && PLACES.find((c) => c.id === chapterOf(id))?.levels.at(-1) === id;
   return { dust, record, firstTime, badges, newBadges, trial, secret, chapter };
 }
 

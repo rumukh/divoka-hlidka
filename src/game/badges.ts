@@ -1,12 +1,21 @@
 import type { Text } from '../learn/types';
-import type { FlightResult, LevelDef } from './types';
+import { type FlightResult, inLibrary, type LevelDef, type LevelId } from './types';
 
 /** Five badges can be earned in every flight. They need not come in the same one. */
 export type BadgeId = 'sums' | 'clean' | 'hunter' | 'scout' | 'swift';
 
 const t = (cs: string, en: string): Text => ({ cs, en });
 
-export const BADGES: readonly { id: BadgeId; name: Text; text: Text; earned(level: LevelDef, r: FlightResult): boolean }[] = [
+export interface Badge {
+  id: BadgeId;
+  name: Text;
+  text: Text;
+  /** Another drawing than usual. */
+  sign?: string;
+  earned(level: LevelDef, r: FlightResult): boolean;
+}
+
+export const BADGES: readonly Badge[] = [
   {
     id: 'sums',
     name: t('Počtář', 'Number wizard'),
@@ -38,6 +47,14 @@ export const BADGES: readonly { id: BadgeId; name: Text; text: Text; earned(leve
     earned: (level, r) => r.air - (r.secrets.length > 0 ? SECRET_TIME : 0) <= level.swift,
   },
 ];
+
+/** The same badges in the library, where words are read and letters are found. */
+const IN_LIBRARY: readonly Badge[] = BADGES.map((badge) => {
+  if (badge.id === 'sums') return { ...badge, name: t('Knihomol', 'Bookworm'), sign: 'book' };
+  if (badge.id === 'scout') return { ...badge, text: t('Tři zlatá písmena a tajná chodba v jednom letu.', 'Three golden letters and the secret passage in one flight.') };
+  return badge;
+});
+export const badgesFor = (level: LevelId | 'patrol'): readonly Badge[] => (inLibrary(level) ? IN_LIBRARY : BADGES);
 
 /** Whoever explores a secret passage is not late because of it. */
 const SECRET_TIME = 26;

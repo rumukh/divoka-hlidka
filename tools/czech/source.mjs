@@ -13,7 +13,7 @@ export const SKIP = `
   velryba korýš krunýř měkkýš mořský hvězdice medúza útes úlovek ústí příliv zátoka maják námořník korál přístav delfín
   vysychat posypat uplynout ubývat zbýt pobyt ubytovna obyvatelka zapýřit pýřit čepýřit načepýřený nachomýtnout zasyčet
   syknout sykot přibývat vysypat rozsypat nasypat bývat dobytčí býčí býložravec mlýnský zablýsknout blyštět neobyčejný
-  mlynářka tygr trojúhelník neúplný neúspěch nenasytný jemně vískat prostý sírový hýbat nyní příbytek bidlo děti mytí mýval nabít opylovat pít plyn rozbít ty umýt vířit zavýskat umyvadlo úkryt vytí zavýt
+  usychat pyšnit mlynářka tygr trojúhelník neúplný neúspěch nenasytný jemně vískat prostý sírový hýbat nyní příbytek bidlo děti mytí mýval nabít opylovat pít plyn rozbít ty umýt vířit zavýskat umyvadlo úkryt vytí zavýt
 `.split(/\s+/).filter(Boolean);
 
 /** Words related to the words of the school rhymes. Those of the bank are added to them. */
@@ -66,7 +66,7 @@ export const LISTED = {
     vydra: v[y]dří`,
   z: `
     jazyk: jaz[ý]ček
-    nazývat: oz[ý]vat vyz[ý]vat`,
+    nazývat: vyz[ý]vat`,
 };
 
 /** The prefix vy-, vý-. */
@@ -77,10 +77,10 @@ export const PREFIX = `
 
 /** i and í after the same consonants, in words that belong to no rhyme. */
 export const OTHER = {
-  b: 'b[í]lý nab[í]dka ob[i]lí bab[i]čka sb[í]rka b[í]lek žab[i]čka zlob[i]t b[i]tva kab[i]na rub[í]n b[i]č holub[i]ce sb[í]rat vyb[í]rat nab[í]zet slab[i]ka prob[í]hat b[í]da chlub[i]t hlub[i]na krab[i]ce',
+  b: 'b[í]lý nab[í]dka ob[i]lí bab[i]čka sb[í]rka b[í]lek žab[i]čka zlob[i]t b[i]tva kab[i]na rub[í]n b[i]č holub[i]ce sb[í]rat vyb[í]rat nab[í]zet slab[i]ka prob[í]hat b[í]da hlub[i]na krab[i]ce',
   l: 'l[i]ška l[í]pa l[i]st kl[i]d bl[í]zko pl[í]ce l[í]ný mal[i]na l[í]mec l[í]zat kl[í]č sl[í]bit sl[i]na vel[i]ký hl[í]na hl[í]dat ul[i]ce kal[i]ch hol[i]č pol[i]ce tal[í]ř l[i]monáda l[í]vanec kl[í]ště l[í]tost pal[i]vo bal[í]k mal[í]ř kl[i]ka bl[i]kat l[i]tr obl[í]bený kol[i]břík',
   m: 'm[i]lý m[i]nce m[í]č m[í]sto m[í]sa m[í]chat m[í]rný m[í]řit m[i]nuta zm[i]je kom[í]n um[í]rat sm[í]ch zm[í]nka kom[i]ník m[i]minko m[i]nulý zm[i]zet krm[i]t krm[í]tko zlom[i]t m[i]ska m[i]str sm[í]řit',
-  p: 'p[i]vo p[i]lný p[í]rko p[í]sek p[í]seň p[í]smeno op[i]ce čep[i]ce lup[i]č p[i]lot šp[í]na kap[i]tán p[í]šťala skup[i]na šp[i]čka p[i]škot pap[í]r p[i]ha p[i]lník p[í]pat zp[í]vat p[i]rát slep[i]ce kap[i]tola',
+  p: 'p[i]vo p[i]lný p[í]rko p[í]sek p[í]seň op[i]ce čep[i]ce lup[i]č p[i]lot šp[í]na kap[i]tán p[í]šťala skup[i]na šp[i]čka p[i]škot pap[í]r p[i]ha p[i]lník p[í]pat zp[í]vat p[i]rát slep[i]ce kap[i]tola',
   s: 's[í]la s[i]lný s[i]lnice s[i]rka s[i]rup s[i]rotek nos[i]t pros[i]t pros[i]nec měs[í]c tis[í]c kos[i]t s[í]dlo s[í]dliště os[i]ka pos[í]lat vys[í]lač s[i]gnál dus[i]t has[i]č has[i]t us[í]nat',
   v: 'v[í]tr v[i]dět v[í]tat v[í]čko v[í]těz v[í]ko v[i]dlička v[i]šeň v[í]no zv[í]ře kv[í]tí sv[í]tit sv[í]čka nov[i]ny pov[í]dat prav[í]tko lav[i]ce v[i]chr v[i]tamín rukav[i]ce hv[í]zdat v[í]kend lov[i]t bav[i]t slav[í]k v[i]set sv[i]šť',
   z: 'z[i]ma z[í]tra z[í]vat voz[í]k mez[i] z[í]skat jez[í]rko roz[i]nka voz[i]dlo hroz[i]t vz[í]t muz[i]ka z[i]mní voz[i]t kaz[i]t mraz[i]vý raz[í]tko jez[i]nka',
@@ -88,7 +88,7 @@ export const OTHER = {
 
 export const LETTERS = {
   /** y and ý after h, ch, k, r, d, t, n. */
-  hard: 'r[y]ba r[y]bář r[y]bník r[y]chlý k[y]tka k[y]tara k[ý]chat k[y]selý ch[y]ba ch[y]tat ch[y]trý d[ý]ně d[ý]m d[ý]chat t[ý]den t[y]kev t[y]č r[ý]ma r[ý]č r[ý]že r[y]tíř kr[y]sa mot[ý]l sek[y]ra k[ý]vat ch[ý]še kor[y]to d[ý]ka',
+  hard: 'r[y]ba r[y]bář r[y]bník r[y]chlý k[y]tka k[y]tara k[ý]chat k[y]selý ch[y]ba ch[y]tat ch[y]trý d[ý]ně d[ý]m d[ý]chat t[ý]den t[y]kev t[y]č r[ý]ma r[ý]č r[ý]že r[y]tíř kr[y]sa mot[ý]l k[ý]vat ch[ý]še kor[y]to d[ý]ka',
   /** i and í after ž, š, č, ř, c, j. */
   soft: 'ž[í]zeň ž[i]rafa ž[i]vý ž[i]dle š[i]roký š[i]ška koš[í]k č[í]slo č[i]stý č[í]hat uč[i]tel poč[í]tač ř[í]kat ř[í]dit ř[í]jen kř[í]da př[í]roda př[í]tel c[i]bule c[í]tit j[í]dlo j[í]zda j[i]skra j[i]tro zaj[í]c kraj[í]c vaj[í]čko pavuč[i]na oř[í]šek ž[í]žala',
   /** i and í after d, t, n: the ear decides. */
@@ -123,9 +123,19 @@ export const PAIRS = `
   stro[p] b v stropy
   čá[p] b v čápi
   slou[p] b v sloupy
+  příko[p] b v příkopy
+  ší[p] b v šípy
+  sli[b] p v sliby
   mrá[z] s c mrazu
   obra[z] s c obrazy
   vů[z] s c vozy
+  prova[z] s c provazy
+  řetě[z] s c řetězy
+  vítě[z] s c vítězi
+  dopi[s] z c dopisy
+  autobu[s] z c autobusy
+  kaktu[s] z c kaktusy
+  kompa[s] z c kompasy
   pe[s] z š pejsek
   hla[s] z c hlasy
   no[s] z š nosy
@@ -205,13 +215,13 @@ export const SENTENCES = {
     Rozb[i]tá lucerna už nesvítí.
     V ob[ý]vacím pokoji hoří svíčka. | obyvatel
     Na louce se pase kob[y]la s hříbětem. | kobyla
-    Po bouřce zb[y]l jen jeden most. | být
+    Po povodni zb[y]l jen jeden most. | být
     Na poli už zraje ob[i]lí.
     Kovář b[i]je kladivem do železa.
     Tohle není ob[y]čejná lucerna. | obyčej
     Babička suší b[y]linky na půdě. | bylina
     Rytíři dob[y]li hrad. | být
-    Zvon b[i]l dvanáctkrát.
+    Zvon b[i]l na poplach.
     Kdo vyhrál tu b[i]tvu?`,
   l: `
     Sl[y]šíš, jak houká sova? | slyšet
@@ -219,14 +229,14 @@ export const SENTENCES = {
     Nad lesem se bl[ý]ská. | blýskat
     Kočka l[í]že mléko z misky.
     V zimě jezdíme na l[y]žích. | lyže
-    Potok pl[y]ne pomalu údolím. | plynout
+    Čas na hlídce pl[y]ne rychle. | plynout
     Nepl[ý]tvej vodou! | plýtvat
     U cesty stojí stará l[í]pa.
     Ml[y]nář nese pytel mouky. | mlýn
     Po poli běží rezavá l[i]ška.
     Čáp pol[y]ká rybu. | polykat
     Na zdi se vyhřívá l[í]ný kocour.
-    Pod postelí spí pl[y]šový medvěd. | plyš
+    Pod postelí leží pl[y]šový medvěd. | plyš
     Dědeček má l[y]sou hlavu. | lysý
     Bl[í]zko mostu bydlí vodník.`,
   m: `
@@ -256,7 +266,7 @@ export const SENTENCES = {
     Hvězdy se třp[y]tí nad lesem. | třpytit
     Kdo v noci klop[ý]tl o kořen? | klopýtat
     Pod kamenem spí slep[ý]š. | slepýš
-    Slep[í]š mi ten papír?
+    Slep[í]š mi ten roztržený papír?
     Kůň má měkké p[y]sky. | pysk
     U řeky je jemný p[í]sek.
     Na dopise je krásné p[í]smo.
@@ -270,17 +280,17 @@ export const SENTENCES = {
     Rybář hodil do vody s[í]ť.
     Had s[y]čí v trávě. | syčet
     Pekař s[y]pe cukr na koláče. | sypat
-    Květiny bez vody us[y]chají. | usychat
     Maso na ohni je ještě s[y]rové. | syrový
     Obr měl velkou s[í]lu.
     Na střeše houká s[ý]ček. | sýček
     Na poli pobíhá s[y]sel. | sysel
     V pros[i]nci napadl sníh.
+    Můžu tě pros[i]t o pomoc?
     Holubi nos[i]li dopisy.`,
   v: `
     V lese houká v[ý]r. | výr
-    Loďku stáhl vodní v[í]r.
-    Vlci v[y]jí na měsíc. | výt
+    Loďku stáhl pod hladinu v[í]r.
+    Vlci v noci v[y]jí. | výt
     Děti v[i]jí věnce z květin.
     Věž je velmi v[y]soká. | vysoký
     V řece žije v[y]dra. | vydra
@@ -303,7 +313,7 @@ export const SENTENCES = {
     Z[í]tra bude úplněk.
     Unavený kocour z[í]vá.
     V z[i]mě ježek spí.
-    Mez[i] stromy svítí okno.`,
+    Mez[i] stromy svítí okno chalupy.`,
   /** The rule follows from the letter and its neighbours. */
   letters: `
     V potoce plavou r[y]by.
@@ -323,7 +333,7 @@ export const SENTENCES = {
     Za světlem letí m[ů]ra.
     Ježek se vrací dom[ů].
     V noci bude [ú]plněk.
-    Za mrakem je [ú]zký srpek měsíce.
+    Mezi mraky je [ú]zký srpek měsíce.
     Na kopci stojí starý hra[d].
     Po rybníku pluje lo[ď].
     V noci udeřil mrá[z].
@@ -340,7 +350,7 @@ export const SENTENCES = {
     Nad lesem vyšel m[ě]síc.
     D[ě]ti už spí.
     N[ě]kdo klepe na dveře.
-    Kotě je m[ě]kké jako peří.`,
+    Kotě má m[ě]kký kožíšek.`,
 };
 
 /**
@@ -352,18 +362,18 @@ export const FAMILIES = `
   voda | [vod]ník [vod]ní [vod]ička [vod]opád pod[vod]ní | vodit závod důvod | řeka mokrý pít déšť
   ryba | [ryb]ář [ryb]ník [ryb]ička [ryb]í [ryb]ařit | rybíz rychlý | kapr udice potok
   noc | [noč]ní půl[noc] [noc]leh | nos nosič noty | tma měsíc spát hvězda
-  hora | [hor]ský [hor]al po[hoř]í | hořet hořký horký | kopec skála vrchol
+  hora | [hor]ský [hor]olezec po[hoř]í | hořet hořký horký | kopec skála vrchol
   zub | [zub]ař [zub]ní [zoub]ek [zub]atý | zubr zobat | pusa jazyk kartáček
-  myš | [myš]ák [myš]ka [myš]í | myslet myslivec | krysa sýr kočka
-  let | [let]adlo [let]ec [let]iště vý[let] při[let]ět | léto letos letní | pták křídlo vítr
-  zima | [zim]ní [zim]ník za[zim]ovat | zinek zívat | sníh led kabát
-  dům | [dom]ek [dom]ácí [dom]ov [dom]ovník | domino důl | střecha okno stavět
+  myš | [myš]ák [myš]ka [myš]ička | myslet myslivec | krysa sýr kočka
+  let | [let]adlo [let]ec [let]iště od[let] při[let]ět | léto letos letní | pták křídlo vítr
+  zima | [zim]ní [zim]oviště za[zim]ovat | zinek zívat | sníh led kabát
+  dům | [dom]ek [dom]ácí [dom]ov [dom]eček | domino důl | střecha okno stavět
   hvězda | [hvězd]ář [hvězd]ný [hvězd]ička sou[hvězd]í | hvízdat hnízdo | měsíc nebe zářit
   mráz | [mraz]ivý z[mrz]lina [mrz]nout [mraz]ík | mrak mravenec mrkev | led zima vločka
   sníh | [sněh]ulák [sněž]it [sněž]ný | snídaně sníst snaha | zima vločka lyže
   slovo | [slov]ník [slov]ní [slov]íčko | slon sloup slavík | věta písmeno mluvit
-  kniha | [knih]ovna [kníž]ka [knih]ař | kníže knír knoflík | číst strana papír
-  psát | [pís]mo [pís]meno do[pis] pod[pis] zá[pis] [pis]atel | písek píseň pískat | tužka sešit číst
+  kniha | [knih]ovna [kníž]ka [knih]ovník | kníže knír knoflík | číst strana papír
+  psát | [pís]mo [pís]meno do[pis] pod[pis] zá[pis] [ps]aní | písek píseň pískat | tužka sešit číst
   malovat | [mal]íř [mal]ba na[mal]ovat | malý malina | barva štětec obraz kreslit
   plavat | [plav]ec [plav]ky [plav]čík za[plav]at | plakat plamen | voda bazén loď
   škola | [škol]ní [škol]ák [škol]ník [škol]ka | škoda skála | učitel třída žák
@@ -380,9 +390,9 @@ export const FAMILIES = `
   med | [med]ový [med]ovník [med]ovina | medaile měď | včela úl sladký
   hlava | [hlav]ička [hlav]ní [hlav]atý | hlad hlas hladký | vlasy čelo klobouk
   strach | [straš]it [straš]ný [straš]idlo [straš]ák | strana strakatý | tma utíkat odvaha
-  pes | [ps]í [pejs]ek [ps]ovod | pestrý pěst | kočka bouda štěkat
+  pes | [ps]í [pejs]ek [ps]ík | pestrý pěst | kočka bouda štěkat
   včela | [včel]ař [včel]í [včel]ka [včel]ín | včera včas | med úl květ
-  zpívat | [zpěv]ák [zpěv] [zpěv]ník za[zpív]at | zpátky zpráva | píseň hudba nota
+  zpívat | [zpěv]ák [zpěv] [zpěv]ník za[zpív]at | zpátky zpráva | kytara hudba nota
 `;
 
 /** word > the opposite > two others that are not. */
@@ -410,7 +420,7 @@ export const OPPOSITES = `
   silný > slabý > velký statečný
   dlouhý > krátký > vysoký rovný
   široký > úzký > dlouhý velký
-  hluboký > mělký > vysoký studený
+  hluboký > mělký > čistý studený
   ostrý > tupý > špičatý tvrdý
   drahý > levný > vzácný velký
   zdravý > nemocný > silný veselý
@@ -475,7 +485,6 @@ export const SAME = `
   neznámý > cizí > známý slavný
   moudrý > rozumný > hloupý starý
   hluk > rámus > ticho hudba
-  křehký > rozbitný > tvrdý hladký
   loď > koráb > voda vlak
 `;
 
@@ -485,17 +494,17 @@ export const SAME = `
  */
 export const GROUPS = `
   hmyz | hmyz | insects | komár včela mravenec motýl brouk moucha čmelák | pavouk žížala
-  pták | ptáky | birds | sova čáp vrabec kos sýkora čejka datel | netopýr motýl
+  pták | ptáky | birds | sova čáp vrabec kos sýkora vlaštovka datel | netopýr motýl
   strom | stromy | trees | dub lípa buk smrk borovice bříza javor | keř tráva
-  ovoce | ovoce | fruit | jablko hruška švestka jahoda třešeň malina | mrkev oříšek
+  ovoce | ovoce | fruit | jablko hruška švestka jahoda třešeň malina | mrkev cibule
   zelenina | zeleninu | vegetables | mrkev okurka květák cibule zelí kedlubna | jahoda houba
   nářadí | nářadí | tools | kladivo pila kleště sekera pilník lopata | hřebík dřevo
   nábytek | nábytek | furniture | stůl židle skříň postel lavice křeslo | dveře okno
   oblečení | oblečení | clothes | kabát sukně svetr kalhoty košile bunda | deštník skříň
   nádobí | nádobí | dishes | talíř hrnek hrnec miska konvice sklenice | stůl polévka
   savec | savce | mammals | netopýr ježek vydra myš liška kůň krtek | sova žába
-  květina | květiny | flowers | růže tulipán sněženka kopretina chrpa narcis | dub mech
-  *počasí | slova o počasí | words about the weather | déšť bouřka mlha sníh vítr mráz | deštník teploměr
+  květina | květiny | flowers | růže tulipán sněženka kopretina fialka narcis | dub mech
+  *počasí | slova o počasí | words about the weather | déšť bouřka mlha sníh vítr mráz | kámen lampa
   *rodina | členy rodiny | family members | teta strýc babička bratr sestra dědeček | soused učitel
   *tělo | části těla | parts of the body | ruka koleno ucho nos hlava loket | čepice bota
   měsíc | měsíce v roce | months | leden březen květen červenec září listopad | středa podzim
@@ -518,14 +527,13 @@ export const ROOTS = `
   zima zimní přezimovat -
   let letecký letět letecky
   tma tmavý ztmavnout tmavě
-  práce pracovní pracovat pracovně
+  práce pracovní pracovat -
   radost radostný - radostně
   smích směšný - směšně
   noc noční přenocovat -
-  skok skákavý skákat -
+  skok skákací skákat -
   chyba chybný chybovat chybně
   vtip vtipný vtipkovat vtipně
-  zvuk zvučný zvučet zvučně
   barva barevný obarvit barevně
 `;
 
@@ -545,14 +553,14 @@ export const KINDS = {
 /** The word in brackets, and its class in the sentence. */
 export const IN_SENTENCES = `
   Malá [myška] běží domů. | noun
-  Slyšíš to [ticho]? | noun
+  Po půlnoci nastalo [ticho]. | noun
   Ježek má z bouřky [strach]. | noun
   Ten [let] trval celou noc. | noun
   Nad věží svítí [měsíc]. | noun
   V noci je [hluboké] ticho. | adj
   Na střeše sedí [černý] kocour. | adj
-  Dostali jsme [noční] poštu. | adj
-  Komár má [dlouhý] nos. | adj
+  Pozorovali jsme [noční] oblohu. | adj
+  Komár má [dlouhý] sosák. | adj
   To byl [strašný] rámus! | adj
   Kdo zhasl [naši] lucernu? | pron
   Sova [mi] poslala dopis. | pron
@@ -562,7 +570,7 @@ export const IN_SENTENCES = `
   Přišel [první] sníh. | num
   Hodiny odbily [dvanáct]. | num
   Doběhl do cíle jako [pátý]. | num
-  Komár [bzučí] u ucha. | verb
+  Komár mi [bzučí] u ucha. | verb
   Kdo [rozsvítil] hvězdy? | verb
   V trávě něco [šustí]. | verb
   Netopýr umí [létat]. | verb
@@ -577,18 +585,31 @@ export const IN_SENTENCES = `
   Venku je tma, [ale] já se nebojím. | conj
   Vezmi si čepici [nebo] šálu. | conj
   [Hurá], jsme doma! | interj
-  [Žbluňk], žába je ve vodě. | interj
+  [Žbluňk], žába skočila do vody. | interj
   A najednou [bum]! | interj
 `;
 
 /** Gaps in which another letter makes a word that children know. They are asked only in a sentence. */
-export const TWINS = 'b_t m_t m_ p_l p_sk slep_š s_rový s_pat v_r v_t v_ v_skat l_že dol_ dom_ mez_';
+export const TWINS = 'b_t m_t m_ p_l p_sk slep_š s_rový s_pat v_r v_t v_ v_skat l_že dol_ dom_ mez_ v_set v_kop pros_t s_r';
+
+/**
+ * Gaps into which a quite different letter fits as well: "m_sto" can be místo or město. With i, í, y, ý to
+ * choose from that is no question, but in a swarm or among three words it would not be fair. The first ones
+ * were found by the second reader, the others with the dictionary.
+ */
+export const LOOSE = `
+  l_pa sl_na hl_dat kl_ště kl_ka l_tr m_lý m_č m_sto m_sa m_řit m_minko m_ska p_rko p_sek p_pat s_rup s_dlo v_dět
+  m_ška m_ší m_š sm_k sm_kat zv_k v_let v_hled v_tah v_letět s_n s_ček b_k d_m t_č r_že kr_sa k_vat d_ka
+  č_stý ř_dit př_tel j_dlo d_vka n_kdy n_kdo n_c t_ha _terý _raz _loha _cho s_l n_ž v_z st_l k_že m_ra k_ra
+  m_dlo v_ně r_ka m_chat v_tat d_ně sl_šet š_ška bud_k h_l dus_t v_šeň v_dra sv_tit mot_l v_no s_lný b_ček nikd_ l_st pol_kat
+  zápa_ hla_ chlé_ kra_ sli_ stro_ vů_ pe_ no_ ča_ sní_ hrá_ me_ my_ lo_
+`;
 
 /** Other letters that make a word as well, but one that no child would think of. Reviewed by hand. */
 export const RARE = `
-  obílí plice klič slyna kalých litost myč pívo čepíce slepíce sila syrup prosít vičko viko vino povidat vyset zývat vzit obyvák bílinka
-  umívat smýk vybuch vykop kýtka dím týč rima ryč dika řikat dývka uhoř učet uraz nuž stul mura kura kúra hul hlať zup zuv břek mek chud
-  neco objed kveten pešky pest blyskat cil křidlo syť smykat sin sir sír usýchat zamýkat vyzívat
+  obílí plice klič slyna kalých litost myč pívo čepíce slepíce sila syrup vičko viko vino povidat zývat vzit obyvák bílinka
+  umívat smýk vybuch kýtka dím týč rima ryč dika řikat dývka uhoř učet uraz nuž stul mura kura kúra hul hlať zup zuv břek mek chud
+  neco objed kveten pešky pest blyskat cil křidlo syť smykat sin sír zamýkat vyzívat sliv
 `;
 
 /** Words whose class is plain at school, although the dictionary knows a rare word that is written the same. */

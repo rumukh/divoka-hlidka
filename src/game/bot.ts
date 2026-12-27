@@ -95,6 +95,10 @@ export class Bot {
       flight.lessonSeen();
       return NO_INPUT;
     }
+    if (c.reading) {
+      flight.pageRead();
+      return NO_INPUT;
+    }
     const id = c.id * 100 + c.row;
     if (this.decided !== id) {
       this.decided = id;

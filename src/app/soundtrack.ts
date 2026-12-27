@@ -21,7 +21,7 @@ const BEHIND: Readonly<Record<string, string>> = { flood: 'flood_loop', catfish:
 /** Falling water that is heard before it is seen: flight, part of it, loudness. */
 const WATERFALLS: Readonly<Record<string, Readonly<Record<string, number>>>> = { mine: { gate: 0.5, exit: 1.4 }, rapids: { falls: 0.6 } };
 
-const HOME: Record<ChapterId, string> = { cave: 'cave', pond: 'pond', town: 'town', storm: 'boss' };
+const HOME: Record<ChapterId, string> = { cave: 'cave', pond: 'pond', town: 'town', storm: 'boss', library: 'library' };
 const known = (track: string): boolean => track in manifest.music;
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));

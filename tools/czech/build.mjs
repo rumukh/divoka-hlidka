@@ -190,7 +190,10 @@ const marked = lines(source.IN_SENTENCES).map((line) => {
 
 /** Words that would also be right with another letter: these are asked only in a sentence. */
 const twins = new Set(words(source.TWINS));
-const list = [...spelled.values()].map((entry) => (twins.has(entry.w) ? { ...entry, twin: true } : entry));
+/** Words that need the letters to choose from. */
+const loose = new Set(words(source.LOOSE));
+const list = [...spelled.values()].map((entry) => (twins.has(entry.w) ? { ...entry, twin: true } : loose.has(entry.w) ? { ...entry, loose: true } : entry));
+for (const each of loose) if (!spelled.has(each)) console.warn(`"${each}" is marked as loose but is not in the list`);
 for (const twin of twins) if (!spelled.has(twin)) console.warn(`"${twin}" is marked as a twin but is not in the list`);
 
 const out = { rows, spelled: list, sentences, families, opposites: triples(source.OPPOSITES), same: triples(source.SAME), groups, roots, kinds, marked };

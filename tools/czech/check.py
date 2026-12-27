@@ -25,7 +25,7 @@ if morpho is None:
     sys.exit(f"cannot load {sys.argv[1]}")
 
 #: Names of the game that no dictionary knows.
-NAMES = {"Vlnka", "Rezek", "Jiskra", "Kaňka", "Komárula", "Vousáč", "Tlapka", "Vrápek", "Fousek", "Šiška", "Kaňko", "Kaňky", "Rezku", "Rezka"}
+NAMES = {"Vlnka", "Rezek", "Jiskra", "Kaňka", "Komárula", "Vousáč", "Tlapka", "Vrápek", "Fousek", "Šiška", "Kaňko", "Kaňky", "Rezku", "Rezka", "Hůkalka", "Hůkalky", "Jiskřina", "Jiskřin"}
 CLASSES = {"noun": "N", "adj": "A", "pron": "P", "num": "C", "verb": "V", "adv": "D", "prep": "R", "conj": "J", "part": "T", "interj": "I"}
 #: Czech schools and the dictionary put these into different classes; the school decides.
 SCHOOL = {("num", "D"), ("num", "A"), ("pron", "A"), ("interj", "N"), ("interj", "T"), ("adv", "T"), ("conj", "T"), ("adv", "J"), ("prep", "D")}
@@ -121,20 +121,22 @@ for entry in data["marked"]:
             faults.append(f'"{word}" is unknown in "{text}"')
     classes(re.search(r"\*(.+?)\*", entry["s"]).group(1).lower(), entry["kind"])
 
-pages = ROOT / "content/pages.json"
-if pages.exists():
-    for page in json.loads(pages.read_text(encoding="utf-8"))["pages"]:
-        texts = [page["title"]["cs"], *page["text"]]
-        for question in page["questions"]:
-            texts += [question["ask"]["cs"], question["why"]["cs"], *(a["cs"] if isinstance(a, dict) else a for a in question.get("answers", []))]
-        for text in texts:
-            for word in words_of(text):
-                if not known(word) and word not in NAMES:
-                    faults.append(f'"{word}" is unknown on the page {page["id"]}: "{text}"')
-
+pages = json.loads((ROOT / "content/pages.json").read_text(encoding="utf-8"))["pages"]
+for page in pages:
+    texts = [page["title"]["cs"], *page["text"], *page["word"]["answers"]]
+    for fact in page["facts"]:
+        texts += [fact["cs"], fact["why"]["cs"]]
+    for ask in page["whole"]:
+        texts += [ask["cs"], ask["why"]["cs"]]
+        for answer in ask["answers"]:
+            texts += [answer[0], *answer[2:3]]
+    for text in texts:
+        for word in words_of(text):
+            if not known(word) and word not in NAMES:
+                faults.append(f'"{word}" is unknown on the page {page["id"]}: "{text}"')
 for note in notes:
     print("note  ", note)
 for fault in faults:
     print("REPAIR", fault)
-print(f'{len(data["spelled"])} words with gaps, {len(data["sentences"])} sentences: {len(faults)} things to repair, {len(notes)} notes')
+print(f'{len(data["spelled"])} words with gaps, {len(data["sentences"])} sentences, {len(pages)} pages: {len(faults)} things to repair, {len(notes)} notes')
 sys.exit(1 if faults else 0)

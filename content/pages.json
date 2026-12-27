@@ -1,0 +1,1025 @@
+{
+  "pages": [
+    {
+      "id": "library",
+      "tier": 1,
+      "title": { "cs": "Netopýři v knihovně", "en": "Bats in the library" },
+      "text": [
+        "V portugalském městě Coimbra stojí stará knihovna.",
+        "Bydlí v ní malí netopýři.",
+        "V noci létají mezi policemi a chytají hmyz, který žere knihy.",
+        "Ráno lidé otřou stoly a přijdou první čtenáři."
+      ],
+      "facts": [
+        { "cs": "Netopýři v knihovně chytají hmyz.", "en": "The bats in the library catch insects.", "is": true, "at": [2], "why": { "cs": "V noci chytají hmyz, který žere knihy.", "en": "At night they catch insects that eat the books." } },
+        { "cs": "Netopýři loví ráno, když přijdou čtenáři.", "en": "The bats hunt in the morning, when the readers come.", "is": false, "at": [2,3], "why": { "cs": "Loví v noci. Ráno už se jen otírají stoly.", "en": "They hunt at night. In the morning people only wipe the tables." } },
+        { "cs": "Knihovna je úplně nová.", "en": "The library is brand new.", "is": false, "at": [0], "why": { "cs": "Hned v první větě se píše, že je stará.", "en": "The very first sentence says that it is old." } }
+      ],
+      "word": { "of": "žere", "en": "eats", "at": 2, "answers": ["jí", "čte", "nosí"] },
+      "whole": [
+        {
+          "cs": "Jak netopýři pomáhají chránit knihy?",
+          "en": "How do the bats help to protect the books?",
+          "at": [2],
+          "answers": [
+            ["Chytají hmyz, který knihy žere.", "They catch insects that eat books."],
+            ["Plaší myši, které knihy okusují.", "They scare off mice that gnaw at the books.", "O myších se v textu nepíše. Co netopýři chytají?", "The text does not mention mice. What do the bats catch?"],
+            ["V noci odhánějí zloděje.", "They chase thieves away at night.", "O zlodějích se v textu nepíše. Co netopýři chytají?", "The text does not mention thieves. What do the bats catch?"]
+          ],
+          "why": { "cs": "Bez netopýrů by hmyz knihy sežral.", "en": "Without the bats the insects would eat the books." }
+        },
+        {
+          "cs": "Co z toho se stane nejdřív, když začne noc?",
+          "en": "Which of these happens first when the night begins?",
+          "at": [2, 3],
+          "answers": [
+            ["Netopýři loví hmyz.", "The bats hunt insects."],
+            ["Lidé otřou stoly.", "People wipe the tables.", "Stoly se otírají až ráno. Co se dělo v noci?", "The tables are wiped in the morning. What happened at night?"],
+            ["Přijdou čtenáři.", "The readers come.", "Čtenáři přijdou až nakonec.", "The readers come at the very end."]
+          ],
+          "why": { "cs": "V noci netopýři loví. Ráno se otřou stoly a přijdou čtenáři.", "en": "At night the bats hunt. In the morning the tables are wiped and the readers come." }
+        }
+      ]
+    },
+    {
+      "id": "ears",
+      "tier": 1,
+      "title": { "cs": "Uši na spaní", "en": "Ears at bedtime" },
+      "text": [
+        "Netopýr ušatý má uši skoro stejně dlouhé jako tělo.",
+        "Slyší jimi i nočního motýla, který leze po listu.",
+        "Když v zimě spí, složí je a schová pod křídla.",
+        "Chrání je tak před mrazem."
+      ],
+      "facts": [
+        { "cs": "Netopýr ušatý má krátké uši.", "en": "The long-eared bat has short ears.", "is": false, "at": [0], "why": { "cs": "Uši má skoro stejně dlouhé jako tělo.", "en": "Its ears are almost as long as its body." } },
+        { "cs": "Při zimním spánku má netopýr uši pod křídly.", "en": "During its winter sleep the bat keeps its ears under its wings.", "is": true, "at": [2], "why": { "cs": "Než usne, složí uši a schová je pod křídla.", "en": "Before it falls asleep it folds its ears and hides them under its wings." } },
+        { "cs": "Netopýr slyší, jak motýl leze po listu.", "en": "The bat can hear a moth crawling on a leaf.", "is": true, "at": [1], "why": { "cs": "Dlouhýma ušima slyší i tak tichý zvuk.", "en": "With its long ears it hears even such a quiet sound." } }
+      ],
+      "word": { "of": "schová", "en": "hides", "at": 2, "answers": ["ukryje", "ukáže", "umyje"] },
+      "whole": [
+        {
+          "cs": "Proč si netopýr v zimě schová uši pod křídla?",
+          "en": "Why does the bat hide its ears under its wings in winter?",
+          "at": [2, 3],
+          "answers": [
+            ["Aby je chránil před mrazem.", "To protect them from the frost."],
+            ["Aby ho nerušily tiché zvuky.", "So that quiet sounds do not disturb it.", "To v textu není. Přečti si poslední větu.", "The text does not say that. Read the last sentence."],
+            ["Aby ho nikdo nepoznal.", "So that nobody recognises it.", "To v textu není. Přečti si poslední větu.", "The text does not say that. Read the last sentence."]
+          ],
+          "why": { "cs": "Píše se to v poslední větě: tak je chrání před mrazem.", "en": "The last sentence says it: this is how it protects them from the frost." }
+        },
+        {
+          "cs": "Který nadpis se k textu hodí?",
+          "en": "Which title suits the text?",
+          "at": [0, 1, 2],
+          "answers": [
+            ["K čemu jsou dlouhé uši", "What long ears are good for"],
+            ["Kde bydlí motýli", "Where moths live", "Motýl je v textu jen jednou. O čem mluví ostatní věty?", "The moth is there only once. What are the other sentences about?"],
+            ["Jak létat ve dne", "How to fly by day", "O létání ve dne se v textu nepíše.", "The text says nothing about flying by day."]
+          ],
+          "why": { "cs": "O uších mluví skoro každá věta.", "en": "Almost every sentence is about ears." }
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "tier": 1,
+      "title": { "cs": "Kde je čepice?", "en": "Where is the cap?" },
+      "text": [
+        "Vlnka nemohla najít svou červenou čepici.",
+        "Podívala se pod postel a do skříně.",
+        "Potom se podívala do zrcadla a začala se smát.",
+        "Čepici měla celou dobu na hlavě."
+      ],
+      "facts": [
+        { "cs": "Vlnka hledala modrou čepici.", "en": "Vlnka was looking for a blue cap.", "is": false, "at": [0], "why": { "cs": "V první větě se píše, že je čepice červená.", "en": "The first sentence says that the cap is red." } },
+        { "cs": "Vlnka hledala čepici i ve skříni.", "en": "Vlnka also looked for the cap in the wardrobe.", "is": true, "at": [1], "why": { "cs": "Podívala se pod postel a do skříně.", "en": "She looked under the bed and into the wardrobe." } },
+        { "cs": "Čepice ležela pod postelí.", "en": "The cap was lying under the bed.", "is": false, "at": [1,3], "why": { "cs": "Pod postel se Vlnka jen podívala. Čepici měla na hlavě.", "en": "Vlnka only looked under the bed. The cap was on her head." } }
+      ],
+      "word": { "of": "celou dobu", "en": "all the time", "at": 3, "answers": ["pořád", "občas", "nikdy"] },
+      "whole": [
+        {
+          "cs": "Proč se Vlnka začala smát?",
+          "en": "Why did Vlnka start to laugh?",
+          "at": [2, 3],
+          "answers": [
+            ["Viděla čepici na své hlavě.", "She saw the cap on her own head."],
+            ["Našla pod postelí hračku.", "She found a toy under the bed.", "O hračce se v textu nepíše.", "The text says nothing about a toy."],
+            ["Zrcadlo bylo špinavé.", "The mirror was dirty.", "To v textu není. Co Vlnka v zrcadle uviděla?", "The text does not say that. What did Vlnka see in the mirror?"]
+          ],
+          "why": { "cs": "V zrcadle uviděla, že čepici už dávno má.", "en": "In the mirror she saw that she had been wearing the cap all along." }
+        },
+        {
+          "cs": "Kam se Vlnka podívala naposled?",
+          "en": "Where did Vlnka look last?",
+          "at": [1, 2],
+          "answers": [
+            ["Do zrcadla.", "Into the mirror."],
+            ["Pod postel.", "Under the bed.", "Tam se podívala hned na začátku.", "She looked there right at the beginning."],
+            ["Do skříně.", "Into the wardrobe.", "Potom se podívala ještě někam.", "After that she looked somewhere else."]
+          ],
+          "why": { "cs": "Nejdřív postel a skříň, potom zrcadlo.", "en": "First the bed and the wardrobe, then the mirror." }
+        }
+      ]
+    },
+    {
+      "id": "umbrella",
+      "tier": 1,
+      "title": { "cs": "Ztratil se deštník", "en": "Lost: an umbrella" },
+      "text": [
+        "V úterý jsem u mlýna ztratila zelený deštník.",
+        "Na rukojeti má vyřezanou žábu.",
+        "Kdo ho najde, ať mi ho, prosím, přinese.",
+        "Za odměnu dostane košík malin.",
+        "Děkuje Kuňka."
+      ],
+      "facts": [
+        { "cs": "Deštník se ztratil u mlýna.", "en": "The umbrella was lost near the mill.", "is": true, "at": [0], "why": { "cs": "V první větě se píše, že se to stalo v úterý u mlýna.", "en": "The first sentence says that it happened on Tuesday near the mill." } },
+        { "cs": "Na deštníku je vyřezaná sova.", "en": "There is a carved owl on the umbrella.", "is": false, "at": [1], "why": { "cs": "Na rukojeti je žába, ne sova.", "en": "There is a frog on the handle, not an owl." } },
+        { "cs": "Kdo deštník vrátí, dostane maliny.", "en": "Whoever brings the umbrella back gets raspberries.", "is": true, "at": [2,3], "why": { "cs": "Odměna je košík malin.", "en": "The reward is a basket of raspberries." } }
+      ],
+      "word": { "of": "rukojeti", "en": "handle", "at": 1, "answers": ["držadle", "obalu", "špičce"] },
+      "whole": [
+        {
+          "cs": "Co má udělat ten, kdo deštník najde?",
+          "en": "What should someone who finds the umbrella do?",
+          "at": [2, 4],
+          "answers": [
+            ["Přinést ho Kuňce.", "Bring it to Kuňka."],
+            ["Nechat ho u mlýna.", "Leave it at the mill.", "U mlýna se ztratil. Kuňka ho chce zpátky.", "That is where it was lost. Kuňka wants it back."],
+            ["Vzít si ho domů.", "Take it home.", "Deštník někomu patří. Najdi, komu.", "The umbrella belongs to somebody. Find out who."]
+          ],
+          "why": { "cs": "Kuňka prosí, aby jí ho nálezce přinesl.", "en": "Kuňka asks the finder to bring it to her." }
+        },
+        {
+          "cs": "Proč Kuňka tento vzkaz napsala?",
+          "en": "Why did Kuňka write this message?",
+          "at": [0, 2],
+          "answers": [
+            ["Chce svůj deštník zpátky.", "She wants her umbrella back."],
+            ["Chce prodat maliny.", "She wants to sell raspberries.", "Maliny neprodává, jsou odměna.", "She is not selling the raspberries, they are the reward."],
+            ["Zve všechny do mlýna.", "She invites everybody to the mill.", "U mlýna deštník jen ztratila.", "The mill is only where she lost the umbrella."]
+          ],
+          "why": { "cs": "Vzkaz hledá toho, kdo deštník najde a vrátí.", "en": "The message is looking for somebody who finds the umbrella and brings it back." }
+        }
+      ]
+    },
+    {
+      "id": "hedgehog",
+      "tier": 1,
+      "title": { "cs": "Ježek nechce mléko", "en": "No milk for hedgehogs" },
+      "text": [
+        "Ježkům mléko nedávej, bolí je po něm břicho.",
+        "Když mají žízeň, stačí jim miska s vodou.",
+        "Brouky a žížaly si v noci najdou sami.",
+        "Pomůžeš jim, když necháš na zahradě hromadu listí."
+      ],
+      "facts": [
+        { "cs": "Po mléku bolí ježky břicho.", "en": "Milk gives hedgehogs a stomach ache.", "is": true, "at": [0], "why": { "cs": "Proto se jim mléko nemá dávat.", "en": "That is why you should not give them milk." } },
+        { "cs": "Podle textu hledají ježci brouky ve dne.", "en": "According to the text hedgehogs look for beetles by day.", "is": false, "at": [2], "why": { "cs": "Brouky a žížaly si hledají v noci.", "en": "They look for beetles and worms at night." } },
+        { "cs": "Žíznivému ježkovi stačí voda.", "en": "Water is enough for a thirsty hedgehog.", "is": true, "at": [1], "why": { "cs": "Když má žízeň, stačí mu miska s vodou.", "en": "When it is thirsty, a bowl of water is enough." } }
+      ],
+      "word": { "of": "hromadu", "en": "heap", "at": 3, "answers": ["kupu", "misku", "krabici"] },
+      "whole": [
+        {
+          "cs": "Pro koho je tento text?",
+          "en": "Who is this text for?",
+          "at": [0, 3],
+          "answers": [
+            ["Pro lidi, kteří chtějí ježkům pomoct.", "For people who want to help hedgehogs."],
+            ["Pro lidi, kteří chtějí mít ježka doma.", "For people who want to keep a hedgehog at home.", "Podívej se na poslední větu. Kde v ní ježci žijí?", "Look at the last sentence. Where do the hedgehogs live there?"],
+            ["Pro lidi, kteří chtějí ježky vyhnat.", "For people who want to get rid of hedgehogs.", "Vyhnat? Přečti si poslední větu.", "Get rid of them? Read the last sentence."]
+          ],
+          "why": { "cs": "Text radí, co pro ježky dělat a co ne.", "en": "The text tells you what to do for hedgehogs and what not to do." }
+        },
+        {
+          "cs": "Čím můžeš ježkům na zahradě pomoct?",
+          "en": "How can you help hedgehogs in the garden?",
+          "at": [3],
+          "answers": [
+            ["Hromadou listí.", "With a heap of leaves."],
+            ["Miskou mléka.", "With a bowl of milk.", "Po mléku je bolí břicho.", "Milk gives them a stomach ache."],
+            ["Krabicí plnou žížal.", "With a box of worms.", "Žížaly si ježci najdou sami.", "Hedgehogs find worms by themselves."]
+          ],
+          "why": { "cs": "V hromadě listí se ježek schová a vyspí.", "en": "In a heap of leaves a hedgehog can hide and sleep." }
+        }
+      ]
+    },
+    {
+      "id": "glow",
+      "tier": 1,
+      "title": { "cs": "Světýlka v trávě", "en": "Little lights in the grass" },
+      "text": [
+        "V červnu svítí večer v trávě zelená světýlka.",
+        "Jsou to světlušky, malí brouci.",
+        "Podle světla se v noci hledají sameček a samička.",
+        "Jejich světlo je studené, prst si o ně nespálíš."
+      ],
+      "facts": [
+        { "cs": "Světlušky svítí červeně.", "en": "Fireflies glow red.", "is": false, "at": [0], "why": { "cs": "Jejich světýlka jsou zelená.", "en": "Their little lights are green." } },
+        { "cs": "Světlušky se podle světla hledají.", "en": "Fireflies use the light to look for each other.", "is": true, "at": [2], "why": { "cs": "Sameček a samička se tak najdou i potmě.", "en": "This is how the male and the female find each other in the dark." } },
+        { "cs": "O světlušku se můžeš spálit.", "en": "You can burn yourself on a firefly.", "is": false, "at": [3], "why": { "cs": "Její světlo je studené.", "en": "Its light is cold." } }
+      ],
+      "word": { "of": "studené", "en": "cold", "at": 3, "answers": ["chladné", "slabé", "mokré"] },
+      "whole": [
+        {
+          "cs": "O čem je celý text?",
+          "en": "What is the whole text about?",
+          "at": [1, 2],
+          "answers": [
+            ["O broucích, kteří svítí.", "About beetles that glow."],
+            ["O lampách, které svítí na zahradě.", "About lamps in a garden.", "Lampy v textu nejsou. Kdo tam svítí?", "There are no lamps in the text. Who is glowing?"],
+            ["O hvězdách na nebi.", "About stars in the sky.", "Světýlka jsou v trávě, ne na nebi.", "The lights are in the grass, not in the sky."]
+          ],
+          "why": { "cs": "Každá věta říká něco o světluškách.", "en": "Every sentence says something about fireflies." }
+        },
+        {
+          "cs": "Proč světlušky svítí?",
+          "en": "Why do fireflies glow?",
+          "at": [2],
+          "answers": [
+            ["Aby se našly.", "To find each other."],
+            ["Aby se zahřály.", "To keep warm.", "Jejich světlo je studené, nezahřeje.", "Their light is cold, it does not warm anybody."],
+            ["Aby je nikdo neviděl.", "So that nobody sees them.", "Kdo svítí, je vidět naopak dobře.", "Whoever glows can be seen very well."]
+          ],
+          "why": { "cs": "Světlo ukazuje samečkovi, kde čeká samička.", "en": "The light shows the male where the female is waiting." }
+        }
+      ]
+    },
+    {
+      "id": "concert",
+      "tier": 1,
+      "title": { "cs": "Žabí koncert", "en": "The frog concert" },
+      "text": [
+        "Kuňka a Skokan připravili u rybníka koncert.",
+        "Jenže sotva začali zpívat, začalo pršet.",
+        "Netopýři se rychle schovali pod most.",
+        "Žáby zpívaly dál, protože déšť mají rády."
+      ],
+      "facts": [
+        { "cs": "Koncert byl u rybníka.", "en": "The concert was at the pond.", "is": true, "at": [0], "why": { "cs": "Kuňka a Skokan ho připravili u rybníka.", "en": "Kuňka and Skokan prepared it at the pond." } },
+        { "cs": "Před deštěm se schovaly žáby.", "en": "The frogs hid from the rain.", "is": false, "at": [2,3], "why": { "cs": "Schovali se netopýři. Žáby zpívaly dál.", "en": "The bats hid. The frogs went on singing." } },
+        { "cs": "Žábám déšť vadí.", "en": "The frogs do not like rain.", "is": false, "at": [3], "why": { "cs": "Žáby mají déšť rády.", "en": "The frogs like rain." } }
+      ],
+      "word": { "of": "sotva", "en": "as soon as", "at": 1, "answers": ["jakmile", "než", "protože"] },
+      "whole": [
+        {
+          "cs": "Co z toho se stalo nejdřív?",
+          "en": "Which of these happened first?",
+          "at": [1, 2],
+          "answers": [
+            ["Žáby začaly zpívat.", "The frogs started to sing."],
+            ["Začalo pršet.", "It started to rain.", "Pršet začalo, až když žáby zpívaly.", "It started to rain when the frogs were already singing."],
+            ["Netopýři se schovali.", "The bats hid.", "Schovali se až před deštěm. Co bylo dřív?", "They hid from the rain. What was before that?"]
+          ],
+          "why": { "cs": "Nejdřív zpěv, potom déšť, a pak se netopýři schovali.", "en": "First the singing, then the rain, and then the bats hid." }
+        },
+        {
+          "cs": "Proč žáby zpívaly dál?",
+          "en": "Why did the frogs go on singing?",
+          "at": [3],
+          "answers": [
+            ["Mají rády déšť.", "They like rain."],
+            ["Netopýři je prosili.", "The bats asked them to.", "To v textu není. Netopýři byli pod mostem.", "The text does not say that. The bats were under the bridge."],
+            ["Déšť už přestal.", "The rain had stopped.", "O tom, že přestalo pršet, se nepíše.", "The text does not say that it stopped raining."]
+          ],
+          "why": { "cs": "Slovo „protože“ v poslední větě ukazuje na důvod.", "en": "The word “protože” (because) in the last sentence points to the reason." }
+        }
+      ]
+    },
+    {
+      "id": "letter",
+      "tier": 1,
+      "title": { "cs": "Dopis od Hůkalky", "en": "A letter from Hůkalka" },
+      "text": [
+        "Milý Fousku, přijď v pátek večer k mlýnu.",
+        "Vezmi si teplou šálu, u vody fouká.",
+        "Lampu nech doma, budeme se dívat na hvězdy.",
+        "Těší se na tebe Hůkalka."
+      ],
+      "facts": [
+        { "cs": "Fousek má přijít v neděli.", "en": "Fousek is to come on Sunday.", "is": false, "at": [0], "why": { "cs": "Hůkalka ho zve na pátek večer.", "en": "Hůkalka invites him for Friday evening." } },
+        { "cs": "Fousek si má vzít lampu.", "en": "Fousek is to bring a lamp.", "is": false, "at": [2], "why": { "cs": "Lampu má nechat doma. Vzít si má šálu.", "en": "He is to leave the lamp at home and bring a scarf." } },
+        { "cs": "Šálu si má Fousek vzít kvůli větru.", "en": "Fousek is to bring a scarf because of the wind.", "is": true, "at": [1], "why": { "cs": "Hůkalka píše, že u vody fouká.", "en": "Hůkalka writes that it is windy by the water." } }
+      ],
+      "word": { "of": "teplou", "en": "warm", "at": 1, "answers": ["hřejivou", "lehkou", "novou"] },
+      "whole": [
+        {
+          "cs": "Proč má Fousek nechat lampu doma?",
+          "en": "Why should Fousek leave the lamp at home?",
+          "at": [2],
+          "answers": [
+            ["Hvězdy jsou líp vidět potmě.", "Stars are easier to see in the dark."],
+            ["Hůkalka si přinese lampu vlastní.", "Hůkalka has a lamp of her own.", "O tom se v dopise nepíše. Co budou u mlýna dělat?", "The letter does not say that. What will they do at the mill?"],
+            ["Lampa je moc těžká.", "The lamp is too heavy.", "O tom se v dopise nepíše.", "The letter does not say that."]
+          ],
+          "why": { "cs": "Budou se dívat na hvězdy a světlo lampy by rušilo.", "en": "They are going to look at the stars, and the lamp would spoil it." }
+        },
+        {
+          "cs": "Proč Hůkalka dopis napsala?",
+          "en": "Why did Hůkalka write the letter?",
+          "at": [0, 2],
+          "answers": [
+            ["Zve Fouska na společný večer.", "She invites Fousek to an evening together."],
+            ["Ptá se na cestu k mlýnu.", "She asks for the way to the mill.", "Na nic se neptá. Ona sama zve k mlýnu.", "She does not ask anything. She invites him to the mill herself."],
+            ["Chce si půjčit šálu.", "She wants to borrow a scarf.", "Šálu si má vzít Fousek pro sebe.", "The scarf is for Fousek himself."]
+          ],
+          "why": { "cs": "Píše mu, kdy a kam má přijít a co spolu budou dělat.", "en": "She writes when and where to come and what they will do together." }
+        }
+      ]
+    },
+    {
+      "id": "echo",
+      "tier": 2,
+      "title": { "cs": "Vidět ušima", "en": "Seeing with ears" },
+      "text": [
+        "Netopýr při letu křičí, i když ho většinou neslyšíš.",
+        "Jeho hlas bývá pro lidské ucho příliš vysoký.",
+        "Zvuk narazí na strom nebo na komára a odrazí se zpátky.",
+        "Podle ozvěny netopýr pozná, co před ním je a jak je to daleko.",
+        "Díky tomu se vyhne větvím i v úplné tmě.",
+        "Vidí ale i očima, slepý není."
+      ],
+      "facts": [
+        { "cs": "Lidé netopýří křik většinou neslyší.", "en": "People usually cannot hear the cries of bats.", "is": true, "at": [0,1], "why": { "cs": "Hlas netopýra je pro lidské ucho příliš vysoký.", "en": "A bat’s voice is too high for human ears." } },
+        { "cs": "Netopýři nevidí.", "en": "Bats cannot see.", "is": false, "at": [5], "why": { "cs": "Netopýr vidí i očima, slepý není.", "en": "A bat also sees with its eyes, it is not blind." } },
+        { "cs": "Ve tmě netopýr naráží do větví.", "en": "In the dark a bat bumps into branches.", "is": false, "at": [3,4], "why": { "cs": "Díky ozvěně ví, kde větve jsou.", "en": "Thanks to the echo it knows where the branches are." } }
+      ],
+      "word": { "of": "příliš", "en": "too", "at": 1, "answers": ["moc", "málo", "skoro"] },
+      "whole": [
+        {
+          "cs": "Který nadpis se k textu hodí?",
+          "en": "Which title suits the text?",
+          "at": [3, 4],
+          "answers": [
+            ["Jak netopýr najde cestu potmě", "How a bat finds its way in the dark"],
+            ["Proč se netopýr bojí tmy", "Why bats are afraid of the dark", "O strachu se v textu nepíše.", "The text says nothing about being afraid."],
+            ["Kde netopýři spí", "Where bats sleep", "O spaní v textu nic není.", "There is nothing about sleeping in the text."]
+          ],
+          "why": { "cs": "Celý text vysvětluje, jak netopýr používá ozvěnu.", "en": "The whole text explains how a bat uses its echo." }
+        },
+        {
+          "cs": "Proč netopýr při letu křičí?",
+          "en": "Why does a bat cry out when it flies?",
+          "at": [2, 3],
+          "answers": [
+            ["Ozvěna mu řekne, co je před ním.", "The echo tells it what is ahead."],
+            ["Volá na pomoc.", "It calls for help.", "O pomoci se v textu nepíše. Co se s křikem stane?", "The text says nothing about help. What happens to the cry?"],
+            ["Chce vzbudit lidi.", "It wants to wake people up.", "Lidé jeho křik ani neslyší.", "People cannot even hear it."]
+          ],
+          "why": { "cs": "Zvuk se odrazí a vrátí. Netopýr tak pozná překážku i kořist.", "en": "The sound bounces back. This is how the bat notices an obstacle or its prey." }
+        }
+      ]
+    },
+    {
+      "id": "owl",
+      "tier": 2,
+      "title": { "cs": "Proč sova kroutí hlavou", "en": "Why owls turn their heads" },
+      "text": [
+        "Sova má velké oči, ale neumí jimi hýbat.",
+        "Když se chce podívat jinam, musí otočit celou hlavu.",
+        "Hlavu dokáže otočit tak daleko, že vidí i za sebe.",
+        "V noci jí při lovu pomáhají také uši a měkké peří.",
+        "Díky peří letí tak tiše, že ji myš skoro neslyší."
+      ],
+      "facts": [
+        { "cs": "Sova hýbe očima ze strany na stranu.", "en": "An owl moves its eyes from side to side.", "is": false, "at": [0,1], "why": { "cs": "Očima hýbat neumí, a tak otáčí celou hlavou.", "en": "It cannot move its eyes, and so it turns its whole head." } },
+        { "cs": "Sova se umí podívat za svá záda.", "en": "An owl can look behind its own back.", "is": true, "at": [2], "why": { "cs": "Hlavu otočí tak daleko, že vidí i za sebe.", "en": "It turns its head so far that it can see behind itself." } },
+        { "cs": "Letící sova dělá velký hluk.", "en": "A flying owl makes a lot of noise.", "is": false, "at": [4], "why": { "cs": "Letí tak tiše, že ji myš skoro neslyší.", "en": "It flies so quietly that a mouse can hardly hear it." } }
+      ],
+      "word": { "of": "dokáže", "en": "is able to", "at": 2, "answers": ["umí", "musí", "smí"] },
+      "whole": [
+        {
+          "cs": "Proč sova otáčí celou hlavu?",
+          "en": "Why does an owl turn its whole head?",
+          "at": [0, 1],
+          "answers": [
+            ["Neumí hýbat očima.", "It cannot move its eyes."],
+            ["Nechce vyplašit kořist.", "It does not want to scare its prey.", "O plašení se v textu nepíše. Co říká první věta?", "The text says nothing about scaring. What does the first sentence say?"],
+            ["Tančí při lovu.", "It dances while hunting.", "O tanci se v textu nepíše.", "The text says nothing about dancing."]
+          ],
+          "why": { "cs": "Oči se nehýbou, proto se musí otočit celá hlava.", "en": "The eyes do not move, that is why the whole head has to turn." }
+        },
+        {
+          "cs": "Který nadpis se k textu hodí?",
+          "en": "Which title suits the text?",
+          "at": [2, 3, 4],
+          "answers": [
+            ["Jak sova vidí a loví", "How an owl sees and hunts"],
+            ["Myš, která létá", "The mouse that flies", "Myš v textu nelétá, jen skoro neslyší sovu.", "The mouse does not fly, it only hardly hears the owl."],
+            ["Kde sovy staví hnízdo", "Where owls build a nest", "O hnízdě se v textu nepíše.", "The text says nothing about a nest."]
+          ],
+          "why": { "cs": "První věty mluví o očích a hlavě, další o lovu.", "en": "The first sentences are about eyes and head, the others about hunting." }
+        }
+      ]
+    },
+    {
+      "id": "race",
+      "tier": 2,
+      "title": { "cs": "Závod k věži", "en": "The race to the tower" },
+      "text": [
+        "Rezek a Vrápek závodili, kdo dřív doletí k věži.",
+        "Rezek hned vyrazil a brzy byl daleko vpředu.",
+        "Cestou potkal Šišku a chlubil se jí, jak je rychlý.",
+        "Zatímco povídal, Vrápek ho potichu předletěl.",
+        "Když Rezek konečně doletěl, Vrápek už na věži svačil."
+      ],
+      "facts": [
+        { "cs": "Na začátku závodu vedl Rezek.", "en": "Rezek was in the lead at the beginning of the race.", "is": true, "at": [1], "why": { "cs": "Brzy byl daleko vpředu.", "en": "Soon he was far ahead." } },
+        { "cs": "Rezek se cestou zdržel povídáním.", "en": "Rezek lost time by talking on the way.", "is": true, "at": [2,3], "why": { "cs": "Chlubil se Šišce a povídal moc dlouho.", "en": "He boasted to Šiška and talked for too long." } },
+        { "cs": "K věži doletěl první Rezek.", "en": "Rezek was the first to reach the tower.", "is": false, "at": [4], "why": { "cs": "Když doletěl, Vrápek už tam svačil.", "en": "When he arrived, Vrápek was already having a snack." } }
+      ],
+      "word": { "of": "vyrazil", "en": "set off", "at": 1, "answers": ["vyletěl", "zaspal", "zabloudil"] },
+      "whole": [
+        {
+          "cs": "Proč Rezek prohrál?",
+          "en": "Why did Rezek lose?",
+          "at": [2, 3],
+          "answers": [
+            ["Místo závodění se chlubil.", "He boasted instead of racing."],
+            ["Soupeř mu ukázal špatnou cestu.", "His rival showed him the wrong way.", "O cestě mu nikdo neradil. Koho potkal?", "Nobody showed him the way. Whom did he meet?"],
+            ["Bolelo ho křídlo.", "His wing hurt.", "O tom se v textu nepíše. Čím se zdržel?", "The text does not say that. What kept him?"]
+          ],
+          "why": { "cs": "Povídal si se Šiškou a Vrápek ho zatím předletěl.", "en": "He talked to Šiška, and meanwhile Vrápek flew past him." }
+        },
+        {
+          "cs": "Co z toho se stalo nejdřív?",
+          "en": "Which of these happened first?",
+          "at": [2, 3, 4],
+          "answers": [
+            ["Rezek potkal Šišku.", "Rezek met Šiška."],
+            ["Vrápek předletěl Rezka.", "Vrápek flew past Rezek.", "To se stalo, až když si Rezek povídal.", "That happened while Rezek was talking."],
+            ["Vrápek svačil na věži.", "Vrápek had a snack on the tower.", "Svačina byla až po závodě.", "The snack was after the race."]
+          ],
+          "why": { "cs": "Setkání se Šiškou, předletění, svačina: tak šly věci po sobě.", "en": "Meeting Šiška, being overtaken, the snack: that was the order." }
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "tier": 2,
+      "title": { "cs": "Řád Noční knihovny", "en": "Rules of the Night Library" },
+      "text": [
+        "Knihovna je otevřená od západu slunce do svítání.",
+        "Knihu si můžeš půjčit na tři noci.",
+        "Do sálu s mapami nenos pití, papír má rád sucho.",
+        "Mokrá křídla si nejdřív osuš u kamen.",
+        "Kdo se chce učit nahlas, ať jde na věž.",
+        "Šeptat se smí všude."
+      ],
+      "facts": [
+        { "cs": "V poledne je knihovna zavřená.", "en": "At noon the library is closed.", "is": true, "at": [0], "why": { "cs": "Otevřeno je jen v noci, od západu slunce do svítání.", "en": "It is open only at night, from sunset to dawn." } },
+        { "cs": "Knihu si smíš nechat celý týden.", "en": "You may keep a book for a whole week.", "is": false, "at": [1], "why": { "cs": "Půjčuje se jen na tři noci.", "en": "Books are lent for three nights only." } },
+        { "cs": "Na věži se smí učit nahlas.", "en": "You may learn out loud on the tower.", "is": true, "at": [4], "why": { "cs": "Kdo se chce učit nahlas, má jít právě tam.", "en": "Those who want to learn out loud should go there." } }
+      ],
+      "word": { "of": "svítání", "en": "dawn", "at": 0, "answers": ["rána", "poledne", "půlnoci"] },
+      "whole": [
+        {
+          "cs": "K čemu tento text slouží?",
+          "en": "What is this text for?",
+          "at": [1, 2, 4, 5],
+          "answers": [
+            ["Říká, co se v knihovně smí a nesmí.", "It says what is allowed in the library."],
+            ["Vypráví, jak knihovna vznikla.", "It tells how the library began.", "O tom, jak vznikla, se v textu nepíše.", "The text does not say how it began."],
+            ["Zve na výlet k věži.", "It invites you on a trip to the tower.", "Věž je tu jen místo, kde se smí učit nahlas.", "The tower is only the place for learning out loud."]
+          ],
+          "why": { "cs": "Každá věta je pravidlo pro návštěvníky.", "en": "Every sentence is a rule for visitors." }
+        },
+        {
+          "cs": "Přiletíš za deště a chceš si prohlížet mapy. Co uděláš nejdřív?",
+          "en": "You arrive in the rain and want to look at the maps. What do you do first?",
+          "at": [2, 3],
+          "answers": [
+            ["Osuším si křídla u kamen.", "I dry my wings at the stove."],
+            ["Vezmu si do sálu teplý čaj.", "I take some hot tea to the map room.", "Do sálu s mapami se pití nosit nemá.", "Drinks should not be taken to the map room."],
+            ["Vyletím na věž.", "I fly up to the tower.", "Na věž má jít ten, kdo se chce učit nahlas.", "The tower is for those who want to learn out loud."]
+          ],
+          "why": { "cs": "Mokrá křídla si máš nejdřív osušit u kamen. Papír má rád sucho.", "en": "Wet wings have to be dried at the stove first. Paper likes to be dry." }
+        }
+      ]
+    },
+    {
+      "id": "tea",
+      "tier": 2,
+      "title": { "cs": "Čaj pro zmrzlá křídla", "en": "Tea for frozen wings" },
+      "text": [
+        "Dej lžíci lipového květu do sítka a sítko do hrnku.",
+        "Popros dospělého, ať ho zalije horkou vodou.",
+        "Hrnek přikryj talířkem a počkej pět minut.",
+        "Potom sítko vyndej a přidej med.",
+        "Nech čaj chvíli vychladnout, ať tě nespálí.",
+        "Pij pomalu a křídla měj zabalená v dece."
+      ],
+      "facts": [
+        { "cs": "Med se dává do hrnku jako první.", "en": "Honey goes into the cup first.", "is": false, "at": [0,3], "why": { "cs": "První je sítko s květem. Med přijde až nakonec.", "en": "The strainer with the blossom is first. The honey comes at the end." } },
+        { "cs": "Sítko má zůstat ve vodě pět minut.", "en": "The strainer should stay in the water for five minutes.", "is": true, "at": [2,3], "why": { "cs": "Pět minut se čeká a teprve potom se sítko vyndá.", "en": "You wait for five minutes and only then take the strainer out." } },
+        { "cs": "Čaj se má pít rychle.", "en": "The tea should be drunk quickly.", "is": false, "at": [5], "why": { "cs": "Pít se má pomalu.", "en": "You should drink it slowly." } }
+      ],
+      "word": { "of": "vyndej", "en": "take out", "at": 3, "answers": ["vytáhni", "zamíchej", "spolkni"] },
+      "whole": [
+        {
+          "cs": "Co uděláš hned po zalití horkou vodou?",
+          "en": "What do you do right after the hot water has been poured in?",
+          "at": [1, 2],
+          "answers": [
+            ["Hrnek přikryju.", "I cover the cup."],
+            ["Přidám med.", "I add honey.", "Med přijde na řadu, až je sítko venku.", "The honey comes when the strainer is out."],
+            ["Vyndám sítko.", "I take out the strainer.", "Sítko musí ve vodě chvíli zůstat.", "The strainer has to stay in the water for a while."]
+          ],
+          "why": { "cs": "Hned v další větě se píše: hrnek přikryj.", "en": "The very next sentence says: cover the cup." }
+        },
+        {
+          "cs": "Jaký text to je?",
+          "en": "What kind of text is this?",
+          "at": [0, 1, 2, 3],
+          "answers": [
+            ["Návod, jak něco připravit.", "Instructions for preparing something."],
+            ["Pohádka o čaji.", "A fairy tale about tea.", "V pohádce se něco vypráví. Co dělají tyhle věty?", "A fairy tale tells a story. What do these sentences do?"],
+            ["Dopis nemocnému kamarádovi.", "A letter to a friend.", "Dopis má oslovení a podpis. Tady nejsou.", "A letter has a greeting and a name at the end. There are none here."]
+          ],
+          "why": { "cs": "Věty po řadě radí, co máš udělat.", "en": "One after another, the sentences tell you what to do." }
+        }
+      ]
+    },
+    {
+      "id": "star",
+      "tier": 2,
+      "title": { "cs": "Padající hvězda", "en": "A falling star" },
+      "text": [
+        "Padající hvězda vlastně není hvězda.",
+        "Je to záblesk, který udělá kamínek z vesmíru, většinou menší než hrášek.",
+        "Když velkou rychlostí vletí do vzduchu nad Zemí, rozžhaví se a shoří.",
+        "Někdy po něm na chvilku zbude světlá stopa.",
+        "Hodně jich uvidíš v srpnu.",
+        "Vezmi si deku a dívej se na nebe."
+      ],
+      "facts": [
+        { "cs": "Kamínek z vesmíru je většinou velký jako míč.", "en": "The little stone from space is usually as big as a ball.", "is": false, "at": [1], "why": { "cs": "Většinou je menší než hrášek.", "en": "Most of them are smaller than a pea." } },
+        { "cs": "Kamínek shoří ve vzduchu.", "en": "The little stone burns up in the air.", "is": true, "at": [2], "why": { "cs": "Vletí do vzduchu nad Zemí a tam shoří.", "en": "It flies into the air above the Earth and burns up there." } },
+        { "cs": "Světlá stopa zůstane na nebi celou noc.", "en": "The bright trail stays in the sky all night.", "is": false, "at": [3], "why": { "cs": "Zbude tam jen na chvilku.", "en": "It is left there only for a moment." } }
+      ],
+      "word": { "of": "zbude", "en": "remains", "at": 3, "answers": ["zůstane", "zhasne", "uteče"] },
+      "whole": [
+        {
+          "cs": "Proč kamínek svítí?",
+          "en": "Why does the little stone shine?",
+          "at": [2],
+          "answers": [
+            ["Rychlým letem se rozžhaví.", "Its fast flight makes it glow."],
+            ["Je to docela malá hvězda.", "It is a small star.", "Podívej se na první větu. Je to opravdu hvězda?", "Look at the first sentence. Is it really a star?"],
+            ["Odráží se od něj světlo Měsíce.", "The Moon shines on it.", "O Měsíci se v textu nepíše.", "The text does not mention the Moon."]
+          ],
+          "why": { "cs": "Do vzduchu vletí tak rychle, že se rozžhaví a shoří.", "en": "It flies into the air so fast that it glows and burns up." }
+        },
+        {
+          "cs": "Který nadpis se k textu hodí?",
+          "en": "Which title suits the text?",
+          "at": [0, 1, 2],
+          "answers": [
+            ["Kamínek, který shořel na nebi", "The little stone that burned in the sky"],
+            ["Hvězda, která spadla do trávy", "The star that fell into the grass", "Není to hvězda a do trávy nespadne.", "It is not a star, and it does not fall into the grass."],
+            ["Proč je v srpnu teplo", "Why it is warm in August", "Srpen je v textu jen jednou. O čem je zbytek?", "August is there only once. What is the rest about?"]
+          ],
+          "why": { "cs": "Text vysvětluje, co padající hvězda je a proč svítí.", "en": "The text explains what a falling star is and why it shines." }
+        }
+      ]
+    },
+    {
+      "id": "bite",
+      "tier": 2,
+      "title": { "cs": "Kdo vlastně štípe", "en": "Who really bites" },
+      "text": [
+        "Sladkou šťávu z květů pijí všichni komáři.",
+        "Krev potřebují jen samičky, aby mohly naklást vajíčka.",
+        "Z vajíček se ve vodě vylíhnou larvy, mladí komáři bez křídel.",
+        "Nejraději mají klidnou vodu, třeba v sudu na zahradě.",
+        "Když sud přikryješ, samičky do něj vajíčka nenakladou."
+      ],
+      "facts": [
+        { "cs": "Krev pijí všichni komáři.", "en": "All mosquitoes drink blood.", "is": false, "at": [0,1], "why": { "cs": "Všichni pijí šťávu z květů, krev jen samičky.", "en": "All of them drink juice from flowers, only the females drink blood." } },
+        { "cs": "Mladí komáři nejdřív žijí ve vodě.", "en": "Young mosquitoes live in water at first.", "is": true, "at": [2], "why": { "cs": "Z vajíček se ve vodě líhnou larvy, a to jsou mladí komáři.", "en": "Larvae hatch from the eggs in the water, and they are young mosquitoes." } },
+        { "cs": "Larvy mají nejraději divokou řeku.", "en": "The larvae like a wild river best.", "is": false, "at": [3], "why": { "cs": "Nejraději mají klidnou vodu, třeba v sudu.", "en": "They like calm water best, for example in a barrel." } }
+      ],
+      "word": { "of": "klidnou", "en": "calm", "at": 3, "answers": ["stojatou", "horkou", "slanou"] },
+      "whole": [
+        {
+          "cs": "Proč komáří samičky štípou?",
+          "en": "Why do female mosquitoes bite?",
+          "at": [1],
+          "answers": [
+            ["Krev potřebují na vajíčka.", "They need blood for their eggs."],
+            ["Zlobí se na lidi.", "They are angry with people.", "O zlosti se v textu nepíše.", "The text says nothing about being angry."],
+            ["Sladká šťáva jim nechutná.", "They do not like sweet juice.", "Šťávu z květů pijí taky. K čemu ale potřebují krev?", "They drink juice from flowers, too. But what do they need blood for?"]
+          ],
+          "why": { "cs": "Bez krve by samičky nemohly naklást vajíčka.", "en": "Without blood the females could not lay their eggs." }
+        },
+        {
+          "cs": "Co pomůže, aby bylo na zahradě komárů méně?",
+          "en": "What helps to have fewer mosquitoes in the garden?",
+          "at": [3, 4],
+          "answers": [
+            ["Přikrýt sud s vodou.", "Covering the water barrel."],
+            ["Natrhat všechny květy.", "Picking all the flowers.", "Kde se komáři líhnou? V květech ne.", "Where do mosquitoes hatch? Not in flowers."],
+            ["Dolít do sudu vodu.", "Filling the barrel with water.", "Voda v sudu komárům naopak vyhovuje.", "Water in the barrel is just what mosquitoes like."]
+          ],
+          "why": { "cs": "Do přikrytého sudu samičky vajíčka nenakladou.", "en": "The females cannot lay eggs in a covered barrel." }
+        }
+      ]
+    },
+    {
+      "id": "ghost",
+      "tier": 2,
+      "title": { "cs": "Strašidlo na půdě", "en": "The ghost in the attic" },
+      "text": [
+        "Z půdy se ozývalo divné chroustání.",
+        "Vojta tvrdil, že je to strašidlo.",
+        "Jeho sestra Ema si vzala baterku a vylezla po žebříku.",
+        "V rohu seděl malý plch a chroustal ořech.",
+        "Vojta zatím čekal pod peřinou.",
+        "„Strašidlo tě pozdravuje,“ řekla mu Ema."
+      ],
+      "facts": [
+        { "cs": "Ten divný zvuk dělal plch.", "en": "It was a dormouse making the strange noise.", "is": true, "at": [0,3], "why": { "cs": "Ema ho našla v rohu, jak chroustá ořech.", "en": "Ema found it in a corner, nibbling a nut." } },
+        { "cs": "Na půdu vylezli Ema a Vojta spolu.", "en": "Ema and Vojta climbed up to the attic together.", "is": false, "at": [2,4], "why": { "cs": "Vylezla tam jen Ema. Vojta čekal pod peřinou.", "en": "Only Ema climbed up. Vojta waited under his duvet." } },
+        { "cs": "Ema si na půdu vzala světlo.", "en": "Ema took a light up to the attic.", "is": true, "at": [2], "why": { "cs": "Vzala si s sebou baterku.", "en": "She took a torch with her." } }
+      ],
+      "word": { "of": "tvrdil", "en": "claimed", "at": 1, "answers": ["říkal", "zpíval", "zapomněl"] },
+      "whole": [
+        {
+          "cs": "Kdo se v příběhu nejvíc bál?",
+          "en": "Who was the most afraid in the story?",
+          "at": [1, 4],
+          "answers": [
+            ["Vojta.", "Vojta."],
+            ["Ema.", "Ema.", "Ema vylezla na půdu sama. To by strašpytel neudělal.", "Ema climbed up alone. A scaredy-cat would not do that."],
+            ["Plch.", "The dormouse.", "Plch si v klidu chroustal ořech.", "The dormouse was calmly nibbling its nut."]
+          ],
+          "why": { "cs": "Věřil na strašidlo a schoval se pod peřinu.", "en": "He believed in the ghost and hid under his duvet." }
+        },
+        {
+          "cs": "Proč Ema řekla, že Vojtu pozdravuje strašidlo?",
+          "en": "Why did Ema say that the ghost sent greetings to Vojta?",
+          "at": [3, 5],
+          "answers": [
+            ["Dělala si legraci.", "She was joking."],
+            ["Potkala opravdové strašidlo.", "She met a real ghost.", "Na půdě seděl jen plch.", "There was only a dormouse in the attic."],
+            ["Plch jí to vyřídil.", "The dormouse told her to.", "Plch mluvit neumí, chroustal ořech.", "A dormouse cannot talk, it was nibbling a nut."]
+          ],
+          "why": { "cs": "Věděla, že strašidlo je jen malý plch.", "en": "She knew that the ghost was only a little dormouse." }
+        }
+      ]
+    },
+    {
+      "id": "dormouse",
+      "tier": 3,
+      "title": { "cs": "Sedm měsíců ve snu", "en": "Seven months asleep" },
+      "text": [
+        "Plch velký vypadá jako malá veverka.",
+        "Celé léto jí a na podzim je pěkně kulatý.",
+        "V říjnu zaleze pod zem a usne.",
+        "Spí tvrdě, často až do května.",
+        "Srdce mu přitom bije mnohem pomaleji než v létě.",
+        "Nejí a žije jen z tuku, který má pod kůží.",
+        "Když se na jaře probudí, je hubený a hned hledá něco k jídlu."
+      ],
+      "facts": [
+        { "cs": "Plch může prospat víc než půl roku.", "en": "A dormouse can sleep for more than half a year.", "is": true, "at": [2,3], "why": { "cs": "Od října do května je to asi sedm měsíců.", "en": "From October to May it is about seven months." } },
+        { "cs": "V zimě se plch chodí ven najíst.", "en": "In winter the dormouse goes out to eat.", "is": false, "at": [3,5], "why": { "cs": "Spí až do května a žije ze svého tuku.", "en": "It sleeps until May and lives on its fat." } },
+        { "cs": "V textu se píše, kolik plch váží.", "en": "The text says how much a dormouse weighs.", "is": false, "at": [], "why": { "cs": "Píše se, že je kulatý a potom hubený. Kolik váží, se nedozvíš.", "en": "It says that it is round and later thin. It does not say how much it weighs." } }
+      ],
+      "word": { "of": "tvrdě", "en": "soundly", "at": 3, "answers": ["hluboce", "krátce", "neklidně"] },
+      "whole": [
+        {
+          "cs": "Proč je plch na jaře hubený?",
+          "en": "Why is the dormouse thin in spring?",
+          "at": [5, 6],
+          "answers": [
+            ["Přes zimu spotřeboval svůj tuk.", "It used up its fat over the winter."],
+            ["V létě málo jedl.", "It ate too little in summer.", "V létě jedl pořád a byl kulatý.", "In summer it ate all the time and was round."],
+            ["V zimě musel běhat za potravou.", "In winter it had to run after food.", "V zimě plch spal.", "In winter the dormouse was asleep."]
+          ],
+          "why": { "cs": "Sedm měsíců nejedl a žil jen z tuku pod kůží.", "en": "For seven months it did not eat and lived on the fat under its skin." }
+        },
+        {
+          "cs": "Co chce text hlavně říct?",
+          "en": "What is the main thing the text wants to say?",
+          "at": [2, 3, 5],
+          "answers": [
+            ["Jak plch přečká zimu.", "How the dormouse gets through the winter."],
+            ["Že plch je veverka.", "That the dormouse is a squirrel.", "Veverce se jen podobá.", "It only looks like a squirrel."],
+            ["Co jí plch v létě.", "What the dormouse eats in summer.", "Píše se jen, že v létě jí. Co, to se nedozvíš.", "It only says that it eats in summer, not what."]
+          ],
+          "why": { "cs": "Nejvíc vět vysvětluje, jak plch spí a z čeho žije.", "en": "Most sentences explain how the dormouse sleeps and what it lives on." }
+        }
+      ]
+    },
+    {
+      "id": "beaver",
+      "tier": 3,
+      "title": { "cs": "Stavitel s oranžovými zuby", "en": "A builder with orange teeth" },
+      "text": [
+        "Bobr staví na potoce hráz z větví a bahna.",
+        "Voda se za ní zvedne a vchod do jeho domu zůstane pod hladinou.",
+        "Tak se k němu liška ani vlk jen tak nedostanou.",
+        "Stromy kácí předními zuby.",
+        "Jsou oranžové, protože je v nich železo, a celý život dorůstají.",
+        "Pracuje hlavně v noci.",
+        "Ráno po něm na břehu zbude jen pařez a čerstvé třísky."
+      ],
+      "facts": [
+        { "cs": "Do bobřího domu se vchází pod vodou.", "en": "You enter a beaver’s house under water.", "is": true, "at": [1], "why": { "cs": "Vchod zůstane pod hladinou.", "en": "The entrance stays below the surface." } },
+        { "cs": "Bobrovi rostou přední zuby celý život.", "en": "A beaver’s front teeth grow all its life.", "is": true, "at": [4], "why": { "cs": "Přední zuby mu pořád dorůstají.", "en": "Its front teeth keep growing." } },
+        { "cs": "V textu se píše, jak dlouho se hráz staví.", "en": "The text says how long it takes to build a dam.", "is": false, "at": [], "why": { "cs": "Píše se, z čeho hráz je a k čemu je. Jak dlouho se staví, se nedozvíš.", "en": "It says what the dam is made of and what it is for, but not how long it takes." } }
+      ],
+      "word": { "of": "hladinou", "en": "surface", "at": 1, "answers": ["vodou", "střechou", "podlahou"] },
+      "whole": [
+        {
+          "cs": "K čemu je bobrovi hráz?",
+          "en": "What does the beaver need the dam for?",
+          "at": [1, 2],
+          "answers": [
+            ["Schová vchod pod vodu.", "It hides the door under water."],
+            ["Chytá do ní ryby na zimu.", "It catches fish in it.", "O rybách se v textu nepíše.", "The text says nothing about fish."],
+            ["Suší na ní větve.", "It dries branches on it.", "Hráz je z větví, ale o sušení se nepíše.", "The dam is made of branches, but there is nothing about drying."]
+          ],
+          "why": { "cs": "Kde je vody dost, tam se liška ani vlk ke vchodu nedostanou.", "en": "Where there is enough water, no fox or wolf can reach the entrance." }
+        },
+        {
+          "cs": "Proč bobra při práci skoro nikdo nevidí?",
+          "en": "Why does hardly anybody see a beaver at work?",
+          "at": [5, 6],
+          "answers": [
+            ["Pracuje hlavně v noci.", "It works mostly at night."],
+            ["Je moc malý.", "It is too small.", "O tom, jak je velký, se nepíše. Kdy pracuje?", "The text does not say how big it is. When does it work?"],
+            ["Kácí stromy pod vodou.", "It fells trees under water.", "Pod vodou má vchod. Stromy rostou na břehu.", "The entrance is under water. The trees grow on the bank."]
+          ],
+          "why": { "cs": "Ráno už po něm zbude jen pařez a třísky.", "en": "In the morning only a stump and chips are left." }
+        }
+      ]
+    },
+    {
+      "id": "moon",
+      "tier": 3,
+      "title": { "cs": "Proč se Měsíc mění", "en": "Why the Moon changes" },
+      "text": [
+        "Měsíc sám nesvítí.",
+        "Svítí na něj Slunce a my vidíme jen jeho osvětlenou část.",
+        "Protože Měsíc krouží kolem Země, vidíme jí jednou víc a jindy míň.",
+        "Z úzkého srpku je asi za dva týdny celý kruh.",
+        "Celému kruhu se říká úplněk.",
+        "Od jednoho úplňku ke druhému uplyne asi měsíc.",
+        "Proto se tak jmenují i měsíce v kalendáři."
+      ],
+      "facts": [
+        { "cs": "Měsíc svítí vlastním světlem.", "en": "The Moon shines with its own light.", "is": false, "at": [0,1], "why": { "cs": "Sám nesvítí, svítí na něj Slunce.", "en": "It does not shine itself, the Sun shines on it." } },
+        { "cs": "Při úplňku vypadá Měsíc jako celý kruh.", "en": "At full moon the Moon looks like a full circle.", "is": true, "at": [3,4], "why": { "cs": "Celému kruhu na nebi se říká úplněk.", "en": "A full circle in the sky is called a full moon." } },
+        { "cs": "V textu se píše, jak je Měsíc daleko.", "en": "The text says how far away the Moon is.", "is": false, "at": [], "why": { "cs": "Píše se, že krouží kolem Země. Jak daleko, se nedozvíš.", "en": "It says that it circles the Earth, but not how far away." } }
+      ],
+      "word": { "of": "uplyne", "en": "goes by", "at": 5, "answers": ["uběhne", "začne", "chybí"] },
+      "whole": [
+        {
+          "cs": "Proč Měsíc nevypadá každou noc stejně?",
+          "en": "Why does the Moon not look the same every night?",
+          "at": [1, 2],
+          "answers": [
+            ["Krouží kolem Země.", "It circles the Earth."],
+            ["Je každou noc menší.", "It gets smaller every night.", "Za dva týdny je z něj zase celý kruh.", "Two weeks later it is a full circle again."],
+            ["Slunce občas zhasne.", "The Sun goes out now and then.", "Slunce svítí pořád. Co dělá Měsíc?", "The Sun shines all the time. What does the Moon do?"]
+          ],
+          "why": { "cs": "Jak krouží, je jeho osvětlená část pokaždé jinak velká.", "en": "As it circles, we see more or less of its bright side." }
+        },
+        {
+          "cs": "Který nadpis se k textu hodí?",
+          "en": "Which title suits the text?",
+          "at": [0, 1, 2],
+          "answers": [
+            ["Proměny Měsíce na nebi", "How the Moon changes in the sky"],
+            ["Raketou na Měsíc", "To the Moon by rocket", "O raketě se v textu nepíše.", "The text says nothing about a rocket."],
+            ["Kalendář na celý rok", "A calendar for the whole year", "Kalendář je jen v poslední větě.", "The calendar is only in the last sentence."]
+          ],
+          "why": { "cs": "Text vysvětluje, proč je Měsíc jednou srpek a jindy kruh.", "en": "The text explains why the Moon is sometimes a sickle and sometimes a circle." }
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "tier": 3,
+      "title": { "cs": "Jezevec a vydra na lávce", "en": "The badger and the otter on the footbridge" },
+      "text": [
+        "Přes potok vedla jediná lávka, úzká jako prkno.",
+        "Jednou v noci se na ní potkali jezevec a vydra.",
+        "Ani jeden nechtěl uhnout.",
+        "Hádali se a dupali tak dlouho, až lávka praskla a oba spadli do vody.",
+        "Vydra se smála, ale jezevec kýchal ještě za týden.",
+        "Potom lávku spolu opravili a pověsili na ni ceduli.",
+        "Stojí na ní: Kdo uhne první, dostane od druhého malinu."
+      ],
+      "facts": [
+        { "cs": "Na lávce dupal jen jezevec.", "en": "Only the badger stamped on the footbridge.", "is": false, "at": [3], "why": { "cs": "Dupali oba, jezevec i vydra.", "en": "Both of them stamped, the badger and the otter." } },
+        { "cs": "Jezevec po pádu do vody dlouho kýchal.", "en": "The badger sneezed for a long time after he fell into the water.", "is": true, "at": [3,4], "why": { "cs": "Kýchal ještě za týden.", "en": "He was still sneezing a week later." } },
+        { "cs": "Lávku opravila jen vydra.", "en": "The otter repaired the footbridge alone.", "is": false, "at": [5], "why": { "cs": "Lávku opravili společně.", "en": "They repaired it together." } }
+      ],
+      "word": { "of": "uhnout", "en": "make way", "at": 2, "answers": ["ustoupit", "zaplatit", "zaplavat"] },
+      "whole": [
+        {
+          "cs": "Co nás příběh učí?",
+          "en": "What does the story teach us?",
+          "at": [2, 3, 6],
+          "answers": [
+            ["Ustoupit není ostuda.", "There is no shame in making way."],
+            ["Kdo je silnější, má jít první.", "The stronger one should go first.", "O síle se v textu nepíše. Za co je na ceduli odměna?", "The text says nothing about strength. What is the reward on the sign for?"],
+            ["Hádku má rozhodnout někdo třetí.", "Somebody else should settle a quarrel.", "Nikdo třetí v příběhu není. Kdo všechno napravil?", "There is nobody else in the story. Who put everything right?"]
+          ],
+          "why": { "cs": "Kdyby jeden z nich uhnul, nikdo by do vody nespadl.", "en": "If one of them had made way, nobody would have fallen into the water." }
+        },
+        {
+          "cs": "Proč pověsili na lávku ceduli?",
+          "en": "Why did they put a sign on the footbridge?",
+          "at": [5, 6],
+          "answers": [
+            ["Aby se tam už nikdo nehádal.", "So that nobody quarrels there again."],
+            ["Aby lávka lépe držela.", "To make the bridge stronger.", "Cedule lávku nezpevní. Co je na ní napsané?", "A sign does not make a bridge stronger. What does it say?"],
+            ["Aby prodali maliny.", "To sell raspberries.", "Malinu dostane ten, kdo uhne.", "The raspberry goes to the one who makes way."]
+          ],
+          "why": { "cs": "Kdo uhne, dostane odměnu, a tak se není proč hádat.", "en": "Whoever makes way gets a reward, and so there is no reason to quarrel." }
+        }
+      ]
+    },
+    {
+      "id": "lamps",
+      "tier": 3,
+      "title": { "cs": "Noc, kdy zhasly lampy", "en": "The night the lamps went out" },
+      "text": [
+        "V městečku najednou zhasly všechny lampy.",
+        "Lidé vyšli na náměstí a nevěděli, co dělat.",
+        "Klára si lehla na lavičku a zvedla oči k nebi.",
+        "„Podívejte, kolik je tam hvězd!“ zavolala.",
+        "Za chvíli leželi na zádech všichni, i pan starosta.",
+        "Když se po hodině lampy rozsvítily, ozvalo se: „Škoda!“",
+        "Od té doby starosta jednou za rok lampy schválně zhasíná."
+      ],
+      "facts": [
+        { "cs": "Na hvězdy ostatní upozornila Klára.", "en": "Klára drew the others’ attention to the stars.", "is": true, "at": [2,3], "why": { "cs": "Zvedla oči k nebi a zavolala na ně.", "en": "She looked up at the sky and called them." } },
+        { "cs": "Když se lampy rozsvítily, bylo to lidem líto.", "en": "People were sorry when the lamps came on again.", "is": true, "at": [5], "why": { "cs": "Ozvalo se „Škoda!“ Hvězdy se jim totiž líbily.", "en": "Somebody said “What a pity!”. They had liked the stars." } },
+        { "cs": "V textu se píše, proč lampy tu první noc zhasly.", "en": "The text says why the lamps went out that first night.", "is": false, "at": [], "why": { "cs": "Píše se jen, že zhasly najednou. Proč, se nedozvíš.", "en": "It only says that they went out all at once, not why." } }
+      ],
+      "word": { "of": "schválně", "en": "on purpose", "at": 6, "answers": ["úmyslně", "omylem", "potichu"] },
+      "whole": [
+        {
+          "cs": "Proč starosta lampy jednou za rok zhasíná?",
+          "en": "Why does the mayor turn the lamps off once a year?",
+          "at": [4, 5, 6],
+          "answers": [
+            ["Aby bylo vidět hvězdy.", "So that people can see the stars."],
+            ["Aby se šetřilo.", "To save money.", "O šetření se v textu nepíše. Co se lidem tu noc líbilo?", "The text says nothing about saving. What did people enjoy that night?"],
+            ["Aby šli lidé dřív spát.", "So that people go to bed earlier.", "O spaní se nepíše. Co lidé dělali, když byla tma?", "The text says nothing about sleep. What did people do in the dark?"]
+          ],
+          "why": { "cs": "Hvězdy byly krásné a při lampách je tolik vidět není.", "en": "The stars were beautiful, and they are hard to see when the lamps are on." }
+        },
+        {
+          "cs": "Jak se lidem změnila nálada, když uviděli hvězdy?",
+          "en": "How did people’s mood change when they saw the stars?",
+          "at": [1, 3, 4],
+          "answers": [
+            ["Nejistota se změnila v radost.", "From worry to joy."],
+            ["Radost se změnila ve strach.", "From joy to fear.", "Začalo to jinak. Přečti si druhou větu.", "It began differently. Read the second sentence."],
+            ["Nezměnila se.", "It did not change.", "Porovnej druhou a pátou větu.", "Compare the second and the fifth sentence."]
+          ],
+          "why": { "cs": "Nejdřív nevěděli, co dělat. Potom leželi a dívali se všichni.", "en": "First they did not know what to do. Then all of them lay there and watched." }
+        }
+      ]
+    },
+    {
+      "id": "diary",
+      "tier": 3,
+      "title": { "cs": "Z Jiskřina deníku", "en": "From Jiskra’s diary" },
+      "text": [
+        "Jiskřin deník, pondělí: Pršelo a celý den jsem spala v růži.",
+        "Úterý: V knihovně jsem našla tmavou chodbu a ze strachu jsem se vrátila.",
+        "Středa: Šla jsem tam znovu, ale s kamarádkou Šiškou.",
+        "Na konci chodby stála jen stará skříň plná map.",
+        "Čtvrtek: Kreslíme se Šiškou vlastní mapu.",
+        "Pátek: Mapa je hotová a chodba už není tmavá.",
+        "Svítí tam můj lampion."
+      ],
+      "facts": [
+        { "cs": "V úterý došla Jiskra na konec chodby.", "en": "On Tuesday Jiskra reached the end of the corridor.", "is": false, "at": [1,2,3], "why": { "cs": "V úterý se ze strachu vrátila. Na konec došla až ve středu.", "en": "On Tuesday she turned back because she was afraid. She reached the end on Wednesday." } },
+        { "cs": "Mapu kreslila Jiskra s kamarádkou.", "en": "Jiskra drew the map together with a friend.", "is": true, "at": [4], "why": { "cs": "Kreslily ji spolu Jiskra a Šiška.", "en": "Jiskra and Šiška drew it together." } },
+        { "cs": "V deníku se píše, že se Šiška bála.", "en": "The diary says that Šiška was afraid.", "is": false, "at": [1], "why": { "cs": "Bála se Jiskra, a to v úterý. O strachu Šišky se nepíše.", "en": "Jiskra was afraid, on Tuesday. There is nothing about Šiška being afraid." } }
+      ],
+      "word": { "of": "vlastní", "en": "our own", "at": 4, "answers": ["svou", "cizí", "starou"] },
+      "whole": [
+        {
+          "cs": "Kdy Jiskra zjistila, co je na konci chodby?",
+          "en": "When did Jiskra find out what was at the end of the corridor?",
+          "at": [2, 3],
+          "answers": [
+            ["Ve středu.", "On Wednesday."],
+            ["V úterý.", "On Tuesday.", "V úterý se ze strachu vrátila.", "On Tuesday she turned back because she was afraid."],
+            ["V pátek.", "On Friday.", "V pátek už tam svítil její lampion.", "On Friday her lantern was already shining there."]
+          ],
+          "why": { "cs": "Ve středu šla se Šiškou až na konec a stála tam skříň.", "en": "On Wednesday she went to the end with Šiška, and there was a cupboard." }
+        },
+        {
+          "cs": "Co Jiskře ve středu pomohlo, aby se nebála?",
+          "en": "What helped Jiskra on Wednesday not to be afraid?",
+          "at": [1, 2],
+          "answers": [
+            ["Nešla tam sama.", "She did not go alone."],
+            ["Měla s sebou mapu.", "She had a map with her.", "Mapu nakreslila až potom.", "She drew the map only later."],
+            ["Počkala na den.", "She waited for daylight.", "To v deníku není. Koho si vzala s sebou?", "The diary does not say that. Whom did she take with her?"]
+          ],
+          "why": { "cs": "Ve dvou je v tmavé chodbě víc odvahy.", "en": "In a dark corridor two are braver than one." }
+        }
+      ]
+    },
+    {
+      "id": "otter",
+      "tier": 3,
+      "title": { "cs": "Vydra se vrátila", "en": "The otter is back" },
+      "text": [
+        "Před padesáti lety žilo v Česku jen málo vyder.",
+        "Řeky byly špinavé a ryb v nich ubývalo.",
+        "Potom lidé začali vodu čistit a vydry chránit.",
+        "Dnes jich je u nás zase několik tisíc.",
+        "Uvidíš je ale málokdy, protože loví hlavně po setmění.",
+        "Spíš najdeš stopy v blátě a rybí šupiny na kameni."
+      ],
+      "facts": [
+        { "cs": "Dnes je v Česku víc vyder než před padesáti lety.", "en": "Today there are more otters in Czechia than fifty years ago.", "is": true, "at": [0,3], "why": { "cs": "Dřív jich bylo málo, dnes je jich několik tisíc.", "en": "There used to be few, today there are several thousand." } },
+        { "cs": "Vydry loví hlavně ráno.", "en": "Otters hunt mostly in the morning.", "is": false, "at": [4], "why": { "cs": "Loví hlavně po setmění.", "en": "They hunt mostly after dark." } },
+        { "cs": "Vydry jedí ryby.", "en": "Otters eat fish.", "is": true, "at": [5], "why": { "cs": "Po jejich lovu zůstanou na kameni rybí šupiny.", "en": "After their hunt there are fish scales on a stone." } }
+      ],
+      "word": { "of": "málokdy", "en": "seldom", "at": 4, "answers": ["zřídka", "často", "pokaždé"] },
+      "whole": [
+        {
+          "cs": "Proč je u nás zase víc vyder?",
+          "en": "Why are there more otters again?",
+          "at": [1, 2],
+          "answers": [
+            ["Voda je čistší a lidé je chrání.", "The water is cleaner, and people protect them."],
+            ["Přivezli je rybáři.", "Fishermen brought them.", "O rybářích se v textu nepíše.", "The text says nothing about fishermen."],
+            ["Naučily se lovit v noci.", "They learned to hunt at night.", "V noci loví, ale to s tím nesouvisí.", "They do hunt at night, but that has nothing to do with it."]
+          ],
+          "why": { "cs": "Lidé řeky vyčistili a vydry začali chránit, a tak jich přibylo.", "en": "First people cleaned the rivers and protected the otters, and then there were more." }
+        },
+        {
+          "cs": "Co po sobě může vydra u řeky nechat?",
+          "en": "What may an otter leave behind by a river?",
+          "at": [5],
+          "answers": [
+            ["Stopy a rybí šupiny.", "Footprints and fish scales."],
+            ["Hnízdo z větví na stromě.", "A nest in a tree.", "O hnízdě se v textu nepíše.", "The text says nothing about a nest."],
+            ["Špinavou vodu.", "Dirty water.", "Ve špinavých řekách vyder ubylo.", "There were fewer otters in dirty rivers."]
+          ],
+          "why": { "cs": "Vydru samotnou uvidíš málokdy, její stopy spíš.", "en": "You will seldom see the otter itself, but you may find its tracks." }
+        }
+      ]
+    },
+    {
+      "id": "quill",
+      "tier": 3,
+      "title": { "cs": "Babiččino brko", "en": "Grandma’s quill" },
+      "text": [
+        "Babička Echo dostala od své babičky brko, ptačí pero na psaní.",
+        "Každou noc jím píše do Knihy nocí jednu větu.",
+        "Jednou Rezek nechtěně udělal na stránku velkou kaňku.",
+        "Styděl se a chtěl stránku vytrhnout.",
+        "Babička ale kaňce přikreslila uši a křídla.",
+        "„Vidíš, a máme tu netopýra,“ řekla.",
+        "Od té noci se Rezek chyb tolik nebojí."
+      ],
+      "facts": [
+        { "cs": "Rezek udělal kaňku schválně.", "en": "Rezek made the blot on purpose.", "is": false, "at": [2], "why": { "cs": "Stalo se to nechtěně.", "en": "It happened by accident." } },
+        { "cs": "Stránka s kaňkou v knize zůstala.", "en": "The page with the blot stayed in the book.", "is": true, "at": [3,4], "why": { "cs": "Rezek ji chtěl vytrhnout, ale babička z kaňky udělala obrázek.", "en": "Rezek wanted to tear it out, but Grandma turned the blot into a picture." } },
+        { "cs": "Babička Echo si brko koupila.", "en": "Grandma Echo bought the quill.", "is": false, "at": [0], "why": { "cs": "Dostala ho od své babičky.", "en": "She got it from her own grandmother." } }
+      ],
+      "word": { "of": "nechtěně", "en": "by accident", "at": 2, "answers": ["omylem", "potají", "pečlivě"] },
+      "whole": [
+        {
+          "cs": "Co nás příběh učí?",
+          "en": "What does the story teach us?",
+          "at": [4, 5, 6],
+          "answers": [
+            ["Z chyby může být něco dobrého.", "Something good can come out of a mistake."],
+            ["Při psaní se nemá spěchat.", "Do not hurry when you write.", "O spěchu se v textu nepíše. Co udělala babička s kaňkou?", "The text says nothing about hurrying. What did Grandma do with the blot?"],
+            ["Kdo udělá chybu, má ji schovat.", "If you make a mistake, hide it.", "To chtěl Rezek na začátku. Co udělala babička?", "That is what Rezek wanted at first. What did Grandma do?"]
+          ],
+          "why": { "cs": "Z kaňky je netopýr a Rezek se chyb tolik nebojí.", "en": "The blot became a bat, and Rezek is not so afraid of mistakes any more." }
+        },
+        {
+          "cs": "Proč se Rezek styděl?",
+          "en": "Why was Rezek ashamed?",
+          "at": [2, 3],
+          "answers": [
+            ["Udělal v knize kaňku.", "He made a blot in the book."],
+            ["Ztratil babiččino brko.", "He lost Grandma’s quill.", "O ztrátě se v textu nepíše.", "The text says nothing about losing it."],
+            ["Neuměl nakreslit netopýra.", "He could not draw a bat.", "Netopýra kreslila babička až potom.", "Grandma drew the bat, and only later."]
+          ],
+          "why": { "cs": "Kaňka ho mrzela, a proto chtěl stránku vytrhnout.", "en": "He was sorry about the blot, and that is why he wanted to tear the page out." }
+        }
+      ]
+    }
+  ]
+}

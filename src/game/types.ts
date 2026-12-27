@@ -1,27 +1,50 @@
 import type { PathSection } from '../core/path';
+import type { Page } from '../learn/pages';
 import type { Figure, LearnEvent, Lesson, Mechanic, SkillId, Task, TaskRequest, TaskResult, Text, Tier } from '../learn/types';
 
-export type ChapterId = 'cave' | 'pond' | 'town' | 'storm';
+export type ChapterId = 'cave' | 'pond' | 'town' | 'storm' | 'library';
 
 export type LevelId =
   | 'cave' | 'grove' | 'rapids' | 'mine'
   | 'pond' | 'reeds' | 'mill' | 'deep'
   | 'town' | 'market' | 'clock' | 'castle'
-  | 'isles' | 'thunder' | 'fleet' | 'storm';
+  | 'isles' | 'thunder' | 'fleet' | 'storm'
+  | 'books' | 'ink' | 'paper' | 'blot';
+
+export interface Chapter {
+  id: ChapterId;
+  name: Text;
+  /** For small places. */
+  short?: Text;
+  levels: readonly LevelId[];
+}
 
 /** The world: four chapters, four flights in each. A flight opens when the one before it is done. */
-export const CHAPTERS: readonly { id: ChapterId; name: Text; levels: readonly LevelId[] }[] = [
+export const CHAPTERS: readonly Chapter[] = [
   { id: 'cave', name: { cs: 'Jeskyně', en: 'The Caves' }, levels: ['cave', 'grove', 'rapids', 'mine'] },
   { id: 'pond', name: { cs: 'Rybník', en: 'The Pond' }, levels: ['pond', 'reeds', 'mill', 'deep'] },
   { id: 'town', name: { cs: 'Městečko', en: 'The Town' }, levels: ['town', 'market', 'clock', 'castle'] },
   { id: 'storm', name: { cs: 'Bouře', en: 'The Storm' }, levels: ['isles', 'thunder', 'fleet', 'storm'] },
 ];
+/** The flights of the world. The moon, the moonstones and every goal count these and no others. */
 export const LEVEL_IDS: readonly LevelId[] = CHAPTERS.flatMap((c) => c.levels);
 
-export const chapterOf = (id: LevelId): ChapterId => (CHAPTERS.find((c) => c.levels.includes(id)) as { id: ChapterId }).id;
+/** The Night Library, where Czech lives. It lies beside the way through the world and counts for itself. */
+export const LIBRARY: Chapter = { id: 'library', name: { cs: 'Noční knihovna', en: 'The Night Library' }, short: { cs: 'Knihovna', en: 'Library' }, levels: ['books', 'ink', 'paper', 'blot'] };
+
+/** Everything on the map. */
+export const PLACES: readonly Chapter[] = [...CHAPTERS, LIBRARY];
+export const ALL_LEVELS: readonly LevelId[] = PLACES.flatMap((c) => c.levels);
+
+export const chapterOf = (id: LevelId): ChapterId => (PLACES.find((c) => c.levels.includes(id)) as Chapter).id;
+export const inLibrary = (id: LevelId | 'patrol'): boolean => LIBRARY.levels.some((each) => each === id);
+/** The number of a flight on the map. The library counts for itself. */
+export const numberOf = (id: LevelId): number => (inLibrary(id) ? LIBRARY.levels : LEVEL_IDS).indexOf(id) + 1;
 
 export interface ChallengeSpec {
   mechanic: Mechanic;
+  /** Other ways to ask, when the parents left nothing that can be asked like this. */
+  or?: readonly Mechanic[];
   skills: readonly SkillId[];
   /** Prefer something due for review. */
   review?: boolean;
@@ -94,7 +117,7 @@ export interface Attack {
   count?: number;
 }
 
-export type FoeId = 'bodec' | 'splouch' | 'kudla' | 'komarula';
+export type FoeId = 'bodec' | 'splouch' | 'kudla' | 'komarula' | 'kanka';
 
 export type HeroId = 'usak' | 'vlnka' | 'vrapek' | 'rezek' | 'fousek' | 'siska' | 'tlapka' | 'luna';
 
@@ -267,6 +290,10 @@ export interface Chaser {
 export interface Option {
   label: string;
   figure?: Figure;
+  /** The long answer behind a letter; it stands on the card. */
+  text?: Text;
+  /** The word on it, for the learner. */
+  item?: string;
   good: boolean;
   x: number;
   y: number;
@@ -281,6 +308,8 @@ export interface Challenge {
   spec: ChallengeSpec;
   task: Task;
   lesson: Lesson | undefined;
+  /** A page that has to be read before the question is asked. */
+  reading: Page | undefined;
   phase: ChallengePhase;
   /** Seconds in the current phase. */
   t: number;
@@ -309,6 +338,8 @@ export interface Challenge {
   halfway: boolean;
   /** Everything had to be caught (hunt): caught so far. */
   caught: number;
+  /** Words that went wrong: caught by mistake, or not found before the solution was shown. */
+  missed: Set<string>;
 }
 
 export interface FlightInput {
@@ -405,4 +436,6 @@ export interface FlightResult {
   races: number;
   escapes: number;
   foes: number;
+  /** The page of the Kniha nocí that was read on the way. */
+  page?: string;
 }

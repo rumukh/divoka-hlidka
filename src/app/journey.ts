@@ -5,11 +5,13 @@ import { LEVELS } from '../game/levels';
 import { LOOK_ITEMS, type LookItem } from '../game/looks';
 import { type ModeId, MODES } from '../game/modes';
 import { type Patrol, patrolOf } from '../game/patrol';
+import { readPages } from '../game/library';
 import { measure, reached } from '../game/progress';
 import { type LessonId, SCHOOL } from '../game/school';
-import { type ChapterId, CHAPTERS, type FlightEvent, type HeroId, type LevelId } from '../game/types';
+import { type ChapterId, CHAPTERS, type FlightEvent, type HeroId, inLibrary, type LevelId, LIBRARY } from '../game/types';
+import { type Page, pageOf } from '../learn/pages';
 import type { LearnEvent, SkillId, Tier } from '../learn/types';
-import { levelOpen, type News, nextLevel, owns, patrolOpen, type Pause, type Pilot, stones } from '../save/save';
+import { hasCzech, levelOpen, type News, nextInLibrary, nextLevel, owns, patrolOpen, type Pause, type Pilot, stones } from '../save/save';
 
 /**
  * How the journey goes on: where the big button of the title leads, when a flight can be broken off,
@@ -21,7 +23,9 @@ const finished = (pilot: Pilot, id: LevelId): boolean => (pilot.levels[id]?.meda
 
 export const chaptersDone = (pilot: Pilot): ChapterId[] => CHAPTERS.filter((c) => c.levels.every((id) => finished(pilot, id))).map((c) => c.id);
 
-export const patrolFor = (pilot: Pilot, night: number): Patrol => patrolOf(night, chaptersDone(pilot), LEVELS);
+const libraryDone = (pilot: Pilot): boolean => LIBRARY.levels.every((id) => finished(pilot, id));
+
+export const patrolFor = (pilot: Pilot, night: number): Patrol => patrolOf(night, [...chaptersDone(pilot), ...(libraryDone(pilot) ? [LIBRARY.id] : [])], LEVELS);
 
 // ------------------------------------------------------------------------- break and go on
 
@@ -44,6 +48,7 @@ export function breakOff(flight: Flight, event: FlightEvent): Snapshot | null {
 export function waiting(pilot: Pilot): Pause | null {
   const { pause } = pilot;
   if (!pause || !levelOpen(pilot, pause.level) || !modeOpen(pilot, pause.level, pause.mode)) return null;
+  if (inLibrary(pause.level) && !hasCzech(pilot)) return null;
   const { s } = pause.at;
   let start = 0;
   let fits = false;
@@ -56,18 +61,21 @@ export function waiting(pilot: Pilot): Pause | null {
 
 export type Onward = { to: 'pause'; pause: Pause } | { to: 'flight'; level: LevelId } | { to: 'map' };
 
+/** The next flight to suggest. Maths and Czech take turns, as long as both have something new. */
+export const nextFlight = (pilot: Pilot): LevelId | null => (pilot.flown === 'czech' ? (nextLevel(pilot) ?? nextInLibrary(pilot)) : (nextInLibrary(pilot) ?? nextLevel(pilot)));
+
 /** Where the big button of the title leads. */
 export function onward(pilot: Pilot): Onward {
   const pause = waiting(pilot);
   if (pause) return { to: 'pause', pause };
-  const level = nextLevel(pilot);
+  const level = nextFlight(pilot);
   return level ? { to: 'flight', level } : { to: 'map' };
 }
 
 // ------------------------------------------------------------------------------ what is new
 
 /** Things that are marked until somebody has looked at them. */
-export type Kind = 'bat' | 'animal' | 'feat' | 'item' | 'place';
+export type Kind = 'bat' | 'animal' | 'feat' | 'item' | 'place' | 'page';
 
 const mark = (kind: Kind, id: string): string => `${kind}:${id}`;
 export const isNew = (pilot: Pilot, kind: Kind, id: string): boolean => !pilot.seen.includes(mark(kind, id));
@@ -105,7 +113,7 @@ export function affordable(pilot: Pilot): LessonId[] {
 }
 
 /** The corners of the game that can be reached from the title. */
-export type Corner = 'map' | 'patrol' | 'crew' | 'school' | 'wardrobe' | 'album' | 'feats' | 'stars';
+export type Corner = 'map' | 'patrol' | 'crew' | 'school' | 'wardrobe' | 'album' | 'pages' | 'feats' | 'stars';
 
 /**
  * Which corners are there by now, and whether something new waits in them. A new player sees two of them;
@@ -121,6 +129,8 @@ export function corners(pilot: Pilot, night: number): Map<Corner, boolean> {
   if (measure(pilot, 'stones') > 0) out.set('school', affordable(pilot).length > 0);
   out.set('wardrobe', newGoods(pilot).length > 0);
   if (pilot.album.length > 0) out.set('album', pilot.album.some((id) => isNew(pilot, 'animal', id)));
+  const pages = readPages(pilot);
+  if (pages.length > 0 && hasCzech(pilot)) out.set('pages', pages.some((id) => isNew(pilot, 'page', id)));
   if (pilot.feats.length > 0) out.set('feats', pilot.feats.some((id) => isNew(pilot, 'feat', id)));
   out.set('stars', measure(pilot, 'stars') > starsSeen(pilot));
   return out;
@@ -132,9 +142,11 @@ export function corners(pilot: Pilot, night: number): Map<Corner, boolean> {
 export interface Standing {
   goods: ReadonlySet<string>;
   lessons: number;
+  /** Pages of the Kniha nocí that were whole. */
+  pages: ReadonlySet<string>;
 }
 
-export const standing = (pilot: Pilot): Standing => ({ goods: new Set(LOOK_ITEMS.filter((i) => onSale(pilot, i)).map(goodsKey)), lessons: affordable(pilot).length });
+export const standing = (pilot: Pilot): Standing => ({ goods: new Set(LOOK_ITEMS.filter((i) => onSale(pilot, i)).map(goodsKey)), lessons: affordable(pilot).length, pages: new Set(readPages(pilot)) });
 
 /** A skill in which stars were lit or a new level was reached. */
 export interface Rise {
@@ -159,6 +171,7 @@ export function rises(events: readonly LearnEvent[]): Rise[] {
 export type Card =
   | { kind: 'bat'; bat: HeroId }
   | { kind: 'animal'; creature: Creature }
+  | { kind: 'page'; page: Page }
   | { kind: 'feats'; feats: readonly Feat[] }
   | { kind: 'goods'; items: readonly LookItem[] }
   | { kind: 'school'; stones: number }
@@ -167,7 +180,7 @@ export type Card =
 /** So many things fit on one card. */
 const ON_CARD = 4;
 
-const pages = <T>(list: readonly T[]): T[][] => Array.from({ length: Math.ceil(list.length / ON_CARD) }, (_, i) => list.slice(i * ON_CARD, (i + 1) * ON_CARD));
+const deal = <T>(list: readonly T[]): T[][] => Array.from({ length: Math.ceil(list.length / ON_CARD) }, (_, i) => list.slice(i * ON_CARD, (i + 1) * ON_CARD));
 
 export const noNews = (): News => ({ bats: [], feats: [], creatures: [] });
 
@@ -180,8 +193,9 @@ export function cards(pilot: Pilot, news: News, before: Standing, learned: reado
   return [
     ...news.bats.map((bat): Card => ({ kind: 'bat', bat })),
     ...news.creatures.map((creature): Card => ({ kind: 'animal', creature })),
-    ...pages(news.feats).map((feats): Card => ({ kind: 'feats', feats })),
-    ...pages(items).map((list): Card => ({ kind: 'goods', items: list })),
+    ...readPages(pilot).flatMap((id): Card[] => (before.pages.has(id) ? [] : [{ kind: 'page', page: pageOf(id) as Page }])),
+    ...deal(news.feats).map((feats): Card => ({ kind: 'feats', feats })),
+    ...deal(items).map((list): Card => ({ kind: 'goods', items: list })),
     ...(better.length > 0 ? [{ kind: 'skills', rises: better } as const] : []),
     // The last one, because it leads to the school.
     ...(affordable(pilot).length > before.lessons ? [{ kind: 'school', stones: stones(pilot) } as const] : []),

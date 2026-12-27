@@ -76,6 +76,10 @@ p { margin: 0; text-wrap: pretty; }
 .face { flex: none; border-radius: 50%; border: 0.2rem solid var(--gold); }
 .moons { display: inline-flex; gap: 0.12rem; color: rgba(165, 180, 255, 0.36); }
 .moons .on { color: #c3dfff; filter: drop-shadow(0 0 0.35rem #6aa8ff); }
+/* A golden letter; until it is found, only its place is there. */
+.gold-letter { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; font-family: var(--display); font-weight: 800; font-size: 0.95rem; line-height: 1; border-radius: 0.4em; color: transparent; border: 0.1em dashed rgba(165, 180, 255, 0.55); }
+.gold-letter.on, .moons .gold-letter.on, .hud .stones .gold-letter.on { color: #5a2c00; background: linear-gradient(#fff0b8, #ffb63c); border: 0; box-shadow: inset 0 0.1em 0 rgba(255, 255, 255, 0.75), 0 0.1em 0.4em rgba(255, 170, 40, 0.55); filter: none; }
+.stones .gold-letter { margin: 0 0.12rem; font-size: 1.05rem; }
 .gauge { display: block; height: 0.7rem; border-radius: 1rem; background: rgba(10, 14, 56, 0.75); box-shadow: inset 0 0 0 0.07rem rgba(150, 165, 255, 0.3); overflow: hidden; }
 .gauge i { display: block; height: 100%; border-radius: 1rem; background: linear-gradient(90deg, #7a8dff, #6dffc9); }
 .measure { display: flex; align-items: center; gap: 0.7rem; }
@@ -133,6 +137,9 @@ p { margin: 0; text-wrap: pretty; }
 .nook .sign { position: relative; display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: linear-gradient(rgba(74, 88, 210, 0.9), rgba(40, 49, 146, 0.9)); box-shadow: inset 0 0.12rem 0 rgba(255, 255, 255, 0.25), inset 0 0 0 0.08rem rgba(170, 185, 255, 0.35), 0 0.25rem 0 #1b2168, 0 0.6rem 1.2rem rgba(4, 6, 30, 0.45); }
 .nook .icon { width: 1.75rem; height: 1.75rem; }
 .nook:hover { transform: translateY(-0.12rem); filter: brightness(1.12); }
+/* All corners of the game are open: seven signs have to fit side by side. */
+.nest:has(.nook:nth-child(7)) { width: 26.4rem; }
+.nest:has(.nook:nth-child(7)) .nook { width: 3.65rem; font-size: 0.88rem; }
 .nook.dot::after { top: 0; right: 0.25rem; }
 .home .hello { font-family: var(--display); font-weight: 600; font-size: 1.35rem; color: #e7ebff; text-shadow: 0 0.1em 0.4em #050720; }
 .home .foot { position: absolute; right: 1.4rem; bottom: 1.2rem; display: flex; gap: 0.7rem; }
@@ -264,6 +271,25 @@ p { margin: 0; text-wrap: pretty; }
 .card .ask.math { font-size: 2.9rem; letter-spacing: 0.01em; white-space: nowrap; }
 .card .pic svg { display: block; width: auto; height: auto; max-width: 24rem; max-height: 14.5rem; min-width: 9rem; }
 .card .note { font-size: 0.95rem; color: var(--soft); font-weight: 700; display: flex; gap: 0.5rem; align-items: center; justify-content: center; flex-wrap: wrap; }
+/* Words and sentences stand on paper, written in ink. */
+.paper, .leaf, .sheet-of-paper { color: #221655; background: linear-gradient(168deg, #fffaf0, #f9ebcb); box-shadow: 0 0.35rem 1.1rem rgba(3, 5, 28, 0.4), inset 0 0 1.6rem rgba(190, 140, 60, 0.22); border-radius: 0.8rem; }
+.paper { padding: 0.45rem 1.2rem 0.5rem; font-weight: 700; font-size: 1.62rem; line-height: 1.36; text-align: center; text-wrap: balance; max-width: 34rem; }
+.paper.word { font-family: var(--display); font-weight: 800; font-size: 3.1rem; line-height: 1.12; padding: 0.12em 0.55em 0.06em; white-space: nowrap; }
+.paper p { font: inherit; }
+.paper mark { color: #7a1c8f; }
+mark { color: inherit; background: linear-gradient(transparent 62%, rgba(255, 190, 60, 0.85) 62%, rgba(255, 190, 60, 0.85) 92%, transparent 92%); }
+.ask mark, .tale mark, .help p mark, .step p mark { background: none; color: var(--gold); }
+.blot { display: inline-block; width: 0.82em; height: 0.82em; margin: 0 0.03em; vertical-align: -0.1em; color: #9db0ff; }
+/* A blot is a letter: the sizes for drawings on a card are not meant for it. */
+.blot svg { display: block; width: 100% !important; height: 100% !important; min-width: 0 !important; overflow: visible; }
+.paper .blot, .sheet-of-paper .blot { color: #2636c4; }
+.paper.whole { animation: bump 0.45s; }
+.leaf { padding: 0.7rem 1rem 0.75rem; font-size: 1.1rem; line-height: 1.44; font-weight: 600; text-align: left; hyphens: manual; text-wrap: pretty; }
+.leaf span { border-radius: 0.3em; transition: background 0.3s, box-shadow 0.3s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.leaf .look { background: #ffdf7a; box-shadow: 0 0 0 0.12em #ffdf7a; }
+.answers { list-style: none; margin: 0.15rem 0 0; padding: 0; display: grid; gap: 0.42rem; justify-items: start; text-align: left; }
+.answers li { display: flex; align-items: baseline; gap: 0.6rem; font-size: 1.14rem; line-height: 1.26; font-weight: 700; }
+.answers b { flex: none; width: 1.55em; text-align: center; border-radius: 0.5em; background: linear-gradient(#ffdc7d, #ffab35); color: #3a1a00; font-family: var(--display); font-weight: 800; line-height: 1.35; }
 .box { display: inline-block; width: 0.98em; height: 0.92em; margin: 0 0.06em; vertical-align: -0.12em; border-radius: 0.2em; border: 0.09em dashed var(--pink); background: rgba(255, 111, 174, 0.18); }
 .task.side { left: 1.2rem; top: 1rem; bottom: 1.2rem; transform: none; width: 24.5rem; max-width: none; flex-direction: column; gap: 0.7rem; animation: slide 0.4s both; }
 .hud .counts { transition: opacity 0.25s; }
@@ -276,6 +302,11 @@ p { margin: 0; text-wrap: pretty; }
 .task.side .card .tale { font-size: 1.18rem; }
 .task.side .card .ask { font-size: 1.55rem; }
 .task.side .helpers { flex-direction: row; justify-content: flex-start; }
+/* A page needs room, and the question about it stands right below. */
+.task.side.paged { width: 29rem; }
+.task.side.paged .card { gap: 0.8rem; padding: 0.8rem 0.9rem 0.9rem; align-items: stretch; }
+.task.side.paged .say { justify-items: start; text-align: left; gap: 0.5rem; }
+.task.side.paged .ask { font-size: 1.42rem; text-wrap: pretty; }
 .helpers { display: flex; flex-direction: column; justify-content: center; gap: 0.7rem; }
 .helpers .round.new { animation: glow 0.9s infinite alternate; }
 .chain { display: flex; gap: 0.5rem; align-items: center; justify-content: center; flex-wrap: wrap; }
@@ -288,7 +319,9 @@ p { margin: 0; text-wrap: pretty; }
 .help h3 { font-size: 1.25rem; color: var(--gold); display: flex; align-items: center; gap: 0.45rem; }
 .help h3 .face { width: 3.1rem; height: 3.1rem; border-width: 0.14rem; }
 .help.sol h3 { color: var(--mint); }
-.help p { font-size: 1.12rem; line-height: 1.38; font-weight: 600; }
+.help > p { font-size: 1.12rem; line-height: 1.38; font-weight: 600; }
+.help .paper { font-size: 1.3rem; padding: 0.3rem 0.8rem 0.35rem; justify-self: start; }
+.help .paper.word { font-size: 2.1rem; }
 .help svg:not(.icon) { display: block; width: 100%; height: auto; max-height: 13rem; }
 .help .why { color: #ffd0dc; }
 
@@ -318,6 +351,18 @@ p { margin: 0; text-wrap: pretty; }
 .lesson .dots i { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: rgba(160, 175, 255, 0.35); }
 .lesson .dots i.on { background: var(--gold); }
 
+/* A page of the Kniha nocí, to be read in peace. */
+.reading { align-content: center; justify-items: center; gap: 1.3rem; }
+.sheet-of-paper { padding: 1.7rem 2.4rem 1.9rem; }
+.sheet-of-paper h2 { color: #4a1a86; }
+.sheet-of-paper .leaf { padding: 0; background: none; box-shadow: none; }
+.reading .sheet-of-paper { width: min(47rem, 88vw); max-height: 74vh; overflow: auto; touch-action: pan-y; animation: pop 0.4s both; }
+.reading .sheet-of-paper h2 { font-size: 2.3rem; line-height: 1; margin-bottom: 0.7rem; }
+.reading .leaf { font-size: 1.62rem; line-height: 1.5; }
+.lesson.reading .bar { width: min(47rem, 88vw); margin: 0; justify-content: flex-start; }
+.reading .bar .face { width: 4.6rem; height: 4.6rem; }
+.reading .bar p { flex: 1; font-size: 1.2rem; line-height: 1.35; font-weight: 700; }
+
 /* ------------------------------------------------------------------------------- story */
 .story { background: radial-gradient(90% 90% at 50% 35%, #2c3a96, #05071f 78%); }
 .story .page { position: absolute; inset: 0; background: center/cover; animation: page 0.7s both; }
@@ -346,7 +391,10 @@ p { margin: 0; text-wrap: pretty; }
 .wardrobe .act:empty { display: none; }
 
 /* ------------------------------------------------------------------------------ star map */
+.starmap .head .tabs { margin-left: 0.6rem; flex-wrap: nowrap; }
+.starmap .head .tabs .btn { padding-inline: 1.1em; }
 .starmap .sky { position: absolute; inset: 5.4rem 1.5rem 4.4rem; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 1fr; gap: 0.7rem; }
+.starmap .sky.few { grid-template-columns: repeat(4, 1fr); }
 .constellation { position: relative; border-radius: 1.3rem; padding: 0.55rem 0.7rem; display: grid; grid-template-rows: 1fr auto; background: radial-gradient(90% 90% at 50% 35%, rgba(60, 76, 200, 0.42), rgba(16, 21, 74, 0.5)); border: 0.07rem solid rgba(150, 165, 255, 0.22); min-height: 0; }
 .constellation svg { overflow: visible; width: 100%; height: 100%; min-height: 0; }
 .constellation.lit { border-color: rgba(255, 224, 138, 0.6); }
@@ -366,6 +414,8 @@ p { margin: 0; text-wrap: pretty; }
 .sheet td small { display: block; color: var(--soft); line-height: 1.3; }
 .sheet .stage { white-space: nowrap; letter-spacing: 0.1em; color: rgba(160, 175, 255, 0.4); }
 .sheet .stage b { color: var(--gold); }
+.sheet .field small { display: block; font-weight: 600; font-size: 0.9rem; line-height: 1.35; color: var(--soft); }
+.sheet .coming { margin-top: 0.7rem; }
 .fields { display: grid; gap: 0.75rem; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; font-weight: 700; font-size: 1.08rem; }
 .field input[type='range'] { width: 13rem; accent-color: var(--gold); }
@@ -392,6 +442,7 @@ p { margin: 0; text-wrap: pretty; }
 @media (min-aspect-ratio: 21/10) {
   .task.side .help svg:not(.icon) { max-height: 4.4rem; }
   .helped .task.side .card .pic svg { max-height: 7rem; }
+  .task.side.paged .leaf { font-size: 1.02rem; line-height: 1.36; }
 }
 @media (max-aspect-ratio: 7/5) {
   .help { width: 24vw; }
@@ -426,6 +477,20 @@ p { margin: 0; text-wrap: pretty; }
   .task.side .card .ask { font-size: 1.35rem; }
   .task.side .helpers { position: absolute; left: calc(100% + 0.5rem); top: 0; flex-direction: column; }
   .task.side .help { min-height: 0; }
+  .task.side.paged { width: 31.5rem; }
+  .task.side.paged .card { padding: 0.45rem 0.55rem 0.5rem; gap: 0.35rem; }
+  .task.side.paged .ask { font-size: 1.2rem; line-height: 1.14; }
+  .task.side.paged .leaf { padding: 0.4rem 0.7rem; font-size: 1rem; line-height: 1.32; }
+  .task.side.paged .answers { gap: 0.2rem; margin: 0; }
+  .task.side.paged .answers li { font-size: 1.02rem; line-height: 1.2; }
+  .paper { font-size: 1.4rem; padding: 0.2rem 1rem 0.25rem; }
+  .paper.word { font-size: 2.6rem; }
+  .reading { gap: 0.6rem; }
+  .reading .sheet-of-paper { padding: 0.9rem 1.5rem 1rem; width: min(60rem, 92vw); max-height: 76vh; }
+  .reading .sheet-of-paper h2 { font-size: 1.6rem; margin-bottom: 0.3rem; }
+  .reading .leaf { font-size: 1.36rem; line-height: 1.4; }
+  .lesson.reading .bar { width: min(60rem, 92vw); }
+  .reading .bar .face { width: 3.4rem; height: 3.4rem; }
   .helped .task.side .card .pic svg { max-height: 6.4rem; }
   .task.side .help svg:not(.icon) { max-height: 5.2rem; }
 }

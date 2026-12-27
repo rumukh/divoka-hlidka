@@ -4,6 +4,7 @@
  */
 
 import { asked, bars, expr, jumpLine, line, piece, row, same, say, t } from './generators/kit';
+import { CZECH_LESSONS } from './lessons-czech';
 import type { ChartFigure, ClockFigure, Explanation, Figure, GridFigure, Lesson, NumberLineFigure, PatternFigure, SkillId, Text, Tier } from './types';
 
 type Step = readonly [cs: string, en: string, figure: Figure];
@@ -397,6 +398,8 @@ export const LESSONS: readonly Lesson[] = [
     ['Někdo tvrdí, že Vlnka chytila dvakrát více než Rezek. Nevěř mu, dokud to nespočítáš.', 'Someone says that Vlnka caught twice as many as Rezek. Do not believe it until you have worked it out.', chart([[VLNKA, 30], [REZEK, 15], [FOUSEK, 40]])],
     ['Rezek 15, Vlnka 30. 2 · 15 = 30, takže je to pravda.', 'Rezek 15, Vlnka 30. 2 · 15 = 30, so it is true.', chart([[VLNKA, 30], [REZEK, 15], [FOUSEK, 40]])],
   ),
+
+  ...CZECH_LESSONS,
 ];
 
 const BY_KEY: ReadonlyMap<string, Lesson> = new Map(LESSONS.map((each) => [`${each.skill} ${each.tier}`, each]));

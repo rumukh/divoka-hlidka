@@ -17,7 +17,7 @@ import type { FlightResult } from '../../src/game/types';
 const FINISHED = LEVEL_IDS.filter((id) => LEVELS[id].swift < 900);
 
 /** Blows and stings that slow hands suffer in one flight, on average: at least and at most. */
-const HARD: Record<ChapterId, readonly [number, number]> = { cave: [2, 8], pond: [2.5, 9], town: [3.5, 11], storm: [4.5, 13] };
+const HARD: Record<ChapterId, readonly [number, number]> = { cave: [2, 8], pond: [2.5, 9], town: [3.5, 11], storm: [4.5, 13], library: [2.5, 9] };
 /** Nobody has seen a flight before the first one. */
 const FIRST = [0.5, 5] as const;
 

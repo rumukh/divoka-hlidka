@@ -45,6 +45,7 @@ const STYLES: Record<FoeId, Style> = {
   splouch: { size: 2.95, heart: 0.5, rest: 0.1, head: 1.2, shield: 7.4, middle: 0.15, tone: ['#25b8ff', '#9ff0ff', '#e8ffff'], warn: '#ff8c12', sparks: ['#6fe0ff', '#ffe04a', '#ffffff'], loses: ['ring'], left: -4, right: [19.5, 2.4] },
   kudla: { size: 2.85, heart: 0.5, rest: 0.2, head: 1.2, shield: 7.6, middle: 0.35, tone: ['#9a5cff', '#ffd98a', '#f4e8ff'], warn: '#ff3a7a', sparks: ['#c79bff', '#ffd36b', '#ffffff'], loses: ['armour', 'helmet'], left: -4, right: [19.5, 2] },
   komarula: { size: 2.3, heart: 0.9, rest: 0, head: 2.35, shield: 8.6, middle: 0.26, tone: ['#ff4080', '#ff9e59', '#ffcc99'], warn: '#ff3a4a', sparks: ['#ff7a9a', '#ffd36b', '#ffffff'], loses: ['tiara'], left: -4, right: [19.5, 1.6] },
+  kanka: { size: 2.85, heart: 0.5, rest: 0.1, head: 1.2, shield: 7.4, middle: 0.15, tone: ['#3a4bd8', '#a9b8ff', '#eef0ff'], warn: '#ff3a7a', sparks: ['#5a6bff', '#c9d2ff', '#ffffff'], loses: ['helmet'], left: -4, right: [19.5, 2.4] },
 };
 
 /** Except in a charge he never comes nearer to the hero than this: the camera flies right behind him. */

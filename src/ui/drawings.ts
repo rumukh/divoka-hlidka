@@ -61,10 +61,10 @@ const FACE = comb(18.500, 5.500);
 const BADGE_SIGNS: Record<BadgeId, string> = { sums: 'sums', clean: 'feather', hunter: 'bug', scout: 'compass', swift: 'watch' };
 
 /** A badge as a little enamel pin; those that are missing are only an outline. The style sheet has the colours. */
-export const pin = (id: BadgeId, on: boolean, kind = ''): HTMLElement =>
+export const pin = (id: BadgeId, on: boolean, kind = '', sign = BADGE_SIGNS[id]): HTMLElement =>
   h('span', {
     class: `pin ${id}${on ? ' on' : ''} ${kind}`,
-    html: svg(`<path class="edge" d="${EDGE}"/><path class="face" d="${FACE}"/><path class="shine" d="M9.500 21.500Q9.500 15.500 13 13.500L22 8.500Q24 7.500 26 8.500L30 10.700Q20 13 9.500 24z"/><g transform="translate(11.400 11.400) scale(1.050)">${iconBody(BADGE_SIGNS[id])}</g>`, 48),
+    html: svg(`<path class="edge" d="${EDGE}"/><path class="face" d="${FACE}"/><path class="shine" d="M9.500 21.500Q9.500 15.500 13 13.500L22 8.500Q24 7.500 26 8.500L30 10.700Q20 13 9.500 24z"/><g transform="translate(11.400 11.400) scale(1.050)">${iconBody(sign)}</g>`, 48),
   });
 
 const MODE_SIGNS: Record<ModeId, string> = { normal: 'wing', wild: 'wild', dark: 'dark', mirror: 'mirror' };

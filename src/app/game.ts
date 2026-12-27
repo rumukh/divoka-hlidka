@@ -7,11 +7,12 @@ import { LEVELS } from '../game/levels';
 import { CALM, type ModeId, MODES, type Setup, setUp } from '../game/modes';
 import type { Patrol } from '../game/patrol';
 import { measure } from '../game/progress';
-import { chapterOf, CHAPTERS, type FlightEvent, type FlightInput, type HeroId, type LevelId } from '../game/types';
-import { emptyLearnState, Learner, SKILL_INFO, SKILLS, toSpeech } from '../learn';
-import type { LearnEvent, SkillId, Task, Text } from '../learn/types';
-import { bookFlight, bookPatrol, learn, levelOpen, lookOf, moonlight, newPilot, type News, nextLevel, patrolOpen, perksOf, type Pilot, SaveStore, settle, today } from '../save/save';
+import { chapterOf, type FlightEvent, type FlightInput, type HeroId, inLibrary, type LevelId, PLACES } from '../game/types';
+import { emptyLearnState, Learner, SKILL_INFO, SKILLS, subjectOf, toSpeech } from '../learn';
+import type { LearnEvent, SkillId, SubjectId, Task, Text } from '../learn/types';
+import { bookFlight, bookPatrol, hasCzech, learn, levelOpen, lookOf, moonlight, newPilot, type News, patrolOpen, perksOf, type Pilot, SaveStore, settle, today } from '../save/save';
 import { albumScreen } from '../ui/album';
+import { bookScreen } from '../ui/book';
 import { briefingScreen, OMEN_SIGNS, patrolScreen } from '../ui/briefing';
 import { head, NAMES } from '../ui/cast';
 import { loadAgain, uprightNote } from '../ui/cover';
@@ -33,7 +34,7 @@ import { Show } from '../view/show';
 import { type QualityLevel, Stage } from '../view/stage';
 import { cardLevel, cardName, recalledGear, rememberGear } from './card';
 import { type Action, type Device, Input } from './input';
-import { addNews, breakOff, cards, type Corner, corners, goodsKey, isNew, looked, modeOpen, newGoods, noNews, onward, patrolFor, type Standing, standing, starsLooked, waiting } from './journey';
+import { addNews, breakOff, cards, type Corner, corners, goodsKey, isNew, looked, modeOpen, newGoods, nextFlight, noNews, onward, patrolFor, type Standing, standing, starsLooked, waiting } from './journey';
 import { firstGear, type Gear, GEARS, Pace } from './pace';
 import { Soundtrack } from './soundtrack';
 import { LINES, Speaker } from './speaker';
@@ -241,8 +242,8 @@ export class Game {
   /** Only what will be seen next is loaded ahead: the story, the faces, the landscape of the present chapter. */
   private lookAhead(): void {
     const { pilot } = this.saves;
-    const next = pilot && measure(pilot, 'levels') > 0 ? (nextLevel(pilot) ?? 'storm') : null;
-    const chapter = CHAPTERS.find((c) => next && c.levels.includes(next));
+    const next = pilot && measure(pilot, 'levels') > 0 ? (nextFlight(pilot) ?? 'storm') : null;
+    const chapter = PLACES.find((c) => next && c.levels.includes(next));
     loadPictures([
       ...(pilot?.seen.includes('intro') ? [] : this.pages('intro').map((p) => p.picture)),
       ...['echo', 'jiskra', 'kapitan', 'komarula'].map((who) => `face-${who}`),
@@ -321,20 +322,25 @@ export class Game {
       if (this.run !== run) return;
     }
     const c = flight.challenge;
-    if (c?.lesson && !run.lesson && c.t > 0.5) {
-      const { lesson } = c;
+    if (c && (c.lesson || c.reading) && !run.lesson && c.t > 0.5) {
+      const { lesson, reading } = c;
       this.speaker.stop();
       hud.hushSpeech();
       this.sound.play('ui_open');
       this.input.flying = false;
-      run.lesson = hud.openLesson(lesson, () => {
+      const done = (): void => {
         run.lesson = null;
         this.input.flying = true;
         this.input.clear();
         this.sound.hush();
-        flight.lessonSeen();
+        if (lesson) flight.lessonSeen();
+        else flight.pageRead();
         this.sound.play('ui_ok');
-      });
+        // The question comes now, not at the start of the task.
+        if (!c.lesson && !c.reading && this.pilot.settings.autoRead) setTimeout(() => this.readTask(), 900);
+      };
+      // First what is new about such tasks, then the page itself.
+      run.lesson = lesson ? hud.openLesson(lesson, done) : hud.openPage(reading as NonNullable<typeof reading>, done);
     }
     show.edge = hud.edge;
     show.aside = hud.aside;
@@ -356,9 +362,13 @@ export class Game {
     run.track.event(event);
     switch (event.type) {
       case 'challenge':
-        if (event.phase === 'start' && pilot.settings.autoRead && !run.flight.challenge?.lesson) setTimeout(() => this.readTask(), 1400);
+        if (event.phase === 'start' && pilot.settings.autoRead && !run.flight.challenge?.lesson && !run.flight.challenge?.reading) setTimeout(() => this.readTask(), 1400);
         // The last strike must not become a dash.
-        if (event.phase === 'end') this.input.take('dash');
+        if (event.phase === 'end') {
+          this.input.take('dash');
+          // Words that went wrong and pages that were read are kept, even if she leaves now.
+          pilot.learn = run.learner.state;
+        }
         break;
       case 'answer':
         run.streak = Math.max(run.streak, event.streak);
@@ -379,8 +389,12 @@ export class Game {
     }
   }
 
+  /** What the voice says. The page itself is not read aloud before the answer: reading it is the exercise. */
   private spoken(task: Task): Text {
-    const make = (code: 'cs' | 'en'): string => toSpeech([task.story?.[code], task.prompt[code]].filter(Boolean).join(' '), code);
+    const make = (code: 'cs' | 'en'): string => {
+      const answers = task.mechanic === 'pick' ? task.options.flatMap(({ label, text }) => (text ? [`${label}: ${text[code]}`] : [])) : [];
+      return toSpeech([task.story?.[code], (task.spoken ?? task.prompt)[code], ...answers].filter(Boolean).join(' '), code);
+    };
     return { cs: make('cs'), en: make('en') };
   }
 
@@ -592,6 +606,9 @@ export class Game {
       case 'album':
         this.openAlbum();
         break;
+      case 'pages':
+        this.openBook();
+        break;
       case 'feats':
         this.openFeats();
         break;
@@ -713,7 +730,7 @@ export class Game {
     const night = today();
     this.home?.show('far');
     this.open(
-      mapScreen(pilot, { patrol: patrolOpen(pilot) ? patrolFor(pilot, night) : null, fresh: pilot.patrol.day !== night, waits: waiting(pilot)?.level ?? null, at }, {
+      mapScreen(pilot, { patrol: patrolOpen(pilot) ? patrolFor(pilot, night) : null, fresh: pilot.patrol.day !== night, waits: waiting(pilot)?.level ?? null, next: nextFlight(pilot), at }, {
         open: (id) => this.openBriefing(id),
         patrol: () => this.openPatrol(() => this.openMap()),
         back: this.toTitle,
@@ -861,6 +878,29 @@ export class Game {
     );
   }
 
+  private openBook(): void {
+    const { pilot } = this;
+    this.home?.show('far');
+    this.open(
+      bookScreen(pilot, {
+        isNew: (id) => isNew(pilot, 'page', id),
+        looked: (id) => {
+          looked(pilot, 'page', id);
+          this.saves.save();
+        },
+        // The pages are Czech, whatever the language of the game is.
+        read: Sound.readingVoice('cs', pilot.settings.onlineVoice)
+          ? (text) => {
+              this.speaker.stop();
+              this.sound.read(toSpeech(text, 'cs'), 'cs', pilot.settings.onlineVoice);
+            }
+          : null,
+        back: this.toTitle,
+      }),
+      this.toTitle,
+    );
+  }
+
   private openFeats(): void {
     const { pilot } = this;
     this.home?.show('far');
@@ -890,7 +930,11 @@ export class Game {
 
   private openStars(): void {
     this.home?.show('far');
-    this.open(starMapScreen(this.views(), this.toTitle), this.toTitle);
+    const { pilot } = this;
+    // The sky of the last flight comes first. Without Czech there is only the one with numbers.
+    const skills = this.views().filter(({ id }) => subjectOf(id) === 'maths' || hasCzech(pilot));
+    const first: SubjectId = hasCzech(pilot) ? pilot.flown : 'maths';
+    this.open(starMapScreen(skills, first, this.toTitle), this.toTitle);
     starsLooked(this.pilot);
     this.saves.save();
   }
@@ -924,6 +968,7 @@ export class Game {
     this.open(
       parentsScreen(this.pilot, this.saves.persistent, {
         skills,
+        coming: this.learner(this.pilot).comingBack().map(({ word, due }) => ({ word, days: due - today() })),
         changed: () => this.saves.save(),
         exportSave: () => this.saves.export(),
         importSave: (text) => {
@@ -987,6 +1032,13 @@ export class Game {
   async launch(id: LevelId, { mode = 'normal', resume = false }: { mode?: ModeId; resume?: boolean } = {}): Promise<void> {
     if (this.busy || !levelOpen(this.pilot, id) || !modeOpen(this.pilot, id, mode)) return;
     const { pilot } = this;
+    // The library has a beginning of its own, told before the first flight into it.
+    const beginning = inLibrary(id) && !pilot.seen.includes('library') ? this.pages('library') : [];
+    if (beginning.length > 0) {
+      pilot.seen.push('library');
+      this.story(beginning, () => void this.launch(id, { mode, resume }));
+      return;
+    }
     const pause = resume ? waiting(pilot) : null;
     const from = pause?.level === id && pause.mode === mode ? pause.at : null;
     // Whoever starts anew does not want to go on later from the old place.
@@ -1098,7 +1150,7 @@ export class Game {
     if (this.stale && !document.hidden) this.refresh();
     // What comes after the last flight of a chapter should be there in time.
     if (id === 'storm') loadPictures(this.pages('outro').map((p) => p.picture));
-    else if (id !== 'patrol' && CHAPTERS.some((c) => c.levels.at(-1) === id)) loadPictures([`story-chapter-${chapterOf(id)}`]);
+    else if (id !== 'patrol' && PLACES.some((c) => c.levels.at(-1) === id)) loadPictures([`story-chapter-${chapterOf(id)}`]);
   }
 
   /** The first words of a flight that is not flown as usual. */
@@ -1187,7 +1239,7 @@ export class Game {
     this.sound.stopLoops();
     this.sound.setCalm(0);
     run.hud.hushSpeech();
-    const next = nextLevel(pilot);
+    const next = nextFlight(pilot);
     const chapter = booked?.chapter && run.id !== 'storm' ? chapterOf(run.id as LevelId) : null;
     let told = false;
     /** The end of a chapter is told once, whatever comes next. */
@@ -1208,8 +1260,9 @@ export class Game {
           dust: booked?.dust ?? night?.dust ?? 0,
           record: booked ? booked.record && !booked.firstTime : (night?.record ?? false),
           cards: cards(pilot, news, run.before, run.learned),
-          moon: booked?.firstTime ? t(run.id === 'storm' ? 'moonFull' : 'moonGrows') : null,
-          ...(booked ? { flight: { mode, badges: booked.badges, newBadges: booked.newBadges, trial: booked.trial !== null, secret: booked.secret, stones: result.gems } } : {}),
+          // The library has nothing to do with the moon.
+          moon: booked?.firstTime && run.id !== 'patrol' && !inLibrary(run.id) ? t(run.id === 'storm' ? 'moonFull' : 'moonGrows') : null,
+          ...(booked ? { flight: { level: run.id as LevelId, mode, badges: booked.badges, newBadges: booked.newBadges, trial: booked.trial !== null, secret: booked.secret, stones: result.gems } } : {}),
           ...(patrol && night ? { night: { omen: patrol.omen.name, sign: OMEN_SIGNS[patrol.omen.id], row: night.row } } : {}),
         },
         {

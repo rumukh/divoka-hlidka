@@ -1,4 +1,4 @@
-import { BADGES } from '../game/badges';
+import { badgesFor } from '../game/badges';
 import { type Flight } from '../game/flight';
 import type { Entity, FlightEvent, HeroId } from '../game/types';
 import { NAMES } from './cast';
@@ -26,7 +26,7 @@ const FEEL = 110;
 const APART = 26;
 const CHASERS: Readonly<Record<string, string>> = { flood: 'wave', hurricane: 'swirl', catfish: 'fish', swarm: 'swarm' };
 /** Badges that are certain as soon as they are earned. The others are decided at the end. */
-const EARLY = BADGES.filter((b) => b.id === 'hunter' || b.id === 'scout');
+const EARLY: ReadonlySet<string> = new Set(['hunter', 'scout']);
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
@@ -55,7 +55,7 @@ export class Gauges {
     this.ear = flight.perks.sense ? h('i', { class: 'ear' }, icon('ear')) : null;
     const { sections } = flight.level;
     this.before = sections.reduce((n, s, i) => n + ((flight.path.starts[i] as number) < flight.s ? (s.challenges?.filter((c) => c.boss).length ?? 0) : 0), 0);
-    for (const b of EARLY) if (b.earned(flight.level, flight.result())) this.earned.add(b.id);
+    for (const b of badgesFor(flight.level.id)) if (EARLY.has(b.id) && b.earned(flight.level, flight.result())) this.earned.add(b.id);
   }
 
   /** The boss bar shows this many hearts; those that were won before a break are gone from the start. */
@@ -215,8 +215,8 @@ export class Gauges {
   /** Has a badge just become certain? */
   private look(): void {
     const { flight } = this;
-    for (const badge of EARLY) {
-      if (this.earned.has(badge.id) || !badge.earned(flight.level, flight.result())) continue;
+    for (const badge of badgesFor(flight.level.id)) {
+      if (!EARLY.has(badge.id) || this.earned.has(badge.id) || !badge.earned(flight.level, flight.result())) continue;
       this.earned.add(badge.id);
       this.pop(t('popBadge', { name: tr(badge.name) }), pin(badge.id, true), '', 'badge');
     }

@@ -3,19 +3,27 @@
  * and the day number come from outside, the state is plain data that can be stored as JSON.
  */
 
-import { supports } from './curriculum';
+import { SKILL_INFO, strandOf, subjectOf, supports } from './curriculum';
 import { GENERATORS } from './generators';
 import { lessonFor } from './lessons';
+import { PAGES, pageOf } from './pages';
+import type { Page } from './pages';
 import { SKILLS } from './types';
-import type { LearnEvent, LearnSettings, LearnState, Lesson, Mechanic, Rng, SkillId, SkillState, Task, TaskRequest, TaskResult, Tier } from './types';
+import type { ItemState, LearnEvent, LearnSettings, LearnState, Lesson, Mechanic, PageState, Rng, SkillId, SkillState, SubjectId, Task, TaskRequest, TaskResult, Tier, Wish } from './types';
 
 /** Days until a skill comes back after it went well for the first, second, third… time. */
 export const REVIEW_DAYS = [1, 3, 7, 16] as const;
+/** The same for a single word that went wrong. After the last of these it is known and forgotten. */
+export const WORD_DAYS = [1, 3, 7] as const;
+/** After so many questions a page counts as read. */
+export const PAGE_READ = 2;
 
 const STARS = 3;
 /** Results remembered at the current tier. */
 const RECENT = 8;
 const HISTORY = 40;
+/** More words than this from one skill are not brought back: they would be a mountain. */
+const MOUNTAIN = 24;
 /** Attempts to find a task that has not come up lately. */
 const FRESH_TRIES = 20;
 /** After so many skills in which the last answer went wrong no new one is opened. */
@@ -62,6 +70,8 @@ export class Learner {
   private readonly settings: LearnSettings;
   private readonly rng: Rng;
   private readonly day: number;
+  /** Questions about pages that came up since the learner sat down, as "page|number". */
+  private readonly sitting = new Set<string>();
 
   constructor(state: LearnState | undefined, settings: LearnSettings, rng: Rng, day: number) {
     this.current = restore(state);
@@ -76,11 +86,11 @@ export class Learner {
   }
 
   next(request: TaskRequest): Task {
-    const candidates = this.candidates(request);
+    const { mechanic, candidates } = this.candidates(request);
     const skill = this.choose(candidates, request.review === true);
-    const tier = this.tierFor(skill, request) as Tier;
-    const task = this.freshTask(skill, tier, request.mechanic);
-    this.current = { ...this.current, history: [...this.current.history, task.key].slice(-HISTORY) };
+    const tier = this.tierFor(skill, mechanic, request) as Tier;
+    const task = strandOf(skill) === 'read' ? this.question(skill, tier, mechanic, request) : this.freshTask(skill, tier, mechanic);
+    this.current = { ...this.current, history: lately([...this.current.history, task.key], subjectOf(skill)) };
     return task;
   }
 
@@ -95,8 +105,9 @@ export class Learner {
     if (!taught.includes(lesson.tier)) this.update(lesson.skill, { taught: [...taught, lesson.tier].sort() });
   }
 
-  report({ task, firstTry, wrong, ms }: TaskResult): LearnEvent[] {
+  report({ task, firstTry, wrong, ms, missed }: TaskResult): LearnEvent[] {
     const id = task.skill;
+    if (SKILL_INFO[id].words) this.remember(task, firstTry, missed ?? []);
     const before = this.skill(id);
     const attempts = before.attempts + 1;
     const right = before.firstTry + (firstTry ? 1 : 0);
@@ -107,9 +118,22 @@ export class Learner {
       last: this.day,
       ...this.planReview(before, firstTry),
     });
-    // A task from a lower tier, asked for by the level, is practice: it moves no stars.
-    if (task.tier !== before.tier) return [];
+    // A task from a lower tier, asked for by the level, is practice: it moves no stars. A harder one comes
+    // when a page is too hard for the second question on it: it can only help.
+    if (task.tier < before.tier || (task.tier > before.tier && !firstTry)) return [];
     return firstTry ? this.succeed(id) : this.stumble(id, wrong > 0);
+  }
+
+  /** Words that went wrong and will come back, the most urgent ones first. */
+  comingBack(): { skill: SkillId; word: string; due: number }[] {
+    return Object.entries(this.current.items ?? {})
+      .map(([key, { due }]) => ({ skill: key.split('|')[0] as SkillId, word: key.slice(key.indexOf('|') + 1), due }))
+      .sort((a, b) => a.due - b.due);
+  }
+
+  /** Pages of the Kniha nocí that she has read, in the order of the book. */
+  readPages(): Page[] {
+    return PAGES.filter(({ id }) => (this.current.pages?.[id]?.asked.length ?? 0) >= PAGE_READ);
   }
 
   view(): SkillView[] {
@@ -117,7 +141,7 @@ export class Learner {
       const skill = this.skill(id);
       return {
         skill: id,
-        status: this.status(skill),
+        status: this.status(id),
         tier: skill.tier,
         stars: { ...skill.stars },
         attempts: skill.attempts,
@@ -134,20 +158,25 @@ export class Learner {
   // -------------------------------------------------------------------------------------------
 
   /** Tier of the next task in this skill; undefined when it cannot be played this way at all. */
-  private tierFor(skill: SkillId, { mechanic, maxTier = 3 }: TaskRequest): Tier | undefined {
+  private tierFor(skill: SkillId, mechanic: Mechanic, { maxTier = 3 }: TaskRequest): Tier | undefined {
     const wanted = Math.min(this.skill(skill).tier, maxTier, this.settings.maxTier);
     const nearest = [wanted, wanted - 1, wanted - 2, wanted + 1, wanted + 2].filter((tier): tier is Tier => tier >= 1 && tier <= 3);
     return nearest.find((tier) => supports(skill, mechanic, tier));
   }
 
-  private candidates(request: TaskRequest): SkillId[] {
-    const playable = (skill: SkillId): boolean => this.tierFor(skill, request) !== undefined;
+  /** Skills to choose from, and how they are played: what was asked for, else something near it. */
+  private candidates(request: TaskRequest): { mechanic: Mechanic; candidates: SkillId[] } {
     const enabled = (skill: SkillId): boolean => !this.settings.disabled.includes(skill);
-    const wanted = [...new Set(request.skills)].filter(playable);
-    const choices = [wanted.filter(enabled), SKILLS.filter((skill) => playable(skill) && enabled(skill)), wanted, SKILLS.filter(playable)];
-    const found = choices.find((skills) => skills.length > 0);
-    if (!found) throw new Error(`no skill can be played as "${request.mechanic}"`);
-    return found;
+    const wanted = [...new Set(request.skills)];
+    const subjects = new Set(wanted.map(subjectOf));
+    const own = SKILLS.filter((skill) => subjects.has(subjectOf(skill)));
+    for (const pool of [wanted.filter(enabled), own.filter(enabled), wanted, own]) {
+      for (const mechanic of [request.mechanic, ...(request.or ?? [])]) {
+        const candidates = pool.filter((skill) => this.tierFor(skill, mechanic, request) !== undefined);
+        if (candidates.length > 0) return { mechanic, candidates };
+      }
+    }
+    throw new Error(`no skill can be played as "${request.mechanic}"`);
   }
 
   private choose(candidates: readonly SkillId[], review: boolean): SkillId {
@@ -156,8 +185,8 @@ export class Learner {
     const pool = this.rng.shuffle(others.length > 0 ? others : candidates);
 
     if (review) {
-      const due = pool.filter((skill) => this.isDue(this.skill(skill)));
-      if (due.length > 0) return first(due, (skill) => this.skill(skill).due);
+      const due = pool.filter((skill) => this.isDue(skill));
+      if (due.length > 0) return first(due, (skill) => Math.min(this.skill(skill).due, this.dueWords(skill)[0]?.due ?? Infinity));
     }
     const met = pool.filter((skill) => this.skill(skill).attempts > 0);
     const unseen = pool.filter((skill) => this.skill(skill).attempts === 0);
@@ -182,14 +211,93 @@ export class Learner {
   }
 
   private freshTask(skill: SkillId, tier: Tier, mechanic: Mechanic): Task {
+    const items = this.dueWords(skill).map(({ word }) => word);
+    const wish: Wish | undefined = items.length > 0 ? { items } : undefined;
     let best: Task | undefined;
     let bestAge = Infinity;
     for (let i = 0; i < FRESH_TRIES && bestAge >= 0; i++) {
-      const task = GENERATORS[skill](tier, mechanic, this.rng);
-      const age = this.current.history.lastIndexOf(task.key);
+      const task = GENERATORS[skill](tier, mechanic, this.rng, wish);
+      // A word that has to come back does so, even if it was asked yesterday.
+      const age = wordsIn(task).some((word) => items.includes(word)) ? -1 : this.current.history.lastIndexOf(task.key);
       if (age < bestAge) [best, bestAge] = [task, age];
     }
     return best as Task;
+  }
+
+  /** A question about a page: the one that lies open, as long as it has anything to ask, or another one. */
+  private question(skill: SkillId, tier: Tier, mechanic: Mechanic, { page: open, maxTier = 3 }: TaskRequest): Task {
+    const asks = (page: Page): number[] => page.asks.flatMap((ask, i) => (ask.skill === skill && ask.mechanic === mechanic ? [i] : []));
+    const lying = open === undefined ? undefined : pageOf(open);
+    const page = lying && asks(lying).some((i) => !this.sitting.has(`${lying.id}|${i}`)) ? lying : this.choosePage(tier, Math.min(maxTier, this.settings.maxTier), (each) => asks(each).some((i) => !this.page(each.id).asked.includes(i)), lying);
+    const { asked } = this.page(page.id);
+    const task = GENERATORS[skill](page.tier, mechanic, this.rng, { page: page.id, asked });
+    const ask = task.page?.ask as number;
+    this.sitting.add(`${page.id}|${ask}`);
+    this.current = { ...this.current, pages: { ...this.current.pages, [page.id]: { day: this.day, asked: [...asked.filter((i) => i !== ask), ask] } } };
+    return task;
+  }
+
+  /**
+   * The next page: one that was broken off, then an unread one of the right tier, then an easier one. When
+   * she knows them all, the oldest one comes back with its other questions before anything harder is opened.
+   */
+  private choosePage(tier: Tier, highest: number, left: (page: Page) => boolean, not?: Page): Page {
+    const pages = PAGES.filter((page) => page !== not);
+    const read = (page: Page): number => this.page(page.id).asked.length;
+    const unread = (of: number): Page | undefined => pages.find((page) => page.tier === of && read(page) === 0);
+    const fits = pages.filter((page) => page.tier === tier);
+    const oldest = (some: readonly Page[]): Page | undefined => (some.length > 0 ? first(some, (page) => this.page(page.id).day) : undefined);
+    return (
+      fits.find((page) => read(page) > 0 && read(page) < PAGE_READ && left(page)) ??
+      unread(tier) ??
+      unread(tier - 1) ??
+      unread(tier - 2) ??
+      oldest(fits.filter(left)) ??
+      (tier < highest ? unread(tier + 1) : undefined) ??
+      (oldest(fits) as Page)
+    );
+  }
+  private page(id: string): PageState {
+    return this.current.pages?.[id] ?? { day: -1, asked: [] };
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Single words
+  // -------------------------------------------------------------------------------------------
+
+  /** Words of this skill that should come back today, the most urgent ones first. */
+  private dueWords(skill: SkillId): { word: string; due: number }[] {
+    if (!SKILL_INFO[skill].words) return [];
+    return this.comingBack().filter((item) => item.skill === skill && item.due <= this.day);
+  }
+
+  /** Keeps what went wrong, and lets go of what has been right often enough. */
+  private remember(task: Task, firstTry: boolean, missed: readonly string[]): void {
+    const { skill, tier } = task;
+    const items = { ...this.current.items };
+    const key = (word: string): string => `${skill}|${word}`;
+    if (firstTry) {
+      for (const word of wordsIn(task)) {
+        const item = items[key(word)];
+        if (!item || item.due > this.day) continue;
+        const box = item.box + 1;
+        if (box < WORD_DAYS.length) items[key(word)] = { box, due: this.day + (WORD_DAYS[box] as number) };
+        else delete items[key(word)];
+      }
+      if (tier >= this.skill(skill).tier) this.update(skill, { right: [...new Set([...(this.skill(skill).right ?? []), ...wordsIn(task)])].slice(-(SKILL_INFO[skill].words as number)) });
+    } else {
+      for (const word of missed.length > 0 || !task.item ? missed : [task.item]) {
+        delete items[key(word)];
+        items[key(word)] = { box: 0, due: this.day + WORD_DAYS[0] };
+      }
+      const mine = Object.keys(items).filter((each) => each.startsWith(key('')));
+      for (const old of mine.slice(0, Math.max(0, mine.length - MOUNTAIN))) delete items[old];
+    }
+    if (Object.keys(items).length > 0) this.current = { ...this.current, items };
+    else {
+      const { items: _none, ...rest } = this.current;
+      this.current = rest;
+    }
   }
 
   // -------------------------------------------------------------------------------------------
@@ -197,17 +305,17 @@ export class Learner {
   // -------------------------------------------------------------------------------------------
 
   private succeed(id: SkillId): LearnEvent[] {
-    const { tier, stars, recent } = this.skill(id);
+    const { tier, stars, recent, right = [] } = this.skill(id);
     const results = [...recent, true].slice(-RECENT);
     const again = stars[tier] === STARS;
-    const mastered = isMastered(results, this.isStrong(), again, tier);
+    const mastered = isMastered(results, this.isStrong(subjectOf(id)), again, tier) && right.length >= (SKILL_INFO[id].words ?? 0);
     const lit = mastered ? STARS : Math.max(stars[tier], results.slice(-3).filter(Boolean).length >= 2 ? 2 : 1);
     this.update(id, { recent: results, misses: 0, stars: { ...stars, [tier]: lit } });
 
     const events: LearnEvent[] = lit > stars[tier] ? [{ type: 'star', skill: id, tier, stars: lit }] : [];
     if (mastered && tier < this.settings.maxTier) {
       const up = (tier + 1) as Tier;
-      this.update(id, { tier: up, recent: [], misses: 0 });
+      this.update(id, { tier: up, recent: [], misses: 0, ...afresh(id) });
       events.push({ type: 'tierUp', skill: id, tier: up });
     }
     return events;
@@ -221,23 +329,24 @@ export class Learner {
     if (tier > 1 && inARow >= 2) {
       const down = (tier - 1) as Tier;
       // When the child comes back up, the lesson is there again.
-      this.update(id, { tier: down, recent: [], misses: 0, taught: taught.filter((t) => t !== tier) });
+      this.update(id, { tier: down, recent: [], misses: 0, taught: taught.filter((t) => t !== tier), ...afresh(id) });
       return [{ type: 'tierDown', skill: id, tier: down }];
     }
     if (tier === 1 && inARow >= 3) this.update(id, { misses: 0, taught: taught.filter((t) => t !== 1) });
     return [];
   }
 
-  /** Has the child been answering well in general? Too few answers count in the child's favour. */
-  private isStrong(): boolean {
-    const met = Object.values(this.current.skills);
+  /** Has the child been answering well in this subject? Too few answers count in the child's favour. */
+  private isStrong(subject: SubjectId): boolean {
+    const met = SKILLS.filter((id) => subjectOf(id) === subject).map((id) => this.skill(id));
     const attempts = met.reduce((n, skill) => n + skill.attempts, 0);
     const right = met.reduce((n, skill) => n + skill.firstTry, 0);
     return attempts < 6 || right / attempts >= 0.7;
   }
 
-  private isDue(skill: SkillState): boolean {
-    return skill.attempts > 0 && skill.due <= this.day;
+  private isDue(id: SkillId): boolean {
+    const { attempts, due } = this.skill(id);
+    return attempts > 0 && (due <= this.day || this.dueWords(id).length > 0);
   }
 
   private planReview({ attempts, due, box }: SkillState, success: boolean): Pick<SkillState, 'due' | 'box'> {
@@ -247,9 +356,10 @@ export class Learner {
     return { box: next, due: this.day + (REVIEW_DAYS[next] as number) };
   }
 
-  private status(skill: SkillState): SkillStatus {
+  private status(id: SkillId): SkillStatus {
+    const skill = this.skill(id);
     if (skill.attempts === 0) return 'new';
-    if (skill.stars[1] === STARS && this.isDue(skill)) return 'review';
+    if (skill.stars[1] === STARS && this.isDue(id)) return 'review';
     return skill.stars[this.settings.maxTier] === STARS ? 'mastered' : 'learning';
   }
 
@@ -264,6 +374,28 @@ export class Learner {
 
 /** The item with the smallest value; earlier ones win a tie. */
 const first = <T>(items: readonly T[], value: (item: T) => number): T => items.reduce((best, item) => (value(item) < value(best) ? item : best));
+
+/** A new tier wants new proof, also from the words. */
+const afresh = (id: SkillId): Partial<SkillState> => (SKILL_INFO[id].words ? { right: [] } : {});
+
+/** The words that a right answer to this task has shown. */
+function wordsIn(task: Task): string[] {
+  const found = [task.item];
+  if (task.mechanic === 'pick' || task.mechanic === 'gates') found.push(task.options[task.correct]?.item);
+  if (task.mechanic === 'hunt') found.push(...task.items.map((each) => (each.good ? each.item : undefined)));
+  return [...new Set(found)].filter((word) => word !== undefined);
+}
+
+/** Forgets the oldest task of a subject when it has too many. The other subject keeps its own. */
+function lately(history: readonly string[], subject: SubjectId): string[] {
+  const mine = history.filter((key) => subjectOfKey(key) === subject);
+  if (mine.length <= HISTORY) return [...history];
+  const oldest = history.findIndex((key) => subjectOfKey(key) === subject);
+  return history.filter((_, i) => i !== oldest);
+}
+
+const CZECH = new Set<string>(SKILLS.filter((id) => subjectOf(id) === 'czech'));
+const subjectOfKey = (key: string): SubjectId => (CZECH.has(key.split('|')[0] as string) ? 'czech' : 'maths');
 
 const inLast = (results: readonly boolean[], n: number): number => (results.length < n ? -1 : results.slice(-n).filter(Boolean).length);
 
@@ -310,7 +442,33 @@ function restore(stored: LearnState | undefined): LearnState {
       due: whole(from.due, 0, 1e6, 0),
       box: whole(from.box, 0, REVIEW_DAYS.length - 1, 0),
       taught: [...new Set(list(from.taught, (item): item is Tier => item === 1 || item === 2 || item === 3))].sort(),
+      ...(SKILL_INFO[id].words ? { right: list(from.right, isText).slice(-(SKILL_INFO[id].words as number)) } : {}),
     };
   }
-  return { version: 1, skills, history: list(stored.history, (item): item is string => typeof item === 'string').slice(-HISTORY) };
+
+  const items: Record<string, ItemState> = {};
+  for (const [key, item] of Object.entries(stored.items ?? {})) {
+    if (!SKILL_INFO[key.split('|')[0] as SkillId]?.words || !/\|./.test(key)) continue;
+    items[key] = { box: whole(item?.box, 0, WORD_DAYS.length - 1, 0), due: whole(item?.due, 0, 1e6, 0) };
+  }
+  const pages: Record<string, PageState> = {};
+  for (const { id, asks } of PAGES) {
+    const page = stored.pages?.[id];
+    if (page) pages[id] = { day: whole(page.day, -1, 1e6, -1), asked: [...new Set(list(page.asked, (item): item is number => typeof item === 'number' && item in asks))] };
+  }
+
+  const history = list(stored.history, isText);
+  for (const subject of ['maths', 'czech'] as const) {
+    let extra = history.filter((key) => subjectOfKey(key) === subject).length - HISTORY;
+    while (extra-- > 0) history.splice(history.findIndex((key) => subjectOfKey(key) === subject), 1);
+  }
+  return {
+    version: 1,
+    skills,
+    history,
+    ...(Object.keys(items).length > 0 ? { items } : {}),
+    ...(Object.keys(pages).length > 0 ? { pages } : {}),
+  };
 }
+
+const isText = (item: unknown): item is string => typeof item === 'string';

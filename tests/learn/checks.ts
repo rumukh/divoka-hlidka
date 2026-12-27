@@ -2,7 +2,7 @@
 
 import { Random } from '../../src/core/rng';
 import { GENERATORS } from '../../src/learn/generators';
-import { SKILL_INFO, TIERS } from '../../src/learn/curriculum';
+import { SKILL_INFO, TIERS, subjectOf } from '../../src/learn/curriculum';
 import { from, inNum, toNum, withNum } from '../../src/learn/czech';
 import { SKILLS } from '../../src/learn/types';
 import type { Explanation, Figure, Mechanic, SkillId, Task, Text, Tier } from '../../src/learn/types';
@@ -14,7 +14,10 @@ export interface Combination {
   mechanic: Mechanic;
 }
 
-export const COMBINATIONS: Combination[] = SKILLS.flatMap((skill) => TIERS.flatMap((tier) => SKILL_INFO[skill].mechanics[tier].map((mechanic) => ({ skill, tier, mechanic }))));
+const ALL: Combination[] = SKILLS.flatMap((skill) => TIERS.flatMap((tier) => SKILL_INFO[skill].mechanics[tier].map((mechanic) => ({ skill, tier, mechanic }))));
+/** Everything in maths that can be asked; Czech is checked in czech-tasks.test.ts, by rules of its own. */
+export const COMBINATIONS = ALL.filter(({ skill }) => subjectOf(skill) === 'maths');
+export const CZECH = ALL.filter(({ skill }) => subjectOf(skill) === 'czech');
 
 /** Plain assertions: `expect` is too slow for some millions of checks. */
 export function must(condition: boolean, message: string): void {
@@ -63,7 +66,8 @@ const FORBIDDEN: readonly [RegExp, string][] = [
   [LOOSE_OPERATOR, 'a normal space inside an expression'],
 ];
 const FORBIDDEN_CZECH: readonly [RegExp, string][] = [
-  [/[A-Za-z]-|“\p{L}/u, 'a hyphen or a wrong quote'],
+  // The prefix vy- is the only thing that ends in a hyphen.
+  [/(?<!(?<!\p{L})[Vv])[A-Za-z]-|“\p{L}/u, 'a hyphen or a wrong quote'],
   [LONELY, 'a one-letter word at the end of a line'],
 ];
 
@@ -185,6 +189,10 @@ export function checkFigure(figure: Figure): void {
       break;
     case 'shape':
       if (figure.sides) whole(figure.sides.length, 3, 8, 'sides');
+      break;
+    case 'paper':
+      whole(figure.lines.length, 1, 6, 'lines');
+      for (const text of figure.lines) must(text.trim() === text && text !== '' && text.split('*').length % 2 === 1, `a line of paper: "${text}"`);
   }
 }
 

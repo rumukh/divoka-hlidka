@@ -32,11 +32,13 @@ function become({ state, levels }) {
   const p = window.game.saves.pilot;
   const fly = (id, more = {}) => (p.levels[id] = { plays: 2, best: 6120 + id.length * 310, medal: 1 + (id.length % 4), gems: 1 + (id.length % 3), badges: ['sums', 'hunter', 'swift', 'clean', 'scout'].slice(0, 1 + (id.length % 5)), secret: id.length % 2 === 0, modes: ['wild', 'dark', 'mirror'].slice(0, id.length % 4), air: 214, ...more });
   if (state === 'new') return;
+  const today = Math.floor(Date.now() / 86400000);
   const star = (tier, n) => ({ tier, stars: { 1: n > 3 ? 3 : n, 2: Math.max(0, Math.min(3, n - 3)), 3: Math.max(0, n - 6) }, recent: [], misses: 0, attempts: 9, firstTry: 7, pace: 6400, last: 1, due: 1, box: 1, taught: [1] });
   const skills = Object.keys(window.SKILL_INFO);
   p.days = [{ day: Math.floor(Date.now() / 86400000) - 1, seconds: 640, answers: 14, firstTry: 11 }, { day: Math.floor(Date.now() / 86400000), seconds: 420, answers: 9, firstTry: 8 }];
   if (state === 'middle') {
     levels.slice(0, 6).forEach((id) => fly(id));
+    fly('books', { gems: 2 });
     p.dust = 1940;
     p.crew = ['usak', 'vlnka', 'vrapek'];
     p.album = ['mlok', 'plch', 'kobylka', 'jezevec', 'rosnicka'];
@@ -44,7 +46,13 @@ function become({ state, levels }) {
     p.tally = { flights: 9, bugs: 812, gold: 3, near: 64, passes: 41, formations: 17, parries: 6, smashed: 22, answers: 61, firstTry: 48, streak: 9, combo: 37, nights: 2, clean: 1 };
     p.feats = ['first', 'cave', 'bugs1', 'formation1', 'gold1', 'combo1', 'clean1', 'near', 'secret1'];
     p.patrol = { day: 0, row: 2, best: 5230 };
-    p.learn = { version: 1, skills: Object.fromEntries(skills.slice(0, 12).map((id, i) => [id, star(1 + (i % 3), 1 + (i % 8))])), history: [] };
+    p.learn = {
+      version: 1,
+      skills: Object.fromEntries([...skills.slice(0, 12), 'spell.first', 'words.family', 'read.facts'].map((id, i) => [id, star(1 + (i % 3), 1 + (i % 8))])),
+      history: [],
+      items: { 'spell.first|kobyla': { box: 0, due: today + 1 }, 'spell.first|mlýn': { box: 1, due: today + 3 }, 'words.family|les': { box: 0, due: today } },
+      pages: Object.fromEntries(window.PAGES.slice(0, 4).map(({ id }) => [id, { day: today, asked: [0, 3] }])),
+    };
     p.seen.push('place:crew', 'bat:vlnka', 'animal:mlok', 'feat:first');
   } else {
     levels.forEach((id) => fly(id, { medal: 4, gems: 3, badges: ['sums', 'clean', 'hunter', 'scout', 'swift'], secret: true, modes: ['wild', 'dark', 'mirror'] }));
@@ -54,7 +62,7 @@ function become({ state, levels }) {
     p.learned = { dash: 3, echo: 3, turbo: 3, magnet: 3, shield: 2, combo: 2, wings: 2 };
     p.tally = { flights: 164, bugs: 21840, gold: 48, near: 1210, passes: 933, formations: 340, parries: 212, smashed: 390, races: 6, escapes: 21, foes: 12, answers: 1310, firstTry: 1184, streak: 41, combo: 118, nights: 34, clean: 27 };
     p.feats = window.FEATS.map((f) => f.id);
-    p.learn = { version: 1, skills: Object.fromEntries(skills.map((id) => [id, star(3, 9)])), history: [] };
+    p.learn = { version: 1, skills: Object.fromEntries(skills.map((id) => [id, star(3, 9)])), history: [], pages: Object.fromEntries(window.PAGES.map(({ id }) => [id, { day: today, asked: [0, 1, 2, 3, 4, 5] }])) };
     p.bat = 'luna';
   }
 }
@@ -64,7 +72,9 @@ const SCREENS = {
   title: () => window.game.openTitle(),
   map: () => window.game.openMap(),
   'map-far': () => window.game.openMap('castle'),
+  'map-library': () => window.game.openMap('books'),
   briefing: () => window.game.openBriefing('grove'),
+  'briefing-library': () => window.game.openBriefing('books'),
   'briefing-pause': () => {
     window.game.pilot.pause = { level: 'cave', mode: 'normal', at: { s: window.LEVELS.cave.sections.slice(0, 2).reduce((n, x) => n + x.length, 0), secrets: [], challenges: 3 } };
     window.game.openBriefing('cave');
@@ -79,6 +89,11 @@ const SCREENS = {
     window.game.openAlbum();
     document.querySelector('.cell[data-animal="liska"]').click();
   },
+  book: () => window.game.openBook(),
+  'book-missing': () => {
+    window.game.openBook();
+    document.querySelector('.leaf-of.unknown').click();
+  },
   feats: () => window.game.openFeats(),
   wardrobe: () => window.game.openWardrobe(),
   'wardrobe-hat': () => {
@@ -86,13 +101,21 @@ const SCREENS = {
     document.querySelectorAll('.tabs button')[2].click();
   },
   stars: () => window.game.openStars(),
+  'stars-words': () => {
+    window.game.openStars();
+    document.querySelectorAll('.starmap .tabs button')[1].click();
+  },
   settings: () => window.game.openSettings(() => window.game.openTitle()),
   parents: () => window.game.openParents(),
+  'parents-czech': () => {
+    window.game.openParents();
+    [...document.querySelectorAll('.sheet h3')][2].scrollIntoView();
+  },
   pilots: () => window.game.openPilots(),
   pause: () => window.game.open(window.SCREENS.pauseScreen(true, { resume() {}, restart() {}, settings() {}, home() {} })),
 };
 const RESULT = { points: 12840, par: 13200, medal: 4, dust: 312, bugs: 164, bugsTotal: 212, gems: 3, answers: 8, firstTry: 7, bestCombo: 41, crashes: 0, stings: 0, seconds: 412, air: 201, secrets: [0], near: 12, passes: 9, formations: 5, parries: 3, gold: 1, smashed: 4, races: 0, escapes: 1, foes: 0 };
-const CARDS = ['bat', 'animal', 'feats', 'goods', 'one', 'school', 'skills', 'many'];
+const CARDS = ['bat', 'animal', 'page', 'feats', 'goods', 'one', 'school', 'skills', 'many'];
 for (const step of ['results', 'results-all', ...CARDS.map((c) => `card-${c}`), 'patrol-results']) {
   SCREENS[step] = [
     ({ result, step: name }) => {
@@ -100,6 +123,7 @@ for (const step of ['results', 'results-all', ...CARDS.map((c) => `card-${c}`), 
       const all = {
         bat: { kind: 'bat', bat: 'vlnka' },
         animal: { kind: 'animal', creature: window.ALBUM[5] },
+        page: { kind: 'page', page: window.PAGES[7] },
         feats: { kind: 'feats', feats: window.FEATS.slice(5, 9) },
         goods: { kind: 'goods', items: window.LOOK_ITEMS.filter((i) => i.needs).slice(0, 4) },
         one: { kind: 'goods', items: window.LOOK_ITEMS.filter((i) => i.needs).slice(0, 1) },
@@ -117,7 +141,7 @@ for (const step of ['results', 'results-all', ...CARDS.map((c) => `card-${c}`), 
           record: true,
           cards: card,
           moon: night ? null : 'Měsíc zase o kousek dorostl.',
-          ...(night ? { night: { omen: { cs: 'Noc v brnění', en: 'Night in armour' }, sign: 'helmet', row: 3 } } : { flight: { mode: 'wild', badges: name === 'results' ? ['hunter'] : ['sums', 'clean', 'hunter', 'scout', 'swift'], newBadges: name === 'results' ? ['hunter'] : ['clean', 'scout'], trial: name !== 'results', secret: name !== 'results', stones: name === 'results' ? 1 : 3 } }),
+          ...(night ? { night: { omen: { cs: 'Noc v brnění', en: 'Night in armour' }, sign: 'helmet', row: 3 } } : { flight: { level: name === 'results' ? 'books' : 'rapids', mode: 'wild', badges: name === 'results' ? ['hunter'] : ['sums', 'clean', 'hunter', 'scout', 'swift'], newBadges: name === 'results' ? ['hunter'] : ['clean', 'scout'], trial: name !== 'results', secret: name !== 'results', stones: name === 'results' ? 1 : 3 } }),
         },
         { ...game.cardHooks(), read: () => undefined, next() {}, map() {}, again() {}, home() {} },
       );
@@ -138,7 +162,7 @@ function measure() {
   const { screen } = window.game;
   const name = (n) => `${n.tagName.toLowerCase()}.${String(n.className?.baseVal ?? n.className).trim().replace(/\s+/g, '.').slice(0, 40)} "${(n.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 28)}"`;
   const seen = (n) => n.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  const scrolls = (n) => n.closest('.sheet, .items, .feat-list, .choices');
+  const scrolls = (n) => n.closest('.sheet, .items, .feat-list, .choices, .sheet-of-paper');
   const wide = (n) => n.closest('.trek');
   for (const n of screen.querySelectorAll('button, .panel, h2, h3, .purse, .plate, .tag, .chip, .fact, .won')) {
     // The lantern hangs from above the picture and sways.
@@ -169,7 +193,7 @@ function measure() {
   }
   for (const n of screen.querySelectorAll('.go .btn')) if (seen(n) && n.getBoundingClientRect().height > parseFloat(getComputedStyle(document.documentElement).fontSize) * 5.5) out.push(`${name(n)} is much too tall`);
   // Buttons and words that lie on each other.
-  const boxes = [...screen.querySelectorAll('button:not(.stop), .stop .plate, .stop .round-photo, .head h2, .sum, .purse, .stop .pins, .bat-card, .teacher .bubble, .life, .shop, .start p, .choice p, .to-win li')].filter((n) => seen(n) && !scrolls(n)).map((n) => ({ n, r: n.getBoundingClientRect() })).filter(({ r }) => r.right > 4 && r.left < W - 4);
+  const boxes = [...screen.querySelectorAll('button:not(.stop), .stop .plate, .stop .round-photo, .head h2, .sum, .purse, .stop .pins, .bat-card, .tabs, .teacher .bubble, .life, .shop, .start p, .choice p, .to-win li')].filter((n) => seen(n) && !scrolls(n)).map((n) => ({ n, r: n.getBoundingClientRect() })).filter(({ r }) => r.right > 4 && r.left < W - 4);
   for (let i = 0; i < boxes.length; i++) {
     for (let k = i + 1; k < boxes.length; k++) {
       const [a, b] = [boxes[i], boxes[k]];
@@ -203,7 +227,7 @@ for (const size of sizes) {
       }, language);
       for (const [screen, how] of Object.entries(SCREENS)) {
         if (only.length && !only.includes(screen)) continue;
-        if (state === 'new' && !/^(title|settings|parents|pilots|stars|wardrobe|pause|results|card-school)$/.test(screen)) continue;
+        if (state === 'new' && !/^(title|settings|parents|pilots|stars|wardrobe|pause|results|card-school|book)$/.test(screen)) continue;
         if (state === 'all' && /missing|map-far|^card|^results|pause$|settings|pilots/.test(screen)) continue;
         const [run, value] = Array.isArray(how) ? how : [how, null];
         await page.evaluate(run, value);

@@ -1,8 +1,11 @@
 import type { Corner } from '../app/journey';
 import { FURS, LOOK_ITEMS, type LookItem } from '../game/looks';
 import { measure } from '../game/progress';
-import { LEVEL_IDS } from '../game/types';
-import type { SkillId, StrandId, Text, Tier } from '../learn/types';
+import { readPages } from '../game/library';
+import { LEVEL_IDS, LIBRARY } from '../game/types';
+import { subjectOf } from '../learn/curriculum';
+import { PAGES } from '../learn/pages';
+import type { SkillId, StrandId, SubjectId, Text, Tier } from '../learn/types';
 import { type Pilot, type Settings, today } from '../save/save';
 import { face } from './cast';
 import { logo } from './cover';
@@ -47,6 +50,7 @@ const CORNERS: Record<Corner, { sign: string; name: StringKey; short: StringKey 
   school: { sign: 'school', name: 'school', short: 'schoolShort' },
   wardrobe: { sign: 'hanger', name: 'wardrobe', short: 'wardrobe' },
   album: { sign: 'book', name: 'album', short: 'album' },
+  pages: { sign: 'pages', name: 'book', short: 'bookShort' },
   feats: { sign: 'cup', name: 'feats', short: 'feats' },
   stars: { sign: 'sky', name: 'stars', short: 'starsShort' },
 };
@@ -55,7 +59,7 @@ export function titleScreen(pilot: Pilot, view: TitleView, actions: TitleActions
   const { corners } = view;
   const has = (list: readonly Corner[]): Corner[] => list.filter((c) => corners.has(c));
   const flights = has(['map', 'patrol']);
-  const nest = has(['crew', 'school', 'wardrobe', 'album', 'feats', 'stars']);
+  const nest = has(['crew', 'school', 'wardrobe', 'album', 'pages', 'feats', 'stars']);
   const corner = (c: Corner, small: boolean): HTMLElement => {
     const { sign, name, short } = CORNERS[c];
     const dot = corners.get(c) ?? false;
@@ -118,7 +122,8 @@ const SHAPES: readonly [number, number][][] = [
   [[22, 18], [34, 34], [26, 54], [40, 68], [58, 60], [54, 40], [70, 28], [84, 44], [78, 70]],
 ];
 
-export function starMapScreen(skills: readonly SkillView[], back: () => void): HTMLElement {
+/** One part of the star map: the skills of a subject, and how many of their stars shine. */
+function sky(skills: readonly SkillView[]): { root: HTMLElement; lit: number; all: number } {
   let lit = 0;
   const all = skills.length * 9;
   const cells = skills.map((skill, i) => {
@@ -151,7 +156,27 @@ export function starMapScreen(skills: readonly SkillView[], back: () => void): H
       h('h3', {}, tr(skill.name), h('small', {}, `${count}/9`)),
     );
   });
-  return h('div', { class: 'screen starmap shade' }, header(t('stars'), back), h('div', { class: 'sky' }, ...cells), h('div', { class: 'foot' }, `${t('starsInfo')} ${t('starsCount', { n: lit, all })}`));
+  return { root: h('div', { class: `sky${skills.length < 12 ? ' few' : ''}` }, ...cells), lit, all };
+}
+
+/** `first`: the sky to begin with. Without Czech there is only one. */
+export function starMapScreen(skills: readonly SkillView[], first: SubjectId, back: () => void): HTMLElement {
+  const of = (subject: SubjectId): SkillView[] => skills.filter(({ id }) => subjectOf(id) === subject);
+  const names = { maths: 'skyMaths', czech: 'skyCzech' } as const;
+  const subjects = (['maths', 'czech'] as const).filter((subject) => of(subject).length > 0);
+  const place = h('div', { class: 'heaven' });
+  const foot = h('div', { class: 'foot' });
+  const top = header(t('stars'), back);
+  const tabs = subjects.map((subject) => h('button', { class: 'btn small', 'data-first': subject === first, onclick: () => draw(subject) }, t(names[subject])));
+  const draw = (subject: SubjectId): void => {
+    const { root, lit, all } = sky(of(subject));
+    place.replaceChildren(root);
+    foot.textContent = `${t('starsInfo')} ${t('starsCount', { n: lit, all })}`;
+    tabs.forEach((tab, i) => tab.classList.toggle('on', subjects[i] === subject));
+  };
+  draw(subjects.includes(first) ? first : 'maths');
+  if (tabs.length > 1) top.querySelector('h2')?.after(h('div', { class: 'tabs' }, ...tabs));
+  return h('div', { class: 'screen starmap shade' }, top, place, foot);
 }
 // -------------------------------------------------------------------------------- settings
 
@@ -212,6 +237,8 @@ export function settingsScreen(settings: Settings, changed: (key: keyof Settings
 
 export interface ParentHooks {
   skills: readonly (SkillView & { goal: Text; exam: Text; grade: number })[];
+  /** Words that went wrong, and in how many days they come back. */
+  coming: readonly { word: string; days: number }[];
   changed(): void;
   exportSave(): string;
   importSave(text: string): boolean;
@@ -222,12 +249,23 @@ export interface ParentHooks {
 export function parentsScreen(pilot: Pilot, persistent: boolean, hooks: ParentHooks): HTMLElement {
   const { settings } = pilot;
   const state = { new: 'stNew', learning: 'stLearning', mastered: 'stMastered', review: 'stReview' } as const;
-  const rows = hooks.skills.map((s) => {
-    const use = h('input', { type: 'checkbox', class: 'switch', 'aria-label': `${t('parUse')}: ${tr(s.name)}`, checked: !settings.disabled.includes(s.id), onchange: (e: Event) => {
-      const on = (e.target as HTMLInputElement).checked;
-      settings.disabled = on ? settings.disabled.filter((x) => x !== s.id) : [...settings.disabled, s.id];
-      hooks.changed();
-    } });
+  const switches = new Map<SkillId, HTMLInputElement>();
+  const using = (...ids: SkillId[]): void => {
+    const off = ids.filter((id) => !switches.get(id)?.checked);
+    settings.disabled = [...settings.disabled.filter((id) => !ids.includes(id)), ...off];
+    whole.checked = czech.some(({ id }) => !settings.disabled.includes(id));
+    hooks.changed();
+  };
+  const czech = hooks.skills.filter(({ id }) => subjectOf(id) === 'czech');
+  // Czech as a whole; the switches in its table follow.
+  const whole = h('input', { type: 'checkbox', class: 'switch', 'aria-label': t('parCzechUse'), checked: czech.some(({ id }) => !settings.disabled.includes(id)), onchange: () => {
+    const on = whole.checked;
+    for (const { id } of czech) (switches.get(id) as HTMLInputElement).checked = on;
+    using(...czech.map(({ id }) => id));
+  } });
+  const row = (s: ParentHooks['skills'][number]): HTMLElement => {
+    const use = h('input', { type: 'checkbox', class: 'switch', 'aria-label': `${t('parUse')}: ${tr(s.name)}`, checked: !settings.disabled.includes(s.id), onchange: () => using(s.id) });
+    switches.set(s.id, use);
     const stage = h('span', { class: 'stage' }, h('b', {}, '●'.repeat(s.attempts ? s.tier : 0)), '●'.repeat(3 - (s.attempts ? s.tier : 0)));
     return h(
       'tr',
@@ -239,7 +277,11 @@ export function parentsScreen(pilot: Pilot, persistent: boolean, hooks: ParentHo
       h('td', {}, s.pace > 0 ? `${Math.round(s.pace / 1000)} s` : '–'),
       h('td', {}, use),
     );
-  });
+  };
+  const table = (list: ParentHooks['skills']): HTMLElement =>
+    h('table', {}, h('tr', {}, ...(['parSkill', 'parStage', 'parState', 'parRight', 'parTime', 'parUse'] as const).map((k) => h('th', {}, t(k)))), ...list.map(row));
+  const soon = ['parToday', 'parTomorrow'] as const;
+  const coming = hooks.coming.map(({ word, days }) => `${word} (${days < 2 ? t(soon[Math.max(0, days)] as 'parToday') : t('parInDays', { n: days })})`);
   const choice = <T extends number>(value: T, options: readonly [T, string][], pick: (v: T) => void): HTMLElement => {
     const box = h('div', { class: 'choices' });
     const draw = (now: T): void => box.replaceChildren(...options.map(([v, name]) => h('button', { class: `btn ${v === now ? 'on' : 'ghost'}`, onclick: () => {
@@ -285,12 +327,17 @@ export function parentsScreen(pilot: Pilot, persistent: boolean, hooks: ParentHo
       { class: 'sheet panel' },
       h('p', {}, t('parIntro')),
       h('p', { class: 'so-far' }, t('parWorld', { name: pilot.name, flights: outOf(measure(pilot, 'levels'), LEVEL_IDS.length), tasks: many(solved, 'solved') })),
+      h('p', { class: 'so-far' }, t('parLibrary', { flights: outOf(LIBRARY.levels.filter((id) => (pilot.levels[id]?.medal ?? 0) > 0).length, LIBRARY.levels.length), pages: outOf(readPages(pilot).length, PAGES.length) })),
       h('h3', {}, t('parDays')),
       days.length
         ? h('table', {}, ...days.map((d) => h('tr', {}, h('td', {}, dayName(d.day)), h('td', {}, t('parDay', { min: Math.max(1, Math.round(d.seconds / 60)), n: d.answers, p: d.answers ? Math.round((d.firstTry / d.answers) * 100) : 0 })))))
         : h('p', {}, t('parNoDays')),
-      h('h3', {}, t('stars')),
-      h('table', {}, h('tr', {}, ...(['parSkill', 'parStage', 'parState', 'parRight', 'parTime', 'parUse'] as const).map((k) => h('th', {}, t(k)))), ...rows),
+      h('h3', {}, t('parMaths')),
+      table(hooks.skills.filter(({ id }) => subjectOf(id) === 'maths')),
+      h('h3', {}, t('parCzech')),
+      h('div', { class: 'fields' }, h('label', { class: 'field' }, h('span', {}, t('parCzechUse'), h('small', {}, t('parCzechInfo'))), whole)),
+      table(czech),
+      coming.length ? h('p', { class: 'coming' }, h('b', {}, `${t('parComing')}: `), h('span', { lang: 'cs' }, coming.join(', '))) : null,
       h('h3', {}, t('settings')),
       h(
         'div',

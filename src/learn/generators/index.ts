@@ -1,4 +1,4 @@
-/** One generator for each of the 23 skills. */
+/** One generator for each skill. */
 
 import type { Generator, SkillId } from '../types';
 import { addsub } from './calc-addsub';
@@ -16,7 +16,10 @@ import { symmetry } from './geometry-symmetry';
 import { partOf } from './parts-of';
 import { picture } from './parts-picture';
 import { figurePattern } from './pattern-figure';
+import { kinds } from './kinds';
 import { sequence } from './pattern-sequence';
+import { facts, whole } from './read';
+import { first, letters, second } from './spell';
 import { share } from './story-share';
 import { steps } from './story-steps';
 import { length } from './units-length';
@@ -24,6 +27,7 @@ import { mass } from './units-mass';
 import { time } from './units-time';
 import { box } from './unknown-box';
 import { think } from './unknown-think';
+import { family, meaning } from './words';
 
 export const GENERATORS: Record<SkillId, Generator> = {
   'calc.addsub': addsub,
@@ -49,4 +53,12 @@ export const GENERATORS: Record<SkillId, Generator> = {
   'geometry.cubes': cubes,
   'geometry.line': numberLine,
   'data.chart': chart,
+  'spell.first': first,
+  'spell.second': second,
+  'spell.letters': letters,
+  'words.family': family,
+  'words.meaning': meaning,
+  'grammar.kinds': kinds,
+  'read.facts': facts,
+  'read.whole': whole,
 };

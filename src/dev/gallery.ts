@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { fbm, noise3, smooth } from '../core/noise';
 import type { Flight } from '../game/flight';
 import { action, hole } from '../game/levels/kit';
-import type { Entity, LevelDef, Section, Spawn } from '../game/types';
+import type { ChapterId, Entity, LevelDef, Section, Spawn } from '../game/types';
 import { G } from '../view/globals';
 import { blendMood, LevelScenery, type Mood, ribbon, type RibbonPart, type SceneryContext } from '../view/scenery';
 import { transform } from '../view/scatter';
@@ -126,9 +126,9 @@ const MOODS: Record<Home, Mood> = {
   storm: { ambientTop: '#5a4aa4', ambientBottom: '#2a1648', moon: '#b8b0ff', moonPower: 1, hazeLow: '#3c2a78', hazeHigh: '#140c38', hazeMoon: '#6a5cc4', haze: 0.0034, mist: 0, mistHeight: 0, mistFall: 0.1, exposure: 1.16 },
 };
 
-/** Which of the four places a zone looks like. */
-function homeOf(zone: string, chapter: Home): Home {
-  return zone in MOODS ? (zone as Home) : chapter;
+/** Which of the four places a zone looks like. The library has a town around it. */
+function homeOf(zone: string, chapter: ChapterId): Home {
+  return zone in MOODS ? (zone as Home) : chapter === 'library' ? 'town' : chapter;
 }
 
 /** A tunnel for caves, water for the pond, a street for the town, and nothing but sky for the storm. */

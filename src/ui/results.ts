@@ -1,14 +1,15 @@
 import type { Card, Rise } from '../app/journey';
-import { BADGES, type BadgeId } from '../game/badges';
+import { type BadgeId, badgesFor } from '../game/badges';
 import { batOf } from '../game/crew';
 import { type ModeId, MODES } from '../game/modes';
-import type { FlightResult, HeroId } from '../game/types';
+import type { FlightResult, HeroId, LevelId } from '../game/types';
 import type { SkillId, Text } from '../learn/types';
 import { BADGE_DUST, type Pilot } from '../save/save';
 import { batName, face, portrait } from './cast';
 import { h, icon, photo } from './dom';
 import { dust, itemArt, medalSvg, modeIcon, pin } from './drawings';
 import { number, t, tr } from './strings';
+import { treasureName, treasures } from './treasures';
 import { many, prose } from './words';
 
 /**
@@ -24,7 +25,7 @@ export interface ResultView {
   record: boolean;
   cards: readonly Card[];
   /** A flight of the map; the night patrol has neither medals nor badges. */
-  flight?: { mode: ModeId; badges: readonly BadgeId[]; newBadges: readonly BadgeId[]; trial: boolean; secret: boolean; stones: number };
+  flight?: { level: LevelId; mode: ModeId; badges: readonly BadgeId[]; newBadges: readonly BadgeId[]; trial: boolean; secret: boolean; stones: number };
   /** The night patrol: what was special, and how many nights in a row. */
   night?: { omen: Text; sign: string; row: number };
   /** What the moon does. */
@@ -105,7 +106,7 @@ function deck(list: readonly Card[], hooks: CardHooks, done: () => void): { laye
     const go = h('div', { class: 'go' });
     layer.replaceChildren(h('div', { class: `panel card-of ${card.kind}` }, ...content(card, hooks, turn, more), go));
     choose(go, [...more, h('button', { class: 'btn', 'data-more': true, onclick: turn }, t('next'), icon('play'))]);
-    hooks.sound({ bat: 'join', animal: 'album', feats: 'feat', goods: 'unlock', school: 'gem', skills: 'star' }[card.kind]);
+    hooks.sound({ bat: 'join', animal: 'album', page: 'album', feats: 'feat', goods: 'unlock', school: 'gem', skills: 'star' }[card.kind]);
     if (card.kind === 'bat') hooks.say(`crew.${card.bat}`);
     else if (card.kind === 'animal') hooks.chat('album.');
   };
@@ -154,12 +155,12 @@ export function resultsScreen(view: ResultView, hooks: ResultHooks, told = false
   const show = (node: Element | null): void => node?.classList.remove('later');
 
   const fact = (sign: string | null, value: string | Node, label: string): HTMLElement => h('div', { class: 'fact' }, sign ? icon(sign) : null, h('b', {}, value), h('span', {}, label));
-  const stones = [0, 1, 2].map(() => icon('moonstone'));
+  const stones = flight ? treasures(flight.level, 0) : [];
   const record = view.record ? later(h('div', { class: 'record' }, t('record'))) : null;
   const badges = flight
-    ? BADGES.map((b) => {
+    ? badgesFor(flight.level).map((b) => {
         const fresh = flight.newBadges.includes(b.id);
-        return later(h('div', { class: `won${fresh ? ' new' : ''}${flight.badges.includes(b.id) ? '' : ' missed'}`, 'data-badge': b.id }, pin(b.id, flight.badges.includes(b.id)), h('span', {}, tr(b.name)), fresh ? dust(BADGE_DUST, '+') : null));
+        return later(h('div', { class: `won${fresh ? ' new' : ''}${flight.badges.includes(b.id) ? '' : ' missed'}`, 'data-badge': b.id }, pin(b.id, flight.badges.includes(b.id), '', b.sign), h('span', {}, tr(b.name)), fresh ? dust(BADGE_DUST, '+') : null));
       })
     : [];
   const secret = flight?.secret ? later(h('span', { class: 'chip' }, icon('door'), t('secretFound'))) : null;
@@ -185,7 +186,7 @@ export function resultsScreen(view: ResultView, hooks: ResultHooks, told = false
           { class: 'facts' },
           fact('check', `${result.firstTry}/${result.answers}`, t('resTasks')),
           fact('bug', `${result.bugs}/${result.bugsTotal}`, t('resBugs')),
-          flight ? fact(null, h('span', { class: 'moons' }, ...stones), t('resGems')) : null,
+          flight ? fact(null, h('span', { class: 'moons' }, ...stones), treasureName(flight.level)) : null,
           fact('star', `+${number(view.dust)}`, t('resDust')),
         ),
         badges.length ? h('div', { class: 'badges-won' }, ...badges) : null,
@@ -278,6 +279,8 @@ function content(card: Card, hooks: CardHooks, turn: () => void, more: HTMLEleme
       if (read) more.push(h('button', { class: 'btn ghost', onclick: () => read(creature.fact) }, icon('speaker'), t('readFact')));
       return [h('h3', {}, t('newAnimal')), photo(`album-${creature.id}`, 'paw'), h('h2', {}, tr(creature.name)), h('p', { class: 'species' }, h('i', {}, creature.latin)), h('p', {}, prose(creature.fact))];
     }
+    case 'page':
+      return [h('h3', {}, t('pageWhole')), h('span', { class: 'sheet-of-paper small', lang: 'cs' }, h('b', {}, card.page.title.cs), h('i'), h('i'), h('i')), h('p', {}, t('pageKept'))];
     case 'feats':
       return [h('h3', {}, t('newFeats')), h('div', { class: 'list' }, ...card.feats.map((f) => h('div', { class: 'feat done new' }, h('span', { class: 'seal' }, icon('cup')), h('div', {}, h('b', {}, tr(f.name)), h('p', {}, prose(f.text))), h('span', { class: 'prize' }, dust(f.dust, '+')))))];
     case 'goods':

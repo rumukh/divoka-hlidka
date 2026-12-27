@@ -40,7 +40,7 @@ export interface Patrol {
 const TASKS: readonly Mechanic[] = ['pick', 'lock', 'tunnel', 'hunt', 'gates', 'lock'];
 const PARTS = 6;
 /** Steps through the flights: a prime greater than their number, so that none is left out. */
-const STRIDE = 17;
+const STRIDE = 23;
 
 /** Parts that can stand alone: no fights, races or first lessons. */
 const portable = (s: Section): boolean => !s.challenges?.length && !s.foe && !s.race && !s.chase && !s.tip && !s.cues?.length && s.length >= 380 && (s.spawn?.length ?? 0) > 12;

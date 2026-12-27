@@ -1,6 +1,8 @@
 import type { LevelProgress, Pilot } from '../save/save';
 import { BADGES } from './badges';
+import { ALL_LETTERS, letters, readPages } from './library';
 import { CHAPTERS, LEVEL_IDS, type LevelId } from './types';
+import { PAGES } from '../learn/pages';
 
 /**
  * One way to measure everything a player has done. Quests of the crew, feats, the album and things in
@@ -14,7 +16,7 @@ export type Tally = (typeof TALLIES)[number];
 /** Tallies that keep the best value instead of a sum. */
 export const BEST: ReadonlySet<Tally> = new Set(['streak', 'combo']);
 
-export type Measure = Tally | 'levels' | 'chapters' | 'stones' | 'secrets' | 'badges' | 'platinum' | 'gold3' | 'wild' | 'dark' | 'mirror' | 'stars' | 'skills' | LevelMeasure;
+export type Measure = Tally | 'levels' | 'chapters' | 'stones' | 'secrets' | 'badges' | 'platinum' | 'gold3' | 'wild' | 'dark' | 'mirror' | 'stars' | 'skills' | 'letters' | 'pages' | LevelMeasure;
 /** A single flight: finished, or its secret passage found. */
 export type LevelMeasure = `level:${LevelId}` | `secret:${LevelId}`;
 
@@ -23,6 +25,7 @@ export interface Goal {
   goal: number;
 }
 
+/** Over the flights of the world. The library counts for itself: its letters and its pages. */
 const over = (pilot: Pilot, count: (p: LevelProgress, id: LevelId) => number): number => LEVEL_IDS.reduce((sum, id) => sum + (pilot.levels[id] ? count(pilot.levels[id], id) : 0), 0);
 
 export function measure(pilot: Pilot, what: Measure): number {
@@ -51,6 +54,10 @@ export function measure(pilot: Pilot, what: Measure): number {
       return Object.values(pilot.learn?.skills ?? {}).reduce((sum, s) => sum + s.stars[1] + s.stars[2] + s.stars[3], 0);
     case 'skills':
       return Object.values(pilot.learn?.skills ?? {}).filter((s) => s.stars[3] === 3).length;
+    case 'letters':
+      return letters(pilot);
+    case 'pages':
+      return readPages(pilot).length;
     default:
       return pilot.tally[what as Tally] ?? 0;
   }
@@ -65,4 +72,6 @@ export const MOST: Partial<Record<Measure, number>> = {
   stones: LEVEL_IDS.length * 3,
   secrets: LEVEL_IDS.length,
   badges: LEVEL_IDS.length * BADGES.length,
+  letters: ALL_LETTERS,
+  pages: PAGES.length,
 };

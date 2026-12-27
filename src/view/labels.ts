@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import type { Figure, Lang } from '../learn/types';
+import { BLOT_PATH } from '../ui/blot';
 import { figureSvg } from '../ui/figure';
 import { GLSL_ATMOSPHERE, GLSL_SHARED, shared } from './globals';
 
@@ -36,24 +37,52 @@ export function clearLabels(): void {
   cache.clear();
 }
 
+/** A blot of ink where a letter is missing, as wide as a letter. */
+const GAP = 0.66;
+let blot: Path2D | undefined;
+
+/** Writes a line around the middle `x`. `draw` writes a piece of it from left to right; blots are drawn here. */
+function write(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, draw: (piece: string, x: number) => void, ink = '#2636c4'): void {
+  c.textAlign = 'left';
+  let at = x - wide(c, text, size) / 2;
+  for (const [i, piece] of text.split('_').entries()) {
+    if (i > 0) {
+      const k = (size * GAP) / 40;
+      c.save();
+      c.shadowBlur = 0;
+      c.translate(at, y - size * 0.34 - 20 * k);
+      c.scale(k, k);
+      c.fillStyle = ink;
+      blot ??= new Path2D(BLOT_PATH);
+      c.fill(blot);
+      c.restore();
+      at += size * GAP;
+    }
+    draw(piece, at);
+    at += c.measureText(piece).width;
+  }
+}
+const wide = (c: CanvasRenderingContext2D, text: string, size: number): number => c.measureText(text.replace(/_/g, '')).width + (text.split('_').length - 1) * size * GAP;
+
 /** A label is drawn once and kept until the flight is over; long texts get a paper plate that is wide enough. */
 export function label(text: string, style: LabelStyle): Label {
   const key = `${style}|${text}`;
   const found = cache.get(key);
   if (found) return found;
   if (cache.size > 160) clearLabels();
-  const height = 256;
+  // A long name on a gate, like "podstatné jméno", is read more easily in two lines.
+  const lines = style === 'gate' && text.length > 9 ? text.split(' ') : [text];
   const [probe, pc] = canvasOf(8, 8);
   void probe;
   const size = style === 'plate' ? 150 : style === 'gate' ? 190 : text.length > 2 ? 150 : 196;
+  const height = 256 + (lines.length - 1) * size * 0.92;
   pc.font = `800 ${size}px ${DISPLAY}`;
-  const inner = Math.ceil(pc.measureText(text).width);
+  const inner = Math.ceil(Math.max(...lines.map((line) => wide(pc, line, size))));
   const width = style === 'plate' ? Math.max(256, inner + 74) : Math.max(256, inner + 40);
   const [canvas, c] = canvasOf(width, height);
-  c.textAlign = 'center';
   c.textBaseline = 'alphabetic';
   c.font = `800 ${size}px ${DISPLAY}`;
-  const y = height / 2 + size * 0.33;
+  const y = 128 + size * 0.33;
   if (style === 'plate') {
     roundRect(c, 8, 26, width - 16, height - 52, 56);
     const g = c.createLinearGradient(0, 20, 0, height - 20);
@@ -64,21 +93,30 @@ export function label(text: string, style: LabelStyle): Label {
     c.lineWidth = 12;
     c.strokeStyle = '#c98a2b';
     c.stroke();
-    c.fillStyle = '#1b1147';
-    c.fillText(text, width / 2, y);
+    write(c, text, width / 2, y, size, (piece, x) => {
+      c.fillStyle = '#1b1147';
+      c.fillText(piece, x, y);
+    });
   } else if (style === 'lantern') {
     c.lineJoin = 'round';
     c.lineWidth = 26;
     c.strokeStyle = 'rgba(255, 246, 214, 0.95)';
-    c.strokeText(text, width / 2, y);
-    c.fillStyle = '#20104f';
-    c.fillText(text, width / 2, y);
+    write(c, text, width / 2, y, size, (piece, x) => {
+      c.strokeText(piece, x, y);
+      c.fillStyle = '#20104f';
+      c.fillText(piece, x, y);
+    });
   } else {
     c.shadowColor = 'rgba(120, 220, 255, 0.9)';
     c.shadowBlur = 26;
-    c.fillStyle = '#fffbe8';
-    c.fillText(text, width / 2, y);
-    c.fillText(text, width / 2, y);
+    lines.forEach((line, i) => {
+      const at = y + i * size * 0.92;
+      write(c, line, width / 2, at, size, (piece, x) => {
+        c.fillStyle = '#fffbe8';
+        c.fillText(piece, x, at);
+        c.fillText(piece, x, at);
+      }, '#aebcff');
+    });
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

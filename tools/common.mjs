@@ -2,8 +2,8 @@ import { chromium } from 'playwright-core';
 
 /** What the tools that drive the game have in common. */
 
-/** All flights of world 1, in the order of the journey. */
-export const LEVELS = ['cave', 'grove', 'rapids', 'mine', 'pond', 'reeds', 'mill', 'deep', 'town', 'market', 'clock', 'castle', 'isles', 'thunder', 'fleet', 'storm'];
+/** All flights: those of world 1 in the order of the journey, then those of the Night Library. */
+export const LEVELS = ['cave', 'grove', 'rapids', 'mine', 'pond', 'reeds', 'mill', 'deep', 'town', 'market', 'clock', 'castle', 'isles', 'thunder', 'fleet', 'storm', 'books', 'ink', 'paper', 'blot'];
 
 /** `--name value` from the command line. */
 export function option(name, fallback) {

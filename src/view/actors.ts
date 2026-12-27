@@ -61,12 +61,13 @@ class Lantern {
     this.group.add(this.sign, this.halo);
   }
 
-  set(option: Option, lang: Lang, dark: boolean): void {
-    const long = option.label.length > 3 || (option.label.length === 0 && !!option.figure);
+  /** `large`: how much larger a plate is than usual. */
+  set(option: Option, lang: Lang, dark: boolean, large = 1): void {
+    const long = option.label.length > 3 || option.label.includes('_') || (option.label.length === 0 && !!option.figure);
     const made = option.figure && option.label.length === 0 ? figureLabel(option.figure, lang) : label(option.label, long ? 'plate' : 'lantern');
     const material = this.sign.material;
     (material.uniforms.tMap as THREE.IUniform).value = made.texture;
-    const height = long ? 1.32 : 1.55;
+    const height = long ? 1.32 * large : 1.55;
     this.sign.scale.set(height * made.aspect, height, 1);
     this.state = dark ? 'dark' : 'lit';
     this.light = dark ? 0.1 : 1;
@@ -253,7 +254,8 @@ class Carrier extends Target {
   }
 
   show(option: Option, lang: Lang, hidden: boolean): void {
-    this.lantern.set(option, lang, hidden);
+    // A word has more letters than a number has digits, and in a swarm it is far away.
+    this.lantern.set(option, lang, hidden, /\p{L}{2}|_/u.test(option.label) && !/^\d/.test(option.label) ? 1.4 : 1);
     this.hidden = hidden;
     this.gone = -1;
     this.lantern.group.visible = true;

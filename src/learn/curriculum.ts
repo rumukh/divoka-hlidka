@@ -6,7 +6,7 @@
 
 import { typo } from './czech';
 import { SKILLS, STRANDS } from './types';
-import type { Mechanic, SkillId, SkillInfo, StrandId, Text, Tier } from './types';
+import type { Mechanic, SkillId, SkillInfo, StrandId, SubjectId, Text, Tier } from './types';
 
 export const TIERS: readonly Tier[] = [1, 2, 3];
 
@@ -14,12 +14,18 @@ const text = (cs: string, en: string): Text => ({ cs: typo(cs), en });
 
 export interface StrandInfo {
   id: StrandId;
+  subject: SubjectId;
   name: Text;
   /** Name of the constellation in the star map. */
   nickname: Text;
 }
 
-const strand = (id: StrandId, name: Text, nickname: Text): StrandInfo => ({ id, name, nickname });
+const strand = (id: StrandId, name: Text, nickname: Text, subject: SubjectId = 'maths'): StrandInfo => ({ id, subject, name, nickname });
+
+export const SUBJECT_NAME: Record<SubjectId, Text> = {
+  maths: text('Matematika', 'Maths'),
+  czech: text('Čeština', 'Czech'),
+};
 
 export const STRAND_INFO: Record<StrandId, StrandInfo> = {
   calc: strand('calc', text('Počítání', 'Calculation'), text('Velký netopýr', 'The Great Bat')),
@@ -31,11 +37,15 @@ export const STRAND_INFO: Record<StrandId, StrandInfo> = {
   units: strand('units', text('Jednotky', 'Units'), text('Přesýpací hodiny', 'The Hourglass')),
   geometry: strand('geometry', text('Geometrie', 'Geometry'), text('Noční motýl', 'The Night Butterfly')),
   data: strand('data', text('Grafy a tabulky', 'Charts and tables'), text('Soví oči', 'The Owl’s Eyes')),
+  spell: strand('spell', text('Pravopis', 'Spelling'), text('Husí brk', 'The Goose Quill'), 'czech'),
+  words: strand('words', text('Slova', 'Words'), text('Strom slov', 'The Word Tree'), 'czech'),
+  grammar: strand('grammar', text('Mluvnice', 'Grammar'), text('Knihovní žebřík', 'The Library Ladder'), 'czech'),
+  read: strand('read', text('Čtení', 'Reading'), text('Otevřená kniha', 'The Open Book'), 'czech'),
 };
 
 type Grades = readonly [2 | 3 | 4 | 5, 2 | 3 | 4 | 5, 2 | 3 | 4 | 5];
 
-function skill(id: SkillId, name: Text, grades: Grades, goals: readonly [Text, Text, Text], exam: Text, mechanics: readonly Mechanic[]): SkillInfo {
+function skill(id: SkillId, name: Text, grades: Grades, goals: readonly [Text, Text, Text], exam: Text, mechanics: readonly Mechanic[], words?: number): SkillInfo {
   return {
     id,
     strand: id.split('.')[0] as StrandId,
@@ -44,6 +54,7 @@ function skill(id: SkillId, name: Text, grades: Grades, goals: readonly [Text, T
     grade: { 1: grades[0], 2: grades[1], 3: grades[2] },
     exam,
     mechanics: { 1: [...mechanics], 2: [...mechanics], 3: [...mechanics] },
+    ...(words ? { words } : {}),
   };
 }
 
@@ -324,14 +335,118 @@ export const SKILL_INFO: Record<SkillId, SkillInfo> = {
     text('Úloha 8: tvrzení o grafu nebo tabulce s odpovědí ANO, či NE.', 'Task 8: statements about a chart or a table, answered YES or NO.'),
     ['pick', 'tunnel', 'lock'],
   ),
+  'spell.first': skill(
+    'spell.first',
+    text('Vyjmenovaná slova B, L, M', 'Listed words: B, L, M'),
+    [3, 3, 3],
+    [
+      text('Zná vyjmenovaná slova po B, L a M a ví, že v ostatních se píše i.', 'Knows the listed words after B, L and M and that all others are written with i.'),
+      text('Odvodí i příbuzná slova: „kobylka“ se píše jako „kobyla“.', 'Also works out related words: “kobylka” is spelled like “kobyla”.'),
+      text('Rozliší ve větě slova, která znějí stejně, například „byl“ a „bil“.', 'Tells apart words that sound the same in a sentence, such as “byl” and “bil”.'),
+    ],
+    text('Doplňování i a y do slov a hledání chyb v textu; pravopis dává asi 8 bodů z 50.', 'Filling i and y into words and finding mistakes in a text; spelling brings about 8 points of 50.'),
+    ['pick', 'tunnel', 'hunt'],
+    6,
+  ),
+  'spell.second': skill(
+    'spell.second',
+    text('Vyjmenovaná slova P, S, V, Z', 'Listed words: P, S, V, Z'),
+    [3, 3, 3],
+    [
+      text('Zná vyjmenovaná slova po P, S, V a Z a ví, že v ostatních se píše i.', 'Knows the listed words after P, S, V and Z and that all others are written with i.'),
+      text('Odvodí příbuzná slova a pozná předponu vy-, vý-.', 'Works out related words and recognises the prefix vy-, vý-.'),
+      text('Rozliší ve větě slova, která znějí stejně, například „výr“ a „vír“.', 'Tells apart words that sound the same in a sentence, such as “výr” and “vír”.'),
+    ],
+    text('Doplňování i a y do slov a hledání chyb v textu, dohromady se slovy po B, L a M.', 'Filling i and y into words and finding mistakes in a text, together with the words after B, L and M.'),
+    ['pick', 'tunnel', 'hunt'],
+    6,
+  ),
+  'spell.letters': skill(
+    'spell.letters',
+    text('Zrádná písmena', 'Tricky letters'),
+    [2, 2, 3],
+    [
+      text('Píše správně i a y po tvrdých a měkkých souhláskách a rozliší ú a ů.', 'Writes i and y correctly after hard and soft consonants and tells ú from ů.'),
+      text('Odůvodní si poslední písmeno ve slovech jako „hrad“ a píše správně ě.', 'Can explain the last letter of words such as “hrad” and writes ě correctly.'),
+      text('Zvládne všechna tato pravidla najednou, i uprostřed slova a ve větě.', 'Handles all these rules at once, also in the middle of a word and in a sentence.'),
+    ],
+    text('Chyby v textu: v testu se hledají slova, která jsou napsaná špatně.', 'Mistakes in a text: the exam asks for the words that are spelled wrongly.'),
+    ['pick', 'tunnel', 'hunt'],
+    6,
+  ),
+  'words.family': skill(
+    'words.family',
+    text('Příbuzná slova', 'Word families'),
+    [3, 3, 4],
+    [
+      text('Pozná, že „lesník“ je příbuzný se slovem „les“, ale „strom“ ne.', 'Sees that “lesník” is related to “les”, but “strom” is not.'),
+      text('Nenechá se zmást slovem, které se jen podobá, například „losos“.', 'Is not misled by a word that only looks alike, such as “losos”.'),
+      text('Najde slovo, které do rodiny nepatří, i když se kořen mění („noha“, „nožka“).', 'Finds the word that is not in the family even when the root changes (“noha”, “nožka”).'),
+    ],
+    text('Úlohy o stavbě slov: slova příbuzná, kořen a slova bez předpony. Asi 4 body z 50.', 'Tasks about how words are built: related words, roots and prefixes. About 4 points of 50.'),
+    ['pick', 'gates', 'tunnel', 'hunt'],
+    4,
+  ),
+  'words.meaning': skill(
+    'words.meaning',
+    text('Význam slov', 'What words mean'),
+    [2, 3, 3],
+    [
+      text('Najde opak slova.', 'Finds the opposite of a word.'),
+      text('Najde slovo, které znamená skoro totéž.', 'Finds a word that means nearly the same.'),
+      text('Pozná, co mají slova společného a které mezi ně nepatří.', 'Sees what words have in common and which one does not belong.'),
+    ],
+    text('Slova stejného a opačného významu a slova nadřazená. Asi 3 body z 50.', 'Synonyms, opposites and general words. About 3 points of 50.'),
+    ['pick', 'gates', 'tunnel', 'hunt'],
+    5,
+  ),
+  'grammar.kinds': skill(
+    'grammar.kinds',
+    text('Slovní druhy', 'Kinds of words'),
+    [3, 3, 4],
+    [
+      text('Pozná podstatné jméno, přídavné jméno a sloveso.', 'Recognises a noun, an adjective and a verb.'),
+      text('Pozná i zájmeno, číslovku, příslovce a předložku.', 'Also recognises a pronoun, a numeral, an adverb and a preposition.'),
+      text('Určí slovní druh ve větě, i spojku a citoslovce.', 'Names the kind of a word in a sentence, also a conjunction and an interjection.'),
+    ],
+    text('Určování slovních druhů ve větách; slovní druhy a tvary slov dávají asi 9 bodů z 50.', 'Naming the kinds of words in sentences; kinds and forms of words bring about 9 points of 50.'),
+    ['pick', 'gates', 'tunnel', 'hunt'],
+    5,
+  ),
+  'read.facts': skill(
+    'read.facts',
+    text('Co se v textu píše', 'What the text says'),
+    [2, 3, 4],
+    [
+      text('Najde v krátkém textu odpověď, která tam přímo stojí.', 'Finds an answer that is given directly in a short text.'),
+      text('Najde ji, i když je řečená jinými slovy.', 'Finds it even when it is said in other words.'),
+      text('Pozná, co z textu vyplývá a co se v něm vůbec nepíše.', 'Tells what follows from a text and what it does not say at all.'),
+    ],
+    text('Tvrzení o textu s odpovědí ANO, či NE. Práce s texty dává asi 22 bodů z 50, nejvíc ze všeho.', 'Statements about a text, answered YES or NO. Working with texts brings about 22 points of 50, the most of all.'),
+    ['pick', 'tunnel'],
+  ),
+  'read.whole': skill(
+    'read.whole',
+    text('O čem text je', 'What the text is about'),
+    [2, 3, 4],
+    [
+      text('Ví, co se stalo dříve a co později.', 'Knows what happened earlier and what later.'),
+      text('Najde důvod a vybere nadpis, který se k textu hodí.', 'Finds a reason and chooses a title that suits the text.'),
+      text('Pozná, co chtěl text říct jako celek.', 'Sees what the text as a whole wanted to say.'),
+    ],
+    text('Pořadí vět a částí příběhu, hlavní myšlenka a nadpis; jedna až dvě úlohy v každém testu.', 'The order of sentences and parts of a story, the main idea and the title; one or two tasks in every exam.'),
+    ['pick'],
+  ),
 };
 
 export const strandOf = (id: SkillId): StrandId => SKILL_INFO[id].strand;
 
+export const subjectOf = (id: SkillId): SubjectId => STRAND_INFO[strandOf(id)].subject;
+
 /** Skills of one strand, in the order of the star map. */
 export const skillsOf = (id: StrandId): SkillId[] => SKILLS.filter((each) => SKILL_INFO[each].strand === id);
 
-/** The star map from left to right. */
+/** The star map from left to right, all skies one after another. */
 export const STAR_MAP: readonly { strand: StrandInfo; skills: readonly SkillInfo[] }[] = STRANDS.map((id) => ({
   strand: STRAND_INFO[id],
   skills: skillsOf(id).map((each) => SKILL_INFO[each]),
@@ -339,5 +454,6 @@ export const STAR_MAP: readonly { strand: StrandInfo; skills: readonly SkillInfo
 
 export const supports = (id: SkillId, mechanic: Mechanic, tier: Tier): boolean => SKILL_INFO[id].mechanics[tier].includes(mechanic);
 
-/** All skills that can be played with this mechanic. */
-export const skillsWith = (mechanic: Mechanic, tier: Tier = 1): SkillId[] => SKILLS.filter((each) => supports(each, mechanic, tier));
+/** All skills of a subject that can be played with this mechanic. */
+export const skillsWith = (mechanic: Mechanic, tier: Tier = 1, subject: SubjectId = 'maths'): SkillId[] =>
+  SKILLS.filter((each) => subjectOf(each) === subject && supports(each, mechanic, tier));

@@ -74,6 +74,13 @@ async function load(id: LevelId): Promise<Maker> {
       const { StormScenery } = await import('./storm');
       return (context) => new StormScenery(context);
     }
+    case 'books':
+    case 'ink':
+    case 'paper':
+    case 'blot': {
+      const { TownScenery } = await import('./town');
+      return (context) => new TownScenery(context);
+    }
   }
 }
 
@@ -83,6 +90,7 @@ const MODELS: Record<ChapterId, readonly ModelGroup[]> = {
   pond: ['trees', 'pond', 'cave'],
   town: ['town', 'trees', 'cave'],
   storm: ['storm', 'cave'],
+  library: ['town', 'trees', 'cave', 'pond'],
 };
 
 /** What single flights need besides. */

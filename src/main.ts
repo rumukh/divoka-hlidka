@@ -25,10 +25,10 @@ else {
     await game.start(loading);
     if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
       // For the tools: the bot, the lists of the game, and screens that would otherwise come only after a flight.
-      const [{ Bot }, { axisAt, girth }, { GENERATORS, SKILL_INFO }, { Random }, { LEVELS }, { ALBUM }, { FEATS }, { LOOK_ITEMS }, { resultsScreen }, { pauseScreen }] = await Promise.all([
+      const [{ Bot }, { axisAt, girth }, { GENERATORS, PAGES, SKILL_INFO }, { Random }, { LEVELS }, { ALBUM }, { FEATS }, { LOOK_ITEMS }, { resultsScreen }, { pauseScreen }] = await Promise.all([
         import('./game/bot'), import('./game/flight'), import('./learn'), import('./core/rng'), import('./game/levels'), import('./game/album'), import('./game/feats'), import('./game/looks'), import('./ui/results'), import('./ui/screens'),
       ]);
-      Object.assign(window, { game, Bot, axisAt, girth, GENERATORS, SKILL_INFO, Random, LEVELS, ALBUM, FEATS, LOOK_ITEMS, SCREENS: { resultsScreen, pauseScreen } });
+      Object.assign(window, { game, Bot, axisAt, girth, GENERATORS, SKILL_INFO, Random, LEVELS, ALBUM, FEATS, LOOK_ITEMS, PAGES, SCREENS: { resultsScreen, pauseScreen } });
     }
     Object.assign(window, { __ready: true });
   } catch (error) {

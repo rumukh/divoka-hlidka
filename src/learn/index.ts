@@ -2,9 +2,11 @@
 
 export * from './types';
 export { GENERATORS } from './generators';
-export { SKILL_INFO, STAR_MAP, STRAND_INFO, TIERS, skillsOf, skillsWith, strandOf, supports } from './curriculum';
+export { SKILL_INFO, STAR_MAP, STRAND_INFO, SUBJECT_NAME, TIERS, skillsOf, skillsWith, strandOf, subjectOf, supports } from './curriculum';
 export type { StrandInfo } from './curriculum';
 export { LESSONS, lessonFor } from './lessons';
-export { Learner, REVIEW_DAYS, emptyLearnState } from './learner';
+export { Learner, PAGE_READ, REVIEW_DAYS, WORD_DAYS, emptyLearnState } from './learner';
 export type { SkillStatus, SkillView } from './learner';
+export { PAGES, pageOf } from './pages';
+export type { Page } from './pages';
 export { toSpeech } from './speech';

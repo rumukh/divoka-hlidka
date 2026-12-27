@@ -8,8 +8,8 @@ import { FEATS } from '../../src/game/feats';
 import { Flight, type Snapshot, STEP } from '../../src/game/flight';
 import { LEVELS } from '../../src/game/levels';
 import { LOOK_ITEMS, type LookItem } from '../../src/game/looks';
-import { type FlightEvent, LEVEL_IDS, type LevelId } from '../../src/game/types';
-import { emptyLearnState } from '../../src/learn';
+import { type FlightEvent, LEVEL_IDS, type LevelId, LIBRARY } from '../../src/game/types';
+import { emptyLearnState, PAGES, SKILLS, subjectOf } from '../../src/learn';
 import { type LevelProgress, newPilot, type Pilot } from '../../src/save/save';
 
 const DONE: LevelProgress = { plays: 1, best: 5000, medal: 2, gems: 0, badges: [], secret: false, modes: [], air: 200 };
@@ -20,6 +20,9 @@ function after(count: number, more: Partial<LevelProgress> = {}): Pilot {
   for (const id of LEVEL_IDS.slice(0, count)) pilot.levels[id] = { ...DONE, ...more };
   return pilot;
 }
+
+/** Every Czech topic: with all of them switched off there is no library. */
+const CZECH = SKILLS.filter((id) => subjectOf(id) === 'czech');
 
 /** Flies a level with the bot and collects every moment at which it could be broken off. */
 function pauses(id: LevelId): { at: Snapshot; event: FlightEvent; answers: number }[] {
@@ -42,15 +45,44 @@ describe('the big button of the title', () => {
   it('goes on: first a flight that was broken off, then the next one, then the map', () => {
     expect(onward(newPilot('Blesk'))).toEqual({ to: 'flight', level: 'cave' });
     const pilot = after(2);
+    pilot.flown = 'czech';
     expect(onward(pilot)).toEqual({ to: 'flight', level: 'rapids' });
     pilot.pause = { level: 'rapids', mode: 'normal', at: (all[0] as (typeof all)[number]).at };
     expect(onward(pilot)).toEqual({ to: 'pause', pause: pilot.pause });
-    expect(onward(after(16))).toEqual({ to: 'map' });
+    const through = after(16);
+    for (const id of LIBRARY.levels) through.levels[id] = { ...DONE };
+    expect(onward(through)).toEqual({ to: 'map' });
+  });
+
+  it('takes maths and Czech in turns, as long as both have something new', () => {
+    const next = (pilot: Pilot): string => {
+      const { to, level } = onward(pilot) as { to: string; level?: LevelId };
+      return level ?? to;
+    };
+    const pilot = after(2);
+    expect(next(pilot)).toBe('books');
+    pilot.levels.books = { ...DONE };
+    pilot.flown = 'czech';
+    expect(next(pilot)).toBe('rapids');
+    pilot.levels.rapids = { ...DONE };
+    pilot.flown = 'maths';
+    expect(next(pilot)).toBe('ink');
+    // Whoever is through with one subject goes on with the other.
+    const world = after(16);
+    world.flown = 'czech';
+    expect(next(world)).toBe('books');
+    const library = after(1);
+    for (const id of LIBRARY.levels) library.levels[id] = { ...DONE };
+    expect(next(library)).toBe('grove');
+    // Parents have switched Czech off.
+    pilot.settings.disabled = CZECH;
+    expect(next(pilot)).toBe('mine');
   });
 
   it('finds the first gap of a pilot from the time of four flights', () => {
     const pilot = newPilot('Blesk');
     for (const id of ['cave', 'pond', 'town', 'storm'] as const) pilot.levels[id] = { ...DONE };
+    pilot.flown = 'czech';
     expect(onward(pilot)).toEqual({ to: 'flight', level: 'grove' });
   });
 });
@@ -93,6 +125,11 @@ describe('breaking a flight off', () => {
     // A flight that is closed for this player.
     pilot.pause = { level: 'castle', mode: 'normal', at };
     expect(waiting(pilot)).toBeNull();
+    // A Czech flight of a player whose parents have switched Czech off.
+    pilot.pause = { level: 'books', mode: 'normal', at: { ...at, s: LEVELS.books.sections[0]?.length as number } };
+    expect(waiting(pilot)).toBe(pilot.pause);
+    pilot.settings.disabled = CZECH;
+    expect(waiting(pilot)).toBeNull();
   });
 });
 
@@ -131,6 +168,22 @@ describe('the corners of the title', () => {
     expect(dots(pilot)).toBe('album');
     expect(isNew(pilot, 'animal', 'plch')).toBe(true);
     expect(isNew(pilot, 'animal', 'mlok')).toBe(false);
+  });
+
+  it('have the Kniha nocí as soon as a page is whole', () => {
+    const pilot = after(2);
+    const [first, second] = PAGES.map(({ id }) => id) as [string, string];
+    // One question alone does not make a page whole.
+    pilot.learn = { ...emptyLearnState(), pages: { [first]: { day: 1, asked: [0] } } };
+    expect(names(pilot)).not.toContain('pages');
+    pilot.learn = { ...emptyLearnState(), pages: { [first]: { day: 1, asked: [0, 4] }, [second]: { day: 1, asked: [1, 3] } } };
+    expect(names(pilot)).toContain('pages');
+    looked(pilot, 'page', first);
+    expect(dots(pilot)).toContain('pages');
+    looked(pilot, 'page', second);
+    expect(dots(pilot)).not.toContain('pages');
+    pilot.settings.disabled = CZECH;
+    expect(names(pilot)).not.toContain('pages');
   });
 
   it('show by a dot what stones and stardust can pay for', () => {
