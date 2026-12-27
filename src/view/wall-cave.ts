@@ -5,15 +5,40 @@ import type { Hole } from '../game/types';
 import { GLSL_ATMOSPHERE, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
 import { Mesher, type Tone, tones } from './mesher';
 import { type Area, cracks, stretches, strips, STUFF, weakSpot } from './openings';
-import { blend, DEEP, halo, lantern, lip, type Look, nail, ragged, slab, WOOD, woodFrame } from './wall-kit';
+import { blend, DEEP, halo, lantern, lip, type Look, nail, ragged, slab, type WallKit, WOOD, woodFrame } from './wall-kit';
 
 /** Walls under the ground: rock, planks, rotten boards, crystal. */
+
+const COLD = tones('#a59ac8', '#5d64a6') as [Tone, Tone];
+const WARM = tones('#d8a08a', '#94606a') as [Tone, Tone];
+const MOSS = new THREE.Color('#7fa04a');
+
+/** Tufts along the upper edge of a rock that stands in the open air. */
+function grass(area: Area, outer: (x: number, y: number) => number, { rng, random }: WallKit): Mesher {
+  const m = new Mesher();
+  for (let x = area.left; x < area.right; x += rng.range(0.7, 1.5)) {
+    let y = area.top;
+    while (y > area.h * 0.5 && outer(x, y) < 0.35) y -= 0.2;
+    if (y <= area.h * 0.5) continue;
+    const tone = MOSS.clone().offsetHSL(rng.range(-0.03, 0.05), 0, rng.range(-0.04, 0.1));
+    m.part(x, y, 0, random());
+    for (let k = 0; k < 6; k++) {
+      const [lean, long, z] = [rng.range(-0.7, 0.7), rng.range(0.8, 1.9), rng.range(-0.8, 0.9)];
+      const from = x + rng.range(-0.4, 0.4);
+      m.tube([[from, y - 0.35, z], [from + lean * 0.3, y + long * 0.5, z + 0.08], [from + lean, y + long * 0.85, z + 0.2]], (t) => 0.13 * (1 - t) + 0.012, 4, (t) => blend(tone, FRESH, t), { caps: false });
+    }
+  }
+  return m;
+}
+const FRESH = new THREE.Color('#b8d070');
 
 export const rock: Look = (kit) => {
   const { area, style, e } = kit;
   const seed = e.id * 1.37;
-  const [one, two] = kit.tones ?? (tones('#a59ac8', '#5d64a6') as [Tone, Tone]);
+  const [one, two] = kit.tones ?? (style.cave ? COLD : WARM);
   const outer = style.cave ? null : ragged(area, seed, 5);
+  /** In the open air something grows on its upper edge. */
+  const green = (x: number, y: number): number => (outer ? smooth(2.6 + 1.6 * noise3(x * 0.35, seed, 2), 0.2, outer(x, y)) * smooth(area.h * 0.4, area.h + 2.5, y) : 0);
   const relief = (x: number, y: number, gap: number): number => {
     const large = fbm(x * 0.13 + seed, y * 0.13, 1.7, 2);
     const layers = Math.abs(fbm(x * 0.05, y * 0.55 + seed, 4.1, 2));
@@ -28,10 +53,12 @@ export const rock: Look = (kit) => {
     back: -DEEP - 0.6,
     tone: (x, y, _z, gap) => {
       const shade = 0.72 + 0.5 * noise3(x * 0.7, y * 0.7, seed) - 0.3 * smooth(0.5, -0.4, fbm(x * 0.6, y * 0.6, seed, 2));
-      return blend(two, one, noise3(x * 0.12 + seed, y * 0.2, 0.5) * 0.8 + 0.6 * smooth(1.6, 0, gap)).multiplyScalar(shade + 0.28 * smooth(1.2, 0.1, gap));
+      const bare = blend(two, one, noise3(x * 0.12 + seed, y * 0.2, 0.5) * 0.8 + 0.6 * smooth(1.6, 0, gap)).multiplyScalar(shade + 0.28 * smooth(1.2, 0.1, gap));
+      return outer ? bare.lerp(MOSS, green(x, y) * 0.9) : bare;
     },
   });
   kit.add(stone, STUFF.rock(style.cave));
+  if (outer) kit.add(grass(area, outer, kit), STUFF.leaf());
   kit.rims('#ffdc9a', DEEP + 0.5);
 };
 
@@ -186,7 +213,12 @@ export const boards: Look = (kit) => {
 
 const GEMS: readonly (readonly [string, string])[] = [['#3c1050', '#f06ae0'], ['#24104e', '#b46aff'], ['#14245e', '#6aa8ff'], ['#0e3a52', '#5ae4f0']];
 const DEPTH = tones('#3a2c66', '#241c4a');
-const light = (c: Tone): number => c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
+const hsl = { h: 0, s: 0, l: 0 };
+/** Makes a colour at most so light, and strong instead of pale. */
+const deepen = (c: Tone, most: number): void => {
+  c.getHSL(hsl);
+  if (hsl.l > most) c.setHSL(hsl.h, Math.min(0.85, Math.max(0.65, hsl.s)), most);
+};
 
 export const crystal: Look = (kit) => {
   const { area, rng, random, style, holes } = kit;
@@ -195,11 +227,12 @@ export const crystal: Look = (kit) => {
   // Two colours that go together, others for the next wall.
   const first = rng.int(0, 2);
   const pairs = (own ? [own] : [GEMS[first], GEMS[first + 1]]).map((pair) => tones(...(pair as readonly [string, string])) as [Tone, Tone]);
-  // Dark at the root and not too bright at the tip, whatever a scenery asks for: a white wall would dazzle.
-  for (const [root, tip] of pairs) {
-    root.multiplyScalar(Math.min(1, 0.12 / Math.max(0.001, light(root))));
-    tip.multiplyScalar(Math.min(1, 0.42 / Math.max(0.001, light(tip))));
-  }
+  // A pale wall would be as bright as the light of its openings: of pale colours only the hue is taken.
+  if (own)
+    for (const [root, tip] of pairs) {
+      deepen(root, 0.06);
+      deepen(tip, 0.4);
+    }
   const outer = style.cave || style.fitted ? null : ragged(area, seed, 5);
   const edge = (x: number, y: number): number => Math.min(kit.gap(x, y), outer ? outer(x, y) - 1.5 : 99);
   // Dark rock behind closes the gaps.

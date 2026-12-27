@@ -124,7 +124,7 @@ const LOOKS: Readonly<Record<string, JetLook>> = {
     },
   },
   smoke: {
-    id: 5, drops: 44, back: 0.8, tone: '#ff9a5a', tail: 8,
+    id: 5, drops: 64, back: 0.8, tone: '#ff9a5a', tail: 8,
     source: () => {
       const brick = new Mesher();
       const clay = new Mesher();
@@ -268,10 +268,11 @@ void main() {
     // Smoke, with embers at its foot.
     float s1 = tex(vec2(x * 0.12 + seed, y * 0.05 - uTime * 0.36));
     float n = s1 * 0.65 + fine(vec2(x * 0.26 + seed, y * 0.1 - uTime * 0.6)) * 0.45;
-    c = mix(vec3(0.2, 0.16, 0.27), vec3(0.42, 0.37, 0.54), n) * (air * 0.9 + 0.35);
-    c += vec3(1.3, 0.42, 0.1) * exp(-max(y, 0.0) * 0.5) * (0.35 + 0.8 * n);
+    // Paler than any night sky behind it, because it hurts.
+    c = mix(vec3(0.3, 0.25, 0.4), vec3(0.85, 0.78, 0.95), n) * (air * 0.9 + 0.42);
+    c += vec3(1.3, 0.42, 0.1) * exp(-max(y, 0.0) * 0.3) * (0.35 + 0.8 * n);
     // The puffs around it make the picture; this only fills the gaps between them.
-    a = smoothstep(1.0, 0.3, ax + (n - 0.5) * 0.4) * inside * front * end * 0.6 * power;
+    a = smoothstep(1.02, 0.35, ax + (n - 0.5) * 0.4) * inside * front * end * 0.88 * power;
     float wisp = smoothstep(0.5 + warn * 0.4, 0.0, abs(x - 0.25 * sin(y * 1.3 - uTime * 2.0 + seed)) + 0.3 - 0.4 * n) * smoothstep(1.5 + 5.0 * warn, 0.0, y) * inside * (1.0 - on);
     a = max(a, wisp * (0.3 + 0.5 * warn));
     glow += vec3(1.4, 0.5, 0.12) * exp(-abs(y) * 1.7 - x * x * 1.6) * (0.16 + warn * (0.7 + 0.3 * sin(uTime * 25.0)));
@@ -308,7 +309,9 @@ void main() {
   #endif
 
   // A faint warm outline shows where it is going to be.
-  float mark = (smoothstep(0.2, 0.0, abs(ax - 0.92)) * 0.34 + smoothstep(1.0, 0.8, ax) * 0.08) * inside * smoothstep(tall + 1.5, tall - 4.0, y);
+  // Soft and uneven, or else it would look like a box of glass.
+  float side = (ax - 0.78 - (rough - 0.45) * 0.35) / 0.2;
+  float mark = (exp(-side * side) * 0.26 + exp(-ax * ax * 2.2) * 0.1) * smoothstep(1.3, 0.95, ax) * smoothstep(-0.5, 1.5, y) * smoothstep(tall + 1.0, tall * 0.35, y);
   glow += vec3(1.0, 0.62, 0.24) * mark * warn * (0.6 + 0.4 * sin(y * 0.9 - uTime * 16.0)) * 0.65;
 
   float haze = hazeAmount(cameraPosition, ray, d);
@@ -467,8 +470,8 @@ void main() {
     glow = mix(vec3(1.6, 0.7, 0.2), vec3(1.7, 1.4, 0.8), kind) * exp(-r * r * 5.0) * smoothstep(1.0, 0.7, r) * 1.3;
   #elif LOOK == 5
     if (kind > 0.5) {
-      vec4 s = puff(vec3(0.12, 0.09, 0.2), vec3(0.6, 0.53, 0.76), air + 0.3);
-      float foot = exp(-max(vMore.z, 0.0) * 0.32);
+      vec4 s = puff(vec3(0.22, 0.17, 0.32), vec3(1.0, 0.92, 1.05), air + 0.42);
+      float foot = exp(-max(vMore.z, 0.0) * 0.22);
       c = s.rgb + vec3(1.35, 0.46, 0.12) * foot * (0.35 + 0.5 * smoothstep(0.7, -0.8, vP.y)); a = s.a * 0.95;
     } else glow = vec3(1.6, 0.6, 0.16) * exp(-r * r * 5.0) * smoothstep(1.0, 0.7, r);
   #elif LOOK == 6

@@ -92,18 +92,30 @@ const FRAGMENT: readonly string[] = [
     float wash = sin(min(uCaught, 1.0) * 3.14159), come = max(uNear, wash);
     vec3 light = uAmbientTop * 1.2 + uMoonColor * 0.5 + 0.3;
     float n = tex(q * 0.3 + 2.0), spots = smoothstep(0.52, 0.7, fine(q * 0.5 + 5.0));
-    // Two thick lips, above and below.
+    // He looks out of the mouth: two thick lips, behind them gums with little blunt teeth, and the tongue.
     float gape = mix(1.62, mix(1.0, 0.3, wash), come);
     float low = -gape + 0.26 * p.x * p.x * come + 0.012 * sin(q.x * 5.0 + uTime * 1.7), high = gape + 0.3 - 0.3 * p.x * p.x * come;
     vec3 c = vec3(0.02, 0.03, 0.05); float a = 0.0;
     for (int i = 0; i < 2; i++) {
-      float d = i == 0 ? low - p.y : p.y - high, v = d / 0.17;
+      float other = float(i), d = i == 0 ? low - p.y : p.y - high;
+      float v = d / (0.13 * (1.0 - 0.35 * p.x * p.x) * (0.92 + 0.16 * tex(vec2(q.x * 0.21 + other * 0.4, 0.3))));
       float skin = smoothstep(0.0, 0.03, d), round = sqrt(max(1.0 - (v - 1.0) * (v - 1.0), 0.0));
-      vec3 lip = mix(mix(vec3(0.16, 0.2, 0.08), vec3(0.62, 0.52, 0.2), round), vec3(0.12, 0.13, 0.06), spots * 0.65) * light * (0.45 + 0.75 * round) * (0.85 + 0.3 * n);
-      lip += vec3(0.6, 0.75, 0.7) * light * smoothstep(0.12, 0.0, abs(v - 0.34)) * 0.22;
-      vec3 throat = mix(vec3(0.3, 0.1, 0.13), vec3(0.05, 0.02, 0.05), smoothstep(1.8, 4.0, v)) * light;
-      c = mix(c, mix(lip, throat, smoothstep(1.75, 2.0, v)), skin); a = max(a, skin * 0.97);
+      // Soft folds run across the wet skin.
+      float fold = pow(0.5 + 0.5 * sin(q.x * 31.0 + 7.0 * n + other * 2.0), 4.0) * smoothstep(0.3, 1.8, v);
+      vec3 lip = mix(vec3(0.05, 0.07, 0.03), vec3(0.5, 0.33, 0.1), round) * (0.8 + 0.4 * n);
+      lip = mix(lip, vec3(0.07, 0.09, 0.03), spots * 0.6) * light * (0.55 + 0.75 * round) * (1.0 - 0.4 * fold);
+      lip += vec3(0.6, 0.75, 0.7) * light * smoothstep(0.2, 0.0, abs(v - 0.42 - 0.12 * n)) * (0.16 + 0.2 * smoothstep(0.45, 0.65, n));
+      float ridge = 0.5 + 0.5 * sin(v * 5.0 + 0.9 * sin(q.x * 2.4) + other);
+      vec3 throat = mix(vec3(0.62, 0.17, 0.2), vec3(0.07, 0.015, 0.06), smoothstep(1.9, 6.5, v)) * light * (0.7 + 0.45 * ridge);
+      vec2 peg = vec2(fract(q.x * 9.0 + 0.5 * other) - 0.5, min((v - 2.35) / 0.8, 0.0));
+      float tooth = smoothstep(1.0, 0.82, length(peg * vec2(2.5, 1.0))) * smoothstep(2.75, 2.55, v);
+      vec3 inside = mix(throat, vec3(0.95, 0.88, 0.68) * light * (0.72 - 0.4 * peg.y - 0.5 * peg.x), tooth);
+      c = mix(c, mix(lip, inside, max(smoothstep(1.8, 2.0, v), tooth)), skin); a = max(a, skin);
     }
+    vec2 g = (p - vec2(0.04 * sin(uTime * 2.3), -1.34 + 0.36 * wash + 0.03 * sin(uTime * 5.1))) / vec2(0.46, 0.44);
+    float bulge = 1.0 - dot(g, g), tongue = smoothstep(0.0, 0.05, bulge) * smoothstep(0.35, 0.8, wash);
+    vec3 pink = mix(vec3(0.42, 0.07, 0.14), vec3(1.0, 0.4, 0.46), sqrt(max(bulge, 0.0))) * light * (1.0 - 0.35 * exp(-g.x * g.x * 70.0)) * (0.9 + 0.2 * fine(q * 2.2));
+    c = mix(c, pink, tongue); a = max(a, tongue);
     for (int i = 0; i < 2; i++) for (int j = 1; j >= 0; j--) {
       vec2 w = whisker(p, i == 0 ? -1.0 : 1.0, float(j)); w.x *= smoothstep(0.05, 0.35, uNear) * (1.0 - wash);
       float round = sqrt(max(1.0 - w.y * w.y, 0.0));

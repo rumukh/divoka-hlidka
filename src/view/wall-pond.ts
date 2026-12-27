@@ -258,7 +258,8 @@ export const reeds: Look = (kit) => {
   const { area, holes, rng, random, style } = kit;
   const stalks = new Mesher();
   const own = kit.tones;
-  const tone = (): Tone => (own ? blend(own[0], own[1], random()) : (rng.pick(REED) as Tone)).clone().multiplyScalar(0.75 + random() * 0.4);
+  // Darker than the light at the openings, or they would not be seen in the mist.
+  const tone = (): Tone => (own ? blend(own[0], own[1], random()) : (rng.pick(REED) as Tone)).clone().multiplyScalar(0.5 + random() * 0.32);
   const top = area.h + 2.5;
   const wall: Area = { ...area, top };
   const stalk = (s: Strip, z: number, radius: number): void => {
@@ -279,7 +280,7 @@ export const reeds: Look = (kit) => {
         const t = i / (rows - 1);
         return [x + lean * t * t, low + (high - low) * t, z + Math.sin(t * 3 + x) * 0.06];
       }),
-      (t) => radius * (free ? 1 - 0.55 * t : 1), 5, (t) => blend(color, tip, t),
+      (t) => radius * (free ? 1 - 0.6 * t ** 4 : 1), 5, (t) => blend(color, tip, t * t),
     );
     if (free && random() < 0.3) stalks.tube([[x + lean, high - 0.2, z], [x + lean * 1.05, high + 0.35, z], [x + lean * 1.1, high + 1.1, z], [x + lean * 1.12, high + 1.35, z]], (t) => 0.05 + 0.15 * Math.sin(Math.min(1, t * 1.15) * Math.PI), 6, COB);
     // Long leaves.
@@ -294,7 +295,7 @@ export const reeds: Look = (kit) => {
   for (const s of strips({ ...wall, left: -area.w - (style.cave ? 14 : 4.4), right: area.w + (style.cave ? 14 : 4.4), top: area.h + 0.6 }, holes, 1.1, random, 0.3)) {
     const ragged = s.cutHigh ? 0 : rng.range(-0.8, 1.2);
     stalks.part((s.x0 + s.x1) / 2, Math.max(-area.h, Math.min(area.h, (s.low[0] + s.high[0]) / 2)), -0.5, random());
-    stalks.board(s.x0, s.x1 + 0.02, s.low, [s.high[0] + ragged, s.high[1] + ragged], -0.42, 0.16, tone().multiplyScalar(0.34), 0.02);
+    stalks.board(s.x0, s.x1 + 0.02, s.low, [s.high[0] + ragged, s.high[1] + ragged], -0.42, 0.16, tone().multiplyScalar(0.3), 0.02);
   }
   for (const s of strips(wall, holes, 0.5, random, 0.25)) stalk(s, rng.range(0.0, 0.26), rng.range(0.19, 0.27));
   for (const s of strips(wall, holes, 0.72, random, 0.3)) stalk(s, rng.range(-0.32, -0.12), rng.range(0.17, 0.25));

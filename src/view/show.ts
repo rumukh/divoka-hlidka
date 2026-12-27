@@ -461,6 +461,7 @@ export class Show {
     }
 
     this.actors.update(dt, alpha, camera);
+    this.actors.hazards.clear(from, eye.x, eye.y);
     this.aura.update(dt, this.hero.root, camera);
     this.chase.update(dt, this.v, camera);
     this.foes.update(dt, flight, camera, c !== null && (this.aside || sideCard(c.task, camera.aspect)), alpha);

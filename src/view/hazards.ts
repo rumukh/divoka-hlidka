@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import { emptyFrame, type FlightPath, type Frame } from '../core/path';
 import { type Flight, STEP } from '../game/flight';
-import { PENDULUM, placeAt, rotorAngle, type Spot, swingAt } from '../game/obstacles';
+import { gapTo, PENDULUM, placeAt, rotorAngle, type Spot, swingAt } from '../game/obstacles';
 import type { Entity, EntityKind, FlightEvent, Section } from '../game/types';
 import type { Assets } from './assets';
 import { Portal } from './burrow';
@@ -76,6 +76,8 @@ interface Thing {
 const VIEW = 170;
 const FAR_VIEW = 260;
 const LARGE: ReadonlySet<EntityKind> = new Set(['wall', 'hoop', 'rotor']);
+/** What the camera can get into: see `clear`. */
+const SOLID: ReadonlySet<EntityKind> = new Set(['post', 'beam', 'ball', 'fall']);
 /** Things are put away when they are so far behind. */
 const BEHIND = 24;
 /** So far ahead large things are built while a task is open: nobody notices a picture that comes a little later. */
@@ -391,6 +393,23 @@ export class Hazards {
       this.prepare();
     }
     for (const thing of this.things.values()) if (thing.way === flight.way && thing.e.s < flight.s - BEHIND) this.drop(thing);
+  }
+
+  /**
+   * What the camera is just about to fly through is left out: after a bump, or when it cuts a corner, a barrel
+   * seen from within would fill the whole picture. `s`, `x`, `y`: where the camera is, in path space.
+   */
+  clear(s: number, x: number, y: number): void {
+    const { flight } = this.c;
+    for (const { e, object, way } of this.things.values()) {
+      if (!object.visible || way !== flight.way || !SOLID.has(e.kind)) continue;
+      const ahead = e.s - s;
+      const r = e.radius;
+      if (ahead < -r - 1 || ahead > r * 1.6 + 1) continue;
+      // Right ahead of it, or so close beside it that it is grazed.
+      const beside = Math.sqrt(Math.max(0, r * r - ahead * ahead)) - r + 0.4;
+      if (gapTo(e, x, y, flight.now, 0) < Math.max(r * -0.15, beside)) object.visible = false;
+    }
   }
 
   /** Puts a thing where the entity is at this moment. */
