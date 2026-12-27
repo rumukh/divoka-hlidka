@@ -131,7 +131,10 @@ While a task is on, all this stops. The captain waits behind his shield of numbe
 every right answer.
 
 How hard a flight is, is measured: a bot with slow hands (it decides three times a second and misses by
-most of a wing) gets two to eight blows in a flight of the first chapter and five to thirteen in the last.
+most of a wing) gets one to four blows in a flight of the first chapter and four to eleven in one of the
+last. A careful pilot gets through every flight without a scratch, and the wild flight is there for those
+who find that too easy. `node tools/world.mjs` prints the numbers.
+
 ### Challenges
 
 | Mechanic | In the game | Exam skill it trains |
@@ -187,6 +190,7 @@ is about flying: other bats, other skills, other ways through the same places.
 - **Hvězdná mapa** (the star map): every skill is a constellation whose stars light up with mastery.
 - After about 25 minutes the sky brightens and Babička Echo suggests a rest: bats sleep by day. A flight
   that was broken off waits.
+
 ## 6. Weak computers
 
 The name of the graphics card gives a first guess of the quality. After that the game watches the time

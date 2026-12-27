@@ -129,6 +129,7 @@
     "smash_rock": {"file": "sfx/smash_rock.flac", "gain": 0.51, "duration": 1.1, "vary": 0.08},
     "smash_web": {"file": "sfx/smash_web.flac", "gain": 0.62, "duration": 0.735, "vary": 0.04},
     "smash_glass": {"file": "sfx/smash_glass.flac", "gain": 0.61, "duration": 0.736, "vary": 0.05},
+    "moo": {"file": "sfx/moo.flac", "gain": 0.41, "duration": 1.742},
     "door_open": {"file": "sfx/door_open.flac", "gain": 0.52, "duration": 2.0},
     "door_enter": {"file": "sfx/door_enter.flac", "gain": 0.6, "duration": 1.856},
     "door_leave": {"file": "sfx/door_leave.flac", "gain": 0.81, "duration": 0.827},

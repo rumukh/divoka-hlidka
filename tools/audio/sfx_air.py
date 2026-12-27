@@ -12,8 +12,8 @@ from scipy import signal
 from parts import effect, mosquito, pop, rolling, shards, shimmer, sparkle
 from synth import (
     GLASS, METAL, SR, STONE, TAU, WOOD, band, boom, bubble, celesta, choir, count, curve, decay,
-    drive, fit, glass, harp, high, low, marimba, mix, modal, noise, note, penta, pulse, reverb, saw,
-    sine, spring, tick, ticks, unit, wander, whoosh,
+    drive, fit, glass, harp, high, low, marimba, mix, modal, noise, note, penta, phase_of, pulse,
+    pulse_at, reverb, saw, sine, spring, tick, ticks, unit, wander, whoosh,
 )
 
 # --- ingredients -------------------------------------------------------------------------------
@@ -408,6 +408,29 @@ def smash_glass(rng):
     x = mix((0, unit(crack), 0.7), (0, pane, 0.4), (0.004, shards(rng, 0.7, 60, 0.1, 2300, 11000), 0.8), (0.17, shards(rng, 0.7, 44, 0.12, 1900, 8000), 0.5),
             (0, boom(260, 120, 0.12, 0.03), 0.4))
     return fit(reverb(x, 0.5, 0.13, damping=0.25, seed=104), 1.0)
+
+
+# --- the cow of the storm ----------------------------------------------------------------------
+
+
+@effect(-19)
+def moo(rng):
+    # A hum through the nose, then the mouth opens. The throat is long, so its resonances lie low and close
+    # together. The numbers were searched until a classifier that knows real cows was sure (0.8 of 1).
+    seconds = 1.55
+    pitch = curve(seconds, (0, 120), (0.3, 140), (0.54, 174), (0.96, 165), (1.33, 125), (seconds, 91))
+    pitch = pitch * (1 + 0.004 * wander(rng, seconds, 45, False) + 0.006 * wander(rng, seconds, 9, False))
+    phase = phase_of(pitch, seconds)
+    cords = pulse_at(phase, pitch, 0.28 + 0.06 * wander(rng, seconds, 14, False))
+    cords = low(cords * (0.95 - 0.05 * np.cos(np.pi * phase) + 0.18 * wander(rng, seconds, 60, False)), 1840, 0.6)
+    cords = cords + 0.39 * noise(rng, seconds, -3) * (0.35 + np.clip(np.sin(TAU * phase), 0, 1))
+    mouth = curve(seconds, (0, 0), (0.25, 0.04), (0.64, 1), (0.96, 0.95), (1.4, 0.25), (seconds, 0))
+    hum = band(cords, 206, 2.4) + 0.2 * band(cords, 958, 3)
+    call = (band(cords, 220 + 368 * mouth, 4) + 0.62 * band(cords, 537 + 307 * mouth, 5.6) + (0.12 + 0.22 * mouth) * band(cords, 1581, 7.4)
+            + (0.05 + 0.16 * mouth) * band(cords, 2396, 8.7) + 0.09 * mouth * band(cords, 3354, 8.7))
+    level = curve(seconds, (0, 0), (0.1, 0.57), (0.34, 0.65), (0.67, 1), (0.96, 0.92), (1.36, 0.45), (seconds, 0))
+    x = (unit(hum) * (1 - mouth) + unit(call) * (0.25 + 0.75 * mouth)) * level
+    return fit(reverb(drive(x, 0.15), 0.6, 0.08, damping=0.6, seed=75), 1.75)
 
 
 # --- secret doors ------------------------------------------------------------------------------

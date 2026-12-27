@@ -9,7 +9,7 @@ listening demos) are in `.captures/audio` and are not part of the repository.
 | --- | --- | --- | --- |
 | `music/` | 20 MP3, stereo, 99 to 164 kbit/s | 37.0 MB | ACE-Step 1.5 XL-SFT on the local GPU |
 | `voice/` | 421 MP3, mono, 24 kHz, about 50 kbit/s | 12.3 MB | Azure Speech and own shaping |
-| `sfx/` | 113 FLAC, mono, 44.1 kHz, 16 bit | 5.4 MB | `sfx.py`, synthesised from nothing |
+| `sfx/` | 114 FLAC, mono, 44.1 kHz, 16 bit | 5.4 MB | `sfx.py`, synthesised from nothing |
 | `loops/` | 13 MP3 and 1 WAV | 2.3 MB | `loops.py`, synthesised from nothing |
 
 Effects are loaded at the start of the game, four at a time. Music, voices and loops are loaded when
@@ -159,6 +159,7 @@ Loops are computed on a circle, so there is nothing to hide at the seam.
 | `jet_geyser`, `_steam`, `_spores`, `_bubbles`, `_sparks`, `_smoke`, `_bolt`, `_gust` | jets, by their look |
 | `smash_wood`, `_rock`, `_web`, `_glass` | things that break |
 | `door_open`, `door_enter`, `door_leave` | secret passages |
+| `moo` | the cow Stračena, who turns up in every flight of the storm |
 | `foe_enter`, `_shoot`, `_charge`, `_parried`, `_hit`, `_down` | the big captains |
 | `race_start`, `_won`, `_lost`; `chase_start`, `_caught`, `_escaped` | race and chase |
 | `badge`, `feat`, `join`, `album`, `learn`, `resume`, `mode` | rewards and menus |

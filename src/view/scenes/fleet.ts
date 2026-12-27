@@ -688,6 +688,7 @@ class Room {
   private readonly vents: { p: THREE.Vector3; kind: 'steam' | 'soap' }[] = [];
   private readonly cow: Cow | null = null;
   private readonly cowAt: number = -1;
+  private mooed = false;
   private readonly washers: Dishwashers | null = null;
 
   constructor(
@@ -863,6 +864,10 @@ class Room {
       sparks.burst({ position: p, count: 1, colors: ['#fff0e0', '#e8d8d8'], velocity: v.set(0, 3.4, 0), spread: 1.2, size: 1.9, life: 1.3, power: 0.16 }, t);
     }
     if (this.cow && Math.abs(this.cowAt - s - 40) < 150) this.cow.update(t, dt, camera.position);
+    if (this.cow && !this.mooed && s > this.cowAt - 42 && s < this.cowAt) {
+      this.mooed = true;
+      this.home.context.sound('moo', { gain: 0.7 });
+    }
     this.washers?.update(dt, t, s, sparks);
   }
 
