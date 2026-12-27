@@ -35,6 +35,8 @@ export interface ShowOptions {
   dark?: boolean;
   /** Who flies. */
   bat?: HeroId;
+  /** What the player's own bat wears, for races in which it is the rival. */
+  own?: HeroLook;
   sound?: SceneryContext['sound'];
 }
 
@@ -173,7 +175,7 @@ export class Show {
     this.chase = new Chase(flight, this.sparks, options.gentle);
     this.iris = new Iris(options.gentle);
     this.foes = new Foes(assets, this.sparks, this.flash, level.sections.find((s) => s.foe)?.foe?.who);
-    this.rival = new RivalBat(assets, this.sparks, flight, Math.min(16, stage.quality.shells));
+    this.rival = new RivalBat(assets, this.sparks, flight, Math.min(16, stage.quality.shells), options.own);
     this.scene.add(this.foes.group, this.rival.group);
     this.dark = options.dark ? new Dark(stage.sky, this.background, stage.lamps) : null;
     this.scene.add(this.actors.group, this.aura.group, this.chase.group, this.iris.mesh, this.sparks.mesh, this.debris.mesh, this.flash.mesh, this.flash2.mesh, motes(stage.quality.motes, '#cfd8ff'));

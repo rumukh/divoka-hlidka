@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import type { FlightPath } from '../core/path';
 import { type Flight, STEP } from '../game/flight';
-import { WINGS } from '../game/looks';
+import { DEFAULT_LOOK, type HeroLook, WINGS } from '../game/looks';
 import type { FlightEvent, HeroId } from '../game/types';
 import type { Assets } from './assets';
 import { Ribbon, type Sparks } from './effects';
@@ -213,6 +213,8 @@ export class RivalBat {
     private readonly sparks: Sparks,
     flight: Flight,
     private readonly shells = 14,
+    /** What the player's own bat wears, should it be the rival. */
+    private readonly own: HeroLook = DEFAULT_LOOK,
   ) {
     this.races = racesOf(flight);
     const [first] = this.races;
@@ -226,9 +228,10 @@ export class RivalBat {
     if (this.who === who && this.hero) return;
     this.dismiss();
     this.who = who;
-    this.hero = new Hero(this.assets.scene('hero'), { bat: who, look: { fur: who === 'usak' ? 'chestnut' : who, wings: who === 'usak' ? 'dusk' : who, hat: null, neck: null, trail: 'dust' }, shells: this.shells, density: 40 });
+    const look = who === 'usak' ? this.own : { fur: who, wings: who, hat: null, neck: null, trail: 'dust' };
+    this.hero = new Hero(this.assets.scene('hero'), { bat: who, look, shells: this.shells, density: 40 });
     this.hero.root.visible = false;
-    this.tips = [0, 1].map(() => new Ribbon(16, 0.09, WINGS[who === 'usak' ? 'dusk' : who]?.glow ?? '#ffffff'));
+    this.tips = [0, 1].map(() => new Ribbon(16, 0.09, WINGS[look.wings]?.glow ?? '#ffffff'));
     for (const tip of this.tips) tip.power = 0;
     this.group.add(this.hero.root, ...this.tips.map((tip) => tip.mesh));
   }

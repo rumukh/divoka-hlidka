@@ -675,7 +675,8 @@ export class Flight {
             const k = 1 - Math.exp(-dt * 13);
             e.x += (this.x - e.x) * k;
             e.y += (this.y - e.y) * k;
-            e.s += (this.s + 0.6 - e.s) * k * 0.6;
+            // Never far behind him: there it would hang right in front of the camera.
+            e.s = Math.max(e.s + (this.s + 0.6 - e.s) * k * 0.6, this.s - 1.2);
           }
           if (Math.abs(ahead) < 1.7 && Math.hypot(e.x - this.x, e.y - this.y) < e.radius) this.takeDust(e);
           break;

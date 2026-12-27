@@ -989,7 +989,7 @@ export class Game {
     const from = pause?.level === id && pause.mode === mode ? pause.at : null;
     // Whoever starts anew does not want to go on later from the old place.
     if (!from && pilot.pause?.level === id) pilot.pause = null;
-    await this.depart({ id, mode, patrol: null, from, ...setUp(LEVELS[id], mode, pilot.settings.calm) });
+    await this.depart({ id, mode, patrol: null, from, ...setUp(LEVELS[id], mode, pilot.settings.calm, pilot.bat) });
   }
 
   /** Starts the patrol of this night. */
@@ -1051,7 +1051,7 @@ export class Game {
     const learner = this.learner(pilot);
     const plays = id === 'patrol' ? pilot.patrol.day : (pilot.levels[id]?.plays ?? 0);
     const flight = new Flight(level, learner, `${pilot.id}-${id}-${plan.mode}-${plays}-${night}`, { perks: perksOf(pilot), pace, from });
-    const options = { look: lookOf(pilot), bat: pilot.bat, dark, lang, scenery, gentle: pilot.settings.gentle, sound: (s: string, more?: { gain?: number; rate?: number }) => this.sound.play(s, more) };
+    const options = { look: lookOf(pilot), bat: pilot.bat, own: lookOf(pilot, 'usak'), dark, lang, scenery, gentle: pilot.settings.gentle, sound: (s: string, more?: { gain?: number; rate?: number }) => this.sound.play(s, more) };
     const show = new Show(this.stage, flight, level, options);
     this.stage.sky.phase = moonlight(pilot);
     const trial = MODES.find((m) => m.id === plan.mode);
@@ -1065,6 +1065,7 @@ export class Game {
         skillName: this.skillName,
         sound: (s) => this.sound.play(s),
         head: (who) => head(pilot, who === 'hero' ? pilot.bat : (flight.rival?.who ?? 'rezek')),
+        called: (who) => (who === 'usak' ? pilot.name : tr(NAMES[who] ?? { cs: '', en: '' })),
         sign: patrol ? { icon: icon(OMEN_SIGNS[patrol.omen.id]), name: tr(patrol.omen.name) } : trial ? { icon: modeIcon(trial.id), name: tr(trial.name) } : null,
       },
       () => this.pause(),

@@ -1,5 +1,5 @@
 import type { Text } from '../learn/types';
-import type { LevelDef, Motion, Section, Spawn } from './types';
+import type { HeroId, LevelDef, Motion, Section, Spawn } from './types';
 
 /** Ways to fly a finished flight again. Each one is a challenge of its own and leaves a mark on the map. */
 export type ModeId = 'normal' | 'wild' | 'dark' | 'mirror';
@@ -21,12 +21,20 @@ export interface Setup {
   dark: boolean;
 }
 
-export function setUp(level: LevelDef, mode: ModeId, calm = false): Setup {
+/** `bat`: who flies. */
+export function setUp(level: LevelDef, mode: ModeId, calm = false, bat: HeroId = 'usak'): Setup {
+  const own = withoutTwins(level, bat);
   return {
-    level: mode === 'mirror' ? mirrored(level) : level,
+    level: mode === 'mirror' ? mirrored(own) : own,
     pace: mode === 'wild' ? WILD : calm ? CALM : 1,
     dark: mode === 'dark',
   };
+}
+
+/** Nobody races against himself: then the player's own bat takes his place. */
+function withoutTwins(level: LevelDef, bat: HeroId): LevelDef {
+  if (!level.sections.some((s) => s.race?.who === bat)) return level;
+  return { ...level, sections: level.sections.map((s) => (s.race?.who === bat ? { ...s, race: { ...s.race, who: 'usak' } } : s)) };
 }
 
 /** The same flight with left and right exchanged. */

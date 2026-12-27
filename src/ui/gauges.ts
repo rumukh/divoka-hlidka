@@ -1,6 +1,6 @@
 import { BADGES } from '../game/badges';
 import { type Flight } from '../game/flight';
-import type { Entity, FlightEvent } from '../game/types';
+import type { Entity, FlightEvent, HeroId } from '../game/types';
 import { NAMES } from './cast';
 import { h, icon } from './dom';
 import { pin } from './drawings';
@@ -16,6 +16,8 @@ export interface GaugeOptions {
   /** The heads of the hero and of a bat he meets, drawn small. */
   head(who: 'hero' | 'rival'): HTMLElement;
   face(who: string): HTMLElement;
+  /** The name of a bat in a race. */
+  called(who: HeroId): string;
 }
 
 /** How far the ear can feel, in units. */
@@ -121,7 +123,7 @@ export class Gauges {
       this.bar.append(this.race.root);
     }
     const { root, mine, his, say, left } = this.race;
-    const name = tr(NAMES[rival.who] ?? { cs: '', en: '' });
+    const name = this.options.called(rival.who);
     if (rival.state !== 'race') {
       root.classList.add(rival.state);
       say.textContent = t(rival.state === 'won' ? 'raceWon' : 'raceLost', { name });

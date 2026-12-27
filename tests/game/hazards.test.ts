@@ -4,11 +4,11 @@ import { FixedTasks } from '../../src/dev/fixed-tasks';
 import { Bot, type BotOptions } from '../../src/game/bot';
 import { Flight, type FlightOptions, STEP } from '../../src/game/flight';
 import { LEVELS } from '../../src/game/levels';
-import { mirrored } from '../../src/game/modes';
+import { mirrored, setUp } from '../../src/game/modes';
 import { gapTo, jetAt } from '../../src/game/obstacles';
 import { patrolOf } from '../../src/game/patrol';
 import { combine, PLAIN } from '../../src/game/perks';
-import { type Entity, type FlightEvent, type FlightInput, type LevelDef, NO_INPUT, type Section, type Spawn } from '../../src/game/types';
+import { type Entity, type FlightEvent, type FlightInput, type HeroId, type LevelDef, NO_INPUT, type Section, type Spawn } from '../../src/game/types';
 
 /** A level with nothing in it but what a test wants to see. */
 const range = (spawn: Spawn[], more: Partial<Section> = {}, rest: Section[] = [], secrets: LevelDef['secrets'] = []): LevelDef => ({
@@ -369,6 +369,13 @@ describe('other ways to fly', () => {
       if (e.kind === 'fall' || Number.isFinite(gap)) expect(gapTo(twin, -2, 1, 12.3, 0.5), `${e.kind} at ${e.s}`).toBeCloseTo(gap, 6);
     }
     expect(play(level).flight.crashes).toBeLessThanOrEqual(3);
+  });
+
+  it('nobody races against himself', () => {
+    const rivals = (bat: HeroId): string[] => setUp(LEVELS.castle, 'normal', false, bat).level.sections.flatMap((s) => (s.race ? [s.race.who] : []));
+    expect(rivals('usak')).toEqual(['rezek']);
+    expect(rivals('rezek')).toEqual(['usak']);
+    expect(rivals('luna')).toEqual(['rezek']);
   });
 
   it('a wild flight takes less time in the air', () => {

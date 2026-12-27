@@ -1,6 +1,6 @@
 import type { FlightPath } from '../core/path';
 import { type Flight, TURBO_TIME, TYPING } from '../game/flight';
-import type { Challenge, FlightEvent, Tip } from '../game/types';
+import type { Challenge, FlightEvent, HeroId, Tip } from '../game/types';
 import type { Explanation, Lesson, SkillId, Text } from '../learn/types';
 import type { Action, Device, Input } from '../app/input';
 import { face, NAMES, VILLAINS } from './cast';
@@ -22,6 +22,7 @@ export interface HudHooks {
   sound(id: string): void;
   /** The drawn heads of the hero and of the bat he races against. */
   head(who: 'hero' | 'rival'): HTMLElement;
+  called(who: HeroId): string;
   /** Another way to fly, or what is special tonight. */
   sign: { icon: Element; name: string } | null;
 }
@@ -101,7 +102,7 @@ export class Hud {
     this.turboRing = this.turboButton.querySelector('circle') as SVGCircleElement;
     this.abilities.append(this.echoButton, this.turboButton, this.dashButton);
     this.me.innerHTML = '<svg viewBox="0 0 40 40" width="100%" height="100%"><path d="M20 15c-3-5-6-7-7-7 .5 3 .5 5 1 7C8 12 3 14 0 19c4-1 6 0 7 3 3-1 5 0 6 3 2-1 4 0 7 4 3-4 5-5 7-4 1-3 3-4 6-3 1-3 3-4 7-3-3-5-8-7-14-4 .5-2 .5-4 1-7-1 0-4 2-7 7z" fill="#fff3cf" stroke="#3a2a86" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-    this.gauges = new Gauges(flight, { head: hooks.head, face });
+    this.gauges = new Gauges(flight, { head: hooks.head, called: hooks.called, face });
     this.echoButton.append(...(this.gauges.ear ? [this.gauges.ear] : []));
     this.path = (flight.ways[0] as { path: FlightPath }).path;
     const { path } = this;

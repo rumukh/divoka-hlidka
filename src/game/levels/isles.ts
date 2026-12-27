@@ -8,7 +8,7 @@ export const ISLES: LevelDef = {
   name: { cs: 'Létající ostrovy', en: 'The Flying Isles' },
   motto: { cs: 'Kde kráva nemá pevnou půdu pod nohama.', en: 'Where a cow has no solid ground under her feet.' },
   music: 'isles',
-  par: 14350,
+  par: 14150,
   swift: 214,
   ambience: 'amb_storm',
   skills: ['calc.order', 'pattern.figure', 'story.steps', 'geometry.cubes', 'data.chart', 'unknown.think'],

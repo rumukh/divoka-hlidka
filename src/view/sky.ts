@@ -146,7 +146,7 @@ export class Sky {
           vec2 m = vec2(dot(d, right), dot(d, top)) / sin(uMoonSize);
           float r = length(m);
           float disc = (1.0 - smoothstep(0.982, 1.0, r)) * step(0.0, dot(d, uMoonDir));
-          vec3 halo = uHazeMoon * uMoonGlow * (0.75 * exp(-max(r - 1.0, 0.0) * 1.15) + 0.5 * exp(-max(r - 1.0, 0.0) * 0.28)) * step(0.0, dot(d, uMoonDir));
+          vec3 halo = uHazeMoon * uMoonGlow * (0.75 * exp(-max(r - 1.0, 0.0) * 1.15) + 0.5 * exp(-max(r - 1.0, 0.0) * 0.28)) * smoothstep(0.0, 0.4, dot(d, uMoonDir));
           col += halo * mix(0.35, 1.0, uMoonPhase);
           if (disc > 0.0) {
             col = mix(col, uMiddle * 0.8, disc);

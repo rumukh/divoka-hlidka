@@ -64,7 +64,7 @@ function silkMaterial(): THREE.ShaderMaterial {
           float twinkle = pow(max(sin(uTime * (1.5 + vSeed * 2.0) + vSeed * 90.0), 0.0), 6.0);
           c = c * 0.7 + vec3(1.3, 1.5, 1.9) * (smoothstep(0.5, 0.0, length(vP - vec2(-0.25, 0.3))) + twinkle * 1.8);
           a = max(a, smoothstep(0.5, 0.0, r) * (0.5 + twinkle));
-        } else a = (1.0 - vP.x * vP.x) * 0.95;
+        } else a = max(1.0 - vP.x * vP.x, 0.0) * 0.95;
         c = mix(c, hazeColor(ray), hazeAmount(cameraPosition, ray, d) * 0.55);
         gl_FragColor = vec4(c + echoLight(vW, -ray), a * vPower);
       }`,

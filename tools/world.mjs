@@ -12,7 +12,8 @@ const at = args.indexOf('--think');
 /** Seconds a child needs for one task, with reading. */
 const think = at >= 0 ? Number(args[at + 1]) : 20;
 
-const server = await createServer({ server: { middlewareMode: true, watch: null, ws: false }, appType: 'custom', logLevel: 'error' });
+// Only as a loader for TypeScript: nothing to serve, to watch or to look for.
+const server = await createServer({ configFile: false, server: { middlewareMode: true, watch: null, ws: false }, optimizeDeps: { noDiscovery: true, entries: [] }, appType: 'custom', logLevel: 'error' });
 const load = (path) => server.ssrLoadModule(path);
 const { Flight, STEP } = await load('/src/game/flight.ts');
 const { Bot, CHILD } = await load('/src/game/bot.ts');
