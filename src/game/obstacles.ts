@@ -22,6 +22,17 @@ const TAPER: Readonly<Record<string, readonly [number, number]>> = {
   chimney: [0.5, 1.6],
 };
 
+/**
+ * Things that hang: how high their body is and how wide what holds it, both in radii. `keel`: how wide
+ * the body is at its lowest point, when it is not flat there. Those with an `axle` (height above the
+ * path) swing around it, so that their ropes lean while the body moves.
+ */
+const HANGING: Readonly<Record<string, { body: number; rope: number; keel?: number; axle?: number }>> = {
+  bell: { body: 1.3, rope: 0.62, axle: 12 },
+  swing: { body: 1.95, rope: 0.55, keel: 0.4, axle: 11.6 },
+  weight: { body: 2, rope: 0.25 },
+};
+
 /** Looks that a strong dash can burst. */
 export const CRUMBLY: ReadonlySet<string> = new Set(['crystal', 'stalactite', 'stalagmite', 'stone', 'mushroom', 'web', 'boards', 'crate', 'ice', 'pillar', 'islet', 'log', 'trunk', 'chimney', 'laundry', 'lampion', 'barrel', 'thorn']);
 
@@ -71,10 +82,24 @@ export function placeAt(e: Entity, time: number, out: Spot): Spot {
 export function girth(e: Entity, y: number): number {
   // Floating rocks are pointed at the bottom.
   if (e.kind === 'ball') return e.look === 'islet' ? e.radius * (1 - 0.45 * clamp((e.y - y) / e.radius, 0, 1)) : e.radius;
+  const hangs = e.kind === 'post' && e.low > -50 ? HANGING[e.look] : undefined;
+  if (hangs) {
+    const up = (y - e.low) / e.radius;
+    const { keel = 1 } = hangs;
+    return e.radius * (up > hangs.body ? hangs.rope : Math.min(1, keel + (1 - keel) * Math.max(0, up)));
+  }
   const taper = e.kind === 'beam' ? undefined : TAPER[e.look];
   if (!taper) return e.radius;
   const end = e.low > -50 ? y - e.low : e.high < 50 ? e.high - y : Infinity;
   return e.radius * Math.min(1, taper[0] + ((1 - taper[0]) * Math.max(0, end)) / taper[1]);
+}
+
+/** Where the axis of a post is at height `y`, when its body is at `x`: whatever swings leans. */
+export function axisAt(e: Entity, x: number, y: number, time: number): number {
+  if (e.look === 'pendulum') return e.baseX + (PENDULUM.pivot - y) * Math.tan(swingAt(e, time));
+  const axle = e.kind === 'post' && e.low > -50 ? HANGING[e.look]?.axle : undefined;
+  if (axle === undefined) return x;
+  return e.baseX + (x - e.baseX) * clamp((axle - y) / (axle - e.low - e.radius), 0, 1.15);
 }
 
 /** Half of the length along the path in which an obstacle can be hit. */
@@ -101,7 +126,7 @@ export function gapTo(e: Entity, x: number, y: number, time: number, body: numbe
     case 'post':
     case 'fall': {
       if (y < e.low + p.y - body || y > e.high + p.y + body) return Infinity;
-      const px = e.look === 'pendulum' ? e.baseX + (PENDULUM.pivot - y) * Math.tan(swingAt(e, time)) : p.x;
+      const px = axisAt(e, p.x, y - p.y, time);
       // Near the top of a post, slide over it.
       const above = e.high < 50 && y > e.high + p.y - 0.4 ? 0.5 : 0;
       return Math.hypot(x - px, above) - girth(e, y - p.y);
@@ -152,7 +177,7 @@ export function awayFrom(e: Entity, x: number, y: number, time: number, out: Spo
       break;
     case 'post':
     case 'fall':
-      out.x = x - (e.look === 'pendulum' ? e.baseX + (PENDULUM.pivot - y) * Math.tan(swingAt(e, time)) : p.x) || 0.3;
+      out.x = x - axisAt(e, p.x, y - p.y, time) || 0.3;
       if (e.high < 50 && y > e.high + p.y - 0.4) out.y = 0.5;
       break;
     case 'jet':

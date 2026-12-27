@@ -338,7 +338,8 @@ export abstract class Cavern extends LevelScenery {
       }
       case 'pillar': {
         const o = this.stand(holder, e.id % 2 ? 'pillar_a' : 'pillar_b', 1, floor - 1);
-        o.scale.set((e.radius / 2.1) * 1.07, (f.height * 2 + 12) / 28, (e.radius / 2.1) * 1.07);
+        // Above the highest place where somebody can be, also where the floor lies deep.
+        o.scale.set((e.radius / 2.1) * 1.07, (f.height + 11 - floor) / 28, (e.radius / 2.1) * 1.07);
         o.rotation.y = e.phase;
         return holder;
       }

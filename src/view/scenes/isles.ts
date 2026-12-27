@@ -75,7 +75,6 @@ const helper = new THREE.Object3D();
 const matrix = new THREE.Matrix4();
 const turned = new THREE.Matrix4();
 const v = new THREE.Vector3();
-const w = new THREE.Vector3();
 
 export class IslesScenery extends LevelScenery {
   private readonly flashes = new Flashes(3);
@@ -559,12 +558,9 @@ export class IslesScenery extends LevelScenery {
         return holder;
       }
       case 'stone': {
-        const o = add(e.id % 2 ? 'rock_c' : 'rock_d', 1);
-        const box = new THREE.Box3().setFromObject(o);
-        const size = box.getSize(v);
-        // As thick as it is wide, because it tumbles and hits from every side.
-        o.scale.set(1, 1, 1).divide(size).multiplyScalar(e.radius * 2.1);
-        o.position.copy(box.getCenter(w)).multiply(o.scale).negate();
+        add(e.id % 2 ? 'rock_c' : 'rock_d', e.radius * 1.14).traverse((node) => {
+          if (node instanceof THREE.Mesh) node.geometry = this.boulder(node.geometry as THREE.BufferGeometry);
+        });
         holder.rotation.set(e.phase, e.phase * 2, 0);
         const turning = new THREE.Group();
         turning.add(holder);
@@ -577,6 +573,30 @@ export class IslesScenery extends LevelScenery {
     }
   }
   private readonly turning: { node: THREE.Object3D; x: number; y: number }[] = [];
+
+  /** A rock made rounder, about the size of a ball of radius 1: what tumbles hits with every side. */
+  private boulder(rock: THREE.BufferGeometry): THREE.BufferGeometry {
+    const known = this.boulders.get(rock);
+    if (known) return known;
+    const round = rock.clone();
+    round.computeBoundingBox();
+    const box = round.boundingBox as THREE.Box3;
+    const middle = box.getCenter(new THREE.Vector3());
+    const half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    const at = round.attributes.position as THREE.BufferAttribute;
+    const p = new THREE.Vector3();
+    for (let i = 0; i < at.count; i++) {
+      p.fromBufferAttribute(at, i).sub(middle).divide(half);
+      const far = p.length();
+      if (far > 0) p.multiplyScalar(THREE.MathUtils.lerp(1, 1 / far, 0.65));
+      at.setXYZ(i, p.x, p.y, p.z);
+    }
+    round.computeVertexNormals();
+    round.computeBoundingSphere();
+    this.boulders.set(rock, round);
+    return round;
+  }
+  private readonly boulders = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
 
   // ---------------------------------------------------------------------------- moments
 
@@ -645,6 +665,7 @@ export class IslesScenery extends LevelScenery {
   override dispose(): void {
     super.dispose();
     this.storks.dispose();
+    for (const round of this.boulders.values()) round.dispose();
     for (const { mesh } of this.sails) mesh.dispose();
     this.landslide.dispose();
   }

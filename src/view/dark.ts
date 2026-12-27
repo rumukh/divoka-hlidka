@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import { emptyFrame, type Frame } from '../core/path';
 import type { Flight } from '../game/flight';
-import { girth, jetAt, placeAt, type Spot } from '../game/obstacles';
+import { axisAt, girth, jetAt, placeAt, type Spot } from '../game/obstacles';
 import type { Entity } from '../game/types';
 import { G, shared } from './globals';
 import type { Sky } from './sky';
@@ -173,7 +173,6 @@ export class Dark {
         switch (e.kind) {
           case 'post':
           case 'fall': {
-            const x = e.look === 'pendulum' ? e.x : p.x;
             const down = e.kind === 'fall' ? (e.fallen > 0 ? (1 - e.fallen * e.fallen) * 42 : 99) : p.y;
             if (down > 60) break;
             const low = Math.max(-f.height - 1, e.low + down);
@@ -182,11 +181,15 @@ export class Dark {
             const steps = 5;
             for (let k = 0; k < steps; k++) {
               const [a, b] = [low + ((high - low) * k) / steps, low + ((high - low) * (k + 1)) / steps];
+              const [xa, xb] = [axisAt(e, p.x, a - down, now), axisAt(e, p.x, b - down, now)];
               const [ra, rb] = [girth(e, a - down), girth(e, b - down)];
-              for (const side of [-1, 1]) this.line(s, x + side * ra, a, x + side * rb, b, power, flight);
+              for (const side of [-1, 1]) this.line(s, xa + side * ra, a, xb + side * rb, b, power, flight);
             }
-            if (e.high < 50) this.line(s, x - girth(e, e.high), high, x + girth(e, e.high), high, power, flight);
-            if (e.low > -50) this.line(s, x - girth(e, e.low), low, x + girth(e, e.low), low, power, flight);
+            for (const end of [e.high < 50 ? high : null, e.low > -50 ? low : null]) {
+              if (end === null) continue;
+              const [x, r] = [axisAt(e, p.x, end - down, now), girth(e, end - down)];
+              this.line(s, x - r, end, x + r, end, power, flight);
+            }
             break;
           }
           case 'beam': {

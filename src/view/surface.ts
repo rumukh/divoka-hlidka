@@ -451,6 +451,29 @@ export class MoonShadow {
     this.casters.clear();
   }
 
+  /**
+   * Compiles whatever shadows can be drawn with. The scene itself never uses these shaders, so without
+   * this the flight would stumble at its first tree.
+   */
+  async warm(renderer: THREE.WebGLRenderer): Promise<void> {
+    const scene = new THREE.Scene();
+    const shape = new THREE.PlaneGeometry();
+    const copies: THREE.InstancedMesh[] = [];
+    for (const name of ['leaf', 'bark', 'solid']) {
+      const material = depthMaterial(name);
+      scene.add(new THREE.Mesh(shape, material));
+      for (const tinted of [false, true]) {
+        const mesh = new THREE.InstancedMesh(shape, material, 1);
+        if (tinted) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+        copies.push(mesh);
+        scene.add(mesh);
+      }
+    }
+    await renderer.compileAsync(scene, this.camera);
+    for (const mesh of copies) mesh.dispose();
+    shape.dispose();
+  }
+
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, focus: THREE.Vector3): void {
     if (this.casters.size === 0) {
       G.uShadowOn.value = 0;
@@ -534,24 +557,38 @@ export class Lamps {
     for (const p of G.uLampPos.value) p.set(0, -9999, 0, 1);
   }
 
+  /** The nearest lamps and one more, nearest first. Kept, because this runs for every picture. */
+  private readonly near = Array.from({ length: G.uLampPos.value.length + 1 }, (): { lamp: Lamp | null; d: number } => ({ lamp: null, d: Infinity }));
+
   update(focus: THREE.Vector3): void {
-    const count = G.uLampPos.value.length;
-    const near = this.all
-      .map((lamp) => ({ lamp, d: lamp.position.distanceTo(focus) / (0.6 + lamp.radius * 0.02) }))
-      .sort((a, b) => a.d - b.d)
-      .slice(0, count + 1);
+    const { near } = this;
+    const count = near.length - 1;
+    const last = (): { lamp: Lamp | null; d: number } => near[count] as { lamp: Lamp | null; d: number };
+    for (const item of near) {
+      item.lamp = null;
+      item.d = Infinity;
+    }
+    for (const lamp of this.all) {
+      const d = lamp.position.distanceTo(focus) / (0.6 + lamp.radius * 0.02);
+      if (d >= last().d) continue;
+      const item = last();
+      let i = count;
+      for (; i > 0 && (near[i - 1] as { d: number }).d > d; i--) near[i] = near[i - 1] as { lamp: Lamp | null; d: number };
+      near[i] = item;
+      item.lamp = lamp;
+      item.d = d;
+    }
     // The farthest one fades to zero just before it is replaced.
-    const limit = near.length > count ? (near[count] as { d: number }).d : Infinity;
+    const limit = last().d;
     for (let i = 0; i < count; i++) {
       const position = G.uLampPos.value[i] as THREE.Vector4;
       const color = G.uLampColor.value[i] as THREE.Color;
-      const item = near[i];
-      if (!item) {
+      const { lamp, d } = near[i] as { lamp: Lamp | null; d: number };
+      if (!lamp) {
         position.set(0, -9999, 0, 1);
         color.setRGB(0, 0, 0);
         continue;
       }
-      const { lamp, d } = item;
       const fade = limit === Infinity ? 1 : THREE.MathUtils.smoothstep(limit - d, 0, limit * 0.22);
       const t = G.uTime.value;
       const flicker = lamp.flicker ? 1 - lamp.flicker * (0.5 + 0.5 * Math.sin(t * 9 + lamp.position.x) * Math.sin(t * 5.3 + lamp.position.z)) : 1;

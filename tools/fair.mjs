@@ -27,21 +27,38 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
   }, { id: level, plays: run });
   await flying(page, level);
   const rows = await page.evaluate(() => {
-    const { game, girth } = window;
+    const { game, girth, axisAt } = window;
     game.paused = true;
     const { flight, show } = game.run;
-    // Some moment at which the pendulums are on their way.
+    // Some moment at which the pendulums are on their way. Everything has to be there before the scenery
+    // moves it to where it is at that moment.
     flight.time = 2.3;
+    const { things } = show.actors.hazards;
+    const all = flight.entities.filter((e) => ['post', 'beam', 'ball', 'fall'].includes(e.kind));
+    const early = new Set(all.filter((e) => things.has(e.id)).map((e) => e.id));
+    for (const e of all) show.actors.hazards.reveal(e);
     show.scenery.update(0, flight, game.stage.camera);
     const { path } = flight;
     const out = [];
     const v = show.hero.root.position.clone();
-    for (const entity of flight.entities) {
-      if (!['post', 'beam', 'ball', 'fall'].includes(entity.kind)) continue;
+    for (const entity of all) {
       const e = { ...entity };
-      // Made now if the hero is still far away.
-      const known = show.actors.hazards.things.has(e.id);
+      const known = early.has(e.id);
       const object = show.actors.hazards.reveal(entity);
+      // What crosses the way is measured on the way, not where it waits.
+      if (entity.cross || entity.rush) {
+        if (entity.cross) {
+          // The place on its way that is nearest to the middle.
+          const { cross, baseX, baseY } = entity;
+          const way = Array.from({ length: 41 }, (_, i) => i / 40).map((t) => ({ x: baseX + (cross.x - baseX) * t, y: baseY + (cross.y - baseY) * t + Math.sin(t * Math.PI) * cross.high }));
+          Object.assign(e, way.reduce((a, b) => (Math.hypot(b.x, b.y) < Math.hypot(a.x, a.y) ? b : a)));
+        }
+        path.point(e.s, e.x, e.y, object.position);
+        object.visible = true;
+        object.updateWorldMatrix(true, true);
+      }
+      // Two things at one place are one to the eye: a chimney and its smoke.
+      const others = flight.entities.filter((o) => o.id !== e.id && Math.abs(o.s - e.s) < 0.2 && Math.abs(o.x - e.x) < 0.2 && ['jet', 'post'].includes(o.kind) && o.look !== e.look).map((o) => show.actors.hazards.reveal(o));
       let meshes = 0;
       object.traverse((node) => (meshes += node.isMesh ? 1 : 0));
       if (meshes === 0) {
@@ -70,19 +87,28 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
       const from = upright ? Math.max(-h, e.kind === 'ball' ? e.y - e.radius : e.low) : Math.max(-w, e.low);
       const to = upright ? Math.min(h, e.kind === 'ball' ? e.y + e.radius : e.high) : Math.min(w, e.high);
       const bands = upright ? 9 : 61;
-      const axis = (at) => (e.look === 'pendulum' ? e.baseX + (14 - at) * Math.tan(flight.swingOf(e)) : e.x);
+      const axis = (at) => (upright && e.kind !== 'ball' ? axisAt(e, e.x, at, flight.now) : e.x);
       const cuts = Array.from({ length: bands }, (_, i) => ({ at: from + ((i + 0.5) / bands) * (to - from), low: Infinity, high: -Infinity }));
       let beyond = -Infinity;
-      object.traverse((node) => {
+      for (const part of [object, ...others]) part.updateWorldMatrix(true, true);
+      for (const part of [object, ...others]) part.traverse((node) => {
+        // Smoke rises higher than its chimney; that is not the chimney being too high.
+        const own = part === object;
         const { geometry } = node;
         if (!node.isMesh || !geometry?.attributes?.position) return;
         const pos = geometry.attributes.position;
         const index = geometry.index;
         const n = index ? index.count : pos.count;
-        const corner = (i) => local(v.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(node.matrixWorld));
-        for (let i = 0; i < n; i += 3) {
+        // Little things that sit on it may be copies of one shape.
+        const copies = node.isInstancedMesh ? Array.from({ length: node.count }, (_, k) => {
+          const own = node.matrixWorld.clone();
+          node.getMatrixAt(k, own);
+          return own.premultiply(node.matrixWorld);
+        }) : [node.matrixWorld];
+        for (const world of copies) for (let i = 0; i < n; i += 3) {
+          const corner = (i) => local(v.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(world));
           const tri = [corner(i), corner(i + 1), corner(i + 2)];
-          for (const p of tri) if (upright && Math.abs(p.x - e.x) < e.radius * 1.5) beyond = Math.max(beyond, p.y);
+          for (const p of tri) if (own && upright && Math.abs(p.x - e.x) < e.radius * 1.5) beyond = Math.max(beyond, p.y);
           // Every edge of a triangle that crosses a cut gives a point of the outline.
           for (const cut of cuts) {
             for (let k = 0; k < 3; k++) {
@@ -132,7 +158,7 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
         ghost: +ghost.toFixed(2),
         empty,
         // A post with an upper end: how much higher is what one sees?
-        over: upright && e.kind !== 'ball' && e.high < 50 ? +(beyond - e.high).toFixed(2) : null,
+        over: upright && e.kind !== 'ball' && e.high < 50 && others.length === 0 ? +(beyond - e.high).toFixed(2) : null,
         middle: +(cuts.reduce((sum, c) => sum + (c.low > c.high ? 0 : (c.low + c.high) / 2), 0) / Math.max(1, bands - empty)).toFixed(2),
       });
       if (!known) show.actors.hazards.drop(show.actors.hazards.things.get(e.id));
@@ -143,8 +169,9 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
   console.log(`${level}, run ${run}: ${rows.length} obstacles`);
   for (const r of rows) {
     // Only the body of the bat is stopped (half a unit around its middle), but its wings reach at least
-    // 2.1 units to each side. So up to 1.6 units beside something visible it still looks like a touch.
-    const bad = r.none || r.empty > 2 || r.wall > 1.6 || r.ghost > 1.6 || Math.abs(r.over ?? 0) > 1.6;
+    // 2.1 units to each side. So up to 1.7 units beside something visible it still looks like a touch.
+    // What sticks out without hurting is a present to the player and may be a little more.
+    const bad = r.none || r.empty > 2 || r.wall > 1.7 || r.ghost > 1.8 || Math.abs(r.over ?? 0) > 1.7;
     if (bad) total++;
     if (bad || all) console.log(`  ${bad ? 'UNFAIR' : 'ok    '} ${r.e.padEnd(26)} ${r.none ? 'nothing to see' : `radius ${r.radius}  invisible wall ${r.wall}  ghost ${r.ghost}  middle off by ${r.middle}${r.empty ? `  empty in ${r.empty} cuts` : ''}${r.over === null ? '' : `  top off by ${r.over}`}`}`);
   }

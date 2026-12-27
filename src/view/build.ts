@@ -14,7 +14,8 @@ export class Builder {
   /** One flat four-cornered face; corners counter-clockwise as seen from its front. */
   quad(p: readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3], color: THREE.ColorRepresentation, size: readonly [number, number], shade: readonly [number, number, number, number] = [1, 1, 1, 1], uvStart: readonly [number, number] = [0, 0]): void {
     const start = this.position.length / 3;
-    this.n.subVectors(p[1], p[0]).cross(this.a.subVectors(p[3], p[0])).normalize();
+    // From the diagonals: that also works when two corners are one and the face is a triangle.
+    this.n.subVectors(p[2], p[0]).cross(this.a.subVectors(p[3], p[1])).normalize();
     this.tone.set(color);
     const uvs = [
       [0, 0],

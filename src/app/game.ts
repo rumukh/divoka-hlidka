@@ -258,7 +258,7 @@ export class Game {
   private async compile(scene: THREE.Scene): Promise<void> {
     const { renderer, camera } = this.stage;
     try {
-      await renderer.compileAsync(scene, camera);
+      await Promise.all([renderer.compileAsync(scene, camera), this.stage.quality.shadows ? this.stage.shadow.warm(renderer) : null]);
     } catch {
       renderer.compile(scene, camera);
     }

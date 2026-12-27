@@ -68,7 +68,7 @@ export const MARKET: LevelDef = {
       bugs('line', 98, 3, 0, 1, 2.4),
       bugs('circle', 142, 6, 0, 0.4, 2.2),
       bugs('line', 186, 3, 0, 1, 2.4),
-      door(222, -7.2, -3, 'dash'),
+      door(222, -7.2, -2.7, 'dash'),
       // Garlands hang low now: behind the cart is the way.
       [256, 304].map((at): Spawn => ({ kind: 'beam', at, y: 2.6, radius: 1.1, look: 'garland' })),
       crossing(256, 2, 48, { look: 'cart', radius: 2.1, y: -2.4, wide: 14, time: 4, ahead: 60 }),

@@ -99,7 +99,7 @@ function washed(name: string): THREE.ShaderMaterial {
 }
 
 export class CastleScenery extends HallScenery {
-  private readonly flashes = new Flashes();
+  private readonly flashes = new Flashes(3);
   private readonly sea: CloudSea;
   private readonly clouds: Clouds;
   private readonly storm: Thunderhead;

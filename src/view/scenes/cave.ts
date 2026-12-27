@@ -285,7 +285,7 @@ export class CaveScenery extends Cavern {
       return holder;
     }
     if (e.look === 'crystal' && e.kind === 'ball') {
-      // Spikes to all sides: as round as what it hits.
+      // Spikes to all sides, a little longer than what it hits: between them there is only air.
       const holder = new THREE.Group();
       const key = e.id % 3;
       const geometry = this.urchins.get(key) ?? urchin(key);
@@ -293,7 +293,7 @@ export class CaveScenery extends Cavern {
       const material = surface('crystal', 'urchin');
       (material.uniforms.uTint as THREE.IUniform<THREE.Color>).value.set('#ff8ad8');
       const mesh = new THREE.Mesh(geometry, material);
-      mesh.scale.setScalar(e.radius);
+      mesh.scale.setScalar(e.radius * 1.14);
       mesh.rotation.set(e.phase, e.phase * 1.7, 0);
       holder.add(mesh);
       return holder;

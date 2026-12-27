@@ -2,7 +2,7 @@ import { FlightPath } from '../core/path';
 import { Random } from '../core/rng';
 import type { Task, TaskResult } from '../learn/types';
 import { Duel } from './duel';
-import { awayFrom, CRUMBLY, depthOf, gapTo, girth, jetAt, OBSTACLES, PENDULUM, placeAt, type Spot, swingAt } from './obstacles';
+import { awayFrom, axisAt, CRUMBLY, depthOf, gapTo, girth, jetAt, OBSTACLES, PENDULUM, placeAt, type Spot, swingAt } from './obstacles';
 import { type Perks, PLAIN } from './perks';
 import type {
   Challenge,
@@ -27,7 +27,7 @@ import type {
  * and inputs always give the same flight, which is what the bot tests rely on.
  */
 
-export { girth, PENDULUM };
+export { axisAt, girth, PENDULUM };
 
 export const STEP = 1 / 60;
 export const CRUISE = 23;

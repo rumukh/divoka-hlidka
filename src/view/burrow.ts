@@ -401,7 +401,7 @@ export class Burrow {
       add(poolMaterial(), false, bare);
     }
     if (this.theme === 'cloud') add(moonlit(), false, bare);
-    for (const name of this.theme === 'cellar' ? ['wood', 'metal', 'glow', 'cloth', 'stone'] : this.theme === 'cloud' ? [] : ['rock', 'crystal', 'skin', 'cap', 'glow']) add(surface(name), true);
+    for (const name of this.theme === 'cellar' ? ['wood', 'metal', 'glow', 'cloth', 'stone', 'merged'] : this.theme === 'cloud' ? [] : ['rock', 'crystal', 'skin', 'cap', 'glow', 'merged']) add(surface(name), true);
   }
 
   /** Builds a little more. Call it once for each picture while the hero comes near. */
