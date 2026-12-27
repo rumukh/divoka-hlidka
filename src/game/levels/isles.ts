@@ -185,7 +185,7 @@ export const ISLES: LevelDef = {
       bugs('vee', 712, 7, 1.4, 1, 2.3),
       helix(752, 12, 3.2),
     ),
-    task('meadow', { mechanic: 'gates', skills: ['parts.picture', 'geometry.symmetry'] }),
+    task('meadow', { mechanic: 'gates', skills: ['geometry.shapes', 'parts.picture', 'geometry.symmetry'] }),
     // Everything at once, close to the great cloud.
     action(
       'squall',

@@ -183,7 +183,8 @@ export class Hazards {
   private style(e: Entity): WallStyle {
     const own = this.c.hooks.wallStyle?.(e) ?? {};
     const inside = own.cave ?? (this.cave || this.c.flight.way > 0);
-    return { cave: inside, reach: inside ? { side: 24, up: 20, down: 12 } : { side: 13, up: 9, down: 26 }, ...own };
+    // Crystals grow from wall to wall where a scenery says how large its room is.
+    return { cave: inside, reach: inside ? { side: 24, up: 20, down: 12 } : { side: 13, up: 9, down: 26 }, fitted: e.look === 'crystal' && own.reach !== undefined, ...own };
   }
 
   private parts(key: string, make: () => Part[]): Part[] {

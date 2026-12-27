@@ -9,12 +9,15 @@ import { G, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
 /** What happens around the hero: the bubble of a shield, light for daring moments, the wind that carries him. */
 
 const RINGS = 4;
+/** Rings of light stay small and short, because what lies ahead matters more: the largest part of the picture's width, and seconds. */
+const WIDEST = 0.24;
+const RING_LIFE = 0.35;
 
 export class Aura {
   readonly group = new THREE.Group();
   private readonly bubble: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly beads: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
-  private readonly rings: { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; age: number; life: number; size: number }[] = [];
+  private readonly rings: { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; age: number; share: number }[] = [];
   private readonly wind: Wind;
   private readonly frame: Frame = emptyFrame();
   private readonly v = new THREE.Vector3();
@@ -24,6 +27,8 @@ export class Aura {
   private burst = 0;
   private shown = 0;
   private wide = 1.8;
+  /** How much has been celebrated just now: the next light is fainter then. */
+  private joy = 0;
 
   constructor(
     private readonly flight: Flight,
@@ -113,7 +118,7 @@ export class Aura {
       mesh.visible = false;
       mesh.frustumCulled = false;
       mesh.renderOrder = 48;
-      this.rings.push({ mesh, age: 9, life: 0.6, size: 4 });
+      this.rings.push({ mesh, age: 9, share: WIDEST });
       this.group.add(mesh);
     }
     this.wind = new Wind(flight.level.chapter, amount);
@@ -127,6 +132,7 @@ export class Aura {
     const { flight, sparks } = this;
     const now = G.uTime.value;
     const f = flight.path.frame(flight.s, this.frame);
+    let power = 1;
     switch (event.type) {
       case 'shield':
         this.shown = event.left;
@@ -136,7 +142,7 @@ export class Aura {
         } else {
           this.whole = 0;
           this.burst = 0;
-          this.ring(hero, '#8fd8ff', 3.4, 0.7);
+          this.celebrate(['#8fd8ff', 1]);
         }
         break;
       case 'near': {
@@ -155,34 +161,36 @@ export class Aura {
         break;
       }
       case 'pass':
-        this.ring(hero, '#ffe6a8', 4.6, 0.6);
+        this.celebrate(['#ffe6a8', 0.85]);
         sparks.burst({ position: hero, count: 12, colors: ['#fff0c0', '#ffffff'], velocity: this.v.set(f.tx, f.ty, f.tz).multiplyScalar(flight.speed * 0.7), spread: 8, size: 0.26, life: 0.5, radius: 1.4 }, now);
         break;
       case 'formation':
-        // A whole swarm: rings of light and a shower of stars.
-        this.ring(hero, '#ffb0e0', 6.5, 0.8);
-        this.ring(hero, '#ffe08a', 4.2, 0.6);
-        sparks.burst({ position: hero, count: 36, colors: ['#ffe27a', '#ffffff', '#ff9ad8', '#9fe8ff'], velocity: this.v.set(f.tx, f.ty, f.tz).multiplyScalar(flight.speed * 0.9), spread: 13, size: 0.48, life: 1.1, shape: 1, power: 1.1 }, now);
+        // A whole swarm: rings of light and a few stars.
+        power = this.celebrate(['#ffb0e0', 1], ['#ffe08a', 0.7]);
+        sparks.burst({ position: hero, count: Math.round(6 + 12 * power), colors: ['#ffe27a', '#ffffff', '#ff9ad8', '#9fe8ff'], velocity: this.v.set(f.tx, f.ty, f.tz).multiplyScalar(flight.speed * 0.9), spread: 12, size: 0.32, life: 0.6, shape: 1 }, now);
         break;
       case 'gold':
         if (!event.caught) break;
-        this.ring(hero, '#ffd24a', 7, 0.9);
-        sparks.burst({ position: hero, count: 60, colors: ['#ffd24a', '#fff2b8', '#ffffff'], velocity: this.v.set(f.tx, f.ty, f.tz).multiplyScalar(flight.speed * 0.9), spread: 14, size: 0.5, life: 1.3, shape: 1, power: 1.2 }, now);
+        power = this.celebrate(['#ffd24a', 1]);
+        sparks.burst({ position: hero, count: Math.round(10 + 18 * power), colors: ['#ffd24a', '#fff2b8', '#ffffff'], velocity: this.v.set(f.tx, f.ty, f.tz).multiplyScalar(flight.speed * 0.9), spread: 13, size: 0.36, life: 0.8, shape: 1 }, now);
         break;
       default:
         break;
     }
   }
 
-  /** A ring of light that grows around the hero. */
-  ring(at: THREE.Vector3, color: string, size: number, life: number): void {
-    const ring = this.rings.reduce((a, b) => (b.age / b.life > a.age / a.life ? b : a));
-    ring.age = 0;
-    ring.life = life;
-    ring.size = size;
-    ring.mesh.position.copy(at);
-    (ring.mesh.material.uniforms.uColor as THREE.IUniform<THREE.Color>).value.set(color).multiplyScalar(this.gentle ? 0.55 : 1);
-    ring.mesh.visible = true;
+  /** Thin rings of light around the hero, each with its size (1 = the largest). Returns how strong they are. */
+  private celebrate(...list: readonly (readonly [color: string, size: number])[]): number {
+    const power = 1 / (1 + 1.5 * this.joy);
+    this.joy += 1;
+    for (const [color, size] of list) {
+      const ring = this.rings.reduce((a, b) => (b.age > a.age ? b : a));
+      ring.age = 0;
+      ring.share = WIDEST * size;
+      (ring.mesh.material.uniforms.uColor as THREE.IUniform<THREE.Color>).value.set(color).multiplyScalar(power * (this.gentle ? 0.5 : 0.85));
+      ring.mesh.visible = true;
+    }
+    return power;
   }
 
   update(dt: number, hero: THREE.Object3D, camera: THREE.PerspectiveCamera): void {
@@ -209,12 +217,15 @@ export class Aura {
     (bubble.material.uniforms.uBurst as THREE.IUniform).value = this.burst;
     beads.geometry.instanceCount = Math.min(6, this.shown);
     (beads.material.uniforms.uCount as THREE.IUniform).value = Math.max(1, this.shown);
+    this.joy *= Math.exp(-dt / 1.4);
+    // Width of the picture where the hero is.
+    const across = 2 * camera.position.distanceTo(hero.position) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
     for (const ring of this.rings) {
-      if (!ring.mesh.visible) continue;
       ring.age += dt;
-      const t = Math.min(1, ring.age / ring.life);
+      if (!ring.mesh.visible) continue;
+      const t = Math.min(1, ring.age / RING_LIFE);
       (ring.mesh.material.uniforms.uT as THREE.IUniform).value = t;
-      ring.mesh.scale.setScalar(ring.size);
+      ring.mesh.scale.setScalar((across * ring.share) / 2);
       // It flies along: left behind it would hit the camera.
       ring.mesh.position.copy(hero.position);
       ring.mesh.quaternion.copy(camera.quaternion);

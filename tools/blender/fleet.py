@@ -340,15 +340,14 @@ def hammock():
 @asset(1450, zoom=1.2)
 def mast():
     """A mast of radius 1, 26 high, striped like a sweet; its middle is at z = 0."""
-    rows, sides = 40, 12
-    parts = []
-    z = np.linspace(-13, 13, rows)
-    a = np.arange(sides) / sides * TAU
-    p = np.stack([np.stack([np.cos(a) * 0.9, np.sin(a) * 0.9, np.full(sides, q)], -1) for q in z])
-    turn = (a[None, :] / TAU + z[:, None] / 6.5) % 1.0
-    shade = (0.86 + 0.14 * np.cos(a))[None, :, None]
-    c = np.where((turn < 0.5)[..., None], lin(RED), lin(CREAM)) * shade
-    parts.append(lattice(p, "wood", True, 60, np.clip(c, 0, 1)))
+    rows, half = 47, 5
+    z = np.linspace(-13, 13, rows)[:, None]
+    stripes = []
+    for k, tone in enumerate((RED, CREAM)):
+        # The grid turns with the stripes, so that their edges are clean.
+        a = (k + np.arange(half + 1)[None, :] / half) * math.pi - z / 6.5 * TAU
+        stripes.append(lattice(np.stack([np.cos(a) * 0.9, np.sin(a) * 0.9, np.broadcast_to(z, a.shape)], -1), "wood", False, 60).paint(tone))
+    parts = [merge(stripes).smooth(60).shade(lambda p, n: 0.9 + 0.1 * p[:, 0] / 0.9)]
     for q in (-9.0, -3.4, 3.4, 9.0):
         parts.append(turned_shape([(0.88, q - 0.32), (1.0, q - 0.32), (1.03, q), (1.0, q + 0.32), (0.88, q + 0.32)], 12, "gold", (BRASS[0], BRASS[2], BRASS[1], BRASS[2], BRASS[0]), 30))
     # Ropes that lead up on both sides.

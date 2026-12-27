@@ -339,9 +339,10 @@ class Figure {
         break;
       }
       case 'charge': {
-        w.lean = 1.12;
+        // The ruff of the countess must not hide her face.
+        w.lean = who === 'komarula' ? 0.6 : 1.12;
         w.dive = 1;
-        w.headX = who === 'komarula' ? -0.72 : -0.95;
+        w.headX = who === 'komarula' ? -0.5 : -0.95;
         w.anger = 1.4;
         w.lids = -0.18;
         w.legs = 0.35 + 0.15 * beat(18);
@@ -736,7 +737,11 @@ export class Foes {
     const now = G.uTime.value;
     const { position } = figure.root;
     if (mode === 'beaten' && Math.random() < dt * 30) sparks.burst({ position, count: 3, colors: ['#ffd36b', '#b56bff', '#ff7aa0'], spread: 5, size: 0.7, life: 1.2, shape: 1 }, now);
-    if (mode === 'charge' && Math.random() < dt * 70) sparks.burst({ position, count: 2, colors: figure.style.sparks, spread: 7, size: 0.8, life: 0.45, shape: 6, radius: 2.4 }, now);
+    if (mode === 'charge' && Math.random() < dt * 70) {
+      // They stay behind him: nothing may cover his face now.
+      this.p.set(0, 0, -4).applyQuaternion(figure.root.quaternion).add(position);
+      sparks.burst({ position: this.p, count: 2, colors: figure.style.sparks, spread: 7, size: 0.8, life: 0.45, shape: 6, radius: 2.4 }, now);
+    }
     if (figure.who === 'splouch' && mode !== 'charge' && Math.random() < dt * 5) {
       figure.part('helmet')?.localToWorld(this.p.set(0.4, 0.95, -0.7));
       sparks.burst({ position: this.p, count: 1, colors: ['#bff4ff', '#7fdcff'], spread: 1.4, size: 0.75, life: 1.3, shape: 3, gravity: -5, power: 1 }, now);

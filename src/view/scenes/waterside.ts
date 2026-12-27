@@ -57,6 +57,8 @@ const COLUMNS = [-420, -330, -260, -205, -165, -132, -106, -86, -70, -57, -46, -
 const STEP = 10;
 /** Never less room than this between the way and the water. */
 const CLEAR = 4.9;
+/** The water lies at least so far below the way where there is firm ground. */
+const DRY = 13;
 /** Halos and fireflies are seen from so far. */
 const SPARKLE = 330;
 
@@ -116,7 +118,8 @@ export abstract class Waterside extends LevelScenery {
       this.lands.push(zone.land ? 1 : 0);
       highest.push(y - CLEAR);
       if (!zone.air) before = y - (zone.over ?? over);
-      this.levels.push(before);
+      // Firm ground is never below the water, whatever part of a flight came before it.
+      this.levels.push(zone.land ? Math.min(Number.isNaN(before) ? Infinity : before, y - DRY) : before);
     }
     // Before the first water: as high as that.
     const first = this.levels.find((v) => !Number.isNaN(v)) ?? (highest[0] as number) - over;

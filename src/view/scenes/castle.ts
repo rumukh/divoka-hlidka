@@ -4,10 +4,11 @@ import { fbm, smooth } from '../../core/noise';
 import type { Flight } from '../../game/flight';
 import type { Entity } from '../../game/types';
 import { blendMood, type Mood, ribbon, type RibbonPart, type SceneryContext } from '../scenery';
+import { transform } from '../scatter';
 import type { SkyLook } from '../sky';
 import { dress, materialName, surface } from '../surface';
 import type { WallStyle } from '../walls';
-import { archway, armour, banner, banquet, barrier, cannon, flagpole, mast, merlons, needle, pennants, pillar, rack, roundTower, rubble, spire, stained, torch, tribune, trophy, vault } from './castle-kit';
+import { archway, armour, banner, banquet, barrier, cannon, flagpole, mast, merlons, moonDial, needle, pennants, pillar, rack, roundTower, rubble, spire, stained, torch, terrace, tribune, trophy, vault } from './castle-kit';
 import { bulkhead } from './clock-kit';
 import { guest, guestFar, GUESTS, tent } from './market-kit';
 import { type Face, faces } from './room';
@@ -39,13 +40,14 @@ const QUARTERS: Readonly<Record<string, Quarter>> = {
   ramparts: { ...SPACE, mood: night() },
   lists: { ...SPACE, mood: night({ ambientBottom: '#5a4448', exposure: 1.14 }) },
   tower: { ...SPACE, mood: hall({ ambientTop: '#5460ac', ambientBottom: '#5a3e58', moonPower: 1.05, hazeLow: '#38407c', haze: 0.0038 }) },
+  roof: { ...SPACE, mood: night({ ambientTop: '#5868cc', ambientBottom: '#4a3a5e', haze: 0.0015 }) },
   summit: { ...SPACE, mood: night({ ambientTop: '#5868cc', haze: 0.0015 }) },
 };
 /** Storm at the horizon. */
 const OMEN: Mood = night({ ambientTop: '#5a58c0', ambientBottom: '#3a2a5c', hazeLow: '#5a4aa4', hazeHigh: '#1a1650', haze: 0.0014, moonPower: 1.3 });
 const INNER: ReadonlySet<string> = new Set(['gates', 'hall', 'armoury', 'tower']);
 /** How far the sea of clouds lies below the way. */
-const DEPTH: Readonly<Record<string, number>> = { cliff: 26, walls: 30, clouds: 15, ramparts: 40, lists: 46, summit: 34 };
+const DEPTH: Readonly<Record<string, number>> = { cliff: 26, walls: 30, clouds: 15, ramparts: 40, lists: 46, roof: 38, summit: 34 };
 
 const SKY: SkyLook = { zenith: '#070b30', middle: '#1c2a7c', horizon: '#4a5cb8', milky: '#9cb0ff', auroraA: '#6bc8ff', auroraB: '#a06bff', aurora: 0.22, stars: 1, clouds: 0.3, moonSize: 0.115 };
 const DARKER: SkyLook = { ...SKY, zenith: '#090828', middle: '#2a2070', horizon: '#6a4aa0', aurora: 0.1, clouds: 0.5 };
@@ -57,23 +59,41 @@ const HALL = { half: 23, floor: -10.6, eaves: 14, ridge: 28 };
 const ARMOURY = { half: 15.6, floor: -9.4, spring: 2.6, top: 12 };
 const STAIRS = { half: 16.5, floor: -10, spring: 4.4, top: 17 };
 const WALK = { half: 14.4, floor: -9.8 };
+const ROOF = { half: 41, floor: -11.6 };
 
 /** Copies of the materials for everything that stands in the sea of clouds. */
 const WASH = 'castle';
-/** Height of the sea now, and its colour at the foot of the walls. */
-const TIDE = { uTide: { value: -1e4 }, uFoam: { value: new THREE.Color('#8b98e2') } };
+/** Height of the sea now, and its colours. */
+const TIDE = { uTide: { value: -1e4 }, uSeaLight: { value: new THREE.Color(CLOUD.light) }, uSeaDark: { value: new THREE.Color(CLOUD.dark) }, uSeaGlow: { value: new THREE.Color(CLOUD.glow) } };
 
-/** What stands in the clouds ends at their surface, and grows pale just above it. */
+const GLSL_TIDE = /* glsl */ `
+uniform float uTide; uniform vec3 uSeaLight, uSeaDark, uSeaGlow;
+// How far a place lies above the clouds, whose edge is ragged.
+float aboveSea(vec3 p) {
+  vec2 q = p.xz * 0.021 + p.y * 0.013;
+  return p.y - uTide - (textureLod(uNoise, q, 0.0).r - 0.5) * 11.0 - (textureLod(uNoise, q * 3.7, 0.0).g - 0.5) * 3.0;
+}
+// The colour of the sea at this place, in the same light as the sea itself but without its small waves.
+vec3 seaColor(vec3 p) {
+  float swell = (textureLod(uNoise, p.xz * 0.0019 + uTime * 0.0005, 0.0).r - 0.5) * 19.5 + (textureLod(uNoise, p.xz * 0.0061 - uTime * 0.0009, 0.0).g - 0.5) * 7.5;
+  float crest = smoothstep(-5.2, 6.8, swell);
+  float facing = normalize(uMoonDir + vec3(0.0, 0.25, 0.0)).y * 0.5 + 0.5;
+  vec3 c = mix(uSeaDark, uSeaLight, smoothstep(0.12, 0.95, facing * 0.62 + crest * 0.5 - 0.08)) + uSeaGlow * (0.2 + 0.16 * crest);
+  vec3 dir = normalize(p - cameraPosition);
+  float toMoon = max(dot(normalize(vec3(dir.x, 0.0, dir.z)), normalize(vec3(uMoonDir.x, 0.0, uMoonDir.z))), 0.0);
+  c += uMoonColor * pow(toMoon, 7.0) * (0.066 + 0.275 * crest);
+  return mix(c, hazeColor(dir), hazeAmount(cameraPosition, dir, distance(p, cameraPosition)) * 0.85);
+}
+`;
+
+/** What stands in the clouds ends at their surface, and takes their colour just above it. */
 function washed(name: string): THREE.ShaderMaterial {
   const material = surface(name, WASH);
   if (material.uniforms.uTide) return material;
   Object.assign(material.uniforms, TIDE);
   const shader = material.fragmentShader;
   const end = shader.lastIndexOf('}');
-  material.fragmentShader = `${shader.slice(0, end)}  gl_FragColor.rgb = mix(uFoam, gl_FragColor.rgb, smoothstep(0.0, 11.0, above));\n}`.replace(
-    'void main() {',
-    'uniform float uTide; uniform vec3 uFoam;\nvoid main() {\n  float above = vW.y - uTide - 1.6 * sin(vW.x * 0.21 + vW.z * 0.17) - 0.9 * sin(vW.x * 0.53 - vW.z * 0.41);\n  if (above < 0.0) discard;',
-  );
+  material.fragmentShader = `${shader.slice(0, end)}  if (above < 12.0) gl_FragColor.rgb = mix(seaColor(vW), gl_FragColor.rgb, smoothstep(0.0, 12.0, above));\n}`.replace('void main() {', `${GLSL_TIDE}\nvoid main() {\n  float above = aboveSea(vW);\n  if (above < 0.0) discard;`);
   material.needsUpdate = true;
   return material;
 }
@@ -122,6 +142,7 @@ export class CastleScenery extends HallScenery {
       else if (zone === 'clouds') this.above(from, to, puffs);
       else if (zone === 'ramparts') this.ramparts(from, to, puffs);
       else if (zone === 'lists') this.lists(from, to);
+      else if (zone === 'roof') this.roof(from, to, puffs);
       else if (zone === 'summit') this.summit(from, to, puffs);
     }
     this.sea = new CloudSea(this.flashes, CLOUD);
@@ -350,6 +371,10 @@ export class CastleScenery extends HallScenery {
       return [inside, x > 0 ? { a: [x + 5, 9], b: [x, 9], stuff: 'stone', tone: '#b4aecc' } : { a: [x, 9], b: [x - 5, 9], stuff: 'stone', tone: '#b4aecc' }];
     };
     this.room([...wall(58), ...wall(-58)], from, to, 8);
+    // In front it stands on a wall of its own above the clouds, and behind it closes beside the gate.
+    this.set(terrace(assets, 14, 63, 0.6, 60), from + 0.8, 0, floor);
+    this.set(terrace(assets, 40, 60, 19.6, 1), to - 1.5, 0, floor);
+    for (const x of [-62, 62]) this.set(roundTower(assets, x > 0 ? 1 : 0, 7, 60), from + 1, x, 15);
     const teeth = merlons(assets);
     for (let s = from + 4; s < to; s += 9) for (const x of [-58.6, 58.6]) this.set(teeth, s, x, 9, Math.PI / 2);
     const fence = barrier(assets);
@@ -382,6 +407,42 @@ export class CastleScenery extends HallScenery {
     }
     const line = pennants(assets, 25);
     for (let s = from + 20; s < to - 10; s += 46) this.set(line, s, 0, 13.4, rng.range(-0.1, 0.1));
+  }
+
+  /** The broad roof of the highest tower, with a dial for the moonlight in its floor. */
+  private roof(from: number, to: number, list: Puff[]): void {
+    const { assets, path } = this.c;
+    const { half, floor } = ROOF;
+    const end = to - 6;
+    const slabs = 18;
+    this.room(
+      [
+        ...Array.from({ length: slabs }, (_, i): Face => ({ a: [half - (2 * half * i) / slabs, floor], b: [half - (2 * half * (i + 1)) / slabs, floor], stuff: 'stone', tone: '#a8a2c0', piece: (n) => 0.84 + (((n * 5 + i * 3) % 4) + (n + i) % 2) * 0.05 })),
+        { a: [-half, floor], b: [-half, floor - 44], stuff: 'stone', tone: '#a29cc0', shade: [1, 0.5] },
+        { a: [half, floor - 44], b: [half, floor], stuff: 'stone', tone: '#a29cc0', shade: [0.5, 1] },
+      ],
+      from - 6,
+      end,
+      5,
+      WASH,
+    );
+    const teeth = merlons(assets);
+    for (let s = from - 1; s < end - 3; s += 9) for (const x of [-half + 0.8, half - 0.8]) this.set(teeth, s, x, floor, Math.PI / 2);
+    for (let x = -36; x <= 36; x += 9) this.set(teeth, end - 0.8, x, floor);
+    for (const [s, x, kind, high] of [[from + 16, -1, 1, 9], [from + 16, 1, 0, 12], [end - 1, -1, 0, 11], [end - 1, 1, 1, 7]] as const) this.set(roundTower(assets, kind, 6.8, 60), s, x * (half + 1), high);
+    const middle = from + 92;
+    const p = this.at(middle, 0, floor);
+    this.scatter.add(moonDial(assets), middle, transform(p.x, p.y, p.z, -path.heading(middle), 1, -Math.PI / 2), { variant: WASH });
+    let k = 0;
+    for (let s = from + 34; s < end - 12; s += 27) {
+      const side = k % 2 ? 1 : -1;
+      this.set(cannon(assets), s, side * (half - 4.6), floor, (side * Math.PI) / 2 + 0.12, 1.15);
+      this.set(flagpole(assets, k % 4), s + 9, side * (half - 0.8), floor, side > 0 ? 0 : Math.PI);
+      this.set(torch(assets), s, -side * (half - 2), floor + 3.6, (side * Math.PI) / 2, 1.4);
+      this.lamp(this.at(s, -side * (half - 6), floor + 4.4), '#ffa94f', 38, 1.7, 0.25, 8);
+      k++;
+    }
+    this.heaps(list, from, to, 60, 5, -42);
   }
 
   /** High above everything: the tips of the castle, and then nothing but clouds. */
@@ -785,6 +846,10 @@ export class CastleScenery extends HallScenery {
     this.tones = omen > 0.5 ? GLOOM : CLOUD;
     const k = first ? 1 : 1 - Math.exp(-dt * 0.8);
     this.sea.tint(this.tones, k);
+    const { uLight, uDark, uGlow } = this.sea.mesh.material.uniforms;
+    TIDE.uSeaLight.value.copy(uLight?.value as THREE.Color);
+    TIDE.uSeaDark.value.copy(uDark?.value as THREE.Color);
+    TIDE.uSeaGlow.value.copy(uGlow?.value as THREE.Color);
     this.clouds.tint(this.tones, k);
     this.heavens.towards(omen > 0.5 ? DARKER : SKY, k);
     const flash = this.storm.update(dt, camera, gentle);

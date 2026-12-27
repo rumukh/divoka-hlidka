@@ -58,7 +58,7 @@ const v = new THREE.Vector3();
 const w = new THREE.Vector3();
 
 export class ThunderScenery extends LevelScenery {
-  private readonly flashes = new Flashes();
+  private readonly flashes = new Flashes(9);
   private readonly tunnel: CloudTunnel;
   private readonly clouds: Clouds;
   private readonly cushions: Clouds;

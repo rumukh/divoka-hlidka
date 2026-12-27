@@ -63,7 +63,7 @@ export function gearMaterial(name: string, variant = ''): THREE.ShaderMaterial {
       // The gold of the bosses keeps its deep colour, or it turns into cream.
       uLift: { value: variant === 'boss' && name === 'gold' ? 1.25 : variant === 'actor' || variant === 'boss' ? (name === 'metal' && variant === 'boss' ? 0.92 : 0.76) : 1 },
       // Haze takes less of the actors than of the landscape.
-      uClear: { value: variant === 'actor' || variant === 'boss' ? 0.55 : 0 },
+      uClear: { value: variant === 'boss' ? 0.8 : variant === 'actor' ? 0.55 : 0 },
       uFlash: { value: 0 },
       uTint: { value: new THREE.Color(1, 1, 1) },
     },

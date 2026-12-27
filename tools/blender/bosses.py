@@ -638,7 +638,7 @@ def splouch():
         q = Vector((0, 0, 1)).rotation_difference(d)
         made = []
         ring = hoop("ring", [(radius * 0.94, -0.03), (radius * 1.2, -0.02), (radius * 1.24, 0.02), (radius * 1.16, depth), (radius * 1.0, depth * 1.15), (radius * 0.92, depth * 0.7)], 40 if radius > 0.3 else 24, "metal")
-        paint(ring, lambda p, n, m: mix(brass_d, brass_l, 0.45 + 0.4 * n.z + 0.15 * smoothstep(radius, radius * 1.2, math.hypot(p.x, p.y))))
+        paint(ring, lambda p, n, m: mix(brass_d, srgb("#ffb42e"), 0.5 + 0.4 * n.z))
         made.append(ring)
         if bars:
             glass = sphere("glass", radius, (0, 0, 0.0), (1, 1, 0.3), 16, 6, "skin")

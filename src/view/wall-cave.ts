@@ -186,6 +186,7 @@ export const boards: Look = (kit) => {
 
 const GEMS: readonly (readonly [string, string])[] = [['#3c1050', '#f06ae0'], ['#24104e', '#b46aff'], ['#14245e', '#6aa8ff'], ['#0e3a52', '#5ae4f0']];
 const DEPTH = tones('#3a2c66', '#241c4a');
+const light = (c: Tone): number => c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
 
 export const crystal: Look = (kit) => {
   const { area, rng, random, style, holes } = kit;
@@ -194,7 +195,12 @@ export const crystal: Look = (kit) => {
   // Two colours that go together, others for the next wall.
   const first = rng.int(0, 2);
   const pairs = (own ? [own] : [GEMS[first], GEMS[first + 1]]).map((pair) => tones(...(pair as readonly [string, string])) as [Tone, Tone]);
-  const outer = style.cave ? null : ragged(area, seed, 5);
+  // Dark at the root and not too bright at the tip, whatever a scenery asks for: a white wall would dazzle.
+  for (const [root, tip] of pairs) {
+    root.multiplyScalar(Math.min(1, 0.12 / Math.max(0.001, light(root))));
+    tip.multiplyScalar(Math.min(1, 0.42 / Math.max(0.001, light(tip))));
+  }
+  const outer = style.cave || style.fitted ? null : ragged(area, seed, 5);
   const edge = (x: number, y: number): number => Math.min(kit.gap(x, y), outer ? outer(x, y) - 1.5 : 99);
   // Dark rock behind closes the gaps.
   const stone = new Mesher();
@@ -229,7 +235,7 @@ export const crystal: Look = (kit) => {
     gems.crystal([x - lean * long, y, z], [lean, dir, rng.range(0.02, 0.14)], long, r, rng.int(5, 6), root, tip, random() * 6, rng.range(0.25, 0.7), rng.range(0.7, 0.95));
   };
   for (const [wide, z] of [[2.7, 0.0], [1.8, 0.75]] as const) {
-    for (const s of strips({ ...area, bottom: -area.h - 6, top: area.h + 6 }, holes, wide, random, 0.34)) {
+    for (const s of strips({ ...area, bottom: Math.max(area.bottom, -area.h - 6), top: Math.min(area.top, area.h + 6) }, holes, wide, random, 0.34)) {
       const x = (s.x0 + s.x1) / 2;
       const r = (s.x1 - s.x0) * 0.56;
       const low = Math.max(s.low[0], s.low[1]);

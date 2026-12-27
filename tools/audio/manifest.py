@@ -29,7 +29,7 @@ AUDIO = ROOT / "public" / "audio"
 WORK = ROOT / ".captures" / "audio"
 RATE = 44100
 # Megabytes. Music and voices are loaded one by one when they are needed, effects all at the start.
-MUSIC_LIMIT, EFFECTS_LIMIT, VOICE_LIMIT = 36.5, 9.0, 13.0
+MUSIC_LIMIT, EFFECTS_LIMIT, VOICE_LIMIT = 37.0, 9.0, 14.0
 
 # Level of each track in the game. All files have the same loudness; under speech less is more.
 MUSIC_GAIN = {

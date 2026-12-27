@@ -176,7 +176,7 @@ export const THUNDER: LevelDef = {
       { kind: 'dust', pattern: 'ring', at: 124, count: 18, amp: 5 },
       rings([[150, 0, 0]]),
     ),
-    task('eye', { mechanic: 'tunnel', skills: ['data.chart', 'calc.order'] }),
+    task('eye', { mechanic: 'tunnel', skills: ['geometry.symmetry', 'data.chart', 'calc.order'] }),
     // Out again through the wall of the hurricane.
     action(
       'wall',

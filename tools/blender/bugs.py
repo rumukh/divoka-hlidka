@@ -98,8 +98,10 @@ def abdomen(name, points, radii, dark, light, belly, bands=5, segments=18, detai
 
 def bug_eye(center, radius, color, gaze=(0, -1, 0.05), lid=None, tilt=0.0, pupil=0.36, detail=(28, 20)):
     """A glossy eye with iris and pupil painted by direction, optionally with a grumpy lid."""
-    eye = sphere("eye", radius, center, segments=detail[0], rings=detail[1], mat="eye")
     g = Vector(gaze).normalized()
+    # A coarse eye is turned so that its rings run around the gaze: then iris and pupil stay round.
+    turn = (0, 0, 0) if detail == (28, 20) else Vector((0, 0, 1)).rotation_difference(g).to_euler()
+    eye = sphere("eye", radius, center, segments=detail[0], rings=detail[1], mat="eye", rotation=turn)
     c = Vector(center)
     # The game draws iris and pupil from the UVs: u = angle from the gaze / pi, v = pupil / pi.
     paint(eye, color)

@@ -5,6 +5,7 @@ import type { Assets } from '../assets';
 import { gearMaterial } from '../gear';
 import { GLSL_NOISE, shared } from '../globals';
 import { Mesher, type Point, type Tone, tones } from '../mesher';
+import { NO_MIRROR } from '../scatter';
 import { dress, materialName, surface } from '../surface';
 
 /**
@@ -55,7 +56,12 @@ export class PondKit {
       this.made.set(key, found);
     }
     const group = new THREE.Group();
-    for (const { geometry, material } of found) group.add(new THREE.Mesh(geometry, material));
+    for (const { geometry, material } of found) {
+      const mesh = new THREE.Mesh(geometry, material);
+      // Panes are too small to be seen in the water; what shines there are their halos.
+      if (material.name === 'window') mesh.layers.set(NO_MIRROR);
+      group.add(mesh);
+    }
     return group;
   }
 
@@ -152,7 +158,7 @@ export function lotus(kit: PondKit, radius: number, top: number, water: number):
   const group = kit.thing(`lotus ${radius} ${top.toFixed(1)} ${water.toFixed(1)}`, (rng) => {
     const m = new Mesher();
     const under = top - 1.55;
-    m.tube([[0.1, water - 2, 0], [-0.12, (water + under) / 2, 0.1], [0, under + 0.2, 0]], (t) => 0.42 - 0.1 * t, 9, GREEN[1] as Tone);
+    m.tube([[0.1, water - 2, 0], [-0.12, (water + under) / 2, 0.1], [0, under + 0.2, 0]], (t) => 0.5 - 0.18 * t, 9, GREEN[1] as Tone);
     // Never farther apart than a leaf is high: one could not fly through a gap.
     const count = Math.max(2, Math.ceil((under - water + 0.24) / 0.5) + 1);
     for (let i = 0; i < count; i++) {

@@ -70,7 +70,7 @@ const v = new THREE.Vector3();
 const w = new THREE.Vector3();
 
 export class FleetScenery extends LevelScenery {
-  private readonly flashes = new Flashes();
+  private readonly flashes = new Flashes(9);
   private readonly clouds: Clouds;
   private readonly sea: CloudSea;
   private readonly light: FirstLight;
@@ -872,13 +872,16 @@ class Room {
   }
 }
 
+/** Dim, because bubbles add their light to what is behind them. */
+const FOAM = ['#4a5674', '#3a546c', '#604866'] as const;
+
 /** Three captains whom we know do the dishes. */
 class Dishwashers {
   readonly group = new THREE.Group();
   private readonly parts: Record<string, Map<string, THREE.Object3D>> = {};
   private readonly foam = new THREE.Vector3();
   private readonly face = new THREE.Vector3();
-  private readonly plate: THREE.Object3D;
+  private readonly plates: Record<'bodec' | 'kudla', THREE.Object3D>;
   private splash = 1;
 
   constructor(
@@ -889,13 +892,14 @@ class Dishwashers {
     const { path, assets } = home.context;
     const heading = -path.heading(s);
     const tub = home.dressed('washtub');
-    home.place(s, 13.1, floor, tub.position);
+    home.place(s, 13.6, floor, tub.position);
     tub.scale.setScalar(1.2);
     this.group.add(tub);
     this.foam.copy(tub.position).setY(tub.position.y + 4);
-    for (const [who, ds, x, turn, size] of [['bodec', 4.6, 14, -0.3, 1.7], ['splouch', -0.6, 16.6, -1.05, 1.55], ['kudla', 9.4, 13, -0.1, 1.5]] as const) {
+    // The diver sits in the tub, of course. The others stand beyond it, further in, where the foam hides nobody.
+    for (const [who, ds, x, y, turn, size] of [['splouch', 0.4, 13.8, 5, -0.5, 1.5], ['bodec', 5.6, 12.8, 3.7, -0.4, 1.7], ['kudla', 14.5, 12.9, 3.5, -0.3, 1.6]] as const) {
       const figure = dressActor(assets.clone(who));
-      home.place(s + ds, x, floor + 1.9 * size + 0.5, figure.position);
+      home.place(s + ds, x, floor + y, figure.position);
       figure.rotation.y = heading + turn;
       figure.scale.setScalar(size);
       this.group.add(figure);
@@ -913,14 +917,16 @@ class Dishwashers {
       const part = kudla?.get(name);
       if (part) part.visible = false;
     }
-    this.plate = home.dressed('plates');
-    this.plate.scale.set(0.85, 0.16, 0.85);
-    this.group.add(this.plate);
-    for (const [ds, x, size] of [[14, 14.6, 1.7], [16.4, 13.2, 1.3], [-5.6, 15.4, 1.5], [-7.4, 14, 1]] as const) {
+    this.plates = { bodec: home.dressed('plates'), kudla: home.dressed('plates') };
+    for (const plate of Object.values(this.plates)) {
+      plate.scale.set(0.85, 0.16, 0.85);
+      this.group.add(plate);
+    }
+    for (const [ds, x, size] of [[18.6, 15.4, 1.7], [20.6, 13.6, 1.2], [-5.2, 16, 1.5], [10, 15.8, 1.5]] as const) {
       const p = home.place(s + ds, x, floor);
       home.put('plates', s, transform(p.x, p.y, p.z, ds, size));
     }
-    home.shining(home.place(s - 2, 9, 6), '#ffe0a8', 30, 1.7, 0.05, 0);
+    home.shining(home.place(s + 3, 8.4, 4), '#ffe0b0', 26, 0.55, 0.05, 0);
   }
 
   update(dt: number, t: number, s: number, sparks: Sparks): void {
@@ -940,19 +946,23 @@ class Dishwashers {
     turn('splouch', 'head', -0.12 * wave + 0.05 * Math.sin(t * 5), 0.25 * Math.sin(t * 0.9), 0.08 * Math.sin(t * 2.1));
     if (this.splash < 0) {
       this.splash = 1.9;
-      sparks.burst({ position: this.foam, count: 26, colors: ['#ffffff', '#cfe4ff', '#ffd8f0'], velocity: v.subVectors(this.face, this.foam).multiplyScalar(1.7).setY(5), spread: 5, size: 0.75, life: 1.1, gravity: 7, shape: 3, power: 1 }, t);
+      sparks.burst({ position: this.foam, count: 14, colors: FOAM, velocity: v.subVectors(this.face, this.foam).multiplyScalar(1.7).setY(5), spread: 4, size: 0.6, life: 1.1, gravity: 7, shape: 3, power: 1 }, t);
     }
-    if (Math.random() < dt * 9) sparks.burst({ position: v.copy(this.foam).add(w.set((Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4)), count: 1, colors: ['#ffffff', '#bfe0ff', '#ffc8ec'], velocity: w.set(0, 2.2, 0), spread: 1.4, size: 0.85, life: 2.4, shape: 3, power: 0.9 }, t);
+    if (Math.random() < dt * 4) sparks.burst({ position: v.copy(this.foam).add(w.set((Math.random() - 0.5) * 5, 0, (Math.random() - 0.5) * 5)), count: 1, colors: FOAM, velocity: w.set(0, 2.2, 0), spread: 1.4, size: 0.8, life: 2.4, shape: 3, power: 0.9 }, t);
     // Kudla dries a plate, sees himself in it, and dries it again.
-    const kudla = this.parts.kudla?.get('all');
     const look = Math.max(0, Math.sin(t * 0.8));
     turn('kudla', 'arm_a', -0.75, 0, 0.25 + 0.2 * Math.sin(t * 7) * (1 - look));
     turn('kudla', 'arm_b', -0.75, 0, -0.25);
     turn('kudla', 'head', 0.18, 0.12 * look, 0.14 * Math.sin(t * 1.7) * look);
-    if (kudla) {
-      this.plate.position.set(0, -0.1, 2.1).applyMatrix4(kudla.matrixWorld);
-      this.plate.rotation.set(PI / 2 - 0.35, kudla.rotation.y, 0.4 * Math.sin(t * 7) * (1 - look), 'YXZ');
-    }
+    this.hold('bodec', 0.6, 0.16 * Math.sin(t * 9));
+    this.hold('kudla', 0.35, 0.4 * Math.sin(t * 7) * (1 - look));
+  }
+
+  private hold(who: 'bodec' | 'kudla', lean: number, roll: number): void {
+    const figure = this.parts[who]?.get('all');
+    if (!figure) return;
+    this.plates[who].position.set(0, -0.1, 2.1).applyMatrix4(figure.matrixWorld);
+    this.plates[who].rotation.set(PI / 2 - lean, figure.rotation.y, roll, 'YXZ');
   }
 }
 

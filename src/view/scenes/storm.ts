@@ -60,7 +60,7 @@ const v = new THREE.Vector3();
 const w = new THREE.Vector3();
 
 export class StormScenery extends LevelScenery {
-  private readonly flashes = new Flashes();
+  private readonly flashes = new Flashes(9);
   private readonly clouds: Clouds;
   private readonly sea: CloudSea;
   private readonly dusk: FirstLight;
@@ -420,8 +420,8 @@ export class StormScenery extends LevelScenery {
     const ground = this.grounds.find((g) => e.s > g.from && e.s < g.to);
     switch (e.look) {
       case 'islet': {
-        const k = e.radius * 1.06;
-        add(`islet_m${1 + (e.id % 3)}`, [k, k, k], 0, e.radius * 0.27).rotation.y = (e.phase - PI) * 0.22;
+        const k = e.radius * 1.14;
+        add(`islet_m${1 + (e.id % 3)}`, [k, k, k], 0, e.radius * 0.1).rotation.y = (e.phase - PI) * 0.22;
         return holder;
       }
       case 'chain': {

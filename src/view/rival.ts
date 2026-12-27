@@ -308,10 +308,12 @@ export class RivalBat {
       y -= close * 1.6;
       // Whoever passes the hero does it with a roll.
       if (this.started && this.ahead < -1 && ahead >= -1 && rival.state === 'race') this.dash = 1;
-      // The opening shot looks back at the hero: there he flies beside him, neither in front of the camera nor hidden.
+      // The opening shot looks back at the hero: there he flies beside him and higher, neither in front of the camera
+      // nor hidden by the hero or Jiskra.
       opening = smoothstep(3.4 - flight.time, 0, 2.6);
       s = lerp(s, Math.min(s, flight.s - 1.5), opening);
-      x = lerp(x, flight.x - 5, opening);
+      x = lerp(x, flight.x - 5.4, opening);
+      y = lerp(y, flight.y + 1.3, opening);
       this.ahead = ahead;
       this.started = true;
       // Now and then he looks back for a moment.
@@ -332,7 +334,8 @@ export class RivalBat {
       pose.joy = 0.35 + 0.35 * Math.sin(t * 2.3);
       pose.turbo = 0;
     }
-    pose.dash = this.dash;
+    // No roll in the opening shot: it would hide his face.
+    pose.dash = opening > 0 ? 0 : this.dash;
     const side = (rival?.x ?? 0) < flight.x ? -1 : 1;
     pose.turn = side * 2.05 * this.look;
     pose.gaze?.set(-pose.steerX * 0.42 + side * 0.3 * this.look, 0.1, 1);

@@ -75,6 +75,6 @@
     { "id": "deep.win", "who": "splouch", "cs": "Kde mám kruh? Já přece neumím plavat!", "en": "Where is my ring? I cannot even swim!" },
     { "id": "deep.free", "who": "jiskra", "cs": "Ahoj, kapitáne! Pozdravuj kapry!", "en": "Bye, Captain! Say hello to the carp!" },
     { "id": "deep.end", "who": "echo", "cs": "Tam za kopcem svítí okna. V městečku nikdo nespí.", "en": "Beyond that hill the windows are lit. Nobody in the little town is asleep." },
-    { "id": "deep.secret", "who": "jiskra", "cs": "Kapitánská kajuta! A v ní poklad! A nikde žádný kapitán!", "en": "The captain's cabin! With a treasure! And no captain anywhere!" }
+    { "id": "deep.secret", "who": "jiskra", "cs": "Tajný námořnický sklep! Sudy, poklad a nikde žádný kapitán!", "en": "A secret sailors' cellar! Barrels, a treasure and no captain anywhere!" }
   ]
 }

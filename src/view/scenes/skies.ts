@@ -71,11 +71,11 @@ const side = new THREE.Vector3();
 const tone = new THREE.Color();
 
 export const GLSL_FLASH = /* glsl */ `
-uniform vec4 uFlashAt[${FLASHES}]; uniform vec3 uFlashColor;
-/** Lightning inside the clouds; w = strength. */
+uniform vec4 uFlashAt[${FLASHES}]; uniform vec3 uFlashColor; uniform float uFlashNear;
+/** Lightning inside the clouds; w = strength. The closer it is, the smaller the place that it lights up. */
 vec3 flashes(vec3 p, float reach) {
   float sum = 0.0;
-  for (int i = 0; i < ${FLASHES}; i++) sum += uFlashAt[i].w * exp(-distance(p, uFlashAt[i].xyz) * reach);
+  for (int i = 0; i < ${FLASHES}; i++) sum += uFlashAt[i].w * exp(-distance(p, uFlashAt[i].xyz) * max(reach, uFlashNear / (1.0 + distance(cameraPosition, uFlashAt[i].xyz))));
   return uFlashColor * sum;
 }`;
 
@@ -116,14 +116,23 @@ vec4 puff(vec2 at, vec2 along, vec3 centre, float size, float lift, float seed, 
 }`;
 /** Lightning for everything made of cloud: up to three places glow, each for itself. */
 export class Flashes {
-  readonly uniforms = {
-    uFlashAt: { value: Array.from({ length: FLASHES }, () => new THREE.Vector4(0, 0, 0, 0)) },
-    uFlashColor: { value: new THREE.Color('#b9b0ff') },
-  };
+  readonly uniforms;
   private readonly power = new Float32Array(FLASHES);
   private readonly age = new Float32Array(FLASHES).fill(9);
   private readonly long = new Float32Array(FLASHES).fill(1);
   private next = 0;
+
+  /**
+   * `near`: keeps lightning close to the camera from filling the picture. With 9, each place lights up about
+   * ten degrees around itself, no matter how close it is; 0 = no limit.
+   */
+  constructor(near = 0) {
+    this.uniforms = {
+      uFlashAt: { value: Array.from({ length: FLASHES }, () => new THREE.Vector4(0, 0, 0, 0)) },
+      uFlashColor: { value: new THREE.Color('#b9b0ff') },
+      uFlashNear: { value: near },
+    };
+  }
 
   /** `long`: seconds until it is gone. Short ones flicker, long ones only swell. */
   fire(at: THREE.Vector3, power: number, long = 0.7): void {

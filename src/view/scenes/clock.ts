@@ -262,10 +262,15 @@ export class ClockScenery extends HallScenery {
     const round = before === 'drum' || after === 'drum';
     const open = before === 'belfry' || after === 'belfry';
     const [wide, tall] = round ? [15, 15] : [f.width + 3.4, f.height + 3];
-    const group = dress(build((bench) => bulkhead(bench, wide, tall, open ? { side: 21, up: 25, down: 16 } : { side: 24, up: 36, down: 34 }, round)));
+    const group = dress(build((bench) => bulkhead(bench, wide, tall, open ? { side: 21, up: 25, down: 16 } : { side: 24, up: 36, down: 34 }, round, before === 'shaft')));
     group.position.copy(this.at(s, 0, 0));
     group.rotation.y = -path.heading(s);
     this.stand(group, s, 4);
+    if (before === 'drum' || before === 'belfry') return;
+    for (const x of [-1, 1]) {
+      this.put(brassLamp(this.c.assets), s - 0.8, x * (wide + 2.3), 3, 0, 1.25);
+      this.lamp(this.at(s - 3, x * (wide + 2), 3), '#ffb25a', 30, 1.7, 0.1, 5);
+    }
   }
 
   // ------------------------------------------------------------------------------- halls

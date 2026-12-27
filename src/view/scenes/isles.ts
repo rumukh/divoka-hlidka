@@ -78,7 +78,7 @@ const v = new THREE.Vector3();
 const w = new THREE.Vector3();
 
 export class IslesScenery extends LevelScenery {
-  private readonly flashes = new Flashes();
+  private readonly flashes = new Flashes(9);
   private readonly ocean: CloudSea;
   private readonly clouds: Clouds;
   private readonly thunderhead: Thunderhead;
@@ -530,7 +530,7 @@ export class IslesScenery extends LevelScenery {
     switch (e.look) {
       case 'islet':
         // The lantern, the toadstools or the hive look at the player.
-        add(`islet_m${1 + (e.id % 3)}`, e.radius * 1.06, 0, e.radius * 0.27).rotation.y = (e.phase - Math.PI) * 0.22;
+        add(`islet_m${1 + (e.id % 3)}`, e.radius * 1.14, 0, e.radius * 0.1).rotation.y = (e.phase - Math.PI) * 0.22;
         return holder;
       case 'waterfall': {
         const top = f.height + 6;
@@ -562,9 +562,9 @@ export class IslesScenery extends LevelScenery {
         const o = add(e.id % 2 ? 'rock_c' : 'rock_d', 1);
         const box = new THREE.Box3().setFromObject(o);
         const size = box.getSize(v);
-        const k = (e.radius * 2.15) / Math.max(size.x, size.y, size.z);
-        o.scale.setScalar(k);
-        o.position.copy(box.getCenter(w)).multiplyScalar(-k);
+        // As thick as it is wide, because it tumbles and hits from every side.
+        o.scale.set(1, 1, 1).divide(size).multiplyScalar(e.radius * 2.1);
+        o.position.copy(box.getCenter(w)).multiply(o.scale).negate();
         holder.rotation.set(e.phase, e.phase * 2, 0);
         const turning = new THREE.Group();
         turning.add(holder);

@@ -15,7 +15,6 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from scipy import signal
 
 from parts import kvak, mosquito, rolling
 from synth import (
@@ -162,7 +161,10 @@ def amb_pond(rng):
         for _ in range(int(rng.integers(1, 4))):
             laps.append((at + rng.uniform(0, 0.25), bubble(rng.uniform(260, 780), rng.uniform(0.015, 0.04), rng.uniform(0.3, 1.0)), rng.uniform(0.15, 0.7), rng.uniform(-0.8, 0.8)))
     frogs = []
-    for start, pan, scale, far in ((1.2, -0.55, 1.15, 0.8), (2.1, 0.6, 0.95, 1.0), (6.3, 0.15, 1.35, 0.45), (9.4, -0.7, 1.0, 0.8), (10.2, 0.45, 1.2, 0.6), (13.8, 0.75, 0.95, 1.0), (17.0, -0.25, 1.25, 0.5), (20.3, -0.6, 1.1, 0.8), (21.4, 0.5, 0.98, 0.9)):
+    for start, pan, scale, far in (
+        (1.2, -0.55, 1.15, 0.8), (2.1, 0.6, 0.95, 1.0), (6.3, 0.15, 1.35, 0.45), (9.4, -0.7, 1.0, 0.8), (10.2, 0.45, 1.2, 0.6),
+        (13.8, 0.75, 0.95, 1.0), (17.0, -0.25, 1.25, 0.5), (20.3, -0.6, 1.1, 0.8), (21.4, 0.5, 0.98, 0.9),
+    ):
         for repeat in range(int(rng.integers(2, 4))):
             frogs.append((start + repeat * rng.uniform(0.85, 1.0), low(kvak(rng, scale), 3200), far * rng.uniform(0.7, 1.0), pan))
     chorus = space(place(size, frogs) * 0.085, 0.9, 0.2, 0.6, 203)
@@ -389,7 +391,12 @@ def amb_market(rng):
         child = k % 4 == 0
         voice = babble(rng, seconds, rng.uniform(250, 330) if child else rng.uniform(105, 225), rng.uniform(1.15, 1.3) if child else rng.uniform(0.92, 1.1))
         people.append((rng.uniform(0, seconds), voice, rng.uniform(0.2, 1.0), rng.uniform(-0.95, 0.95)))
-    fun = [(at, laugh(rng, pitch, big), gain, pan) for at, pitch, big, gain, pan in ((3.6, 230, 1.05, 0.8, -0.5), (9.8, 310, 1.25, 0.9, 0.6), (10.4, 285, 1.2, 0.6, 0.45), (17.5, 150, 0.95, 0.7, -0.2), (23.9, 340, 1.3, 0.7, 0.8))]
+    fun = [
+        (at, laugh(rng, pitch, big), gain, pan)
+        for at, pitch, big, gain, pan in (
+            (3.6, 230, 1.05, 0.8, -0.5), (9.8, 310, 1.25, 0.9, 0.6), (10.4, 285, 1.2, 0.6, 0.45), (17.5, 150, 0.95, 0.7, -0.2), (23.9, 340, 1.3, 0.7, 0.8),
+        )
+    ]
     crowd = round_trip(lambda x: high(low(x, 3000), 180), space(place(size, people) * 0.05 + place(size, fun) * 0.07, 0.7, 0.42, 0.7, 228))
     # Paper lanterns: small flames that crackle close by.
     sparks = []
@@ -468,7 +475,11 @@ def flood_loop(rng):
         out[:, channel] *= surge
     gulps = [(rng.uniform(0, seconds), bubble(np.exp(rng.uniform(np.log(130), np.log(700))), rng.uniform(0.018, 0.05), rng.uniform(0.3, 1.1)), rng.uniform(0.15, 1) ** 1.5, rng.uniform(-0.8, 0.8)) for _ in range(150)]
     foam = [(rng.uniform(0, seconds), bubble(np.exp(rng.uniform(np.log(800), np.log(3400))), rng.uniform(0.004, 0.012), rng.uniform(0.2, 0.9)), rng.uniform(0.1, 1) ** 2, rng.uniform(-0.9, 0.9)) for _ in range(700)]
-    stones = [(rng.uniform(0, seconds), low(modal(rng.uniform(150, 420), ((1, 1, 1), (1.62, 0.8, 0.8), (2.47, 0.6, 0.6)), 0.02, 0.2, rng, attack=0.002), 900), rng.uniform(0.2, 1) ** 2, rng.uniform(-0.5, 0.5)) for _ in range(40)]
+    knock = ((1, 1, 1), (1.62, 0.8, 0.8), (2.47, 0.6, 0.6))
+    stones = [
+        (rng.uniform(0, seconds), low(modal(rng.uniform(150, 420), knock, 0.02, 0.2, rng, attack=0.002), 900), rng.uniform(0.2, 1) ** 2, rng.uniform(-0.5, 0.5))
+        for _ in range(40)
+    ]
     return 0.26 * unit(out) + space(place(size, gulps) * 0.07, 0.8, 0.2, 0.6, 234) + space(place(size, foam) * 0.05, 0.6, 0.15, 0.4, 235) + space(place(size, stones) * 0.05, 1.0, 0.3, 0.7, 236)
 
 

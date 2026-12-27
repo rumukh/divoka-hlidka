@@ -4,7 +4,8 @@ import { noise3 } from '../../core/noise';
 import type { Entity } from '../../game/types';
 import type { Assets } from '../assets';
 import { type Mesher, type Point, type Tone, tones } from '../mesher';
-import { type Bench, block, circle, CLOTH, disc, forge, GOLD, IRON, plate, sag, WOOD } from './town-kit';
+import { roman } from './clock-kit';
+import { type Bench, block, circle, CLOTH, disc, forge, GOLD, IRON, plate, sag, slab, WOOD } from './town-kit';
 
 /** Things of the castle above the clouds: walls and towers, armour, torches, cannons and the tournament. */
 
@@ -29,6 +30,22 @@ const lancet = (x: number, y: number, w: number, tall: number, n = 5): [number, 
 
 // ------------------------------------------------------------------------- walls and towers
 
+/** A wall with battlements across the way, on both sides of it from `near` to `far`. It rises `high` and goes down `deep`. */
+export function terrace(assets: Assets, near: number, far: number, high: number, deep: number): string {
+  return forge(assets, `terrace_${near}_${far}`, (bench) => {
+    const stone = bench('stone');
+    const n = 5;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < n; i++) {
+        const [p, q] = [near + ((far - near) * i) / n, near + ((far - near) * (i + 1)) / n];
+        const [a, b] = side > 0 ? [p, q] : [-q, -p];
+        slab(stone, [[a, -deep, 0], [b, -deep, 0], [b, high, 0], [a, high, 0]], ASHLAR[0] as Tone, [0.6, 0.6, 1, 1]);
+      }
+      block(stone, (side * (near + far)) / 2, high, -1, far - near, 0.5, 2.6, ASHLAR[2] as Tone, 0.12);
+      for (let x = near + 1.6; x < far - 1; x += 3.5) block(stone, side * x, high + 0.5, -0.5, 2, 1.5, 1.4, ASHLAR[x % 2 > 1 ? 2 : 0] as Tone, 0.14, x);
+    }
+  });
+}
 /** A round tower with a pointed roof. Its top edge is at the origin, it goes down `deep`. */
 export function roundTower(assets: Assets, kind: number, r: number, deep: number): string {
   return forge(assets, `round_tower_${kind}_${Math.round(r)}`, (bench) => {
@@ -116,6 +133,33 @@ export const merlons = (assets: Assets): string =>
       block(stone, x, 1.2, 0, 1.75, 2, 1.5, ASHLAR[0] as Tone, 0.12, x);
       block(stone, x, 3.1, 0, 2.05, 0.4, 1.9, ASHLAR[2] as Tone, 0.1, x);
     }
+  });
+
+/** A dial for the light of the moon, to be laid into a floor: twelve hours around a slanting blade. Faces +Z. */
+export const moonDial = (assets: Assets): string =>
+  forge(assets, 'castle_moon_dial', (bench) => {
+    const stone = bench('stone');
+    const gold = bench('gold');
+    const ink = bench('cloth');
+    const night = new THREE.Color('#33449a');
+    plate(stone, disc(0, 0, 17.4, 48), 0.1, 0.4, ASHLAR[2] as Tone);
+    plate(stone, disc(0, 0, 10.6, 40), 0.16, 0.2, ASHLAR[1] as Tone);
+    for (const r of [17.2, 10.8]) gold.tube(circle(0, 0, r, 48, 0.12), 0.26, 5, GOLD[0] as Tone, { closed: true });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU;
+      const [s, c] = [Math.sin(a), Math.cos(a)];
+      roman(ink, i || 12, (u, v) => [s * (14 + v * 3.6) + c * u * 3.6, c * (14 + v * 3.6) - s * u * 3.6, 0.16], night, 0.5, 0.16);
+      // A star with long and short points.
+      const long = i % 3 ? 6.4 : 9.8;
+      const at = (r: number, b: number): [number, number] => [Math.sin(a + b) * r, Math.cos(a + b) * r];
+      for (const [side, tone] of [[1, GOLD[1]], [-1, night]] as const) {
+        const half: [number, number][] = [[0, 0], at(long, 0), at(2.9, side * 0.262)];
+        plate(side > 0 ? gold : ink, side > 0 ? half.reverse() : half, 0.22 + (i % 3 ? 0 : 0.05), 0.06, tone as Tone);
+      }
+    }
+    gold.tube([[0, -5, 0.2], [0, 6.4, 3]], 0.24, 7, GOLD[1] as Tone);
+    gold.tube([[0, 6.4, 0.2], [0, 6.4, 3]], 0.2, 7, GOLD[0] as Tone);
+    gold.ball(0, 6.4, 3, 0.5, GOLD[1] as Tone, 10, 7);
   });
 
 /** Pillars and pointed ribs of a vault. */

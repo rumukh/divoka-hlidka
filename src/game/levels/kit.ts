@@ -76,13 +76,13 @@ export function slalom(
   ];
 }
 
-/** Beams high and low in turn: under, over, under. */
-export function bars(at: number, count: number, gap: number, o: { look: string; radius?: number; y?: number; lane?: number; x?: number; first?: 1 | -1; move?: Motion; dust?: boolean }): Spawn[] {
-  const { radius = 1.1, y = 1.5, lane = 2.6, x = 0, first = 1 } = o;
+/** Beams high and low in turn: under, over, under. `hold`: so far before and after each beam the stardust keeps its height. */
+export function bars(at: number, count: number, gap: number, o: { look: string; radius?: number; y?: number; lane?: number; x?: number; first?: 1 | -1; move?: Motion; dust?: boolean; hold?: number }): Spawn[] {
+  const { radius = 1.1, y = 1.5, lane = 2.6, x = 0, first = 1, hold = 0 } = o;
   const side = (i: number): number => first * (i % 2 ? -1 : 1);
   return [
     ...times(count, (i): Spawn => ({ kind: 'beam', at: at + i * gap, y: side(i) * y, radius, look: o.look, ...turned(o.move, i * 0.3) })),
-    ...(o.dust === false ? [] : trail(times(count, (i): Place => [at + i * gap, x, -side(i) * lane]))),
+    ...(o.dust === false ? [] : trail(times(count, (i) => i).flatMap((i) => (hold > 0 ? [-hold, hold] : [0]).map((d): Place => [at + i * gap + d, x, -side(i) * lane])))),
   ];
 }
 

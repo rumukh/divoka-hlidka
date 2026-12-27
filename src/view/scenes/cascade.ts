@@ -103,6 +103,8 @@ export function cascades(falls: readonly Fall[]): THREE.Mesh {
 
 let columnMaterial: THREE.ShaderMaterial | null = null;
 const columns = new Map<string, THREE.BufferGeometry>();
+/** Over so many units at its lower end a column turns to spray. */
+const SPRAY = 13;
 
 /**
  * A column of falling water to fly around. Its edges are white with foam, because they are what hurts. From
@@ -112,10 +114,15 @@ export function waterColumn(radius: number, top: number, bottom: number): THREE.
   const key = `${radius}|${top.toFixed(1)}|${bottom.toFixed(1)}`;
   let geometry = columns.get(key);
   if (!geometry) {
-    geometry = new THREE.CylinderGeometry(radius, radius * 0.94, top - bottom, 20, 14, true);
+    geometry = new THREE.CylinderGeometry(radius, radius * 0.94, top - bottom, 20, 22, true);
     geometry.translate(0, (top + bottom) / 2, 0);
     const uv = geometry.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * radius * 6.28, (1 - uv.getY(i)) * (top - bottom));
+    const above = new Float32Array(uv.count);
+    for (let i = 0; i < uv.count; i++) {
+      above[i] = uv.getY(i) * (top - bottom);
+      uv.setXY(i, uv.getX(i) * radius * 6.28, (1 - uv.getY(i)) * (top - bottom));
+    }
+    geometry.setAttribute('aAbove', new THREE.BufferAttribute(above, 1));
     geometry.userData.shared = true;
     columns.set(key, geometry);
   }
@@ -124,16 +131,17 @@ export function waterColumn(radius: number, top: number, bottom: number): THREE.
     transparent: true,
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
-      uniform float uTime; varying vec3 vW, vN; varying vec2 vT;
+      attribute float aAbove; uniform float uTime; varying vec3 vW, vN; varying vec2 vT; varying float vSpray;
       void main() {
         vec3 p = position;
-        p.xz *= 1.0 + 0.05 * sin(uTime * 7.0 - position.y * 0.9 + uv.x * 2.0) + 0.03 * sin(uTime * 11.0 - position.y * 1.7);
+        vSpray = smoothstep(${SPRAY.toFixed(1)}, 0.0, aAbove);
+        p.xz *= 1.0 + 0.05 * sin(uTime * 7.0 - position.y * 0.9 + uv.x * 2.0) + 0.03 * sin(uTime * 11.0 - position.y * 1.7) + 0.45 * vSpray * vSpray;
         vec4 w = modelMatrix * vec4(p, 1.0);
         vW = w.xyz; vN = mat3(modelMatrix) * normal; vT = uv;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vW, vN; varying vec2 vT;
+      varying vec3 vW, vN; varying vec2 vT; varying float vSpray;
       ${GLSL_SHARED}
       ${GLSL_NOISE}
       ${GLSL_ATMOSPHERE}
@@ -142,11 +150,16 @@ export function waterColumn(radius: number, top: number, bottom: number): THREE.
         vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
         float facing = abs(dot(N, V));
         float bright = threads(vT, 0.3);
-        float foam = smoothstep(0.62, 0.18, facing + (bright - 0.5) * 0.35);
+        float foam = smoothstep(0.62, 0.18, facing + (bright - 0.5) * 0.35) * (1.0 - vSpray);
         vec3 c = water(max(bright * 0.85, foam));
         c += vec3(0.7, 0.95, 1.0) * foam * 0.4 + sparkLight(vW, N) * 0.5;
+        c = mix(c, vec3(0.9, 0.97, 1.0) * (uMoonColor * 0.5 + uAmbientTop * 0.9 + 0.12), vSpray * 0.6);
         float a = (gl_FrontFacing ? 0.8 : 0.35) + 0.2 * max(bright, foam);
         a *= smoothstep(0.0, 1.2, vT.y);
+        // The gaps between the threads open first, then the threads themselves are gone, and the round sides before the middle.
+        a *= 1.0 - smoothstep(bright - 0.3, bright + 0.3, vSpray * 1.35);
+        a *= mix(1.0, smoothstep(0.0, 0.75, facing), vSpray);
+        if (a < 0.01) discard;
         gl_FragColor = vec4(atmosphere(c, vW, N), a);
       }`,
   });

@@ -69,7 +69,8 @@ export const hull: Look = (kit) => {
   // A huge balloon seen from the side: strips of cloth that meet at both ends.
   const wide = (x: number): number => tall * Math.sqrt(Math.max(0, 1 - (x / long) ** 2));
   const outer = (x: number, y: number): number => (1 - Math.sqrt((x / long) ** 2 + (y / tall) ** 2)) * tall;
-  const strip = (x: number, y: number): number => (Math.asin(Math.max(-1, Math.min(1, y / Math.max(0.3, wide(x))))) / Math.PI + 0.5) * 9;
+  const STRIPES = 9;
+  const strip = (x: number, y: number): number => (Math.asin(Math.max(-1, Math.min(1, y / Math.max(0.3, wide(x))))) / Math.PI + 0.5) * STRIPES;
   const bulge = (x: number, y: number): number => Math.sqrt(Math.max(0, 1 - (x / long) ** 2 - (y / tall) ** 2)) * 6.4 - 4.4;
   slab(skin, { left: -long, right: long, top: tall, bottom: -tall, w: long, h: tall }, seed, {
     gap: (x, y) => Math.min(kit.gap(x, y), outer(x, y) - 0.05),
@@ -81,13 +82,22 @@ export const hull: Look = (kit) => {
       const t = strip(x, y) % 1;
       return bulge(x, y) + 0.4 * Math.sqrt(Math.max(0, 1 - (t * 2 - 1) ** 2)) - lip(Math.min(gap, kit.gap(x, y)), 0.5, 0.4);
     },
-    tone: (x, y) => {
-      const k = strip(x, y);
-      const t = k % 1;
+    band: (x, y) => Math.min(STRIPES - 1, Math.max(0, Math.floor(strip(x, y)))),
+    // Like the meridians and parallels of a globe: four rows for each stripe.
+    grid: {
+      columns: 93,
+      rows: STRIPES * 4 + 1,
+      at: (column, row) => {
+        const [u, v] = [(column / 92 - 0.5) * Math.PI, (row / (STRIPES * 4) - 0.5) * Math.PI];
+        return [long * Math.sin(u), tall * Math.cos(u) * Math.sin(v)];
+      },
+    },
+    tone: (x, y, _z, _gap, band) => {
+      const t = Math.min(1, Math.max(0, strip(x, y) - band));
       const seam = smooth(0.1, 0.03, Math.min(t, 1 - t));
-      const patch = noise3(Math.floor(x / 4.2) * 2.7 + Math.floor(k), Math.floor(k) * 1.9, seed);
+      const patch = noise3(Math.floor(x / 4.2) * 2.7 + band, band * 1.9, seed);
       const shade = (0.62 + 0.5 * Math.sin(t * Math.PI)) * (0.6 + 0.5 * smooth(0, 0.8, outer(x, y) / tall)) * (0.86 + 0.24 * smooth(-tall, tall, y)) + 0.1 * noise3(x * 1.2, y * 1.2, 4);
-      return blend(Math.floor(k) % 2 ? one : two, HULL[2] as Tone, patch * 0.16).multiplyScalar(shade * (1 - 0.55 * seam));
+      return blend(band % 2 ? one : two, HULL[2] as Tone, patch * 0.16).multiplyScalar(shade * (1 - 0.3 * seam));
     },
   });
   // Ropes around the balloon, from top to bottom.

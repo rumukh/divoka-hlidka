@@ -36,7 +36,7 @@ from scipy import signal
 
 from speech_api import Speech, ssml, to_16k, tokens
 from synth import (
-    SR, TAU, bubble, buzz, compress, count, db, drive, follow, high, integrated, level_to, low, peak_eq,
+    SR, TAU, bubble, buzz, compress, count, db, drive, follow, high, integrated, level_to, peak_eq,
     reverb, rng_for, taper, wander,
 )
 

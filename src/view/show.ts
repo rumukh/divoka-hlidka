@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { emptyFrame } from '../core/path';
 import { Flight, HOVER, STEP } from '../game/flight';
 import { type HeroLook, TRAILS, type TrailLook, WINGS } from '../game/looks';
-import type { Challenge, Entity, FlightEvent, HeroId, LevelDef } from '../game/types';
+import { placeAt, type Spot } from '../game/obstacles';
+import type { Challenge, Entity, FlightEvent, HeroId, Hole, LevelDef } from '../game/types';
 import type { Lang } from '../learn/types';
 import { cardEdge, sideCard, sideShift } from '../ui/layout';
 import { Actors, place } from './actors';
@@ -17,6 +18,7 @@ import { G } from './globals';
 import type { HazardHooks } from './hazards';
 import { Hero, type HeroPose, IDLE_POSE } from './hero';
 import { Jiskra } from './jiskra';
+import { gapOf } from './openings';
 import { RivalBat } from './rival';
 import type { Scenery, SceneryContext } from './scenery';
 import type { Stage } from './stage';
@@ -38,6 +40,13 @@ export interface ShowOptions {
 
 /** Room under the answers for the ears and wings of the hero, as a part of half the picture. */
 const CLEAR = 0.38;
+
+/**
+ * The camera has to fit through the openings of walls: it begins to move there `before` the wall, is inside
+ * from `front` to `back`, and free again `after` it. `room`: how far it keeps from the edge. `to` and `fro`:
+ * its greatest speed on the way there and back.
+ */
+const DUCK = { before: 14, front: 2.2, back: 1.4, after: 16, room: 0.5, to: 17, fro: 5 } as const;
 
 /** The camera in path space: behind the hero, looking at a point ahead of it. */
 interface Rig {
@@ -105,6 +114,11 @@ export class Show {
   private first = true;
   /** The hero is suddenly somewhere else: the camera goes there with him. */
   private snap = false;
+  /** Where the camera is across the way, and the openings the hero has taken. */
+  private readonly eye: Spot = { x: 0, y: 0 };
+  private readonly dodge: Spot = { x: 0, y: 0 };
+  private readonly spot: Spot = { x: 0, y: 0 };
+  private readonly doorways = new Map<number, Hole>();
   /** 0 to 1 while the opening shot runs. */
   private intro = 1;
   /** The way that is shown: 0 = the level, then its secret passages. */
@@ -275,6 +289,7 @@ export class Show {
     iris.fire((burrow ?? (this.burrows[secret] as Burrow)).theme);
     // The camera goes on as if nothing had happened, and nothing leaves a trail from world to world.
     this.snap = true;
+    this.dodge.x = this.dodge.y = 0;
     G.uEchoPower.value = 0;
   }
 
@@ -406,9 +421,13 @@ export class Show {
     this.roll = THREE.MathUtils.damp(this.roll, -flight.steerX * 0.09 * gentle, 4, dt);
     this.intro = Math.max(0, this.intro - dt / 3.4);
     const k = this.intro * this.intro * (3 - 2 * this.intro);
-    const cx = rig.x * (1 - k) + Math.sin(k * Math.PI) * 6.5;
-    const cy = rig.y - k * 1.2;
-    flight.path.frame(s - this.behind - rig.back + k * 13.5, frame);
+    const { eye } = this;
+    eye.x = rig.x * (1 - k) + Math.sin(k * Math.PI) * 6.5;
+    eye.y = rig.y - k * 1.2;
+    const from = s - this.behind - rig.back + k * 13.5;
+    this.duck(dt, from, s, flight.now + alpha * STEP * flight.pace);
+    const { x: cx, y: cy } = eye;
+    flight.path.frame(from, frame);
     this.position.set(frame.px + frame.rx * cx + frame.ux * cy, frame.py + frame.ry * cx + frame.uy * cy, frame.pz + frame.rz * cx + frame.uz * cy);
     flight.path.frame(s - this.behind + rig.reach - k * 13, frame);
     const lx = rig.lookX * (1 - k) + sx * k;
@@ -468,6 +487,49 @@ export class Show {
     }
   }
 
+  /** Through a wall the camera follows the hero closely: high above him it would not hit the opening. */
+  private duck(dt: number, from: number, hero: number, now: number): void {
+    const { flight, eye, dodge, doorways } = this;
+    const { entities } = flight;
+    let { x, y } = eye;
+    let urgent = false;
+    for (let i = flight.first; i < entities.length; i++) {
+      const e = entities[i] as Entity;
+      const ahead = e.s - from;
+      if (ahead > DUCK.before) break;
+      if (e.kind !== 'wall' || !e.alive || ahead < -DUCK.after) continue;
+      const { x: wx, y: wy } = placeAt(e, now, this.spot);
+      // Once he is through he may go wherever he likes.
+      const through = e.s <= hero;
+      let hole = through ? doorways.get(e.id) : undefined;
+      let k = ahead > 0 ? 1 - THREE.MathUtils.smoothstep(ahead, DUCK.front, DUCK.before) : 1 - THREE.MathUtils.smoothstep(-ahead, DUCK.back, DUCK.after);
+      if (!hole) {
+        let least = Infinity;
+        for (const one of e.holes) {
+          const gap = gapOf(one, flight.x - wx, flight.y - wy);
+          if (gap < least) [least, hole] = [gap, one];
+        }
+        if (!hole) continue;
+        doorways.set(e.id, hole);
+        // Who is not on his way into an opening will burst the wall.
+        if (!through) k *= 1 - THREE.MathUtils.smoothstep(least, 0.2, 1.6);
+      }
+      if (ahead > -DUCK.back && k > 0) urgent = true;
+      const dx = x - wx - hole.x;
+      const dy = y - wy - hole.y;
+      const w = Math.max(0.05, hole.w - DUCK.room);
+      const h = Math.max(0.05, hole.h - DUCK.room);
+      const share = hole.round ? 1 / Math.max(1, Math.hypot(dx / w, dy / h)) : 0;
+      x += ((hole.round ? dx * share : THREE.MathUtils.clamp(dx, -w, w)) - dx) * k;
+      y += ((hole.round ? dy * share : THREE.MathUtils.clamp(dy, -h, h)) - dy) * k;
+    }
+    const far = Math.hypot(x - eye.x - dodge.x, y - eye.y - dodge.y);
+    const step = far > 1e-4 ? Math.min(1, ((urgent ? DUCK.to : DUCK.fro) * dt) / far) : 1;
+    dodge.x += (x - eye.x - dodge.x) * step;
+    dodge.y += (y - eye.y - dodge.y) * step;
+    eye.x += dodge.x;
+    eye.y += dodge.y;
+  }
   /** How far the picture is moved to the right now, as a part of its width. */
   get shift(): number {
     return this.rig.shift;

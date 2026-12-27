@@ -17,7 +17,7 @@ const INK = new THREE.Color('#2a2236');
 const NUMERALS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'] as const;
 
 /** Roman numerals made of bars. `at`: the place of a point of the text, u to the right and v up, 1 = its height. */
-function roman(m: Mesher, n: number, at: (u: number, v: number) => Point, tone: Tone, thick = 0.14, deep = 0.12): void {
+export function roman(m: Mesher, n: number, at: (u: number, v: number) => Point, tone: Tone, thick = 0.14, deep = 0.12): void {
   const wide = { I: 0.34, V: 0.8, X: 0.8 } as const;
   const letters = [...(NUMERALS[n] as string)] as (keyof typeof wide)[];
   const gap = 0.07;

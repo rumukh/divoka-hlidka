@@ -240,7 +240,8 @@ export const CASTLE: LevelDef = {
       rings([[580, 0, 0]]),
       helix(586, 12, 3.4),
     ),
-    task('tower', { mechanic: 'lock', skills: ['units.time'], boss: true }),
+    // Out on the roof of the tower, where he waits beside a dial for the moonlight.
+    task('roof', { mechanic: 'lock', skills: ['units.time'], boss: true }),
     // The last charge, high above the clouds.
     action(
       'summit',

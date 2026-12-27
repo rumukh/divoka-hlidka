@@ -21,6 +21,8 @@ export interface WallStyle {
   light?: string;
   /** Main and second colour. */
   tones?: readonly [string, string];
+  /** It ends exactly at `reach`, as in a room, and not with a ragged edge. */
+  fitted?: boolean;
 }
 
 export interface WallModel {
@@ -130,7 +132,11 @@ export interface Slab {
   gap(x: number, y: number): number;
   step: number;
   relief(x: number, y: number, gap: number): number;
-  tone(x: number, y: number, z: number, gap: number): Tone;
+  tone(x: number, y: number, z: number, gap: number, band: number): Tone;
+  /** Stripes with crisp borders: the number of the one at a place (0 to 15). The rows of `grid` have to follow them. */
+  band?(x: number, y: number): number;
+  /** Corners in rows and columns of their own instead of straight ones. */
+  grid?: { columns: number; rows: number; at(column: number, row: number): [x: number, y: number] };
   /** How far back the sides of the openings go. */
   back: number;
   /** Size of the pieces it breaks into. */
@@ -155,12 +161,17 @@ function gridLines(from: number, to: number, inner: number, step: number): numbe
 
 /** A thick plate with relief whose edges follow its openings exactly. */
 export function slab(mesher: Mesher, area: Area, seed: number, o: Slab): void {
-  const xs = gridLines(area.left, area.right, area.w, o.step);
-  const ys = gridLines(area.bottom, area.top, area.h, o.step);
-  const nx = xs.length;
-  const ny = ys.length;
+  const xs = o.grid ? [] : gridLines(area.left, area.right, area.w, o.step);
+  const ys = o.grid ? [] : gridLines(area.bottom, area.top, area.h, o.step);
+  const nx = o.grid?.columns ?? xs.length;
+  const ny = o.grid?.rows ?? ys.length;
   const X = new Float32Array(nx * ny);
   const Y = new Float32Array(nx * ny);
+  // Where the corners would be without openings.
+  const X0 = new Float32Array(nx * ny);
+  const Y0 = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) [X0[j * nx + i], Y0[j * nx + i]] = o.grid?.at(i, j) ?? [xs[i] as number, ys[j] as number];
+  const away = (p: number, q: number): number => Math.hypot((X0[p] as number) - (X0[q] as number), (Y0[p] as number) - (Y0[q] as number));
   const Z = new Float32Array(nx * ny);
   const G = new Float32Array(nx * ny);
   /** 0 = plate, 1 = on the edge, 2 = in an opening. */
@@ -174,10 +185,10 @@ export function slab(mesher: Mesher, area: Area, seed: number, o: Slab): void {
   for (let j = 0; j < ny; j++) {
     for (let i = 0; i < nx; i++) {
       const k = j * nx + i;
-      let x = xs[i] as number;
-      let y = ys[j] as number;
+      let x = X0[k] as number;
+      let y = Y0[k] as number;
       let g = o.gap(x, y);
-      const step = Math.max(i > 0 ? x - (xs[i - 1] as number) : 0, i < nx - 1 ? (xs[i + 1] as number) - x : 0, j > 0 ? y - (ys[j - 1] as number) : 0, j < ny - 1 ? (ys[j + 1] as number) - y : 0);
+      const step = Math.max(i > 0 ? away(k, k - 1) : 0, i < nx - 1 ? away(k, k + 1) : 0, j > 0 ? away(k, k - nx) : 0, j < ny - 1 ? away(k, k + nx) : 0);
       if (Math.abs(g) < step * 0.56) {
         for (let turn = 0; turn < 3; turn++) {
           const [gx, gy] = slope(x, y);
@@ -204,7 +215,7 @@ export function slab(mesher: Mesher, area: Area, seed: number, o: Slab): void {
     const i = k % nx;
     const inside = i > 0 && i < nx - 1 && k >= nx && k < nx * (ny - 1);
     let [zx, zy] = [0, 0];
-    if (!o.crisp && inside && kind[k] === 0 && kind[k - 1] !== 2 && kind[k + 1] !== 2 && kind[k - nx] !== 2 && kind[k + nx] !== 2) {
+    if (!o.crisp && !o.grid && inside && kind[k] === 0 && kind[k - 1] !== 2 && kind[k + 1] !== 2 && kind[k - nx] !== 2 && kind[k + nx] !== 2) {
       // From the neighbours, whose heights are there already.
       zx = ((Z[k + 1] as number) - (Z[k - 1] as number)) / ((X[k + 1] as number) - (X[k - 1] as number));
       zy = ((Z[k + nx] as number) - (Z[k - nx] as number)) / ((Y[k + nx] as number) - (Y[k - nx] as number));
@@ -215,7 +226,8 @@ export function slab(mesher: Mesher, area: Area, seed: number, o: Slab): void {
     }
     slopes[k * 2] = zx;
     slopes[k * 2 + 1] = zy;
-    const c = o.tone(x, y, Z[k] as number, G[k] as number);
+    if (o.band) return;
+    const c = o.tone(x, y, Z[k] as number, G[k] as number, 0);
     colors[k * 3] = c.r;
     colors[k * 3 + 1] = c.g;
     colors[k * 3 + 2] = c.b;
@@ -224,15 +236,16 @@ export function slab(mesher: Mesher, area: Area, seed: number, o: Slab): void {
   const made = new Map<number, number>();
   const chunk = o.chunk ?? 2.3;
   /** Vertex `k` as a part of the piece around (px, py). */
-  const vertex = (k: number, px: number, py: number): number => {
-    const key = k * 4096 + ((px + 32) * 64 + py + 32);
+  const vertex = (k: number, px: number, py: number, band: number): number => {
+    const key = (k * 16 + band) * 4096 + ((px + 32) * 64 + py + 32);
     const same = made.get(key);
     if (same !== undefined) return same;
     if (!known[k]) paint(k);
     const [x, y] = [X[k] as number, Y[k] as number];
     const [zx, zy] = [slopes[k * 2] as number, slopes[k * 2 + 1] as number];
     const l = Math.hypot(zx, zy, 1);
-    color.setRGB(colors[k * 3] as number, colors[k * 3 + 1] as number, colors[k * 3 + 2] as number);
+    if (o.band) color.copy(o.tone(x, y, Z[k] as number, G[k] as number, band));
+    else color.setRGB(colors[k * 3] as number, colors[k * 3 + 1] as number, colors[k * 3 + 2] as number);
     mesher.part((px + 0.5) * chunk, (py + 0.5) * chunk, 0, noise3(px * 7.3 + seed, py * 5.1, 2.7));
     const at = mesher.vertex(x, y, Z[k] as number, -zx / l, -zy / l, 1 / l, x, -y, color);
     made.set(key, at);
@@ -249,7 +262,8 @@ export function slab(mesher: Mesher, area: Area, seed: number, o: Slab): void {
     const my = ((Y[p] as number) + (Y[q] as number) + (Y[r] as number)) / 3;
     const px = Math.floor(mx / chunk + (noise3(mx * 0.9, my * 0.9, seed) - 0.5) * 0.9);
     const py = Math.floor(my / chunk + (noise3(mx * 0.9 + 9, my * 0.9, seed) - 0.5) * 0.9);
-    mesher.triangle(vertex(p, px, py), vertex(q, px, py), vertex(r, px, py));
+    const band = o.band?.(mx, my) ?? 0;
+    mesher.triangle(vertex(p, px, py, band), vertex(q, px, py, band), vertex(r, px, py, band));
     for (const [s, t] of [[p, q], [q, r], [r, p]] as const) {
       if (kind[s] !== 1 || kind[t] !== 1) continue;
       const key = Math.min(s, t) * nx * ny + Math.max(s, t);
@@ -277,7 +291,7 @@ export function slab(mesher: Mesher, area: Area, seed: number, o: Slab): void {
   for (const [s, t] of edges.values()) {
     const corner = (k: number, z: number, light: number): number => {
       const [gx, gy] = slope(X[k] as number, Y[k] as number);
-      return mesher.vertex(X[k] as number, Y[k] as number, z, -gx, -gy, 0, (X[k] as number) + (Y[k] as number), z, o.tone(X[k] as number, Y[k] as number, z, 0), light);
+      return mesher.vertex(X[k] as number, Y[k] as number, z, -gx, -gy, 0, (X[k] as number) + (Y[k] as number), z, o.tone(X[k] as number, Y[k] as number, z, 0, o.band?.(X[k] as number, Y[k] as number) ?? 0), light);
     };
     mesher.part(X[s] as number, Y[s] as number, 0, noise3((X[s] as number) * 3, (Y[s] as number) * 3, 1));
     const a = corner(s, Z[s] as number, 0.95);
