@@ -2,6 +2,7 @@
 
 Exports public/models/bugs.glb. The small mosquito is one object (it is instanced); the others are
 an empty-like root mesh with child parts whose origins are their pivots, animated by the game.
+bosses.py uses the same helpers for the three big captains.
 Front is -Y, up is +Z.
 """
 
@@ -11,7 +12,6 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from lib import *  # noqa: E402,F403
 
-reset()
 OUT = []
 
 
@@ -96,9 +96,9 @@ def abdomen(name, points, radii, dark, light, belly, bands=5, segments=18, detai
     return shade_smooth(obj)
 
 
-def bug_eye(center, radius, color, gaze=(0, -1, 0.05), lid=None, tilt=0.0, pupil=0.36):
+def bug_eye(center, radius, color, gaze=(0, -1, 0.05), lid=None, tilt=0.0, pupil=0.36, detail=(28, 20)):
     """A glossy eye with iris and pupil painted by direction, optionally with a grumpy lid."""
-    eye = sphere("eye", radius, center, segments=28, rings=20, mat="eye")
+    eye = sphere("eye", radius, center, segments=detail[0], rings=detail[1], mat="eye")
     g = Vector(gaze).normalized()
     c = Vector(center)
     # The game draws iris and pupil from the UVs: u = angle from the gaze / pi, v = pupil / pi.
@@ -171,8 +171,6 @@ def small_mosquito(name, armored):
     return out
 
 
-small_mosquito("mosquito", False)
-small_mosquito("mosquito_armored", True)
 
 # -------------------------------------------------------------------------------- captains
 
@@ -326,8 +324,6 @@ def captain(tag):
     return root
 
 
-for t in "abc":
-    captain(t)
 
 # --------------------------------------------------------------------- lantern with a number
 
@@ -358,8 +354,6 @@ def number_lantern():
     child(globe, "lantern_number_globe", (0, 0, -1.22), root)
     OUT.append(root)
 
-
-number_lantern()
 
 # --------------------------------------------------------------------------------- Komárula
 
@@ -465,9 +459,12 @@ def komarula():
     neck = tube("neck", [(0, 0.0, 1.1), (0, -0.01, 1.45), (0, -0.02, 1.75)], [0.2, 0.15, 0.19], 14, "skin")
     paint(neck, face_d)
     head.append(neck)
+    lids, brows, jewels = [], [], []
     for s in (1, -1):
         c = H + Vector((s * 0.265, -0.41, 0.08))
-        head += bug_eye(tuple(c), 0.265, srgb("#9dff3a"), (s * -0.1, -1, -0.08), srgb("#7a2fa0"), s * -16, 0.34)
+        eye, lid = bug_eye(tuple(c), 0.265, srgb("#9dff3a"), (s * -0.1, -1, -0.08), srgb("#7a2fa0"), s * -16, 0.34)
+        head.append(eye)
+        lids.append(lid)
         for k in range(5):
             a = -0.5 + k * 0.36
             root_p = c + Vector((s * (0.2 * math.sin(a) + 0.03), -0.17, 0.2 * math.cos(a) + 0.02))
@@ -477,7 +474,7 @@ def komarula():
             head.append(lash)
         brow = tube("brow", [c + Vector((s * -0.2, -0.17, 0.27)), c + Vector((s * 0.02, -0.2, 0.42)), c + Vector((s * 0.26, -0.1, 0.4))], [0.012, 0.03, 0.008], 7, "skin")
         paint(brow, srgb("#2a0c2e"))
-        head.append(brow)
+        brows.append(brow)
         ant = [H + Vector((s * 0.2, -0.1, 0.5)), H + Vector((s * 0.55, -0.3, 0.95)), H + Vector((s * 1.0, -0.36, 1.05)), H + Vector((s * 1.25, -0.36, 0.86))]
         an = tube("an", ant, [0.035, 0.026, 0.02, 0.012], 7, "skin")
         apply(an, "SUBSURF", levels=1)
@@ -522,10 +519,23 @@ def komarula():
     paint(ti, lambda p, n_, m: mix(srgb("#c98a1c"), srgb("#ffe9a8"), smoothstep(0.4, 0.7, p.z)))
     gem = sphere("gem", 0.085, tuple(H + Vector((0, -0.62, 0.52))), (1, 0.7, 1.25), 14, 10, "crystal")
     paint(gem, srgb("#ff3b6b"))
-    head += [ti, gem]
+    jewels += [ti, gem]
     hd = join(head, "head")
+    for o in (*lids, *brows, *jewels):
+        bake_ao(o, 0.4, 0.3, 14, ground=False)
     bake_ao(hd, 0.5, 0.45, 18, ground=False)
-    child(hd, "komarula_head", (0, 0, 1.35), root)
+    neck_at = Vector((0, 0, 1.35))
+    child(hd, "komarula_head", neck_at, root)
+    # What moves on its own: the lids turn around the line through both eyes, the tiara can be lost.
+    for obj, name, at in (
+        (join(lids, "lids"), "lids", H + Vector((0, -0.41, 0.08))),
+        (brows[0], "brow_l", H + Vector((0.265, -0.55, 0.45))),
+        (brows[1], "brow_r", H + Vector((-0.265, -0.55, 0.45))),
+        (join(jewels, "tiara"), "tiara", H + Vector((0, 0, 0.45))),
+    ):
+        child(obj, f"komarula_{name}", at, root)
+        obj.parent = hd
+        obj.location = at - neck_at
 
     # Four arms with long gloves: one with a fan, one with a lorgnette.
     def arm(name, pts, pivot_at, extra=()):
@@ -572,8 +582,6 @@ def komarula():
         child(w2, f"komarula_wing2_{side}", (s * 0.25, 0.45, 0.5), root)
 
 
-komarula()
-
 # ---------------------------------------------------------------------------------- Jiskra
 
 
@@ -611,9 +619,16 @@ def jiskra():
         child(w, f"jiskra_wing_{side}", (s * 0.05, 0.06, 0.02), root)
 
 
-jiskra()
-
 if __name__ == "__main__":
+    reset()
+    small_mosquito("mosquito", False)
+    small_mosquito("mosquito_armored", True)
+    for t in "abc":
+        captain(t)
+    number_lantern()
+    komarula()
+    jiskra()
+    tidy_uv(OUT, ("eye", "film"))
     export("bugs.glb", OUT)
     if "--preview" in sys.argv:
         film = material("film")

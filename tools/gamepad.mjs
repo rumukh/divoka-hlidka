@@ -1,19 +1,19 @@
 /**
  * Can the game be played with nothing but a gamepad? Starts it for the first time and touches neither
- * keyboard nor mouse: name, story, flight, pause, settings, wardrobe, all menus.
+ * keyboard nor mouse: name, story, flight, pause, settings, results with good news, map, briefing, crew,
+ * school, wardrobe, all menus.
  *   node tools/gamepad.mjs [prefix] [--base http://127.0.0.1:4342/?debug]
  * Needs the same preview server as tools/tour.mjs. The gamepad is made up, everything behind it is real.
  */
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { chromium } from 'playwright-core';
+import { address, flyOn, LEVELS, openBrowser } from './common.mjs';
 
 const args = process.argv.slice(2);
 const prefix = args[0]?.startsWith('--') || !args[0] ? 'gamepad' : args[0];
-const base = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'http://127.0.0.1:4342/?debug';
 mkdirSync('.captures', { recursive: true });
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await openBrowser('--autoplay-policy=no-user-gesture-required');
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 let problems = 0;
 page.on('pageerror', (e) => {
@@ -75,26 +75,30 @@ const focus = () =>
 /** Everything on the open screen that the four directions do not lead to. */
 const lost = () =>
   page.evaluate(async () => {
-    const all = () => [...window.game.screen.querySelectorAll('button:not([disabled]), input, select')].filter((e) => e.offsetParent !== null);
+    const all = () => [...window.game.screen.querySelectorAll('button:not([disabled], [data-skip]), input, select, [tabindex="0"]')].filter((e) => e.offsetParent !== null);
+    const nameOf = (e) => (e.getAttribute('data-bat') || e.getAttribute('data-lesson') || e.getAttribute('aria-label') || e.textContent || e.type || '').trim().slice(0, 30);
     if (!all().includes(document.activeElement)) await window.press(13);
-    const found = new Set([document.activeElement]);
-    const open = [document.activeElement];
+    // Some screens draw their buttons anew when another thing is chosen, so names count and not the buttons.
+    const found = new Set([nameOf(document.activeElement)]);
+    const open = [nameOf(document.activeElement)];
     while (open.length > 0) {
-      const from = open.pop();
-      for (const direction of from.type === 'range' ? [12, 13] : [12, 13, 14, 15]) {
-        from.focus();
+      const name = open.pop();
+      const start = all().find((e) => nameOf(e) === name);
+      if (!start) continue;
+      for (const direction of start.type === 'range' ? [12, 13] : [12, 13, 14, 15]) {
+        (all().find((e) => nameOf(e) === name) ?? start).focus();
         await window.press(direction);
-        const to = document.activeElement;
+        const to = nameOf(document.activeElement);
         if (!found.has(to)) {
           found.add(to);
           open.push(to);
         }
       }
     }
-    return all().filter((e) => !found.has(e)).map((e) => (e.getAttribute('aria-label') || e.textContent || e.type).trim().slice(0, 30));
+    return all().map(nameOf).filter((name) => !found.has(name));
   });
 
-await page.goto(base, { timeout: 180000 });
+await page.goto(address(), { timeout: 180000 });
 await ready();
 await page.waitForTimeout(800);
 
@@ -194,34 +198,99 @@ expect('left and right move a slider', slid.to < slid.from - 0.1 && Math.abs(sli
 await shot('settings');
 await press(B);
 expect('B leads back to the pause', await page.evaluate(() => window.game.paused && !document.querySelector('.fields')));
-await page.evaluate(() => window.game.goHome());
+// To the end of the flight, and through everything that it has brought, with one button.
+await press(B);
+await flyOn(page);
+await page.waitForSelector('.results', { timeout: 30000 });
+await page.waitForTimeout(600);
+const said = [];
+for (let i = 0; i < 30 && (await page.evaluate(() => !!document.querySelector('.results [data-more]'))); i++) {
+  said.push((await focus()).name);
+  await press(A);
+  await page.waitForTimeout(150);
+}
+expect('A leads through the results and all good news', said.length > 1 && said.length < 14, said.join(' > '));
+now = await focus();
+expect('and then stands on the button that goes on', now.seen && /Další let/.test(now.name), now.name);
+await shot('results');
+await press(A);
 await page.waitForTimeout(400);
+expect('it starts the second flight', await page.waitForFunction(() => window.game.run?.id === 'grove' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
+await page.evaluate(() => window.game.goHome());
+await page.waitForTimeout(500);
 
 // The mouse was used, then somebody takes the gamepad.
-await page.locator('.home .row .btn').nth(1).click();
+await page.locator('.home [data-corner="stars"]').click();
 await page.locator('[data-back]').click();
 await page.waitForTimeout(300);
 await press(DOWN);
 expect('after a mouse click the choice is marked again', (await focus()).seen, (await focus()).name);
 await shot('title');
 
-// Every menu.
-await page.evaluate(() => {
+// Every menu, with a pilot in the middle of the world.
+await page.evaluate((flown) => {
   const p = window.game.saves.pilot;
+  for (const id of flown) p.levels[id] = { plays: 1, best: 4000, medal: 2, gems: 2, badges: ['sums'], secret: false, modes: [], air: 240 };
+  p.crew = ['usak', 'vlnka', 'vrapek'];
+  p.album = ['mlok', 'plch'];
+  window.game.adopt();
+  window.game.untold = { bats: [], feats: [], creatures: [] };
   p.dust = 3000;
-  p.levels = { cave: { plays: 1, best: 1, medal: 3, gems: 1 }, pond: { plays: 1, best: 1, medal: 2, gems: 0 } };
   window.game.saves.save();
   window.game.openTitle();
-});
-for (const [name, open] of [['the title', 'openTitle'], ['the levels', 'openLevels'], ['the wardrobe', 'openWardrobe'], ['the players', 'openPilots'], ['the page for parents', 'openParents']]) {
-  await page.evaluate((f) => window.game[f](), open);
+}, LEVELS.slice(0, 6));
+for (const [name, open, ...more] of [
+  ['the title', 'openTitle'], ['the map', 'openMap'], ['the briefing', 'openBriefing', 'cave'], ['the crew', 'openCrew'], ['the school', 'openSchool'], ['the album', 'openAlbum'],
+  ['the feats', 'openFeats'], ['the wardrobe', 'openWardrobe'], ['the star map', 'openStars'], ['the players', 'openPilots'], ['the page for parents', 'openParents'],
+]) {
+  await page.evaluate(([f, values]) => window.game[f](...values), [open, more]);
   await page.waitForTimeout(500);
-  const missing = await lost();
+  // One press on an animal of the album leads to the button that reads aloud.
+  const missing = (await lost()).filter((n) => open !== 'openAlbum' || !/Přečti/.test(n));
   expect(`everything on ${name} can be reached`, missing.length === 0, missing.slice(0, 5).join(', '));
+  if (open === 'openAlbum') {
+    await page.evaluate(() => document.querySelector('.cell[data-animal="mlok"]').focus());
+    await press(A);
+    expect('A on an animal leads to the button that reads aloud', /Přečti/.test((await focus()).name), (await focus()).name);
+  }
   if (open === 'openTitle') continue;
   await press(B);
-  expect(`B leads back from ${name}`, await page.evaluate(() => !!document.querySelector('.screen.home')));
+  expect(`B leads back from ${name}`, await page.evaluate((map) => !!document.querySelector(map ? '.trek' : '.screen.home'), open === 'openBriefing'));
 }
+await page.evaluate(() => window.game.openPatrol(() => window.game.openTitle()));
+await page.waitForTimeout(400);
+expect('everything on the night patrol can be reached', (await lost()).length === 0);
+
+// Two presses from the map into the next flight.
+await page.evaluate(() => window.game.openMap());
+await page.waitForTimeout(700);
+expect('the next flight is chosen on the map', /Starý mlýn/.test((await focus()).name), (await focus()).name);
+await press(A);
+await page.waitForTimeout(500);
+await shot('briefing');
+expect('A opens its briefing, with the big button chosen', /Letíme/.test((await focus()).name), (await focus()).name);
+await press(A);
+expect('A twice from the map starts it', await page.waitForFunction(() => window.game.run?.id === 'mill' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
+await page.evaluate(() => window.game.goHome());
+await page.waitForTimeout(500);
+
+// Another bat, and a lesson.
+await page.evaluate(() => window.game.openCrew());
+await page.waitForTimeout(500);
+await press(RIGHT);
+await press(A);
+await press(A);
+expect('another bat can be chosen', await page.evaluate(() => window.game.saves.pilot.bat === 'vlnka'));
+expect('and the choice stays marked', (await focus()).seen, (await focus()).name);
+await page.evaluate(() => window.game.openSchool());
+await page.waitForTimeout(500);
+const stones = () => page.evaluate(() => Number(document.querySelector('.stones-left').textContent));
+const had = await stones();
+await press(A);
+await press(A);
+expect('a lesson can be learnt', (await stones()) < had, `${had} stones, then ${await stones()}`);
+expect('and something is still chosen', (await focus()).name !== 'nothing', (await focus()).name);
+await page.evaluate(() => window.game.openTitle());
 
 // Twice A where a player can be deleted.
 await page.evaluate(async () => {

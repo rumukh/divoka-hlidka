@@ -2,25 +2,21 @@
  * Records what comes out of the loudspeaker while the bot plays, and measures it: does it clip, how loud
  * is it, and how far do the voices stand above music and effects? Writes a WAV file for each level and a
  * list of the spoken lines with their times (for a speech recogniser, or for your own ears).
- *   node tools/listen.mjs [prefix] [--levels cave,pond] [--seconds 150]
+ *   node tools/listen.mjs [prefix] [--levels cave,pond|all] [--seconds 150]
  * Needs the same preview server as tools/tour.mjs.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { chromium } from 'playwright-core';
+import { begin, launch, levelsOf, openBrowser, option } from './common.mjs';
 
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
 const prefix = args[0]?.startsWith('--') || !args[0] ? 'listen' : args[0];
-const levels = option('levels', 'cave,pond,town,storm').split(',');
+const levels = levelsOf('cave,mine,mill,castle,storm');
 const seconds = Number(option('seconds', '150'));
 mkdirSync('.captures', { recursive: true });
 
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await openBrowser('--autoplay-policy=no-user-gesture-required');
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('[pageerror]', String(e.stack ?? e).slice(0, 600)));
 // Whatever goes to the loudspeaker can be tapped here.
@@ -32,21 +28,7 @@ await page.addInitScript(() => {
     return connect.call(this, to, ...rest);
   };
 });
-await page.goto(option('base', 'http://127.0.0.1:4342/?debug'), { timeout: 180000 });
-const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
-await ready();
-await page.fill('input[type=text]', 'Blesk');
-await page.keyboard.press('Enter');
-await page.waitForTimeout(500);
-await page.evaluate(() => {
-  const p = window.game.saves.pilot;
-  p.seen.push('intro');
-  const done = { plays: 1, best: 1, medal: 1, gems: 0 };
-  p.levels = { cave: { ...done }, pond: { ...done }, town: { ...done } };
-  window.game.saves.save();
-});
-await page.reload();
-await ready();
+await begin(page);
 await page.mouse.click(700, 60);
 await page.waitForTimeout(800);
 
@@ -107,10 +89,7 @@ console.log(JSON.stringify(await page.evaluate(install)));
 
 const db = (v) => (v > 0 ? (20 * Math.log10(v)).toFixed(1) : '-inf');
 for (const level of levels) {
-  await page.evaluate((id) => {
-    window.game.launch(id);
-  }, level);
-  await page.waitForFunction((id) => window.game.run?.id === id && !window.game.busy, level, { timeout: 120000 });
+  await launch(page, level);
   await page.evaluate(() => {
     for (const list of Object.values(window.tapes)) list.length = 0;
     window.lines.length = 0;

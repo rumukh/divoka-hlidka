@@ -8,56 +8,28 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { chromium } from 'playwright-core';
+import { begin, launch, levelsOf, openBrowser, option } from './common.mjs';
 
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
 const [width, height] = option('size', '1280x720').split('x').map(Number);
-const base = option('base', 'http://127.0.0.1:4342/?debug');
 const prefix = args[0]?.startsWith('--') ? 'tour' : (args[0] ?? 'tour');
 const places = option('places', '').split(',').filter(Boolean).map((p) => p.split(':'));
-const levels = places.length ? [...new Set(places.map(([level]) => level))] : option('levels', 'cave,pond,town,storm').split(',');
+const levels = places.length ? [...new Set(places.map(([level]) => level))] : levelsOf('all');
 const parts = option('at', '0.35').split(',').map(Number);
 const only = option('sections', '').split(',').filter(Boolean).map(Number);
 const quality = option('quality', 'high');
 const hud = option('hud', '1') !== '0';
 mkdirSync('.captures', { recursive: true });
 
-const browser = await chromium.launch({
-  channel: 'msedge',
-  headless: true,
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--disable-gpu-vsync', '--disable-frame-rate-limit'],
-});
+const browser = await openBrowser('--disable-gpu-vsync', '--disable-frame-rate-limit');
 const page = await browser.newPage({ viewport: { width, height } });
 page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && !/X3595|X4122|404/.test(m.text()) && console.log(`[${m.type()}]`, m.text().slice(0, 700)));
 page.on('pageerror', (e) => console.log('[pageerror]', String(e.stack ?? e).slice(0, 900)));
-const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
 
-await page.goto(base, { timeout: 180000 });
-await ready();
-await page.waitForTimeout(500);
-await page.fill('input[type=text]', 'Blesk');
-await page.keyboard.press('Enter');
-await page.waitForTimeout(800);
-await page.evaluate((q) => {
-  const { game } = window;
-  const p = game.saves.pilot;
-  p.settings.quality = q;
-  p.seen.push('intro');
-  p.levels = { cave: { plays: 1, best: 1, medal: 1, gems: 0 }, pond: { plays: 1, best: 1, medal: 1, gems: 0 }, town: { plays: 1, best: 1, medal: 1, gems: 0 } };
-  game.saves.save();
-}, quality);
-await page.reload({ timeout: 180000 });
-await ready();
+await begin(page, { quality });
 
 for (const level of levels) {
-  await page.evaluate((id) => {
-    window.game.launch(id);
-  }, level);
-  await page.waitForFunction(() => window.game.run && !window.game.busy, null, { timeout: 300000 });
+  await launch(page, level);
   await page.waitForTimeout(900);
   const sections = await page.evaluate((show) => {
     const { game } = window;
@@ -81,7 +53,6 @@ for (const level of levels) {
         const { run, stage } = game;
         const { flight, show, hud: head } = run;
         const step = 1 / 60;
-        const { boss } = show.scenery;
         let nearest = Infinity;
         let n = 0;
         while (flight.s < goal && !flight.finished && n < 60 * 240) {
@@ -92,7 +63,8 @@ for (const level of levels) {
             head.handle(e);
           }
           show.update(step, 0);
-          if (boss?.root.visible) nearest = Math.min(nearest, boss.root.position.distanceTo(stage.camera.position));
+          const { body } = show.foes;
+          if (body?.visible && flight.duel.foe?.mode !== 'charge') nearest = Math.min(nearest, body.position.distanceTo(stage.camera.position));
           n++;
           if (n % 600 === 0) await new Promise((r) => setTimeout(r));
         }

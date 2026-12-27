@@ -1,90 +1,139 @@
 /**
  * Development only: a bot flies a level to a place and the picture is drawn there.
- * fly.html?level=cave&s=600           position in units
+ * fly.html?level=cave&s=600               position in units
  * fly.html?level=cave&challenge=2&t=1.5   1.5 s into the second challenge
- * Extra: quality, fur, wings, hat, live, echo (seconds since an echo)
+ * fly.html?level=rapids&way=1&s=120       a place in the first secret passage
+ * fly.html?level=gallery&show=wall.web&far=45   one look from so far away (see gallery.ts)
+ * Extra: quality, fur, wings, hat, neck, bat, live, echo (seconds since an echo), jump (goes there at once,
+ * without flying), gentle, dark, mirror, wild, explore (the bot looks for passages), child (it has slow
+ * hands), plain (the simple scenery of the gallery)
  */
-import { Bot } from '../game/bot';
+import { Bot, CHILD } from '../game/bot';
 import { Flight, STEP } from '../game/flight';
 import { LEVELS } from '../game/levels';
 import { DEFAULT_LOOK } from '../game/looks';
-import type { LevelDef, LevelId } from '../game/types';
-import { modelsOf, sceneryOf } from '../view/scenes';
+import { type ModeId, setUp } from '../game/modes';
+import { gapTo, jetAt } from '../game/obstacles';
+import { combine } from '../game/perks';
+import type { HeroId, LevelDef, LevelId } from '../game/types';
+import { modelsOf, sceneryFor } from '../view/scenes';
 import { Show } from '../view/show';
 import { type QualityLevel, Stage } from '../view/stage';
 import { FixedTasks } from './fixed-tasks';
+import { GALLERY, PlainScenery, PLACES } from './gallery';
 
 const q = new URLSearchParams(location.search);
 const num = (name: string, fallback: number): number => Number(q.get(name) ?? fallback);
-const id = (q.get('level') ?? 'cave') as LevelId;
-const level = LEVELS[id] as LevelDef;
+const id = q.get('level') ?? 'cave';
+const gallery = id === 'gallery';
+const mode: ModeId = q.has('mirror') ? 'mirror' : q.has('dark') ? 'dark' : q.has('wild') ? 'wild' : 'normal';
+const { level, pace, dark } = setUp(gallery ? GALLERY : (LEVELS[id as LevelId] as LevelDef), mode, q.has('gentle'));
+const plain = gallery || q.has('plain');
 const stage = new Stage(document.getElementById('c') as HTMLCanvasElement, (q.get('quality') ?? 'high') as QualityLevel, true);
 stage.resize(innerWidth, innerHeight);
 const missing: string[] = [];
+const groups = new Set([...modelsOf(level), ...(plain ? (['cave', 'trees', 'pond', 'town', 'storm', 'hazards'] as const) : [])]);
 await Promise.all([
   stage.loadCore(),
-  ...modelsOf(level).map((g) =>
+  ...[...groups].map((g) =>
     stage.assets.group(g).catch(() => {
       missing.push(g);
     }),
   ),
 ]);
-if (missing.length) {
-  console.warn('missing models', missing.join());
-  const { CylinderGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial } = await import('three');
-  const shapes: Record<string, [string, number, number, boolean]> = {
-    stalactite_a: ['rock', 7, 1.2, true], stalactite_b: ['rock', 11, 1.5, true], stalactite_c: ['rock', 16, 1.8, true],
-    stalagmite_a: ['rock', 4, 1.2, false], stalagmite_b: ['rock', 7, 1.6, false], stalagmite_c: ['rock', 11, 2, false],
-    pillar_a: ['rock', 28, 2.2, false], pillar_b: ['rock', 28, 2.2, false],
-    crystal_a: ['crystal', 3, 0.8, false], crystal_b: ['crystal', 5.5, 1.1, false], crystal_c: ['crystal', 9, 1.2, false], crystal_d: ['crystal', 1.3, 0.4, false],
-    mushroom_a: ['cap', 5.5, 1, false], mushroom_b: ['cap', 3.5, 1, false], rock_a: ['rock', 2, 1.5, false], rock_b: ['rock', 2, 1.5, false], rock_c: ['rock', 2, 1.5, false], rock_d: ['rock', 2, 1.5, false],
-    bathouse_a: ['wood', 5, 1.4, true], bathouse_b: ['wood', 5, 1.4, true], bathouse_c: ['wood', 5, 1.4, true], lantern_a: ['glow', 1.2, 0.3, true], ropebridge: ['wood', 0.4, 6, false],
-    spruce_lod: ['skin', 26, 4, false], oak_lod: ['skin', 22, 7, false], birch_lod: ['skin', 18, 4, false], linden_lod: ['skin', 16, 5, false], spruce_far: ['skin', 22, 4, false], round_far: ['skin', 16, 5, false],
-  };
-  for (const [name, [material, height, radius, hang]] of Object.entries(shapes)) {
-    if (stage.assets.has(name)) continue;
-    const g = new CylinderGeometry(hang ? radius : radius * 0.12, hang ? 0.05 : radius, height, 9, 3);
-    g.translate(0, hang ? -height / 2 : height / 2, 0);
-    g.setAttribute('color', new Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(0.55), 3));
-    const m = new MeshBasicMaterial();
-    m.name = material;
-    stage.assets.register(name, new Mesh(g, m));
-  }
+if (missing.length) console.warn('missing models', missing.join());
+
+const scenery = plain ? (context: ConstructorParameters<typeof PlainScenery>[0]) => new PlainScenery(context) : await sceneryFor(level);
+
+/** Shield and echo of the later game, for pictures: shields=2. */
+const perks = combine({ shields: num('shields', 0) });
+
+function build(): { flight: Flight; show: Show } {
+  const flight = new Flight(level, new FixedTasks(), 'preview', { pace, perks });
+  const began = performance.now();
+  const show = new Show(stage, flight, level, {
+    look: { ...DEFAULT_LOOK, fur: q.get('fur') ?? DEFAULT_LOOK.fur, wings: q.get('wings') ?? DEFAULT_LOOK.wings, hat: q.get('hat'), neck: q.get('neck') },
+    lang: () => 'cs',
+    scenery,
+    gentle: q.has('gentle'),
+    dark,
+    ...(q.has('bat') ? { bat: q.get('bat') as HeroId } : {}),
+  });
+  console.info(`scene built in ${Math.round(performance.now() - began)} ms`);
+  return { flight, show };
 }
-const scenery = await sceneryOf(level.chapter);
-const flight = new Flight(level, new FixedTasks(), 'preview');
-const began = performance.now();
-const show = new Show(stage, flight, level, {
-  look: { ...DEFAULT_LOOK, fur: q.get('fur') ?? DEFAULT_LOOK.fur, wings: q.get('wings') ?? DEFAULT_LOOK.wings, hat: q.get('hat'), neck: q.get('neck') },
-  lang: () => 'cs',
-  scenery,
-  gentle: false,
-});
-console.info(`scene built in ${Math.round(performance.now() - began)} ms`);
+let { flight, show } = build();
 stage.sky.phase = num('phase', 0.35);
-const bot = new Bot(flight, { think: 9999 });
-const thinkers = new Bot(flight, { think: 0.3 });
-const wantedS = num('s', q.has('challenge') ? 1e9 : 0);
-const wantedChallenge = num('challenge', 0);
-let into = 0;
+
+const options = q.has('child') ? CHILD : { think: 0.3 };
+let pilot = new Bot(flight, { ...options, explore: q.has('explore') || q.has('way') });
+const waits = new Bot(flight, { think: 9999 });
 let frames = 0;
-const advance = (): boolean => {
-  const c = flight.challenge;
-  const here = c !== null && c.id === wantedChallenge;
-  const input = (here ? bot : thinkers).next(STEP);
-  flight.step(input);
+
+/** One step of the flight and of the picture. */
+function step(steer = true): void {
+  flight.step(steer ? pilot.next(STEP) : { x: 0, y: 0, dash: false, echo: false, turbo: false });
   stage.tick(STEP);
   for (const e of flight.events.splice(0)) show.handle(e);
   show.update(STEP, 0);
   frames++;
-  if (here) {
-    if (!c.revealed && into > 0.4) c.revealed = true;
-    into += STEP;
-    return into < num('t', 1.6);
+}
+
+/** Puts the hero somewhere at once; nothing on the way there happens. */
+function jump(s: number, x = 0, y = 0): void {
+  const way = flight.ways[flight.way] as (typeof flight.ways)[number];
+  way.first = 0;
+  way.section = Math.max(-1, way.path.section(s) - 1);
+  way.queue.length = 0;
+  Object.assign(flight, { s, x, y, vx: 0, vy: 0, challenge: null, chaser: null, hurt: 0, safe: 0, boost: 0, turbo: 0 });
+}
+
+/** Into a secret passage, as if through its door. */
+function enter(secret: number): void {
+  const door = (flight.ways[0] as (typeof flight.ways)[number]).entities.find((e) => e.kind === 'door' && e.secret === secret);
+  if (!door) {
+    console.warn(`no door leads into passage ${secret + 1}`);
+    return;
   }
-  return flight.s < wantedS && !flight.finished && frames < 60 * 900;
-};
-while (advance());
+  jump(door.s - 30, door.x, door.y);
+  for (let i = 0; i < 40; i++) step(false);
+  door.hidden = false;
+  door.needs = null;
+  flight.s = door.s - 1.2;
+  flight.x = door.x;
+  flight.y = door.y;
+  step(false);
+}
+
+if (q.has('way') && flight.ways.length > 1 && num('way', 1) > 0) enter(num('way', 1) - 1);
+const shown = q.get('show');
+const place = PLACES.find((p) => p.name === shown);
+if (shown && !place) console.warn(`no look ${shown}; there are ${PLACES.map((p) => p.name).join(' ')}`);
+if (place) {
+  jump(place.s - num('far', 45) - 14);
+  while (flight.s < place.s - num('far', 45)) step(false);
+} else if (q.has('jump')) {
+  jump(num('s', 0) - 12);
+  while (flight.s < num('s', 0)) step(false);
+} else {
+  const wantedS = num('s', q.has('challenge') ? 1e9 : 0);
+  const wantedChallenge = num('challenge', 0);
+  let into = 0;
+  while (frames < 60 * 900 && !flight.finished) {
+    const c = flight.challenge;
+    if (c !== null && c.id === wantedChallenge) {
+      if (into >= num('t', 1.6)) break;
+      if (!c.revealed && into > 0.4) c.revealed = true;
+      into += STEP;
+      flight.step(waits.next(STEP));
+      stage.tick(STEP);
+      for (const e of flight.events.splice(0)) show.handle(e);
+      show.update(STEP, 0);
+      frames++;
+    } else if (flight.s < wantedS) step();
+    else break;
+  }
+}
 if (q.has('echo')) {
   flight.echoWait = 0;
   for (let i = 0; i < num('echo', 0.6) / STEP; i++) {
@@ -99,7 +148,30 @@ show.render();
 const info = stage.renderer.info;
 console.info(`post speed=${stage.post.settings.speed.toFixed(2)} dof=${stage.post.settings.dof.toFixed(2)} focus=${stage.post.settings.focus.toFixed(1)} exposure=${stage.post.settings.exposure.toFixed(2)}`);
 console.info(`s=${Math.round(flight.s)} calls=${info.render.calls} triangles=${info.render.triangles} programs=${info.programs?.length}`);
-Object.assign(window, { stage, flight, show });
+
+/** For the tools: everything needed to look at places one after another. */
+const fly = {
+  stage,
+  places: PLACES,
+  get flight() {
+    return flight;
+  },
+  get show() {
+    return show;
+  },
+  step,
+  jump,
+  enter,
+  jetAt,
+  gapTo,
+  /** Starts the flight anew, as the game does it. */
+  again(): void {
+    show.dispose();
+    ({ flight, show } = build());
+    pilot = new Bot(flight, { ...options, explore: q.has('explore') });
+  },
+};
+Object.assign(window, { stage, flight, show, fly });
 if (q.has('live')) {
   let last = performance.now();
   let acc = 0;
@@ -108,7 +180,7 @@ if (q.has('live')) {
     last = now;
     acc += dt;
     while (acc >= STEP) {
-      flight.step(thinkers.next(STEP));
+      flight.step(pilot.next(STEP));
       for (const e of flight.events.splice(0)) show.handle(e);
       acc -= STEP;
     }

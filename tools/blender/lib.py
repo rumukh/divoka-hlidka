@@ -301,6 +301,73 @@ def displace(obj, amount, scale=1.0, octaves=3, seed=0.0, along=None):
     return obj
 
 
+def curve(points, t):
+    """Point at `t` (0 to 1) of a smooth line through `points`."""
+    path = [Vector(p) for p in points]
+    n = len(path) - 1
+    k = min(int(t * n), n - 1)
+    f = t * n - k
+    p0, p1, p2, p3 = path[max(k - 1, 0)], path[k], path[k + 1], path[min(k + 2, n)]
+    return 0.5 * ((2 * p1) + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f**3)
+
+
+def plume(name, points, width, colors, rings=30, around=8, seed=0, mat="petal", core=0.5, droop=0.35, long=1.0):
+    """An ostrich plume along `points`: a soft swirled body, and barbs that hang over at their tips."""
+    rng = random.Random(seed)
+    dark, light = srgb(colors[0]), srgb(colors[1])
+
+    def full(t):
+        return (0.4 + 0.6 * math.sin(math.pi * min(1, 0.1 + 0.78 * t)) ** 0.8) * (1 - 0.85 * smoothstep(0.72, 1.0, t) ** 1.5)
+
+    n = 40
+    line = [curve(points, i / n) for i in range(n + 1)]
+    body = tube("body", line, [width * core * full(i / n) + 0.002 for i in range(n + 1)], 14, mat, twist=0.12)
+    tones = {}
+    for i, v in enumerate(body.data.vertices):
+        ring, s = divmod(i, 14)
+        wave = math.sin(s / 14 * math.pi * 2 * 4 + ring * 0.12 * 4)
+        c = line[min(ring, n)]
+        v.co = c + (v.co - c) * (1 + 0.16 * wave)
+        tones[i] = mix(dark, light, 0.42 + 0.4 * wave)
+    layer = body.data.color_attributes.new(COLOR, "FLOAT_COLOR", "CORNER")
+    for poly in body.data.polygons:
+        for li in poly.loop_indices:
+            layer.data[li].color = (*tones[body.data.loops[li].vertex_index], 1.0)
+    shade_smooth(body)
+
+    verts, faces, tone = [], [], []
+    for i in range(rings):
+        t = (i + 0.3) / rings
+        root = curve(points, t)
+        along = (curve(points, min(1, t + 0.02)) - curve(points, max(0, t - 0.02))).normalized()
+        side = (Vector((1, 0, 0)) - along * along.x).normalized()
+        up = side.cross(along).normalized()
+        reach = width * full(t) * long
+        for s in range(around):
+            turn = 2 * math.pi * (s + 0.5 * (i % 2) + 0.3 * rng.random()) / around
+            out = side * math.cos(turn) + up * math.sin(turn)
+            d = (out + along * (0.75 + 0.5 * rng.random())).normalized()
+            size = reach * (0.85 + 0.35 * rng.random())
+            across = along.cross(out).normalized()
+            w = size * 0.3
+            start = len(verts)
+            shadeof = 0.35 + 0.35 * rng.random()
+            for k in range(6):
+                q = k / 5
+                c = root + out * width * core * full(t) * 0.7 + d * size * q + Vector((0, 0, -droop * size * q * q)) - out * 0.25 * size * q * q
+                half = across * w * (1 - q**2.4) * 0.5
+                verts += [c - half, c + half]
+                tone += [mix(dark, light, shadeof + 0.65 * q)] * 2
+            for k in range(5):
+                a = start + k * 2
+                faces.append((a, a + 1, a + 3, a + 2))
+    blades = from_data(name, verts, faces, mat)
+    layer = blades.data.color_attributes.new(COLOR, "FLOAT_COLOR", "CORNER")
+    for poly in blades.data.polygons:
+        for li in poly.loop_indices:
+            layer.data[li].color = (*tone[blades.data.loops[li].vertex_index], 1.0)
+    return join([body, blades], name)
+
 def voxel_union(objs, name, voxel=0.03, smooth=4, factor=0.5, mat=None):
     """Melts overlapping solids into one organic body."""
     out = join(objs, name)
@@ -420,6 +487,30 @@ def box_uv(obj, scale=1.0, only=None):
             uv.data[li].uv = (w[0] * scale, w[1] * scale)
     return obj
 
+
+def tidy_uv(objs, keep=()):
+    """Takes away texture coordinates that nobody needs. They split the vertices and double the file.
+
+    `keep`: names of the materials that do need them.
+    """
+    stack = list(objs)
+    while stack:
+        obj = stack.pop()
+        stack.extend(obj.children)
+        if obj.type != "MESH":
+            continue
+        mesh = obj.data
+        names = [m.name.split(".")[0] if m else "" for m in mesh.materials] or [""]
+        if not any(n in keep for n in names):
+            while mesh.uv_layers:
+                mesh.uv_layers.remove(mesh.uv_layers[0])
+        elif mesh.uv_layers:
+            uv = mesh.uv_layers[0]
+            for poly in mesh.polygons:
+                if names[min(poly.material_index, len(names) - 1)] not in keep:
+                    for li in poly.loop_indices:
+                        uv.data[li].uv = (0.0, 0.0)
+    return objs
 
 # --------------------------------------------------------------------------------- output
 

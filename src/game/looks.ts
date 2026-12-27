@@ -1,6 +1,7 @@
 import type { Text } from '../learn/types';
+import type { Goal } from './progress';
 
-/** Everything the hero can wear. Prices are in stardust. */
+/** Everything the bats can wear. Prices are in stardust: one run through the world buys about half of it. */
 
 export type LookSlot = 'fur' | 'wings' | 'hat' | 'neck' | 'trail';
 
@@ -10,7 +11,9 @@ export interface LookItem {
   name: Text;
   price: number;
   /** Shown in the wardrobe but sold only after this condition holds. */
-  needs?: { level: string; medal?: 1 | 2 | 3 | 4 } | { stars: number };
+  needs?: { level: string; medal?: 1 | 2 | 3 | 4 } | { stars: number } | Goal;
+  /** The condition in words, where it is a goal. */
+  quest?: Text;
 }
 
 export interface FurLook {
@@ -19,6 +22,10 @@ export interface FurLook {
   dark: string;
   ear: string;
   iris: string;
+  /** Drawing in the fur, in the dark colour. */
+  marks?: 'stripes' | 'spots';
+  /** Shimmer over the hair where it turns away from the eye. */
+  sheen?: string;
 }
 
 export interface WingLook {
@@ -33,7 +40,7 @@ export interface WingLook {
 
 export interface TrailLook {
   colors: [string, string, string];
-  /** Shape of the particles: 0 spark, 1 star, 2 heart, 3 bubble, 4 snowflake, 5 note. */
+  /** Shape of the particles: 0 spark, 1 star, 2 heart, 3 bubble, 4 snowflake, 5 note, 6 streak. */
   shape: number;
 }
 
@@ -46,6 +53,17 @@ export const FURS: Record<string, FurLook> = {
   snow: { base: '#e9edf8', belly: '#ffffff', dark: '#a3b0d6', ear: '#ffc9d6', iris: '#59a8ff' },
   mint: { base: '#5cbfa8', belly: '#e9fff2', dark: '#2a6f74', ear: '#ffc4b0', iris: '#ff9a4d' },
   ember: { base: '#c9503a', belly: '#ffe0bd', dark: '#5e2233', ear: '#ffb08a', iris: '#ffe14d' },
+  candy: { base: '#ff9fcf', belly: '#c9f0ff', dark: '#b07cf0', ear: '#ffe0a8', iris: '#5fd0ff', sheen: '#8fd8ff' },
+  panther: { base: '#3b3a5c', belly: '#6a6794', dark: '#201d3a', ear: '#a884c8', iris: '#a8ff5a', marks: 'spots', sheen: '#6f8cff' },
+  tiger: { base: '#f0913a', belly: '#fff6e2', dark: '#3a1d24', ear: '#ffc0a0', iris: '#7dff8a', marks: 'stripes' },
+  // By nature: the other bats of the patrol.
+  vlnka: { base: '#9d7a62', belly: '#eaf0fa', dark: '#6a4c42', ear: '#f0b8ae', iris: '#6fc4ff' },
+  vrapek: { base: '#b9a59c', belly: '#f6ece2', dark: '#7b6a72', ear: '#f2b6b4', iris: '#c9a2ff' },
+  rezek: { base: '#c2571f', belly: '#ef9a55', dark: '#4a2224', ear: '#b06a58', iris: '#a5e84a' },
+  siska: { base: '#96613c', belly: '#f2d49a', dark: '#4a2a24', ear: '#a8705c', iris: '#ffc23d' },
+  fousek: { base: '#94867c', belly: '#fdf6ea', dark: '#574a4a', ear: '#e8b5a4', iris: '#7fb4c8' },
+  tlapka: { base: '#6d4a44', belly: '#c79a78', dark: '#3a2530', ear: '#8f5f66', iris: '#4fe8d0' },
+  luna: { base: '#a4b4dc', belly: '#ccd6f0', dark: '#5f7cd8', ear: '#d8aede', iris: '#8fb4ff', sheen: '#4a6cff' },
 };
 
 export const WINGS: Record<string, WingLook> = {
@@ -57,6 +75,16 @@ export const WINGS: Record<string, WingLook> = {
   hearts: { pattern: 5, root: '#7a1f5c', tip: '#ff6fae', glow: '#ffd1e6', power: 1.0 },
   galaxy: { pattern: 6, root: '#1a1048', tip: '#7a2fd0', glow: '#ff8df0', power: 1.5 },
   rainbow: { pattern: 7, root: '#3a2f8f', tip: '#ffffff', glow: '#ffffff', power: 0.9 },
+  dragon: { pattern: 11, root: '#0d4a3a', tip: '#2fd06a', glow: '#ffe27a', power: 1.1 },
+  frost: { pattern: 15, root: '#123a7a', tip: '#3f86c0', glow: '#dff4ff', power: 0.6 },
+  // By nature: the other bats of the patrol.
+  vlnka: { pattern: 9, root: '#3a4a72', tip: '#8fb4c8', glow: '#c8f0ff', power: 0.7 },
+  vrapek: { pattern: 10, root: '#4a3a5c', tip: '#b48fa8', glow: '#ffd0c8', power: 0.6 },
+  rezek: { pattern: 12, root: '#3a1a1c', tip: '#d8602a', glow: '#ffb04a', power: 0.8 },
+  siska: { pattern: 11, root: '#4a2a1c', tip: '#b8834a', glow: '#ffd98a', power: 0.6 },
+  fousek: { pattern: 13, root: '#3f3f58', tip: '#c8a88f', glow: '#ffe2b8', power: 0.5 },
+  tlapka: { pattern: 14, root: '#2c1a3c', tip: '#8a4a80', glow: '#7dffe0', power: 0.9 },
+  luna: { pattern: 8, root: '#1f2a86', tip: '#5a55c8', glow: '#dfe9ff', power: 0.95 },
 };
 
 export const TRAILS: Record<string, TrailLook> = {
@@ -66,53 +94,71 @@ export const TRAILS: Record<string, TrailLook> = {
   bubbles: { colors: ['#b8f4ff', '#6fd8ff', '#e4fbff'], shape: 3 },
   snow: { colors: ['#ffffff', '#d6ecff', '#a8d4ff'], shape: 4 },
   music: { colors: ['#8dffb8', '#ffe27a', '#ff8df0'], shape: 5 },
+  sparkler: { colors: ['#ffffff', '#ffd76a', '#ff8a4a'], shape: 6 },
+  rainbow: { colors: ['#ff6a8a', '#7dff9a', '#6ab4ff'], shape: 0 },
 };
 
-const item = (slot: LookSlot, id: string, cs: string, en: string, price: number, needs?: LookItem['needs']): LookItem => ({
+const item = (slot: LookSlot, id: string, cs: string, en: string, price: number, needs?: LookItem['needs'], quest?: readonly [cs: string, en: string]): LookItem => ({
   id,
   slot,
   name: { cs, en },
   price,
   ...(needs ? { needs } : {}),
+  ...(quest ? { quest: { cs: quest[0], en: quest[1] } } : {}),
 });
 
+/** What the wardrobe shows. The natural looks of the bats are not among it: they belong to their bat. */
 export const LOOK_ITEMS: readonly LookItem[] = [
   item('fur', 'chestnut', 'Kaštanový', 'Chestnut', 0),
   item('fur', 'midnight', 'Půlnoční', 'Midnight', 0),
   item('fur', 'lilac', 'Šeříkový', 'Lilac', 0),
-  item('fur', 'rose', 'Růžový', 'Rose', 250),
-  item('fur', 'honey', 'Medový', 'Honey', 250),
-  item('fur', 'mint', 'Mátový', 'Mint', 350),
-  item('fur', 'ember', 'Ohnivý', 'Ember', 450, { level: 'town' }),
-  item('fur', 'snow', 'Sněhový', 'Snow', 600, { level: 'pond' }),
+  item('fur', 'rose', 'Růžový', 'Rose', 500),
+  item('fur', 'honey', 'Medový', 'Honey', 500),
+  item('fur', 'mint', 'Mátový', 'Mint', 600),
+  item('fur', 'candy', 'Cukrový', 'Candy', 900),
+  item('fur', 'snow', 'Sněhový', 'Snow', 1000, { level: 'pond' }),
+  item('fur', 'ember', 'Ohnivý', 'Ember', 800, { level: 'town' }),
+  item('fur', 'panther', 'Panteří', 'Panther', 1200, { what: 'secrets', goal: 5 }, ['Najdi pět tajných chodeb.', 'Find five secret passages.']),
+  item('fur', 'tiger', 'Tygří', 'Tiger', 1500, { what: 'foes', goal: 2 }, ['Poraz dva velké kapitány.', 'Beat two of the big captains.']),
 
   item('wings', 'dusk', 'Soumrak', 'Dusk', 0),
-  item('wings', 'stars', 'Hvězdná obloha', 'Starry sky', 200),
-  item('wings', 'butterfly', 'Motýl', 'Butterfly', 300),
-  item('wings', 'hearts', 'Srdíčka', 'Hearts', 300),
-  item('wings', 'flames', 'Plameny', 'Flames', 450, { level: 'pond' }),
-  item('wings', 'aurora', 'Polární záře', 'Aurora', 600, { level: 'town' }),
-  item('wings', 'rainbow', 'Duha', 'Rainbow', 700, { stars: 30 }),
-  item('wings', 'galaxy', 'Galaxie', 'Galaxy', 900, { level: 'storm' }),
+  item('wings', 'stars', 'Hvězdná obloha', 'Starry sky', 500),
+  item('wings', 'butterfly', 'Motýl', 'Butterfly', 600),
+  item('wings', 'hearts', 'Srdíčka', 'Hearts', 600),
+  item('wings', 'flames', 'Plameny', 'Flames', 800, { level: 'pond' }),
+  item('wings', 'aurora', 'Polární záře', 'Aurora', 1000, { level: 'town' }),
+  item('wings', 'frost', 'Ledové květy', 'Frost flowers', 1100, { what: 'nights', goal: 3 }, ['Leť na tři noční hlídky.', 'Fly three night patrols.']),
+  item('wings', 'rainbow', 'Duha', 'Rainbow', 1200, { stars: 30 }),
+  item('wings', 'dragon', 'Dračí šupiny', 'Dragon scales', 2000, { what: 'gold3', goal: 8 }, ['Získej osm zlatých medailí.', 'Win eight gold medals.']),
+  item('wings', 'galaxy', 'Galaxie', 'Galaxy', 3000, { level: 'storm' }),
 
-  item('hat', 'bow', 'Mašle', 'Bow', 120),
-  item('hat', 'goggles', 'Pilotní brýle', 'Pilot goggles', 180),
-  item('hat', 'wreath', 'Věneček', 'Flower wreath', 220),
-  item('hat', 'cap', 'Kšiltovka', 'Cap', 220),
-  item('hat', 'headphones', 'Sluchátka', 'Headphones', 320),
-  item('hat', 'witch', 'Čarodějnický klobouk', 'Witch hat', 400, { level: 'cave', medal: 3 }),
-  item('hat', 'crown', 'Koruna', 'Crown', 800, { level: 'storm' }),
+  item('hat', 'bow', 'Mašle', 'Bow', 300),
+  item('hat', 'goggles', 'Pilotní brýle', 'Pilot goggles', 350),
+  item('hat', 'wreath', 'Věneček', 'Flower wreath', 400),
+  item('hat', 'cap', 'Kšiltovka', 'Cap', 400),
+  item('hat', 'headphones', 'Sluchátka', 'Headphones', 500),
+  item('hat', 'propeller', 'Čepice s vrtulkou', 'Propeller cap', 600),
+  item('hat', 'mushroom', 'Muchomůrka', 'Toadstool', 500, { level: 'grove' }),
+  item('hat', 'miner', 'Hornická přilba', 'Miner helmet', 600, { level: 'mine' }),
+  item('hat', 'witch', 'Čarodějnický klobouk', 'Witch hat', 700, { level: 'cave', medal: 3 }),
+  item('hat', 'sailor', 'Námořnická čepice', 'Sailor hat', 600, { level: 'deep' }),
+  item('hat', 'knight', 'Rytířská přilba', 'Knight helmet', 900, { level: 'castle' }),
+  item('hat', 'crown', 'Koruna', 'Crown', 2000, { level: 'storm' }),
 
-  item('neck', 'scarf', 'Pruhovaná šála', 'Striped scarf', 150),
-  item('neck', 'bowtie', 'Motýlek', 'Bow tie', 150),
-  item('neck', 'medal', 'Měsíční medailon', 'Moon medallion', 500, { stars: 20 }),
+  item('neck', 'scarf', 'Pruhovaná šála', 'Striped scarf', 300),
+  item('neck', 'bowtie', 'Motýlek', 'Bow tie', 300),
+  item('neck', 'bell', 'Rolnička', 'Little bell', 400),
+  item('neck', 'star', 'Hvězdný přívěsek', 'Star pendant', 700, { what: 'gold', goal: 5 }, ['Chyť pět zlatých komárů.', 'Catch five golden mosquitoes.']),
+  item('neck', 'medal', 'Měsíční medailon', 'Moon medallion', 800, { stars: 20 }),
 
   item('trail', 'dust', 'Hvězdný prach', 'Stardust', 0),
-  item('trail', 'stars', 'Hvězdičky', 'Little stars', 200),
-  item('trail', 'hearts', 'Srdíčka', 'Hearts', 250),
-  item('trail', 'bubbles', 'Bublinky', 'Bubbles', 250),
-  item('trail', 'snow', 'Sněhové vločky', 'Snowflakes', 300),
-  item('trail', 'music', 'Notičky', 'Music notes', 400, { level: 'pond' }),
+  item('trail', 'stars', 'Hvězdičky', 'Little stars', 400),
+  item('trail', 'hearts', 'Srdíčka', 'Hearts', 450),
+  item('trail', 'bubbles', 'Bublinky', 'Bubbles', 450),
+  item('trail', 'snow', 'Sněhové vločky', 'Snowflakes', 500),
+  item('trail', 'music', 'Notičky', 'Music notes', 600, { level: 'pond' }),
+  item('trail', 'sparkler', 'Prskavka', 'Sparkler', 800, { level: 'market' }),
+  item('trail', 'rainbow', 'Duhový prach', 'Rainbow dust', 900, { what: 'badges', goal: 15 }, ['Získej patnáct odznaků.', 'Earn fifteen badges.']),
 ];
 
 export interface HeroLook {

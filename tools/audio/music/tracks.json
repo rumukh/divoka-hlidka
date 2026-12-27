@@ -1,5 +1,5 @@
 {
-  "_about": "Captions and settings for the ACE-Step 1.5 takes. All keys belong to the C major / A minor family so that the pentatonic sound effects fit. `takes` are seeds, `use` is the chosen one, `loop` lies roughly there (seconds in the take). The first victory entry only supplies the ending of the second.",
+  "_about": "Captions and settings for the ACE-Step 1.5 takes. All keys contain the notes C D E G A, so that the pentatonic sound effects fit. `takes` are seeds, `use` is the chosen one, `loop` lies roughly there (seconds in the take). The first victory entry only supplies the ending of the second.",
   "tracks": [
     {
       "id": "title",
@@ -140,6 +140,263 @@
         7.73,
         76.32
       ]
+    },
+    {
+      "id": "grove",
+      "bpm": 126,
+      "key": "F major",
+      "time": "3/4",
+      "seconds": 170,
+      "takes": [
+        3101,
+        3102,
+        3103
+      ],
+      "use": 3101,
+      "begin": 12.0,
+      "loop": [
+        23.52,
+        138.74
+      ],
+      "quality": 6,
+      "caption": "Dreamy, curious waltz for a night flight through a forest of giant glowing mushrooms, animated film score for a small live orchestra with glass instruments. Tuned wine glasses and a glass harmonica hum softly like light, while tiptoeing pizzicato strings and harp keep a gentle, lilting three-four pulse. A wondering, singable melody on celesta and bowed vibraphone is answered by flute and a curious oboe, and tiny glass bells drip like luminous spores. Warm divided strings and a solo French horn open the second theme into a wide, weightless clearing, a hushed middle section leaves only glass, harp and pizzicato, then the melody returns brighter and fuller. Enchanted, soft-edged, playful and weightless, lush reverberant hall, only light brushed percussion, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "river",
+      "bpm": 140,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        3211,
+        3212,
+        3213
+      ],
+      "use": 3212,
+      "begin": 14.2,
+      "loop": [
+        21.06,
+        130.77
+      ],
+      "quality": 6,
+      "caption": "Driving symphonic adventure music for a wild ride down an underground river, animated film score in C major. Pounding tom-toms, djembe and shakers push a rushing sixteenth-note ostinato of staccato violins, piano and marimba that never stops. Bold French horns and trombones sing a heroic, hummable main melody, piccolo and flutes splash quick runs above it, cymbals crash like waves. In the middle low cellos and timpani creep through a narrow, tense passage, then the full brass section and soaring violins bring the main melody back in triumph. Exciting, forward-driving, brave and joyful, live symphony orchestra with big drums, punchy cinematic mix, relentless constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "mine",
+      "bpm": 112,
+      "key": "D minor",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        3301,
+        3302,
+        3303
+      ],
+      "use": 3301,
+      "begin": 23.59,
+      "loop": [
+        32.16,
+        143.58
+      ],
+      "quality": 6,
+      "caption": "Comical sneaking music for an old mine full of clumsy mosquito miners, animated film score. A steady work-song groove is hammered on anvil, metal clanks, clinking chains, stomping bass drum and a creaking ratchet. Tuba and bass trombone grumble a stubborn, catchy tune in short notes, contrabassoon and bass clarinet tiptoe in between, plucked double basses creep along, and a muted trumpet with a wah-wah plunger makes cheeky remarks. Low pizzicato strings and a distant ocarina add mystery; the second theme becomes a swaggering march of little miners with trombones and xylophone, then everyone sneaks on tiptoe again. Dark but funny, clumsy and mischievous, dry and close recording with a touch of cave echo, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "reeds",
+      "bpm": 100,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 170,
+      "takes": [
+        3411,
+        3412,
+        3413
+      ],
+      "use": 3411,
+      "loop": [
+        11.0,
+        126.19
+      ],
+      "quality": 6,
+      "caption": "Mysterious, creeping chamber music in A minor for a night in a maze of tall reeds, animated film score. A solo bassoon plays a low, sly, snaking melody over a hypnotic marimba ostinato, plucked double bass, frame drum and soft shakers. Bass clarinet and alto flute answer in breathy whispers, high string harmonics and a bowed vibraphone glint like will-o'-the-wisps. A second theme with cor anglais and warm low strings rises for a moment, a hushed passage leaves only marimba and rainstick, then the bassoon melody returns with the whole ensemble. Stealthy, curious, nocturnal, playful suspense without fear, close acoustic recording of a small woodwind and percussion ensemble, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "mill",
+      "bpm": 126,
+      "key": "F major",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        3521,
+        3522,
+        3523
+      ],
+      "use": 3521,
+      "tune": -1,
+      "begin": 29.32,
+      "loop": [
+        36.94,
+        143.6
+      ],
+      "quality": 6,
+      "caption": "Bouncy Bohemian village polka for a night adventure in an old water mill, small live folk orchestra for an animated film. Two clarinets play a cheeky, hummable polka tune in close harmony, tuba and plucked double bass jump on the beat, accordion and fiddles answer with crisp off-beat chords, and brushed snare drum with clacking woodblocks rolls round and round like a big wooden wheel. A flugelhorn sings a warm, broad second theme over the strings, a tiptoeing middle part in the moonlight has bassoon and pizzicato strings, then the whole band dances through the first tune again. Rustic, merry, warm and mischievous, acoustic recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "market",
+      "bpm": 160,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        3601,
+        3602,
+        3603
+      ],
+      "use": 3601,
+      "begin": 20.24,
+      "loop": [
+        31.7,
+        134.88
+      ],
+      "quality": 6,
+      "caption": "Festive night market full of paper lanterns in an old town, acoustic swing band for an animated film. Two rhythm guitars chop a lively swing beat with slapped double bass and brushed snare drum; a virtuoso clarinet dances through a merry, catchy tune, musette accordion and a swinging violin take turns with it, and a growling plunger trumpet and trombone shout short riffs. Handclaps, tambourine and sparkling glockenspiel light up the chorus like fireworks, a stop-time middle section lets each instrument show off, then everybody plays the tune together. Exuberant, charming, crowded and colourful, hot vintage swing with a clear modern recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "clock",
+      "bpm": 120,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        3711,
+        3712,
+        3713
+      ],
+      "use": 3711,
+      "loop": [
+        11.2,
+        145.46
+      ],
+      "quality": 6,
+      "caption": "Baroque harpsichord concerto in A minor inside a great tower clock, animated film score. A virtuoso solo harpsichord plays a fast, intricate, catchy theme in running notes, answered by crisp baroque violins and cellos like interlocking cogwheels. A woodblock ticks on every beat like a pendulum, small ratchets click, tubular bells toll at the end of each phrase and a music box repeats the theme in canon. The second theme is a noble melody for strings over the turning harpsichord, a quiet part has only ticking, music box and pizzicato, then the whole mechanism runs again. Clever, elegant, busy and playful, bright chamber orchestra with prominent harpsichord, mechanical precision, strict constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "castle",
+      "bpm": 126,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        3811,
+        3812,
+        3813
+      ],
+      "use": 3811,
+      "loop": [
+        43.0,
+        138.25
+      ],
+      "quality": 6,
+      "caption": "Pompous, heroic brass march in C major for hilariously vain knights in a castle above the clouds, animated film score. Bright trumpets blow a proud, catchy tournament fanfare over a rattling field snare drum, timpani and cymbals; French horns and puffed-up trombones swagger through the main theme, and piccolo with xylophone pokes fun at them. The second theme is a graceful medieval court dance for recorders, tambourine, lute and pizzicato strings, then the full brass section returns for a glorious parade with ringing trumpet calls. Gallant, comical, bright and majestic, live symphonic brass and percussion, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "isles",
+      "bpm": 104,
+      "key": "G major",
+      "time": "4/4",
+      "seconds": 170,
+      "takes": [
+        3911,
+        3912,
+        3913
+      ],
+      "use": 3911,
+      "begin": 17.9,
+      "loop": [
+        35.3,
+        139.14
+      ],
+      "quality": 6,
+      "caption": "Wide, floating flight between islands in the sky in G major, animated film score full of wind instruments. A soaring tin whistle and wooden flutes carry a free, open-hearted melody over shimmering strings and slowly rolling harp; pan flute and ocarina answer from far away like echoes across the clouds. French horns spread broad, warm chords, a light pulse of bodhran, soft toms and shakers keeps the wings beating. The second theme lifts the whole orchestra into a glorious glide with high violins and woodwind runs, a calm, weightless passage has only flute, harp and air, then the melody returns higher and brighter. Airy, spacious, longing and adventurous, big open-air reverb, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "thunder",
+      "bpm": 152,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        4021,
+        4031,
+        4032
+      ],
+      "use": 4031,
+      "begin": 15.17,
+      "loop": [
+        28.178,
+        144.283
+      ],
+      "quality": 6,
+      "entrances": true,
+      "caption": "Fast, brave storm music for string orchestra and drums, for a flight through dark thunderclouds in an animated film. Virtuoso violins whirl in rapid sixteenth notes like rain and gusts of wind, violas and cellos answer with crisp, bouncing accents, timpani and tom-toms roll like distant thunder, and quick cymbal splashes flash like lightning. A bold, singable melody for French horn and trumpet rides high above the racing strings, clarinet and flute whistle short runs between its phrases. The second theme soars in the high violins over galloping cellos, a quiet middle part has only pizzicato raindrops, soft timpani and a curious oboe, then the storm whirls on and the melody returns brighter than before. Energetic, daring and playful, never frightening, clear and transparent live orchestra recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "duel",
+      "bpm": 138,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        4101,
+        4102,
+        4103
+      ],
+      "use": 4101,
+      "loop": [
+        36.4,
+        130.3
+      ],
+      "quality": 6,
+      "caption": "Quick comic march for a duel with a pompous little mosquito captain, animated film score. A rattling military snare drum, bass drum and clashing hand cymbals strut along; tuba and bassoon puff out a stiff, self-important bass line, and piccolo with E-flat clarinet whistles a cheeky, catchy march tune. Trombones make rude slides, a muted trumpet quacks back, xylophone and pizzicato strings scurry between the blows, and buzzing trills of violins and muted trumpets imitate angry mosquitoes. The second theme turns heroic with horns and galloping strings for the brave little hero, sudden comic stops and drum fills fall like parried blows, then the march returns even more puffed-up. Witty, slapstick, energetic and triumphant, tight and dry theatre-orchestra sound, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "chase",
+      "bpm": 172,
+      "key": "D minor",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        4201,
+        4202,
+        4203
+      ],
+      "use": 4201,
+      "loop": [
+        9.83,
+        127.05
+      ],
+      "quality": 6,
+      "caption": "Breakneck chase music, very fast and funny, animated film score. A racing snare drum with brushes and a frantic hi-hat gallop without a break, a slapped upright bass runs in eighth notes, and a breathless xylophone and piano hammer out a tumbling, catchy riff. Staccato strings scramble up and down, short punchy brass stabs and a growling baritone saxophone snap at the heels, and piccolo and clarinets shriek little runs. The second theme launches a daring trumpet melody over pounding toms, a tiny breakdown with bongos and pizzicato hides for a moment, then everything bolts again. Urgent, breathless, cheeky and exhilarating, never frightening, dry punchy mix, extremely fast, relentless constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "patrol",
+      "bpm": 122,
+      "key": "D minor",
+      "time": "4/4",
+      "seconds": 160,
+      "takes": [
+        4301,
+        4302,
+        4303
+      ],
+      "use": 4301,
+      "begin": 16.75,
+      "loop": [
+        24.61,
+        134.68
+      ],
+      "quality": 6,
+      "caption": "Cool, light night jazz for a detective bat on patrol over sleeping roofs, animated film score. A walking upright bass, finger snaps and feather-light brushes on a small drum kit swing easily; a smoky muted trumpet and a low flute share a sly, catchy tune, vibraphone drops shimmering chords like street lamps and a baritone saxophone answers with dry humour. Soft pizzicato strings and celesta add moonlight, the bridge opens into warm close-harmony saxophones and strings, then a relaxed vibraphone solo tiptoes back to the tune. Elegant, mysterious, witty and relaxed, small late-night club sound with a touch of orchestra, swung eighth notes, constant tempo from start to finish, purely instrumental, no vocals."
     }
   ]
 }

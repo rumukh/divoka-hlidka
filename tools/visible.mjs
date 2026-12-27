@@ -7,40 +7,19 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { chromium } from 'playwright-core';
+import { begin, flying, levelsOf, openBrowser, option } from './common.mjs';
 
-const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
-const levels = option('levels', 'cave,pond,town,storm').split(',');
+const levels = levelsOf('all');
 const limit = Number(option('limit', '0.93'));
 const shots = option('shots', '');
 const seed = Number(option('seed', '1'));
 mkdirSync('.captures', { recursive: true });
 
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+const browser = await openBrowser();
 const [width, height] = option('size', '1280x720').split('x').map(Number);
 const page = await browser.newPage({ viewport: { width, height } });
 page.on('pageerror', (e) => console.log('[pageerror]', String(e.stack ?? e).slice(0, 900)));
-const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
-await page.goto(option('base', 'http://127.0.0.1:4342/?debug'), { timeout: 180000 });
-await ready();
-await page.fill('input[type=text]', 'Blesk');
-await page.keyboard.press('Enter');
-await page.waitForTimeout(800);
-await page.evaluate(() => {
-  const { game } = window;
-  const p = game.saves.pilot;
-  p.settings.quality = 'high';
-  p.seen.push('intro');
-  const done = { plays: 1, best: 1, medal: 1, gems: 0 };
-  p.levels = { cave: { ...done }, pond: { ...done }, town: { ...done } };
-  game.saves.save();
-});
-await page.reload({ timeout: 180000 });
-await ready();
+await begin(page, { quality: 'high' });
 await page.addStyleTag({ content: '* { animation: none !important; transition: none !important; }' });
 
 /** Runs in the page once for each level. */
@@ -191,10 +170,10 @@ let hiddenTasks = 0;
 for (const level of levels) {
   await page.evaluate(({ id, plays }) => {
     const { game } = window;
-    game.saves.pilot.levels[id] = { plays, best: 1, medal: 1, gems: 0 };
+    game.saves.pilot.levels[id].plays = plays;
     game.launch(id);
   }, { id: level, plays: seed });
-  await page.waitForFunction((id) => window.game.run?.id === id && !window.game.busy, level, { timeout: 300000 });
+  await flying(page, level);
   await page.evaluate(() => {
     window.game.paused = true;
   });

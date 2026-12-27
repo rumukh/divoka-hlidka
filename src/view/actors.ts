@@ -1,251 +1,29 @@
 import * as THREE from 'three';
 
-import { emptyFrame, type FlightPath, type Frame } from '../core/path';
 import type { Flight } from '../game/flight';
 import type { Challenge, Entity, FlightEvent, Option } from '../game/types';
 import type { Lang, Text } from '../learn/types';
-import { STRINGS } from '../ui/strings';
 import type { Assets } from './assets';
-import type { Flash, Sparks } from './effects';
-import { G, GLSL_ATMOSPHERE, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
+import { Drops } from './drops';
+import type { Debris, Flash, Sparks } from './effects';
+import { dressActor } from './film';
+import { Dust, Flock } from './flock';
+import { G, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
+import { type HazardHooks, Hazards } from './hazards';
 import { figureLabel, label, lampMaterial, signMaterial } from './labels';
-import { gearMaterial } from './gear';
-import { materialName, surface } from './surface';
+import { place } from './place';
 
 /**
- * Everything the hero meets: stars, swarms, rings, moonstones, obstacles, and the actors of the
- * challenges (captains with lanterns, swarms with lanterns, gates, the number lock).
+ * Everything the hero meets: stars, swarms, drops, things along the way (see hazards.ts), and the actors
+ * of the challenges (captains with lanterns, swarms with lanterns, gates, the number lock).
  */
 
+export { filmMaterial } from './film';
+export { place } from './place';
+
 /** The words over the two tunnels. */
-const SIGNS: Record<string, Text> = { ANO: STRINGS.yes, NE: STRINGS.no };
-
-const frame: Frame = emptyFrame();
+const SIGNS: Readonly<Record<string, Text>> = { ANO: { cs: 'ANO', en: 'YES' }, NE: { cs: 'NE', en: 'NO' } };
 const UP = new THREE.Vector3(0, 1, 0);
-
-/** Places an object in path space, looking at the player (or along the flight). */
-export function place(object: THREE.Object3D, path: FlightPath, s: number, x: number, y: number, forward = false): void {
-  path.frame(s, frame);
-  object.position.set(frame.px + frame.rx * x + frame.ux * y, frame.py + frame.ry * x + frame.uy * y, frame.pz + frame.rz * x + frame.uz * y);
-  const k = forward ? -1 : 1;
-  basis.makeBasis(tmpA.set(frame.rx * k, frame.ry * k, frame.rz * k), tmpB.set(frame.ux, frame.uy, frame.uz), tmpC.set(-frame.tx * k, -frame.ty * k, -frame.tz * k));
-  object.quaternion.setFromRotationMatrix(basis);
-}
-const basis = new THREE.Matrix4();
-const tmpA = new THREE.Vector3();
-const tmpB = new THREE.Vector3();
-const tmpC = new THREE.Vector3();
-
-let film: THREE.ShaderMaterial | null = null;
-/** Insect wings: shimmering, veined, beating too fast to see clearly. */
-export function filmMaterial(): THREE.ShaderMaterial {
-  film ??= new THREE.ShaderMaterial({
-    uniforms: shared(),
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `
-      uniform float uTime;
-      varying vec3 vW, vN; varying vec2 vT;
-      void main() {
-        vec4 p = vec4(position, 1.0);
-        #ifdef USE_INSTANCING
-          float seed = instanceMatrix[3].x + instanceMatrix[3].z;
-        #else
-          float seed = modelMatrix[3].x;
-        #endif
-        float a = sin(uTime * 62.0 + seed * 3.0) * 0.62;
-        float x = abs(p.x);
-        p.y += x * sin(a);
-        p.x *= cos(a);
-        vec3 n = normal;
-        #ifdef USE_INSTANCING
-          p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
-        #endif
-        vec4 w = modelMatrix * p;
-        vW = w.xyz; vN = mat3(modelMatrix) * n; vT = uv;
-        gl_Position = projectionMatrix * viewMatrix * w;
-      }`,
-    fragmentShader: /* glsl */ `
-      varying vec3 vW, vN; varying vec2 vT;
-      ${GLSL_SHARED}
-      ${GLSL_ATMOSPHERE}
-      void main() {
-        vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
-        float f = pow(1.0 - abs(dot(N, V)), 1.5);
-        float along = abs(fract(vT.y * 5.0 + vT.x * 0.7) - 0.5), cross1 = abs(fract(vT.x * 5.0 - vT.y * 0.8) - 0.5);
-        float vein = smoothstep(0.09, 0.02, along) + smoothstep(0.07, 0.02, cross1) * 0.7;
-        float rim = smoothstep(0.1, 0.0, min(vT.y, 1.0 - vT.y));
-        vec3 sheen = 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + f * 5.0 + vT.x * 3.0);
-        vec3 c = mix(vec3(0.45, 0.55, 1.0), sheen, 0.45) * (0.12 + 0.3 * f + 0.2 * vein + 0.24 * rim);
-        c *= 0.6 + 0.9 * max(dot(-V, uMoonDir), 0.0) + 0.5 * length(lampLight(vW, N));
-        float d = distance(vW, cameraPosition);
-        gl_FragColor = vec4(c * exp(-d * 0.012), 1.0);
-      }`,
-  });
-  return film;
-}
-
-/** Material of an actor part: insects' wings and lantern globes have their own. */
-function actorMaterial(name: string, lamp?: THREE.Material): THREE.Material {
-  if (name === 'film') return filmMaterial();
-  if (name === 'lamp') return lamp ?? surface('glow');
-  return gearMaterial(name, 'actor');
-}
-
-function dressActor(root: THREE.Object3D, lamp?: THREE.Material): THREE.Object3D {
-  root.traverse((node) => {
-    if (node instanceof THREE.Mesh) {
-      node.material = actorMaterial(materialName(node.material), lamp);
-      node.frustumCulled = false;
-    }
-  });
-  return root;
-}
-
-// ------------------------------------------------------------------------------- stardust
-
-class Dust {
-  readonly group = new THREE.Group();
-  private readonly attribute: THREE.InstancedBufferAttribute;
-  private readonly index = new Map<number, number>();
-
-  constructor(assets: Assets, path: FlightPath, entities: readonly Entity[]) {
-    const all = entities.filter((e) => e.kind === 'dust');
-    const data = new Float32Array(Math.max(1, all.length) * 4);
-    const p = { x: 0, y: 0, z: 0 };
-    all.forEach((e, i) => {
-      path.point(e.s, e.x, e.y, p);
-      data.set([p.x, p.y, p.z, 1], i * 4);
-      this.index.set(e.id, i);
-    });
-    this.attribute = new THREE.InstancedBufferAttribute(data, 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
-    const source = (assets.parts('star')[0] as { geometry: THREE.BufferGeometry }).geometry;
-    const star = new THREE.InstancedBufferGeometry();
-    star.index = source.index;
-    for (const name of ['position', 'normal', 'color']) star.setAttribute(name, source.getAttribute(name));
-    star.setAttribute('aPlace', this.attribute);
-    star.instanceCount = all.length;
-    const vertex = /* glsl */ `
-      attribute vec4 aPlace; attribute vec3 color; uniform float uTime;
-      varying vec3 vW, vN, vC;
-      void main() {
-        float a = uTime * 2.6 + dot(aPlace.xyz, vec3(0.13, 0.0, 0.17));
-        mat2 r = mat2(cos(a), -sin(a), sin(a), cos(a));
-        vec3 p = position * 1.12, n = normal;
-        p.xz = r * p.xz; n.xz = r * n.xz;
-        p = p * aPlace.w + aPlace.xyz;
-        p.y += sin(a * 0.9) * 0.16;
-        vW = p; vN = n; vC = color;
-        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-      }`;
-    const mesh = new THREE.Mesh(
-      star,
-      new THREE.ShaderMaterial({
-        uniforms: shared(),
-        vertexShader: vertex,
-        fragmentShader: /* glsl */ `
-          varying vec3 vW, vN, vC;
-          ${GLSL_SHARED}
-          ${GLSL_ATMOSPHERE}
-          void main() {
-            vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
-            float f = max(dot(N, V), 0.0);
-            vec3 c = vC * (0.75 + 0.65 * f) + vec3(1.0, 0.9, 0.6) * pow(f, 14.0) * 1.2 + vec3(1.0, 0.75, 0.3) * pow(1.0 - f, 3.0) * 0.8;
-            float d = distance(vW, cameraPosition);
-            c = mix(c, hazeColor(-V), hazeAmount(cameraPosition, -V, d) * 0.6);
-            gl_FragColor = vec4(c * 1.15 + echoLight(vW, N) * 0.4, 1.0);
-          }`,
-      }),
-    );
-    mesh.frustumCulled = false;
-    const quad = new THREE.InstancedBufferGeometry();
-    quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-    quad.setIndex([0, 1, 2, 0, 2, 3]);
-    quad.setAttribute('aPlace', this.attribute);
-    quad.instanceCount = all.length;
-    const halo = new THREE.Mesh(
-      quad,
-      new THREE.ShaderMaterial({
-        uniforms: shared(),
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        vertexShader: /* glsl */ `
-          attribute vec4 aPlace; uniform float uTime; varying vec2 vP; varying float vA;
-          void main() {
-            vP = position.xy;
-            float a = uTime * 2.6 + dot(aPlace.xyz, vec3(0.13, 0.0, 0.17));
-            vA = (0.75 + 0.25 * sin(a * 1.7)) * exp(-distance(aPlace.xyz, cameraPosition) * 0.014);
-            vec4 m = viewMatrix * vec4(aPlace.xyz, 1.0);
-            m.xy += position.xy * 1.5 * aPlace.w;
-            gl_Position = projectionMatrix * m;
-          }`,
-        fragmentShader: /* glsl */ `varying vec2 vP; varying float vA; void main() { float r = length(vP); gl_FragColor = vec4(vec3(1.0, 0.66, 0.22) * pow(max(1.0 - r, 0.0), 2.4) * 0.6 * vA, 1.0); }`,
-      }),
-    );
-    halo.frustumCulled = false;
-    halo.renderOrder = 39;
-    this.group.add(mesh, halo);
-  }
-
-  update(path: FlightPath, e: Entity): void {
-    const i = this.index.get(e.id);
-    if (i === undefined) return;
-    if (!e.alive) this.attribute.setW(i, 0);
-    else {
-      const p = { x: 0, y: 0, z: 0 };
-      path.point(e.s, e.x, e.y, p);
-      this.attribute.setXYZW(i, p.x, p.y, p.z, 1);
-    }
-    this.attribute.needsUpdate = true;
-  }
-}
-
-// --------------------------------------------------------------------------------- swarms
-
-const MAX_BUGS = 72;
-
-class Swarm {
-  readonly group = new THREE.Group();
-  private readonly meshes: { mesh: THREE.InstancedMesh; matrix: THREE.Matrix4 }[] = [];
-  private count = 0;
-
-  constructor(assets: Assets, model: string, private readonly scale: number) {
-    for (const part of assets.parts(model)) {
-      const mesh = new THREE.InstancedMesh(part.geometry, actorMaterial(materialName(part.material)), MAX_BUGS);
-      mesh.frustumCulled = false;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.count = 0;
-      this.meshes.push({ mesh, matrix: part.matrix });
-      this.group.add(mesh);
-    }
-  }
-
-  begin(): void {
-    this.count = 0;
-  }
-
-  add(position: THREE.Vector3, rotation: THREE.Quaternion, scale = 1): void {
-    if (this.count >= MAX_BUGS) return;
-    matrix.compose(position, rotation, size.setScalar(this.scale * scale));
-    for (const { mesh, matrix: local } of this.meshes) mesh.setMatrixAt(this.count, product.multiplyMatrices(matrix, local));
-    this.count++;
-  }
-
-  end(): void {
-    for (const { mesh } of this.meshes) {
-      mesh.count = this.count;
-      mesh.instanceMatrix.needsUpdate = true;
-    }
-  }
-}
-const matrix = new THREE.Matrix4();
-const product = new THREE.Matrix4();
-const size = new THREE.Vector3();
-const holder = new THREE.Object3D();
-
 // ------------------------------------------------------------------------------- lanterns
 
 type LanternState = 'lit' | 'free' | 'dead' | 'dark';
@@ -630,17 +408,23 @@ export function lend<T>(pool: readonly T[], leaving: ReadonlySet<T>, visible: (b
 export interface ActorHooks {
   /** Model of an obstacle; the scenery decides. Unit: path space size of the entity. */
   obstacle(e: Entity): THREE.Object3D | null;
+  /** What the scenery adds to walls, rings, rotors and jets. */
+  scenery: HazardHooks;
   sparks: Sparks;
+  debris: Debris;
   flash: Flash;
+  gentle: boolean;
   lang(): Lang;
 }
 
 export class Actors {
   readonly group = new THREE.Group();
+  /** Everything solid along the way. */
+  readonly hazards: Hazards;
   private readonly dust: Dust;
-  private readonly bugs: Swarm;
-  private readonly armored: Swarm;
-  private readonly things = new Map<number, { e: Entity; object: THREE.Object3D; age: number }>();
+  private readonly flock: Flock;
+  private readonly drops: Drops;
+  private readonly entities = new Map<number, Entity>();
   private readonly captains: Captain[] = [];
   private readonly carriers: Carrier[] = [];
   private readonly lanterns: Carrier[] = [];
@@ -657,6 +441,7 @@ export class Actors {
   private readonly beams: { from: THREE.Vector3; t: number }[] = [];
   private shownChallenge = 0;
   private shownRow = -1;
+  private shownWay = 0;
   private approach = 0;
   /** How far a swarm that flies along is behind its place after a strike (see `Show`). */
   behind = 0;
@@ -667,11 +452,13 @@ export class Actors {
     private readonly flight: Flight,
     private readonly hooks: ActorHooks,
   ) {
-    const { path, entities } = flight;
-    this.dust = new Dust(assets, path, entities);
-    this.bugs = new Swarm(assets, 'mosquito', 2.0);
-    this.armored = new Swarm(assets, 'mosquito_armored', 2.15);
-    this.group.add(this.dust.group, this.bugs.group, this.armored.group);
+    const { sparks, debris, flash, gentle } = hooks;
+    for (const way of flight.ways) for (const e of way.entities) this.entities.set(e.id, e);
+    this.dust = new Dust(assets);
+    this.flock = new Flock(assets, sparks);
+    this.drops = new Drops(flight, sparks, flash);
+    this.hazards = new Hazards({ flight, assets, sparks, debris, flash, gentle, hooks: hooks.scenery, obstacle: (e) => hooks.obstacle(e) });
+    this.group.add(this.dust.group, this.flock.group, this.drops.group, this.hazards.group);
     for (let i = 0; i < 4; i++) this.captains.push(new Captain(assets));
     for (let i = 0; i < 9; i++) this.carriers.push(new Carrier(assets, true, 1.02));
     for (let i = 0; i < 6; i++) this.lanterns.push(new Carrier(assets, false, 1.35));
@@ -688,19 +475,6 @@ export class Actors {
     };
     this.door.visible = false;
     this.group.add(this.door);
-    for (const e of entities) {
-      let object: THREE.Object3D | null = null;
-      if (e.kind === 'ring') object = dressActor(assets.clone('moonring'));
-      else if (e.kind === 'gem') object = dressActor(assets.clone('moonstone'));
-      else if (e.kind !== 'dust' && e.kind !== 'bug') object = hooks.obstacle(e);
-      if (!object) continue;
-      const holder = new THREE.Group();
-      holder.add(object);
-      place(holder, path, e.s, e.kind === 'beam' ? 0 : e.x, e.kind === 'post' || e.kind === 'fall' ? 0 : e.y);
-      holder.visible = false;
-      this.group.add(holder);
-      this.things.set(e.id, { e, object: holder, age: 0 });
-    }
     this.reticle = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
@@ -778,9 +552,18 @@ export class Actors {
     this.approach = c.row > 0 ? 0.55 : 1;
   }
 
+  /** An entity of any way by its number. */
+  entity(id: number): Entity | undefined {
+    return this.entities.get(id);
+  }
+
   handle(event: FlightEvent): void {
     const { flight, hooks } = this;
+    const { sparks } = hooks;
     const c = flight.challenge;
+    const now = G.uTime.value;
+    this.hazards.handle(event);
+    this.drops.handle(event);
     switch (event.type) {
       case 'answer': {
         const target = this.active[event.index];
@@ -789,7 +572,7 @@ export class Actors {
           target.struck(event.correct);
           if (event.correct) this.free(this.p, event.last);
           else {
-            hooks.sparks.burst({ position: this.p, count: 26, colors: ['#5a5f8a', '#8088b8', '#3a3f66'], spread: 6, size: 0.6, life: 0.9, power: 0.5 }, G.uTime.value);
+            sparks.burst({ position: this.p, count: 26, colors: ['#5a5f8a', '#8088b8', '#3a3f66'], spread: 6, size: 0.6, life: 0.9, power: 0.5 }, now);
             hooks.flash.fire(this.p, '#6a70b8', 4, 0.35);
           }
         } else if (event.correct && c?.task.mechanic === 'lock') {
@@ -800,55 +583,50 @@ export class Actors {
         break;
       }
       case 'dust':
-      case 'catch': {
-        const e = flight.entities.find((x) => x.id === event.id);
+      case 'catch':
+      case 'gold': {
+        const e = this.entities.get(event.id);
         if (!e) break;
-        if (event.type === 'dust') this.dust.update(flight.path, e);
         flight.path.point(e.s, e.x, e.y, this.p);
-        if (event.type === 'dust') hooks.sparks.burst({ position: this.p, count: 7, colors: ['#ffe9a0', '#ffc04a'], spread: 4, size: 0.24, life: 0.55 }, G.uTime.value);
+        if (event.type === 'dust') sparks.burst({ position: this.p, count: 7, colors: ['#ffe9a0', '#ffc04a'], spread: 4, size: 0.24, life: 0.55 }, now);
+        else if (event.type === 'gold') sparks.burst({ position: this.p, count: event.caught ? 40 : 18, colors: ['#ffd24a', '#fff2b8'], spread: 10, size: 0.3, life: 0.8 }, now);
         else {
-          hooks.sparks.burst({ position: this.p, count: 16, colors: event.armored ? ['#ff5a5a', '#ffd36b', '#ffffff'] : ['#c79bff', '#ff8fb0', '#ffffff'], spread: 9, size: 0.2, life: 0.55, power: 0.9 }, G.uTime.value);
-          hooks.sparks.burst({ position: this.p, count: 2, colors: ['#ffffff'], spread: 5, size: 0.36, life: 0.5, shape: 1, power: 0.9 }, G.uTime.value);
+          sparks.burst({ position: this.p, count: 16, colors: event.armored ? ['#ff5a5a', '#ffd36b', '#ffffff'] : e.gun ? ['#5affb8', '#ff5a5a', '#ffffff'] : ['#c79bff', '#ff8fb0', '#ffffff'], spread: 9, size: 0.2, life: 0.55, power: 0.9 }, now);
+          sparks.burst({ position: this.p, count: 2, colors: ['#ffffff'], spread: 5, size: 0.36, life: 0.5, shape: 1, power: 0.9 }, now);
         }
         break;
       }
       case 'ring':
       case 'gem':
       case 'reveal':
-      case 'smash':
       case 'crash':
       case 'sting': {
-        const thing = this.things.get(event.id);
-        const e = thing?.e ?? flight.entities.find((x) => x.id === event.id);
-        if (!e) break;
-        flight.path.point(e.s, e.kind === 'beam' ? flight.x : e.x, e.kind === 'post' || e.kind === 'fall' ? flight.y : e.y, this.p);
+        const e = this.entities.get(event.id);
+        // What has no place of its own (drops, the boss, a flood) hits right at the hero.
+        const own = e !== undefined && (event.type !== 'sting' || e.kind === 'bug') && Math.abs(e.s - flight.s) < 20;
+        if (own || event.type === 'reveal') {
+          if (!e) break;
+          flight.path.point(e.s, e.kind === 'beam' ? flight.x : e.x, e.kind === 'post' || e.kind === 'fall' ? flight.y : e.y, this.p);
+          if (e.kind === 'wall' || e.kind === 'jet' || e.kind === 'hoop' || e.kind === 'rotor') flight.path.point(e.s, flight.x, flight.y, this.p);
+        } else flight.path.point(flight.s + 0.8, flight.x, flight.y, this.p);
         if (event.type === 'ring') {
-          hooks.sparks.burst({ position: this.p, count: 70, colors: ['#9fdcff', '#ffffff', '#ffe08a'], spread: 12, size: 0.24, life: 0.8, radius: 3.4, power: 1.1 }, G.uTime.value);
+          sparks.burst({ position: this.p, count: 70, colors: ['#9fdcff', '#ffffff', '#ffe08a'], spread: 12, size: 0.24, life: 0.8, radius: 3.4, power: 1.1 }, now);
         } else if (event.type === 'gem') {
           hooks.flash.fire(this.p, '#4c5a70', 6, 0.7);
-          hooks.sparks.burst({ position: this.p, count: 70, colors: ['#9fc4ff', '#ffffff', '#c9b0ff'], spread: 10, size: 0.36, life: 1.3, shape: 1 }, G.uTime.value);
+          sparks.burst({ position: this.p, count: 70, colors: ['#9fc4ff', '#ffffff', '#c9b0ff'], spread: 10, size: 0.36, life: 1.3, shape: 1 }, now);
         } else if (event.type === 'reveal') {
-          if (thing) thing.age = 0;
-          hooks.sparks.burst({ position: this.p, count: 30, colors: ['#8fffe0', '#ffffff'], spread: 5, size: 0.26, life: 0.9 }, G.uTime.value);
+          const door = e?.kind === 'door';
+          sparks.burst({ position: this.p, count: door ? 60 : 30, colors: ['#8fffe0', '#ffffff'], spread: door ? 9 : 5, size: door ? 0.34 : 0.26, life: 0.9, radius: door ? 2.4 : 0 }, now);
+          if (door) hooks.flash.fire(this.p, '#4a8a80', 7, 0.6);
         } else {
-          hooks.sparks.burst({ position: this.p, count: 26, colors: event.type === 'sting' ? ['#ff5a6e', '#ffd36b'] : ['#ffffff', '#b8c4ff', '#ffe08a'], spread: 9, size: 0.34, life: 0.7, shape: 1 }, G.uTime.value);
+          sparks.burst({ position: this.p, count: 26, colors: event.type === 'sting' ? ['#ff5a6e', '#ffd36b'] : ['#ffffff', '#b8c4ff', '#ffe08a'], spread: 9, size: 0.34, life: 0.7, shape: 1 }, now);
         }
         break;
       }
-      case 'fall':
-        if (event.landed) {
-          const thing = this.things.get(event.id);
-          if (thing) {
-            flight.path.point(thing.e.s, thing.e.x, -flight.path.frame(thing.e.s, frame).height, this.p);
-            hooks.sparks.burst({ position: this.p, count: 40, colors: ['#bfa8ff', '#7fe8ff', '#ffffff'], spread: 11, size: 0.34, life: 1, gravity: 9 }, G.uTime.value);
-          }
-        }
-        break;
       default:
         break;
     }
   }
-
   /** Moonlight escapes and rises to the moon. */
   private free(at: THREE.Vector3, big: boolean): void {
     const { sparks, flash } = this.hooks;
@@ -860,42 +638,40 @@ export class Actors {
 
   // ----------------------------------------------------------------------------- update
 
-  update(dt: number, camera: THREE.Camera): void {
-    const { flight } = this;
-    const { path } = flight;
+  /** `alpha` is the part of a simulation step that has passed since the last one. */
+  update(dt: number, alpha: number, camera: THREE.Camera): void {
+    const { flight, dust, flock, hooks } = this;
+    const { path, entities } = flight;
     const t = G.uTime.value;
     const c = flight.challenge;
-
-    // Swarms.
-    this.bugs.begin();
-    this.armored.begin();
-    for (const e of flight.entities) {
-      if (e.s > flight.s + 125) break;
-      if (e.s < flight.s - 20) continue;
-      if (e.kind === 'dust') {
-        if (e.pulled && e.alive) this.dust.update(path, e);
-        continue;
-      }
-      if (e.kind === 'bug') {
-        if (!e.alive) continue;
-        place(holder, path, e.s, e.x, e.y);
-        if (e.stunned > 0) {
-          holder.rotateZ(Math.sin(t * 5 + e.phase) * 0.6 + t * 2.4);
-          holder.position.y -= 0.3;
-        } else {
-          holder.rotateY(Math.sin(t * 1.9 + e.phase) * 0.35);
-          holder.rotateZ(Math.sin(t * 2.7 + e.phase) * 0.18);
-        }
-        const near = THREE.MathUtils.clamp((125 - (e.s - flight.s)) / 25, 0.001, 1);
-        (e.armored ? this.armored : this.bugs).add(holder.position, holder.quaternion, near);
-        continue;
-      }
-      const thing = this.things.get(e.id);
-      if (thing) this.thing(thing, dt, t);
+    if (flight.way !== this.shownWay) {
+      // Nobody follows the hero into another world.
+      this.shownWay = flight.way;
+      for (const target of [...this.active, ...this.leaving]) target.root.visible = false;
+      this.active = [];
+      this.door.visible = false;
+      this.beams.length = 0;
     }
-    this.bugs.end();
-    this.armored.end();
 
+    // Stars and swarms.
+    dust.begin();
+    flock.begin();
+    let golden = false;
+    for (let i = flight.first; i < entities.length; i++) {
+      const e = entities[i] as Entity;
+      const ahead = e.s - flight.s;
+      if (ahead > 135) break;
+      if (!e.alive || ahead < -20) continue;
+      if (e.kind === 'dust') dust.add(path, e, THREE.MathUtils.clamp((135 - ahead) / 12, 0.01, 1), hooks.sparks, dt);
+      else if (e.kind === 'bug') {
+        golden ||= e.gold;
+        flock.add(flight, e, t, dt);
+      }
+    }
+    dust.end();
+    flock.end(golden);
+    this.hazards.update(dt, alpha);
+    this.drops.update(alpha);
     // The running challenge.
     if (c && (c.id !== this.shownChallenge || c.row !== this.shownRow)) {
       this.shownChallenge = c.id;
@@ -933,9 +709,9 @@ export class Actors {
         }
       });
     }
-    const alpha = this.reticle.material.uniforms.uAlpha as THREE.IUniform;
-    alpha.value = THREE.MathUtils.damp(alpha.value as number, shown ? 1 : 0, 14, dt);
-    this.reticle.visible = (alpha.value as number) > 0.01;
+    const light = this.reticle.material.uniforms.uAlpha as THREE.IUniform;
+    light.value = THREE.MathUtils.damp(light.value as number, shown ? 1 : 0, 14, dt);
+    this.reticle.visible = (light.value as number) > 0.01;
     for (const target of this.leaving) {
       if (!target.root.visible) {
         this.leaving.delete(target);
@@ -976,38 +752,11 @@ export class Actors {
     }
   }
 
-  private thing(thing: { e: Entity; object: THREE.Object3D; age: number }, dt: number, t: number): void {
-    const { e, object } = thing;
-    const { flight } = this;
-    if (!e.alive || e.hidden) {
-      object.visible = false;
-      if (e.hidden && e.alive && Math.random() < dt * 5 && e.s > flight.s) {
-        // A secret glints now and then.
-        flight.path.point(e.s, e.x, e.y, this.p);
-        this.hooks.sparks.burst({ position: this.p, count: 1, colors: ['#8fffe0'], spread: 0.8, size: 0.5, life: 0.7, radius: 1.2, shape: 1, power: 0.9 }, G.uTime.value);
-      }
-      return;
-    }
-    object.visible = true;
-    thing.age += dt;
-    const inner = object.children[0] as THREE.Object3D;
-    if (e.kind === 'ring') {
-      inner.rotation.z = t * 0.7 + e.phase;
-      const s = 1 + 0.035 * Math.sin(t * 3 + e.phase);
-      inner.scale.setScalar(s);
-    } else if (e.kind === 'gem') {
-      inner.rotation.y = t * 1.3 + e.phase;
-      inner.position.y = Math.sin(t * 1.8 + e.phase) * 0.3;
-      inner.scale.setScalar(1.45 * Math.min(1, thing.age * 3) * (1 + 0.6 * Math.max(0, 0.35 - thing.age)));
-    } else if (e.kind === 'fall') {
-      const k = e.fallen;
-      inner.position.y = (1 - k * k) * 42;
-      inner.rotation.z = (1 - k) * 0.35;
-      object.visible = k > 0;
-    }
-  }
-
   dispose(): void {
+    this.dust.dispose();
+    this.flock.dispose();
+    this.drops.dispose();
+    this.hazards.dispose();
     this.group.traverse((node) => {
       if (node instanceof THREE.InstancedMesh) node.dispose();
     });

@@ -1,31 +1,24 @@
 /**
- * Walks through the real game in the browser and saves a picture of every step.
- *   node tools/walk.mjs [prefix] [--steps title,intro,...] [--size 1280x720] [--lang en]
+ * Walks through the real game in the browser and saves a picture of every step: the first start, every
+ * corner of the title (through its own button), and the tasks of a few flights with lesson and hint.
+ *   node tools/walk.mjs [prefix] [--steps title,map,...] [--levels cave,mine] [--size 1280x720] [--lang en]
  * Needs a server: `npx vite build` and `npx vite preview --port 4342`, or the dev server with
  * `--base http://127.0.0.1:4340/`. Uses `window.game`, exposed by `?debug`.
  */
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { chromium } from 'playwright-core';
+import { address, flyOn, hearResults, launch, LEVELS, levelsOf, openBrowser, option, pastNews, ready } from './common.mjs';
 
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
 const [width, height] = option('size', '1280x720').split('x').map(Number);
-const base = option('base', 'http://127.0.0.1:4342/?debug');
 const prefix = args[0]?.startsWith('--') ? 'walk' : (args[0] ?? 'walk');
-const only = option('steps', '')?.split(',').filter(Boolean);
+const only = option('steps', '').split(',').filter(Boolean);
+const levels = levelsOf('cave,pond,town,storm');
 const lang = option('lang', 'cs');
 mkdirSync('.captures', { recursive: true });
 
-const browser = await chromium.launch({
-  channel: 'msedge',
-  headless: true,
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'],
-});
+const browser = await openBrowser('--autoplay-policy=no-user-gesture-required');
 const page = await browser.newPage({ viewport: { width, height } });
 let problems = 0;
 page.on('console', (m) => {
@@ -45,10 +38,9 @@ const shot = async (name) => {
   console.log('saved', `${prefix}-${name}.png`);
 };
 const wants = (name) => !only.length || only.includes(name);
-const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
 
-await page.goto(base, { timeout: 180000 });
-await ready();
+await page.goto(address(), { timeout: 180000 });
+await ready(page);
 await page.waitForTimeout(2500);
 if (wants('new')) await shot('new');
 await page.fill('input[type=text]', 'Blesk').catch(() => console.log('no name field'));
@@ -56,54 +48,68 @@ await page.keyboard.press('Enter');
 await page.waitForTimeout(1800);
 if (wants('intro')) await shot('intro');
 
-// A pilot with some progress, for the other screens.
-await page.evaluate((language) => {
-  const { game } = window;
-  const p = game.saves.pilot;
-  p.dust = 940;
-  p.settings.lang = language;
-  p.settings.quality = 'high';
-  p.seen.push('intro');
-  p.levels = { cave: { plays: 2, best: 6120, medal: 3, gems: 2 }, pond: { plays: 1, best: 4010, medal: 2, gems: 1 }, town: { plays: 1, best: 3010, medal: 1, gems: 0 } };
-  p.days = [{ day: Math.floor(Date.now() / 86400000) - 1, seconds: 640, answers: 14, firstTry: 11 }, { day: Math.floor(Date.now() / 86400000), seconds: 420, answers: 9, firstTry: 8 }];
-  game.saves.save();
-}, lang);
+// A pilot in the middle of the world, for the other screens.
+await page.evaluate(
+  ({ language, flown }) => {
+    const { game } = window;
+    const p = game.saves.pilot;
+    p.dust = 940;
+    p.settings.lang = language;
+    p.settings.quality = 'high';
+    p.seen.push('intro');
+    for (const [i, id] of flown.entries()) p.levels[id] = { plays: 1 + (i % 2), best: 3000 + i * 820, medal: 1 + (i % 3), gems: i % 4, badges: ['sums', 'clean', 'swift'].slice(0, i % 4), secret: i % 2 === 0, modes: i === 0 ? ['wild'] : [], air: 230 };
+    p.tally = { flights: 7, bugs: 540, gold: 1, near: 31, formations: 12, answers: 44, firstTry: 35, streak: 7, combo: 24 };
+    p.days = [{ day: Math.floor(Date.now() / 86400000) - 1, seconds: 640, answers: 14, firstTry: 11 }, { day: Math.floor(Date.now() / 86400000), seconds: 420, answers: 9, firstTry: 8 }];
+    game.adopt();
+    game.saves.save();
+  },
+  { language: lang, flown: LEVELS.slice(0, 5) },
+);
 await page.reload({ timeout: 180000 });
-await ready();
+await ready(page);
 await page.waitForTimeout(2500);
 if (wants('title')) await shot('title');
-const press = async (text) => page.getByRole('button', { name: text }).first().click();
-if (wants('levels')) {
-  await press(/Letíme|Let’s fly/);
-  await page.waitForTimeout(900);
-  await shot('levels');
+const corner = async (name) => {
+  await page.locator(`.home [data-corner="${name}"]`).click();
+  await page.waitForTimeout(1200);
+  await shot(name);
+};
+const back = async () => {
   await page.click('[data-back]');
+  await page.waitForTimeout(300);
+};
+if (wants('map')) {
+  await corner('map');
+  // The chosen flight opens its briefing.
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(900);
+  await shot('briefing');
+  await back();
+  await back();
+}
+for (const name of ['patrol', 'crew', 'school', 'album', 'feats', 'stars']) {
+  if (!wants(name)) continue;
+  await corner(name);
+  await back();
 }
 if (wants('wardrobe')) {
-  await press(/Šatna|Wardrobe/);
-  await page.waitForTimeout(1200);
-  await shot('wardrobe');
-  await press(/Na hlavu|Head/);
+  await corner('wardrobe');
+  await page.locator('.tabs button').nth(2).click();
   await page.waitForTimeout(400);
   await page.locator('.item').nth(1).click();
   await page.waitForTimeout(1300);
   await shot('wardrobe-hat');
-  await press(/^Křídla$|^Wings$/);
+  await page.locator('.tabs button').nth(1).click();
   await page.waitForTimeout(1500);
   await shot('wardrobe-wings');
-  await page.click('[data-back]');
+  await back();
 }
-if (wants('stars')) {
-  await press(/Hvězdná mapa|Star map/);
-  await page.waitForTimeout(900);
-  await shot('stars');
-  await page.click('[data-back]');
-}
+const press = async (text) => page.getByRole('button', { name: text }).first().click();
 if (wants('settings')) {
   await press(/Nastavení|Settings/);
   await page.waitForTimeout(600);
   await shot('settings');
-  await page.click('[data-back]');
+  await back();
 }
 if (wants('parents')) {
   await press(/Pro rodiče|For parents/);
@@ -113,37 +119,35 @@ if (wants('parents')) {
   await page.fill('input[type=text]', String(a * b));
   await page.waitForTimeout(700);
   await shot('parents');
-  await page.click('[data-back]');
+  await back();
 }
 
-// Into a flight: jump to each challenge and look at the task card.
-for (const [level, wanted] of [['cave', [1, 3, 4, 5, 6]], ['pond', [1, 2, 3, 4, 5]], ['town', [1, 2, 3, 4, 5]], ['storm', [1, 2, 3, 4]]]) {
-  if (!wants(level)) continue;
-  await page.evaluate((id) => window.game.launch(id), level);
-  await page.waitForFunction(() => window.game.run && !window.game.busy, null, { timeout: 300000 });
+// Into the flights: from task to task, with a look at the lesson, the card and a hint.
+await page.evaluate((ids) => {
+  for (const id of ids) window.game.saves.pilot.levels[id] ??= { plays: 1, best: 1, medal: 1, gems: 0, badges: [], secret: false, modes: [], air: 0 };
+}, LEVELS);
+for (const level of levels) {
+  if (!wants(level) && !(only.length === 1 && only[0] === 'levels')) continue;
+  await launch(page, level);
   await page.waitForTimeout(3200);
   await shot(`${level}-start`);
-  let last = 0;
-  for (const n of wanted) {
-    const state = await page.evaluate(
-      async ({ n }) => {
-        const { game } = window;
-        const { run } = game;
-        const { flight } = run;
-        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        // Fly there quickly without drawing.
-        const { Bot } = window;
-        const bot = new Bot(flight, { think: 0.1 });
-        while (!flight.finished && !(flight.challenge && flight.challenge.id === n)) {
-          flight.step(bot.next(1 / 60));
-          for (const e of flight.events.splice(0)) game.event(run, e);
-        }
-        await wait(1500);
-        const lesson = flight.challenge?.lesson?.title?.cs ?? null;
-        return { mechanic: flight.challenge?.task.mechanic, skill: flight.challenge?.task.skill, lesson };
-      },
-      { n },
-    );
+  for (let n = 1; ; n++) {
+    const state = await page.evaluate(async () => {
+      const { game, Bot } = window;
+      const { run } = game;
+      const { flight } = run;
+      // On to the next task quickly, without drawing.
+      const bot = new Bot(flight, { think: 0.1 });
+      const before = flight.challenge;
+      while (!flight.finished && (!flight.challenge || flight.challenge === before)) {
+        flight.step(bot.next(1 / 60));
+        for (const e of flight.events.splice(0)) game.event(run, e);
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+      const c = flight.challenge;
+      return c ? { mechanic: c.task.mechanic, skill: c.task.skill, lesson: c.lesson?.title?.cs ?? null } : null;
+    });
+    if (!state) break;
     console.log(level, n, JSON.stringify(state));
     if (state.lesson) {
       await page.waitForTimeout(500);
@@ -161,31 +165,22 @@ for (const [level, wanted] of [['cave', [1, 3, 4, 5, 6]], ['pond', [1, 2, 3, 4, 
       await page.waitForTimeout(1200);
     }
     await shot(`${level}-${n}-${state.mechanic}`);
-    if (n !== last) {
-      await page.keyboard.press('KeyH');
-      await page.waitForTimeout(700);
-      await shot(`${level}-${n}-hint`);
-    }
-    last = n;
+    await page.keyboard.press('KeyH');
+    await page.waitForTimeout(700);
+    await shot(`${level}-${n}-hint`);
   }
 }
 if (wants('result')) {
-  await page.evaluate(async () => {
-    const { game } = window;
-    if (!game.run) {
-      await game.launch('cave');
-    }
-    const { run } = game;
-    const { Bot } = window;
-    const bot = new Bot(run.flight, { think: 0.1, accuracy: 0.8 });
-    while (!run.flight.finished) {
-      run.flight.step(bot.next(1 / 60));
-      for (const e of run.flight.events.splice(0)) game.event(run, e);
-    }
-  });
-  await page.waitForSelector('.results', { timeout: 60000 });
-  await page.waitForTimeout(3300);
+  if (!(await page.evaluate(() => window.game.run && !window.game.run.booked))) await launch(page, 'grove');
+  await flyOn(page);
+  await page.waitForSelector('.results, .screen.story', { timeout: 60000 });
+  if (await page.locator('.screen.story').count()) await page.locator('.story .ctl.top button').click();
+  console.log('news:', (await hearResults(page)).join(', '));
+  await page.waitForTimeout(400);
   await shot('result');
+  await page.evaluate(() => window.game.goHome());
+  await pastNews(page);
 }
 console.log('problems', problems);
 await browser.close();
+process.exitCode = problems > 0 ? 1 : 0;

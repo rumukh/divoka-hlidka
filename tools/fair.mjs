@@ -5,36 +5,16 @@
  *   node tools/fair.mjs [--levels cave,pond] [--all]
  * Needs the same preview server as tools/tour.mjs.
  */
-import { chromium } from 'playwright-core';
+import { begin, flying, levelsOf, openBrowser, option } from './common.mjs';
 
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
-const levels = option('levels', 'cave,pond,town,storm').split(',');
+const levels = levelsOf('all');
 const all = args.includes('--all');
 
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+const browser = await openBrowser();
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 page.on('pageerror', (e) => console.log('[pageerror]', String(e.stack ?? e).slice(0, 900)));
-const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
-await page.goto(option('base', 'http://127.0.0.1:4342/?debug'), { timeout: 180000 });
-await ready();
-await page.fill('input[type=text]', 'Blesk');
-await page.keyboard.press('Enter');
-await page.waitForTimeout(800);
-await page.evaluate(() => {
-  const { game } = window;
-  const p = game.saves.pilot;
-  p.settings.quality = 'low';
-  p.seen.push('intro');
-  const done = { plays: 1, best: 1, medal: 1, gems: 0 };
-  p.levels = { cave: { ...done }, pond: { ...done }, town: { ...done } };
-  game.saves.save();
-});
-await page.reload({ timeout: 180000 });
-await ready();
+await begin(page, { quality: 'low' });
 
 let total = 0;
 const runs = Number(option('runs', '4'));
@@ -42,10 +22,10 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
   await page.evaluate(({ id, plays }) => {
     const { game } = window;
     // Another number of plays gives another seed, so everything stands turned another way.
-    game.saves.pilot.levels[id] = { plays, best: 1, medal: 1, gems: 0 };
+    game.saves.pilot.levels[id].plays = plays;
     game.launch(id);
   }, { id: level, plays: run });
-  await page.waitForFunction((id) => window.game.run?.id === id && !window.game.busy, level, { timeout: 300000 });
+  await flying(page, level);
   const rows = await page.evaluate(() => {
     const { game, girth } = window;
     game.paused = true;
@@ -56,18 +36,35 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
     const { path } = flight;
     const out = [];
     const v = show.hero.root.position.clone();
-    for (const e of flight.entities) {
-      if (!['post', 'beam', 'ball', 'fall'].includes(e.kind)) continue;
-      const thing = show.actors.things.get(e.id);
-      if (!thing) {
+    for (const entity of flight.entities) {
+      if (!['post', 'beam', 'ball', 'fall'].includes(entity.kind)) continue;
+      const e = { ...entity };
+      // Made now if the hero is still far away.
+      const known = show.actors.hazards.things.has(e.id);
+      const object = show.actors.hazards.reveal(entity);
+      let meshes = 0;
+      object.traverse((node) => (meshes += node.isMesh ? 1 : 0));
+      if (meshes === 0) {
         out.push({ e: `${e.kind} ${e.look} at ${Math.round(e.s)}`, none: true });
         continue;
       }
-      const { object } = thing;
       object.updateWorldMatrix(true, true);
       const f = path.frame(e.s);
       const h = f.height + 0.5;
       const w = f.width + 0.5;
+      const local = (p) => {
+        const dx = p.x - f.px;
+        const dy = p.y - f.py;
+        const dz = p.z - f.pz;
+        return { x: dx * f.rx + dy * f.ry + dz * f.rz, y: dx * f.ux + dy * f.uy + dz * f.uz };
+      };
+      // What moves is measured where it stands at this moment, not where the flight has seen it last.
+      if (e.move) {
+        const { x, y } = local(object.position);
+        e.y = y;
+        if (e.kind !== 'beam') e.x = x;
+        if (e.kind === 'post') [e.low, e.high] = [e.low + y, e.high + y];
+      }
       // Cross-sections: posts and balls are cut at heights, beams at places from left to right.
       const upright = e.kind !== 'beam';
       const from = upright ? Math.max(-h, e.kind === 'ball' ? e.y - e.radius : e.low) : Math.max(-w, e.low);
@@ -76,12 +73,6 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
       const axis = (at) => (e.look === 'pendulum' ? e.baseX + (14 - at) * Math.tan(flight.swingOf(e)) : e.x);
       const cuts = Array.from({ length: bands }, (_, i) => ({ at: from + ((i + 0.5) / bands) * (to - from), low: Infinity, high: -Infinity }));
       let beyond = -Infinity;
-      const local = (p) => {
-        const dx = p.x - f.px;
-        const dy = p.y - f.py;
-        const dz = p.z - f.pz;
-        return { x: dx * f.rx + dy * f.ry + dz * f.rz, y: dx * f.ux + dy * f.uy + dz * f.uz };
-      };
       object.traverse((node) => {
         const { geometry } = node;
         if (!node.isMesh || !geometry?.attributes?.position) return;
@@ -144,6 +135,7 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
         over: upright && e.kind !== 'ball' && e.high < 50 ? +(beyond - e.high).toFixed(2) : null,
         middle: +(cuts.reduce((sum, c) => sum + (c.low > c.high ? 0 : (c.low + c.high) / 2), 0) / Math.max(1, bands - empty)).toFixed(2),
       });
+      if (!known) show.actors.hazards.drop(show.actors.hazards.things.get(e.id));
     }
     game.paused = false;
     return out;

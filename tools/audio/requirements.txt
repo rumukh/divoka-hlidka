@@ -5,3 +5,4 @@ numpy==2.2.6
 praat-parselmouth==0.4.7
 scipy==1.15.3
 soundfile==0.14.0
+soxr==1.2.0

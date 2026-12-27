@@ -1,51 +1,32 @@
 import * as THREE from 'three';
 
-import { fbm, noise3, smooth } from '../../core/noise';
 import { Random } from '../../core/rng';
 import type { Flight } from '../../game/flight';
 import type { Entity } from '../../game/types';
-import { lightShaft, waterfall } from '../air';
+import { lightShaft, mistField } from '../air';
+import { type Glow, glowField } from '../effects';
 import { G } from '../globals';
-import { blendMood, LevelScenery, type Mood, type SceneryContext } from '../scenery';
-import { transform, transformAlong } from '../scatter';
+import type { SceneryContext } from '../scenery';
+import { transform } from '../scatter';
 import { surface } from '../surface';
 import { Water } from '../water';
-import { Valley } from './valley';
+import { Cavern, growing, mood, type Part, type Room, standing } from './cavern';
+import { urchin } from './crystals';
+import { Crowd, daylight, fungus, fungusMaterial, type Member, type Species, TONES } from './fungi';
 
-/** Level 1: the crystal cave, from the bats' home to the waterfall. */
+/** Flight 1: the crystal cave, from the bats' home to the bottom of the shaft. */
 
-interface ZoneLook {
-  /** Space between the flight corridor and the walls. */
-  margin: number;
-  /** Height above the corridor (the big hall opens upwards). */
-  roof: number;
+interface CaveRoom extends Room {
+  /** Colours of the crystals that light the room, and the distance between two of the large ones. */
   colors: readonly string[];
-  rock: string;
-  rock2: string;
-  vein: string;
   lampStep: number;
+  /** How many of them there are. */
   crystals: number;
   mushrooms: number;
   drips: number;
-  mood: Mood;
 }
 
-const mood = (ambient: string, low: string, haze: number, exposure = 1.05): Mood => ({
-  ambientTop: ambient,
-  ambientBottom: '#1d1a4a',
-  moon: '#8fa8ff',
-  moonPower: 0.0,
-  hazeLow: low,
-  hazeHigh: low,
-  hazeMoon: '#000000',
-  haze,
-  mist: 0,
-  mistHeight: 0,
-  mistFall: 0.1,
-  exposure,
-});
-
-const ZONES: Record<string, ZoneLook> = {
+const ROOMS: Record<string, CaveRoom> = {
   home: { margin: 7, roof: 9, colors: ['#ffb347', '#ff9e5a'], rock: '#8a76a8', rock2: '#5c5a94', vein: '#ff9a4a', lampStep: 34, crystals: 0.3, mushrooms: 0.7, drips: 0.8, mood: mood('#6a5aa8', '#3a2a6e', 0.0095, 1.2) },
   tunnel: { margin: 3.5, roof: 3, colors: ['#1fd1c1', '#5b8cff'], rock: '#7a72ab', rock2: '#4e5796', vein: '#1fd1c1', lampStep: 24, crystals: 1, mushrooms: 0.6, drips: 1, mood: mood('#4a62b4', '#1f3380', 0.0105, 1.2) },
   crystal: { margin: 7, roof: 7, colors: ['#ff4fd8', '#8f5bff', '#5b8cff'], rock: '#8a6fb3', rock2: '#4f4a94', vein: '#e05bff', lampStep: 20, crystals: 2, mushrooms: 0.25, drips: 0.8, mood: mood('#6a4cb4', '#46238c', 0.0092, 1.2) },
@@ -53,217 +34,80 @@ const ZONES: Record<string, ZoneLook> = {
   hall: { margin: 26, roof: 34, colors: ['#1fd1c1', '#5b8cff', '#8f5bff'], rock: '#7d79b8', rock2: '#46549a', vein: '#38e0ff', lampStep: 26, crystals: 2.4, mushrooms: 1.6, drips: 1.6, mood: mood('#4f6ac0', '#2a4290', 0.0055, 1.25) },
   lake: { margin: 15, roof: 12, colors: ['#1fd1c1', '#37ffa8', '#5b8cff'], rock: '#6a86a8', rock2: '#3f5a94', vein: '#2bffb0', lampStep: 24, crystals: 1.5, mushrooms: 1.5, drips: 1.3, mood: mood('#3a78b4', '#155082', 0.0078, 1.2) },
   shake: { margin: 6, roof: 9, colors: ['#ff5a4a', '#ff8a3d', '#ff4fd8'], rock: '#94708f', rock2: '#5c4a86', vein: '#ff5a3a', lampStep: 22, crystals: 1.4, mushrooms: 0.1, drips: 1.2, mood: mood('#8a4c8c', '#5e2464', 0.0095, 1.2) },
+  vein: { margin: 3, roof: 3, colors: ['#35e8ff', '#7d8bff', '#ff5fd0'], rock: '#7d7cc0', rock2: '#464fa2', vein: '#57f2ff', lampStep: 14, crystals: 3.4, mushrooms: 0, drips: 0.7, mood: mood('#5a72d8', '#2a3aa0', 0.0088, 1.22) },
   gate: { margin: 8, roof: 9, colors: ['#ffc45a', '#ffa04a', '#ff7ab8'], rock: '#a08ab0', rock2: '#6a5a9c', vein: '#ffcf6a', lampStep: 18, crystals: 0.8, mushrooms: 0.4, drips: 0.7, mood: mood('#8a6aa8', '#4a3078', 0.0088, 1.2) },
-  exit: { margin: 4, roof: 4, colors: ['#7fb4ff', '#bcd8ff'], rock: '#8c94c8', rock2: '#5a6cb0', vein: '#9fd0ff', lampStep: 30, crystals: 0.5, mushrooms: 0.4, drips: 0.8, mood: mood('#6a88dc', '#4464b8', 0.0078, 1.2) },
-  valley: { margin: 4, roof: 4, colors: ['#bcd8ff'], rock: '#8c94c8', rock2: '#5a6cb0', vein: '#9fd0ff', lampStep: 999, crystals: 0, mushrooms: 0, drips: 0, mood: Valley.MOOD },
+  shaft: { margin: 5, roof: 5, colors: ['#5b8cff', '#23d9ff', '#ff5fd0'], rock: '#6f6cb0', rock2: '#3c4690', vein: '#38b8ff', lampStep: 26, crystals: 0.8, mushrooms: 1.1, drips: 0.6, mood: mood('#4a5cc0', '#28409c', 0.0072, 1.2) },
+  glow: { margin: 34, roof: 26, floor: 22, colors: ['#ff3fc8', '#23d9ff'], rock: '#5f66a8', rock2: '#39417e', moss: '#3f8a86', mossy: 0.7, vein: '#ff4fd0', lampStep: 60, crystals: 0.2, mushrooms: 0, drips: 0.5, mood: mood('#5a58c4', '#3a2f92', 0.0058, 1.22) },
 };
 
-const SEGMENTS = 76;
-
-export class CaveScenery extends LevelScenery {
-  private readonly rings: { margin: number; roof: number; look: ZoneLook }[] = [];
-  private readonly walls: { mesh: THREE.Mesh; start: number; end: number }[] = [];
-  private readonly rock: THREE.ShaderMaterial;
-  private readonly water: Water | null = null;
-  private readonly fall: ReturnType<typeof waterfall>;
-  private readonly mouth: number;
-  private readonly valley: Valley;
-  private opened = 0;
+export class CaveScenery extends Cavern {
+  private readonly lakes: { water: Water; from: number; to: number }[] = [];
+  private readonly spell = daylight();
+  private readonly crowds: Crowd[] = [];
+  private readonly urchins = new Map<number, THREE.BufferGeometry>();
   private quake = 0;
 
   constructor(context: SceneryContext) {
-    super(context, 60, 330, 330);
-    const { path } = context;
-    this.rock = surface('rock', 'cave');
-    this.mouth = this.zoneStart('valley');
-    for (let s = 0; s <= path.length + 2; s += 2) {
-      const look = ZONES[this.zone(s)] as ZoneLook;
-      this.rings.push({ margin: look.margin, roof: look.roof, look });
-    }
-    // Rooms open and close gradually.
-    for (let pass = 0; pass < 3; pass++) {
-      const copy = this.rings.map((r) => ({ margin: r.margin, roof: r.roof }));
-      const reach = 7;
-      this.rings.forEach((ring, i) => {
-        let m = 0;
-        let h = 0;
-        let n = 0;
-        for (let k = -reach; k <= reach; k++) {
-          const other = copy[Math.min(copy.length - 1, Math.max(0, i + k))] as { margin: number; roof: number };
-          m += other.margin;
-          h += other.roof;
-          n++;
-        }
-        ring.margin = m / n;
-        ring.roof = h / n;
-      });
-    }
-    this.buildWalls();
+    super(context, ROOMS, 'crystal', { beyond: 150 });
     this.decorate();
-    this.shafts();
-    this.water = this.lake();
-    if (this.water) this.group.add(this.water.mesh);
-
-    this.fall = waterfall(46, 46);
-    this.at(this.mouth, 0, 22, this.fall.position);
-    this.fall.rotation.y = -path.heading(this.mouth);
-    this.group.add(this.fall);
-    this.valley = new Valley(context, this.mouth);
-    this.group.add(this.valley.group);
+    for (const part of this.lakeParts()) {
+      const water = this.lake(part.from + 14, part.to - 10);
+      if (!water) continue;
+      this.group.add(water.mesh);
+      this.lakes.push({ water, from: part.from, to: part.to });
+    }
     this.finish();
-    blendMood((ZONES.home as ZoneLook).mood, 1, context.post);
     context.sky.mesh.visible = false;
-    this.moonAt(this.mouth + 60, 15, 17);
   }
 
-  /** Distance from the middle of the corridor to the rock in direction `angle` (0 = right, up = 90°). */
-  private wall(s: number, angle: number): number {
-    const i = Math.min(this.rings.length - 1, Math.max(0, Math.round(s / 2)));
-    const ring = this.rings[i] as { margin: number; roof: number };
-    const f = this.c.path.frame(s, this.frame);
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const a = f.width + ring.margin;
-    const b = f.height + (sin > 0 ? ring.roof : Math.min(ring.margin, 5) * 0.75);
-    const n = 2.5;
-    let r = 1 / (Math.abs(cos / a) ** n + Math.abs(sin / b) ** n) ** (1 / n);
-    const large = fbm(cos * 2.2 + s * 0.045, sin * 2.2, s * 0.021, 3);
-    const middle = fbm(cos * 5 + 7, sin * 5, s * 0.075, 3);
-    const strata = Math.abs(fbm(s * 0.02, r * sin * 0.32, 4.2, 2));
-    // Mostly outwards, so that nothing pokes into the corridor.
-    const room = 0.16 + ring.margin * 0.022;
-    r *= 1 + room * (0.65 + 0.9 * large);
-    r += (0.9 + ring.margin * 0.05) * (0.5 + 0.8 * middle) + strata * 1.6;
-    return r;
-  }
-
-  private buildWalls(): void {
-    const { path } = this.c;
-    const end = this.mouth + 2;
-    const step = 2;
-    const chunk = 60;
-    const rock = new THREE.Color();
-    const other = new THREE.Color();
-    const moss = new THREE.Color('#4f9a8a');
-    for (let start = -16; start < end; start += chunk) {
-      const rows = Math.floor(Math.min(chunk, end - start) / step);
-      const n = SEGMENTS + 1;
-      const position = new Float32Array((rows + 1) * n * 3);
-      const color = new Float32Array((rows + 1) * n * 3);
-      const p = new THREE.Vector3();
-      for (let j = 0; j <= rows; j++) {
-        const s = start + j * step;
-        const look = (this.rings[Math.min(this.rings.length - 1, Math.max(0, Math.round(s / 2)))] as { look: ZoneLook }).look;
-        const closed = s < 0 ? Math.max(0.02, 1 - (s / -16) ** 2) : 1;
-        for (let i = 0; i <= SEGMENTS; i++) {
-          const angle = (i / SEGMENTS) * Math.PI * 2;
-          const r = this.wall(Math.max(0, s), angle) * closed;
-          path.point(s, Math.cos(angle) * r, Math.sin(angle) * r, p);
-          const k = (j * n + i) * 3;
-          position.set([p.x, p.y, p.z], k);
-          const mix = noise3(p.x * 0.05, p.y * 0.05, p.z * 0.05);
-          rock.set(look.rock).lerp(other.set(look.rock2), mix);
-          const floor = smooth(-0.35, -0.85, Math.sin(angle));
-          rock.lerp(moss, floor * 0.35 * smooth(0.4, 0.7, noise3(p.x * 0.1 + 5, 0, p.z * 0.1)));
-          const depth = fbm(Math.cos(angle) * 5 + 7, Math.sin(angle) * 5, s * 0.075, 3);
-          const ao = 0.98 - 0.42 * smooth(0, 0.6, depth) - 0.12 * smooth(0.1, -0.4, depth);
-          color.set([rock.r * ao, rock.g * ao, rock.b * ao], k);
-        }
-      }
-      const index: number[] = [];
-      for (let j = 0; j < rows; j++) {
-        for (let i = 0; i < SEGMENTS; i++) {
-          const a = j * n + i;
-          index.push(a, a + 1, a + n, a + 1, a + n + 1, a + n);
-        }
-      }
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-      geometry.setAttribute('color', new THREE.BufferAttribute(color, 3));
-      geometry.setIndex(index);
-      geometry.computeVertexNormals();
-      // The seam at angle 0 gets matching normals.
-      const normal = geometry.getAttribute('normal') as THREE.BufferAttribute;
-      const a = new THREE.Vector3();
-      const b = new THREE.Vector3();
-      for (let j = 0; j <= rows; j++) {
-        a.fromBufferAttribute(normal, j * n).add(b.fromBufferAttribute(normal, j * n + SEGMENTS)).normalize();
-        normal.setXYZ(j * n, a.x, a.y, a.z);
-        normal.setXYZ(j * n + SEGMENTS, a.x, a.y, a.z);
-      }
-      geometry.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geometry, this.rock);
-      mesh.userData.own = true;
-      this.walls.push({ mesh, start, end: start + chunk });
-      this.group.add(mesh);
+  /** Neighbouring parts at the lake share its water. */
+  private lakeParts(): { from: number; to: number }[] {
+    const list: { from: number; to: number }[] = [];
+    for (const { from, to } of this.parts('lake')) {
+      const last = list.at(-1);
+      if (last && from - last.to < 1) last.to = to;
+      else list.push({ from, to });
     }
-    // And so do the borders between neighbouring stretches.
-    for (let w = 1; w < this.walls.length; w++) {
-      const before = (this.walls[w - 1] as { mesh: THREE.Mesh }).mesh.geometry.getAttribute('normal') as THREE.BufferAttribute;
-      const after = (this.walls[w] as { mesh: THREE.Mesh }).mesh.geometry.getAttribute('normal') as THREE.BufferAttribute;
-      const n = SEGMENTS + 1;
-      const offset = before.count - n;
-      const a = new THREE.Vector3();
-      const b = new THREE.Vector3();
-      for (let i = 0; i < n; i++) {
-        a.fromBufferAttribute(before, offset + i).add(b.fromBufferAttribute(after, i)).normalize();
-        before.setXYZ(offset + i, a.x, a.y, a.z);
-        after.setXYZ(i, a.x, a.y, a.z);
-      }
-    }
-  }
-
-  /** Point on the rock and the direction away from it. */
-  private onWall(s: number, angle: number, sink = 0.3): { p: THREE.Vector3; out: THREE.Vector3 } {
-    const r = this.wall(s, angle) + sink;
-    const p = this.at(s, Math.cos(angle) * r, Math.sin(angle) * r);
-    const centre = this.at(s, 0, 0);
-    return { p, out: centre.sub(p).normalize() };
+    return list;
   }
 
   private decorate(): void {
     const rng = new Random('cave-decor');
-    const end = this.mouth - 14;
+    const end = this.end - 40;
     const tone = new THREE.Color();
     let lampAt = 14;
     let side = 1;
     for (let s = 6; s < end; s += 3) {
-      const zone = this.zone(s);
-      const look = ZONES[zone] as ZoneLook;
-      const lake = zone === 'lake';
+      const at = Math.min(s, this.c.path.length - 1);
+      const zone = this.zone(at);
+      const look = (ROOMS[zone] ?? ROOMS.crystal) as CaveRoom;
+      const wet = zone === 'lake';
+      const large = zone === 'hall' || zone === 'glow';
       // Dripstones on the ceiling, stalagmites on the floor.
       if (rng.chance(0.34 * look.drips)) {
         const { p } = this.onWall(s + rng.range(-1.5, 1.5), Math.PI / 2 + rng.range(-1.05, 1.05), 0.8);
-        const big = zone === 'hall' ? rng.range(1.1, 2.1) : rng.range(0.35, 0.8);
-        this.put(rng.pick(['stalactite_a', 'stalactite_b', 'stalactite_c']), s, big, standing(p, rng.range(0, 6.3)));
+        this.put(rng.pick(['stalactite_a', 'stalactite_b', 'stalactite_c']), s, large ? rng.range(1.1, 2.1) : rng.range(0.35, 0.8), standing(p, rng.range(0, 6.3)));
       }
-      if (rng.chance(0.24 * look.drips) && !lake) {
-        const { p } = this.onWall(s, -Math.PI / 2 + rng.range(-1.05, 1.05) * (zone === 'hall' ? 1 : 0.95), 0.5);
-        const model = rng.pick(['stalagmite_a', 'stalagmite_b', 'stalagmite_c']);
-        const place = standing(p, rng.range(0, 6.3));
-        this.put(model, s, zone === 'hall' ? rng.range(0.9, 1.9) : rng.range(0.35, 0.62), place);
+      if (rng.chance(0.24 * look.drips) && !wet) {
+        const { p } = this.onWall(s, -Math.PI / 2 + rng.range(-1.05, 1.05) * (large ? 1 : 0.95), 0.5);
+        this.put(rng.pick(['stalagmite_a', 'stalagmite_b', 'stalagmite_c']), s, large ? rng.range(0.9, 1.9) : rng.range(0.35, 0.62), standing(p, rng.range(0, 6.3)));
       }
-      if (rng.chance(0.2) && !lake) {
+      if (rng.chance(0.2) && !wet) {
         const { p, out } = this.onWall(s, -Math.PI / 2 + rng.range(-1.2, 1.2), 0.5);
-        const model = rng.pick(['rock_a', 'rock_b', 'rock_c', 'rock_d']);
-        const place = growing(p, out, rng.range(0, 6.3));
-        this.put(model, s, rng.range(0.4, 0.9), place);
+        this.put(rng.pick(['rock_a', 'rock_b', 'rock_c', 'rock_d']), s, rng.range(0.4, 0.9), growing(p, out, rng.range(0, 6.3)));
       }
-      // Crystals glow in the colours of the zone.
-      if (rng.chance(0.22 * look.crystals)) {
-        const angle = rng.chance(0.72) ? -Math.PI / 2 + rng.range(-1.7, 1.7) : rng.range(0, Math.PI);
-        const { p, out } = this.onWall(s, angle, 0.45);
-        const scale = zone === 'hall' ? rng.range(0.9, 2.2) : rng.range(0.45, 0.95);
+      // Crystals glow in the colours of the room.
+      for (let k = rng.chance(Math.min(1, 0.22 * look.crystals)) ? (look.crystals > 3 ? 3 : 1) : 0; k > 0; k--) {
+        const angle = zone === 'vein' ? rng.range(0, Math.PI * 2) : rng.chance(0.72) ? -Math.PI / 2 + rng.range(-1.7, 1.7) : rng.range(0, Math.PI);
+        const { p, out } = this.onWall(s + k, angle, 0.45);
         tone.set(rng.pick(look.colors));
-        this.put(rng.pick(['crystal_a', 'crystal_b', 'crystal_c', 'crystal_d', 'crystal_d']), s, scale, growing(p, out, rng.range(0, 6.3)), tone);
+        this.put(rng.pick(['crystal_a', 'crystal_b', 'crystal_c', 'crystal_d', 'crystal_d']), s, large ? rng.range(0.9, 2.2) : rng.range(0.45, 0.95), growing(p, out, rng.range(0, 6.3)), tone);
       }
       if (rng.chance(0.16 * look.mushrooms)) {
-        const { p, out } = this.onWall(s, -Math.PI / 2 + rng.range(-0.95, 0.95), 0.25);
+        const { p, out } = this.onWall(s, zone === 'shaft' ? rng.range(0, Math.PI * 2) : -Math.PI / 2 + rng.range(-0.95, 0.95), 0.25);
         out.lerp(new THREE.Vector3(0, 1, 0), 0.75).normalize();
-        const large = zone === 'hall' ? rng.range(0.9, 2) : rng.range(0.4, 0.75);
         tone.set(rng.pick(['#8fffe6', '#ffb0f0', '#a8c4ff']));
-        const model = rng.pick(['mushroom_a', 'mushroom_b', 'mushroom_c']);
-        const scale = this.put(model, s, large, growing(lake ? p : p.clone().setY(p.y - 0.1), out, rng.range(0, 6.3)), tone);
+        const scale = this.put(rng.pick(['mushroom_a', 'mushroom_b', 'mushroom_c']), s, large ? rng.range(0.9, 2) : rng.range(0.4, 0.75), growing(wet ? p : p.clone().setY(p.y - 0.1), out, rng.range(0, 6.3)), tone);
         if (scale > 0.8) this.glows.push({ position: p.clone().addScaledVector(out, 4 * scale), size: 7 * scale, color: tone.clone().multiplyScalar(0.25) });
       }
       // Main lights: a large crystal every few metres, left and right in turn.
@@ -273,31 +117,22 @@ export class CaveScenery extends LevelScenery {
         const { p, out } = this.onWall(s, -Math.PI / 2 + side * rng.range(0.75, 1.5), 0.2);
         const color = rng.pick(look.colors);
         tone.set(color);
-        let scale = zone === 'hall' ? rng.range(1.5, 2.6) : rng.range(0.7, 1.05);
+        let scale = large ? rng.range(1.5, 2.6) : rng.range(0.7, 1.05);
         if (zone !== 'home' && zone !== 'dark') scale = this.put(rng.pick(['crystal_b', 'crystal_c']), s, scale, growing(p, out, rng.range(0, 6.3)), tone) || 0.4;
-        this.lamp(p.clone().addScaledVector(out, 3.4 * scale), color, zone === 'hall' ? 46 : 26, zone === 'dark' ? 0.4 : 1.25, 0.12, 9 * scale);
+        this.lamp(p.clone().addScaledVector(out, 3.4 * scale), color, large ? 46 : 26, zone === 'dark' ? 0.4 : 1.25, 0.12, 9 * scale);
       }
     }
-    this.home(rng);
-    this.landmarks();
-  }
-
-  /** Adds a decoration. One that would stand in the way becomes smaller or is left out. Returns its size. */
-  private put(model: string, s: number, size: number, place: (size: number) => THREE.Matrix4, color?: THREE.Color): number {
-    for (const share of [1, 0.8, 0.62, 0.48, 0.36]) {
-      const matrix = place(size * share);
-      if (this.inTheWay(model, s, matrix) > 0) continue;
-      this.scatter.add(model, s, matrix, color ? { color: color.clone() } : {});
-      return size * share;
-    }
-    return 0;
+    for (const part of this.parts('home')) this.home(part, rng);
+    for (const part of this.parts('hall')) this.hall(part);
+    for (const part of this.parts('gate')) this.bridge(part.from + 60, 9.6, false);
+    for (const part of this.parts('shaft')) this.shaft(part, rng);
+    for (const part of this.parts('glow')) this.meadow(part, rng);
   }
 
   /** The bats' village at the beginning. */
-  private home(rng: Random): void {
-    const until = this.zoneStart('tunnel');
+  private home(part: Part, rng: Random): void {
     let k = 0;
-    for (let s = 14; s < until - 12; s += 13) {
+    for (let s = part.from + 14; s < part.to - 12; s += 13) {
       const side = k % 2 === 0 ? 1 : -1;
       const { p } = this.onWall(s, Math.PI / 2 - side * rng.range(0.5, 0.95), 0.4);
       const model = (['bathouse_a', 'bathouse_b', 'bathouse_c'] as const)[k % 3] as string;
@@ -310,58 +145,98 @@ export class CaveScenery extends LevelScenery {
       }
       k++;
     }
-  }
-
-  private landmarks(): void {
-    const { path } = this.c;
     // Old mine carts on the floor of the village.
     for (const [at, side, turn] of [[34, 1, 0.5], [82, -1, -0.8]] as const) {
-      const { p } = this.onWall(at, -Math.PI / 2 + side * 0.62, 0.1);
-      this.scatter.add('minecart', at, transform(p.x, p.y, p.z, -path.heading(at) + turn, 1.25));
+      const { p } = this.onWall(part.from + at, -Math.PI / 2 + side * 0.62, 0.1);
+      this.scatter.add('minecart', part.from + at, transform(p.x, p.y, p.z, -this.c.path.heading(part.from + at) + turn, 1.25));
     }
-    // Rope bridges high above.
-    for (const [zone, at, y] of [
-      ['home', 96, 7.6],
-      ['hall', 120, 13],
-      ['hall', 300, 17],
-      ['gate', 60, 9.6],
-    ] as const) {
-      const s = this.zoneStart(zone) + at;
-      const p = this.at(s, 0, y);
-      const hall = zone === 'hall';
-      this.scatter.add('ropebridge', s, transform(p.x, p.y, p.z, -path.heading(s), [hall ? 3.6 : 1.75, hall ? 1.8 : 1.1, hall ? 1.8 : 1.1]));
-    }
-    // Pillars of the great hall.
-    for (const at of [70, 210, 330]) {
-      const s = this.zoneStart('hall') + at;
-      const x = at === 210 ? 24 : -24;
+    this.bridge(part.from + 96, 7.6, false);
+  }
+
+  /** A rope bridge high above. */
+  private bridge(s: number, y: number, large: boolean): void {
+    const p = this.at(s, 0, y);
+    this.scatter.add('ropebridge', s, transform(p.x, p.y, p.z, -this.c.path.heading(s), large ? [3.6, 1.8, 1.8] : [1.75, 1.1, 1.1]));
+  }
+
+  /** The great hall: pillars, bridges, and moonlight from holes in the roof. */
+  private hall(part: Part): void {
+    const { path } = this.c;
+    if (part.section.challenges?.length) return;
+    for (let at = 70, k = 0; at < part.to - part.from - 60; at += 130, k++) {
+      const s = part.from + at;
+      const x = k % 2 ? 24 : -24;
       const p = this.at(s, x, 0);
       const floor = this.at(s, x, -this.wall(s, -Math.PI / 2) * 0.98);
-      this.scatter.add(at === 210 ? 'pillar_b' : 'pillar_a', s, transform(p.x, floor.y - 1, p.z, at, [1.7, 2.1, 1.7]));
+      this.scatter.add(k % 2 ? 'pillar_b' : 'pillar_a', s, transform(p.x, floor.y - 1, p.z, at, [1.7, 2.1, 1.7]));
+    }
+    this.bridge(part.from + 120, 13, true);
+    this.bridge(part.from + 300, 17, true);
+    for (let at = 40, k = 0; at < part.to - part.from - 30; at += 105, k++) {
+      const s = part.from + at;
+      const x = [-9, 12, -14, 6][k % 4] as number;
+      const size = [1, 1.25, 1.15, 1][k % 4] as number;
+      const beam = lightShaft('#a9c6ff', 3.2 * size, 8.5 * size, 74, 1.1);
+      this.at(s, x, 40, beam.position);
+      beam.rotation.set(0.12, 0, x > 0 ? 0.14 : -0.12);
+      this.group.add(beam);
+      this.lamp(this.at(s, x * 0.8, -path.frame(s, this.frame).height), '#a9c6ff', 34, 0.8);
     }
   }
 
-  private shafts(): void {
-    const start = this.zoneStart('hall');
-    const list: [number, number, number][] = [
-      [40, -9, 1],
-      [150, 12, 1.25],
-      [255, -14, 1.15],
-      [350, 6, 1],
-    ];
-    for (const [at, x, k] of list) {
-      const s = start + at;
-      const shaft = lightShaft('#a9c6ff', 3.2 * k, 8.5 * k, 74, 1.1);
-      this.at(s, x, 40, shaft.position);
-      shaft.rotation.set(0.12, 0, x > 0 ? 0.14 : -0.12);
-      this.group.add(shaft);
-      this.lamp(this.at(s, x * 0.8, -this.c.path.frame(s, this.frame).height), '#a9c6ff', 34, 0.8);
+  /** The way down: light from below, and drops that fall as fast as the bat. */
+  private shaft(part: Part, rng: Random): void {
+    const { path } = this.c;
+    for (let at = 60, k = 0; at < part.to - part.from + 30; at += 88, k++) {
+      const s = part.from + at;
+      const x = (k % 2 ? 1 : -1) * 5;
+      // A beam that rises along the way from the glow at the bottom.
+      const beam = lightShaft(k % 2 ? '#ff7fd8' : '#5fd8ff', 1.4, 5.5, 70, 0.75);
+      this.at(s, x, 3, beam.position);
+      path.frame(s, this.frame);
+      beam.quaternion.setFromUnitVectors(DOWN, new THREE.Vector3(this.frame.tx, this.frame.ty, this.frame.tz));
+      this.group.add(beam);
     }
+    const drops: Glow[] = Array.from({ length: 60 }, () => {
+      const s = rng.range(part.from, part.to);
+      return { position: this.at(s, rng.range(-7, 7), rng.range(-5, 5)), size: rng.range(0.25, 0.6), color: new THREE.Color('#9fe8ff').multiplyScalar(0.8), roam: 0.6, blink: 0.8 };
+    });
+    this.group.add(glowField(drops, 1));
   }
 
-  private lake(): Water | null {
-    const from = this.zoneStart('lake') + 14;
-    const to = this.zoneStart('shake') - 10;
+  /** Where the dive ends: above the first giant mushrooms. */
+  private meadow(part: Part, rng: Random): void {
+    const { path, quality } = this.c;
+    const members = new Map<Species, Member[]>([['parasol', []], ['bell', []], ['funnel', []]]);
+    const count = Math.round(130 * Math.max(0.5, quality.density));
+    for (let i = 0; i < count; i++) {
+      const s = rng.range(part.from - 10, this.end - 50);
+      const near = i % 3 === 0;
+      const x = (rng.chance(0.5) ? 1 : -1) * (near ? rng.range(1, 13) : rng.range(12, 44));
+      const p = this.onFloor(Math.min(s, path.length + 90), x, 0.4);
+      const species = rng.pick(['parasol', 'parasol', 'bell', 'funnel'] as const);
+      const room = this.at(s, 0, -path.frame(s, this.frame).height - 2.5).y - p.y;
+      const size = Math.min(near ? rng.range(0.5, 1.3) : rng.range(0.8, 2.6), Math.abs(x) < 15 ? room / 10 : 3);
+      if (size < 0.3) continue;
+      const tone = new THREE.Color(rng.pick(TONES));
+      (members.get(species) as Member[]).push({ s, matrix: transform(p.x, p.y, p.z, rng.range(0, 6.3), size), tone, seed: rng.next() });
+      if (size > 0.9 && rng.chance(0.6)) this.glows.push({ position: p.clone().add(new THREE.Vector3(0, 7.4 * size, 0)), size: 9 * size, color: tone.clone().multiplyScalar(0.3) });
+      if (near && i % 9 === 0) this.lamp(p.clone().add(new THREE.Vector3(0, 6.5 * size, 0)), tone, 34, 1.5, 0.05);
+    }
+    const material = fungusMaterial(this.spell);
+    for (const [species, list] of members) {
+      const crowd = new Crowd(fungus(species, 1), material, list);
+      this.crowds.push(crowd);
+      this.group.add(crowd.mesh);
+    }
+    const mist = Array.from({ length: 26 }, () => {
+      const s = rng.range(part.from, this.end - 60);
+      return { position: this.onFloor(Math.min(s, path.length + 80), rng.range(-30, 30), -rng.range(1, 5)), size: rng.range(14, 26) };
+    });
+    this.group.add(mistField(mist, '#b48cff', 0.3));
+  }
+
+  private lake(from: number, to: number): Water | null {
     const { path } = this.c;
     if (to <= from) return null;
     const f = path.frame((from + to) / 2, this.frame);
@@ -399,99 +274,56 @@ export class CaveScenery extends LevelScenery {
   }
 
   override obstacle(e: Entity): THREE.Object3D | null {
-    const f = this.c.path.frame(e.s, this.frame);
-    const holder = new THREE.Group();
-    const add = (name: string, scale: number, y: number, color?: string): THREE.Object3D => {
-      const o = this.model(name, color ? `tint${color}` : '');
-      if (color) {
-        o.traverse((n) => {
-          if (n instanceof THREE.Mesh && (n.material as THREE.ShaderMaterial).name === 'crystal') ((n.material as THREE.ShaderMaterial).uniforms.uTint as THREE.IUniform<THREE.Color>).value.set(color);
-        });
-      }
-      o.scale.setScalar(scale);
-      o.position.y = y;
-      holder.add(o);
-      return o;
-    };
-    const floor = -(f.height + 2.4);
-    switch (e.look) {
-      case 'stalagmite':
-        add(e.id % 2 ? 'stalagmite_c' : 'stalagmite_b', (e.high - floor) / (e.id % 2 ? 11 : 7), floor).rotation.y = e.phase;
-        return holder;
-      case 'stalactite': {
-        const top = f.height + 5;
-        add(e.id % 2 ? 'stalactite_b' : 'stalactite_c', (top - e.low) / (e.id % 2 ? 11 : 16), top).rotation.y = e.phase;
-        return holder;
-      }
-      case 'pillar': {
-        const o = add(e.id % 2 ? 'pillar_a' : 'pillar_b', 1, floor - 1);
-        o.scale.set((e.radius / 2.1) * 1.07, (f.height * 2 + 12) / 28, (e.radius / 2.1) * 1.07);
-        o.rotation.y = e.phase;
-        return holder;
-      }
-      case 'crystal':
-        if (e.kind === 'fall') {
-          // A slim, upright one: it must stand where it hurts.
-          const o = add('crystal_b', (e.high - floor) / 5.5, floor, '#ff7a4a');
-          o.scale.x = o.scale.z = e.radius / 1.5;
-          o.rotation.y = e.phase;
-        } else add('crystal_b', e.radius / 1.7, e.kind === 'ball' ? -e.radius : floor, '#c56bff').rotation.y = e.phase;
-        return holder;
-      case 'mushroom': {
-        const o = add('mushroom_a', (e.high - floor) / 5.5, floor);
-        // A narrow cap, because the bat is only stopped near the stem.
-        o.scale.x = o.scale.z = o.scale.y * 0.62;
-        o.rotation.y = e.phase;
-        return holder;
-      }
-      default: {
-        // A stone rib across the tunnel.
-        const o = add('stalactite_c', 1, 0);
-        const long = f.width * 2 + 8;
-        o.scale.set(e.radius / 1.7, long / 16, e.radius / 1.7);
-        o.rotation.z = Math.PI / 2;
-        o.position.x = -long / 2;
-        return holder;
-      }
+    if (e.look === 'mushroom') {
+      const f = this.c.path.frame(e.s, this.frame);
+      const holder = new THREE.Group();
+      const floor = -(f.height + 2.4);
+      const o = this.stand(holder, 'mushroom_a', (e.high - floor) / 5.5, floor);
+      // A narrow cap, because the bat is only stopped near the stem.
+      o.scale.x = o.scale.z = o.scale.y * 0.62;
+      o.rotation.y = e.phase;
+      return holder;
     }
+    if (e.look === 'crystal' && e.kind === 'ball') {
+      // Spikes to all sides: as round as what it hits.
+      const holder = new THREE.Group();
+      const key = e.id % 3;
+      const geometry = this.urchins.get(key) ?? urchin(key);
+      this.urchins.set(key, geometry);
+      const material = surface('crystal', 'urchin');
+      (material.uniforms.uTint as THREE.IUniform<THREE.Color>).value.set('#ff8ad8');
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.scale.setScalar(e.radius);
+      mesh.rotation.set(e.phase, e.phase * 1.7, 0);
+      holder.add(mesh);
+      return holder;
+    }
+    return super.obstacle(e);
   }
 
   override update(dt: number, flight: Flight, camera: THREE.PerspectiveCamera): void {
     super.update(dt, flight, camera);
     const { s } = flight;
-    const outside = s > this.mouth - 1;
-    const look = ZONES[this.zone(s + 12)] as ZoneLook;
-    blendMood(outside ? Valley.MOOD : look.mood, 1 - Math.exp(-dt * (outside ? 5 : 1.4)), this.c.post);
-    (this.rock.uniforms.uVein as THREE.IUniform<THREE.Color>).value.lerp(vein.set(look.vein), 1 - Math.exp(-dt * 1.2));
-    for (const wall of this.walls) wall.mesh.visible = wall.end > s - 40 && wall.start < s + 560 && s < this.mouth + 40;
-    const nearMouth = s > this.mouth - 330;
-    this.c.sky.mesh.visible = nearMouth;
-    this.c.clear.copy(G.uHazeLow.value);
-    this.valley.group.visible = nearMouth;
-    if (nearMouth) this.valley.update(dt, flight, camera);
-    // The curtain opens for the bat.
-    if (s > this.mouth - 26) this.opened = Math.min(1, this.opened + dt * 1.8);
-    const u = this.fall.material.uniforms as Record<string, THREE.IUniform>;
-    (u.uOpen as THREE.IUniform).value = this.opened;
-    (u.uHole as THREE.IUniform<THREE.Vector2>).value.set(flight.x, flight.y - 22);
-    this.fall.visible = nearMouth && s < this.mouth + 30;
-    if (this.water) {
+    for (const crowd of this.crowds) crowd.update(s);
+    for (const { water, from, to } of this.lakes) {
+      water.mesh.visible = s > from - 200 && s < to + 60;
+      if (!water.mesh.visible) continue;
       const f = this.c.path.frame(s, this.frame);
       const y = f.py + flight.y * f.uy;
-      this.water.mesh.visible = s > this.zoneStart('lake') - 200 && s < this.zoneStart('shake') + 60;
-      if (this.water.mesh.visible && y - this.water.level < 2.6 && Math.random() < dt * 9) this.water.ripple(f.px + f.rx * flight.x, f.pz + f.rz * flight.x, 0.8, G.uTime.value);
+      if (y - water.level < 2.6 && Math.random() < dt * 9) water.ripple(f.px + f.rx * flight.x, f.pz + f.rz * flight.x, 0.8, G.uTime.value);
     }
     this.quake = Math.max(0, this.quake - dt * 0.12);
     if (this.quake > 0) {
-      camera.position.x += (Math.random() - 0.5) * 0.22 * this.quake;
-      camera.position.y += (Math.random() - 0.5) * 0.22 * this.quake;
+      const k = 0.22 * this.quake * (this.c.gentle ? 0.4 : 1);
+      camera.position.x += (Math.random() - 0.5) * k;
+      camera.position.y += (Math.random() - 0.5) * k;
     }
   }
 
   before(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
-    const { water } = this;
-    if (water?.mesh.visible) this.reflect(() => water.mirror(renderer, scene, camera));
-    if (this.valley.group.visible) this.valley.before(renderer, scene, camera);
+    // Only the nearest lake: one mirror image is enough for a picture.
+    const lake = this.lakes.find(({ water }) => water.mesh.visible);
+    if (lake) this.reflect(() => lake.water.mirror(renderer, scene, camera));
   }
 
   override cue(name: string): void {
@@ -500,12 +332,9 @@ export class CaveScenery extends LevelScenery {
 
   override dispose(): void {
     super.dispose();
-    this.water?.dispose();
-    this.valley.dispose();
+    for (const { water } of this.lakes) water.dispose();
+    for (const crowd of this.crowds) crowd.dispose();
+    for (const geometry of this.urchins.values()) geometry.dispose();
   }
 }
-const vein = new THREE.Color();
-
-/** Places for `put`: upright, or growing out of the rock in direction `out`. */
-const standing = (p: THREE.Vector3, turn: number) => (size: number) => transform(p.x, p.y, p.z, turn, size);
-const growing = (p: THREE.Vector3, out: THREE.Vector3, turn: number) => (size: number) => transformAlong(p.x, p.y, p.z, out, turn, size);
+const DOWN = new THREE.Vector3(0, -1, 0);

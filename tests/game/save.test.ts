@@ -181,7 +181,7 @@ describe('progress', () => {
   it('gives a badge once, whenever it is earned', () => {
     const pilot = newPilot('Blesk');
     const slow = { air: 5000 };
-    expect(bookFlight(pilot, LEVELS.cave, result({ ...slow, firstTry: 6 })).newBadges).toEqual(['sums']);
+    expect(bookFlight(pilot, LEVELS.cave, result({ ...slow, firstTry: 5, bugs: 20 })).newBadges).toEqual(['sums']);
     const second = bookFlight(pilot, LEVELS.cave, result({ ...slow, firstTry: 6, crashes: 0, stings: 0, bugs: 45, dust: 0, medal: 1 }));
     expect(second.badges).toEqual(['sums', 'clean', 'hunter']);
     expect(second.newBadges).toEqual(['clean', 'hunter']);

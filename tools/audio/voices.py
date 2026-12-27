@@ -1,13 +1,17 @@
 """Speaks every line of the game: Azure Speech, character shaping, loudness, and a listening check.
 
-    python tools\\audio\\voices.py               what is missing or changed
-    python tools\\audio\\voices.py l1.start ...  only these lines
-    python tools\\audio\\voices.py --force ...   again, with fresh takes
-    python tools\\audio\\voices.py --shape       the chosen takes, processed again (offline)
-    python tools\\audio\\voices.py --check       only listens to the finished files again
+    python tools\\audio\\voices.py               all lines that are new or changed, then the manifest
+    python tools\\audio\\voices.py --list        only shows what is new or changed
+    python tools\\audio\\voices.py l1.start ...  only these lines, or all lines of a character (bodec)
+    python tools\\audio\\voices.py --retry       more readings of the lines that nobody understood
+    python tools\\audio\\voices.py --force ...   again, with fresh takes; needs lines or a character
+    python tools\\audio\\voices.py --shape ...   the best takes, processed again (offline)
+    python tools\\audio\\voices.py --check ...   only listens to the finished files again
 
-Reads content/voice-lines.json and the lines of the chapters, content/voice-lines-*.json.
-Takes, the index and the report live in .captures/audio/voice; public/audio/voice gets the MP3s.
+Reads content/voice-lines.json, the lines of the chapters in content/voice-lines-*.json, and how they
+are acted from directions.json. spoken.json remembers which text every file says: finished lines are
+left alone, on every machine. Takes, the index and the report live in .captures/audio/voice;
+public/audio/voice gets the MP3s.
 """
 
 from __future__ import annotations
@@ -18,7 +22,9 @@ import io
 import json
 import re
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -30,8 +36,8 @@ from scipy import signal
 
 from speech_api import Speech, ssml, to_16k, tokens
 from synth import (
-    SR, buzz, compress, count, db, follow, high, integrated, level_to, low, peak_eq, reverb,
-    rng_for, taper, ticks, TAU,
+    SR, TAU, bubble, buzz, compress, count, db, drive, follow, high, integrated, level_to, low, peak_eq,
+    reverb, rng_for, taper, wander,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,6 +45,8 @@ SOURCES = [ROOT / "content" / "voice-lines.json", *sorted((ROOT / "content").glo
 OUT = ROOT / "public" / "audio" / "voice"
 WORK = ROOT / ".captures" / "audio" / "voice"
 TAKES = WORK / "takes"
+HERE = Path(__file__).resolve().parent
+SPOKEN = HERE / "spoken.json"
 
 LOUDNESS, CEILING = -16.0, -1.5
 SHAPE_VERSION = 2
@@ -49,7 +57,7 @@ QUALITY = "5"  # LAME VBR, about 50 kbit/s for this mono speech
 # longest pause in seconds. The rest is the character shaping: `formant` is the size of the mouth,
 # the median of the melody is pulled towards `pitch` (Hz) with the strength `pull`, a flat melody is
 # stretched until it moves by `lively` semitones, `speed` is the pace.
-OMNI = "DragonHDOmniLatestNeural"
+OMNI, OMNI2 = "DragonHDOmniLatestNeural", "DragonHDOmniV2Neural"
 CAST = {
     "echo": {
         "voice": "cs-CZ-Harper:MAI-Voice-2.1", "styles": ["audiobook"], "rate": -4, "takes": 3,
@@ -71,55 +79,43 @@ CAST = {
         "takes": 6, "drama": 1.5, "gap": 0.28, "formant": 1.2, "pitch": 250, "pull": 0.72,
         "lively": 5.6, "speed": 1.06,
     },
+    # A grumpy old miner: big chest, gravel in the throat.
+    "bodec": {
+        "voice": "cs-CZ-Grant:MAI-Voice-2.1", "styles": ["audiobook"], "rate": 0,
+        "takes": 5, "drama": 1.6, "gap": 0.4, "formant": 0.96, "pitch": 122, "pull": 0.6,
+        "lively": 5.6, "speed": 0.98,
+    },
+    # A round, chatty diver who talks through a brass helmet and cannot stop.
+    "splouch": {
+        "voice": f"en-US-Brian:{OMNI}", "styles": ["excited", "joking", "happy"], "rate": 0,
+        "takes": 6, "drama": 1.6, "gap": 0.25, "formant": 0.97, "pitch": 184, "pull": 0.55,
+        "lively": 6.5, "speed": 1.09,
+    },
+    # A vain knight who declaims through his nose.
+    "kudla": {
+        "voice": f"en-US-Andrew:{OMNI2}", "styles": ["proud", "defiant", "shouting"], "rate": -3,
+        "takes": 6, "drama": 2.0, "gap": 0.5, "formant": 1.05, "pitch": 172, "pull": 0.55,
+        "lively": 6.4, "speed": 0.96,
+    },
+    # A cheeky young bat, half boy, half teenager.
+    "rezek": {
+        "voice": f"en-US-Goldenspark:{OMNI}", "styles": ["joking", "excited", "confident"], "rate": 0,
+        "takes": 6, "drama": 1.6, "gap": 0.26, "formant": 0.94, "pitch": 206, "pull": 0.9,
+        "lively": 5.8, "speed": 1.1,
+    },
 }
 
-# Acting directions for single lines. `say` replaces the text when a voice needs another spelling.
-DIRECTIONS: dict[str, dict] = {
-    "l1.steer": {"styles": ["happy", "joking", "excited"], "takes": 9},
-    "l1.captain2": {"styles": ["encouraging", "happy"], "takes": 9},
-    "l1.rings": {"styles": ["ecstatic", "amazed", "excited"], "takes": 9},
-    "l1.armor": {"styles": ["urgent", "excited", "determined"]},
-    "l1.chain": {"styles": ["curious", "happy"]},
-    "l1.fall": {"styles": ["urgent", "shouting", "panicked"]},
-    "l2.start": {"takes": 9},
-    "l2.frogs": {"styles": ["happy", "joking", "ecstatic"]},
-    "l2.fish1": {"styles": ["secretive", "suspicious", "fearful"]},
-    "l2.fish2": {"styles": ["shouting", "panicked", "urgent"], "takes": 9},
-    "l3.shapes": {"styles": ["curious", "encouraging", "happy"], "takes": 9},
-    "l3.bells": {"styles": ["laughing", "joking", "ecstatic"], "takes": 9},
-    "l4.storm": {"styles": ["urgent", "determined", "shouting"]},
-    "l4.free": {"styles": ["ecstatic", "amazed", "laughing"]},
-    "wrong.1": {"styles": ["encouraging", "reassuring", "sympathetic"], "takes": 9},
-    "wrong.2": {"styles": ["sympathetic", "encouraging", "reassuring"]},
-    "crash.1": {"styles": ["surprised", "shocked", "excited", "panicked"], "takes": 12},
-    "crash.2": {"styles": ["relieved", "laughing", "joking"]},
-    "crash.3": {"styles": ["relieved", "happy", "determined"]},
-    "combo.1": {"styles": ["joking", "laughing", "happy"]},
-    "gem.1": {"styles": ["amazed", "impressed", "excited"], "takes": 9},
-    "streak.8": {"styles": ["amazed", "ecstatic", "impressed"]},
-    "shop.new": {"styles": ["excited", "happy", "impressed"], "takes": 9},
-    "shop.wear": {"styles": ["impressed", "happy", "amazed"]},
-    "intro.3": {"styles": ["laughing", "proud", "angry", "defiant"], "takes": 12},
-    "l2.captains": {"styles": ["annoyed", "sarcastic", "angry"]},
-    "l3.komarula": {"styles": ["shouting", "angry", "shocked"]},
-    "l4.meet": {"styles": ["sarcastic", "proud", "amused"]},
-    "l4.hit1": {"styles": ["shocked", "shouting", "angry"], "takes": 12},
-    "l4.phase2": {"styles": ["angry", "determined", "shouting"]},
-    "l4.hit2": {"styles": ["shocked", "shouting", "confused"]},
-    "l4.phase3": {"styles": ["shouting", "angry", "determined"]},
-    "l4.win": {"styles": ["shouting", "shocked", "upset"], "takes": 9},
-    "outro.3": {"styles": ["defiant", "angry", "proud"], "takes": 9},
-    "cap.in1": {"styles": ["shouting", "angry", "determined"]},
-    "cap.in2": {"styles": ["proud", "sarcastic", "joking"]},
-    "cap.in3": {"styles": ["sarcastic", "laughing", "joking"]},
-    "cap.ouch1": {"styles": ["shocked", "panicked", "upset"], "takes": 9},
-    "cap.ouch2": {"styles": ["confused", "shocked", "skeptical"]},
-    "cap.ouch3": {"styles": ["upset", "angry", "annoyed"]},
-    "cap.ouch4": {"styles": ["panicked", "shouting", "urgent"]},
-    "cap.ha1": {"styles": ["laughing", "joking", "excited"]},
-    "cap.ha2": {"styles": ["laughing", "joking", "excited"], "takes": 9},
-    "cap.ha3": {"styles": ["laughing", "joking", "sarcastic"]},
-}
+DIRECTIONS: dict[str, dict] = json.loads((HERE / "directions.json").read_text(encoding="utf-8"))["lines"]
+
+# For lines without directions: words that give away how they are meant. Only for voices that can act.
+MOODS = (
+    (r"\b(uhni|pozor|rychle|rychleji|honem|padá|leť, leť)\b", ["urgent", "excited", "shouting"]),
+    (r"\b(pst|pšt|potichu|tiše)\b", ["secretive", "whispering"]),
+    (r"\b(fuj|ble)\b", ["disgusted", "annoyed"]),
+    (r"\b(au|jau|moje helma)\b", ["shocked", "upset", "angry"]),
+    (r"^uf\b|\buf!", ["relieved", "happy"]),
+    (r"^[^!]*\?$", ["curious", "surprised"]),
+)
 
 
 # --- text --------------------------------------------------------------------------------------
@@ -177,7 +173,7 @@ def number(value: int) -> str:
 def spoken(line: dict) -> str:
     """The text for the voice. Words in capitals would be spelled out letter by letter, and a number
     before a full stop would become an ordinal ("13." is "thirteenth" in Czech)."""
-    text = verbal(DIRECTIONS.get(line["id"], {}).get("say", line["cs"]))
+    text = verbal(readable(line))
     text = re.sub(r"\b(\d{1,4})\.(?=\s+[^\W\d_a-záčďéěíňóřšťúůýž]|\s*$)", lambda m: number(int(m.group(1))) + ".", text)
     return re.sub(r"\b[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]{2,}\b", lambda m: m.group().lower(), text)
 
@@ -185,9 +181,12 @@ def spoken(line: dict) -> str:
 INFLECTED = {
     form: base
     for base, forms in {
-        "jedna": "jeden jedno jedné jednu jednou jednoho", "dva": "dvě dvou dvěma", "tři": "tří třem třemi",
-        "čtyři": "čtyř čtyřem", "pět": "pěti", "šest": "šesti", "sedm": "sedmi", "osm": "osmi",
-        "devět": "devíti", "deset": "deseti", "cha": "chá",
+        # Recognisers also write "2" for "druhý" and "0" for "žádný".
+        "nula": "žádný žádná žádné žádnou",
+        "jedna": "jeden jedno jedné jednu jednou jednoho jedním první prvního", "dva": "dvě dvou dvěma druhý druhá druhé druhou druhým druhého druhém",
+        "tři": "tří třem třemi třetí", "čtyři": "čtyř čtyřem čtvrtý čtvrtá", "pět": "pěti pátý pátá", "šest": "šesti šestý šestá",
+        "sedm": "sedmi sedmý sedmá", "osm": "osmi osmý osmá", "devět": "devíti devátý devátá", "deset": "deseti desátý desátá",
+        "cha": "chá",
     }.items()
     for form in forms.split()
 }
@@ -195,15 +194,29 @@ INFLECTED = {
 
 def canon(text: str) -> list[str]:
     """Words in a form in which two texts can be compared, however numbers and signs are written."""
+    text = re.sub(r"([^\W\d_])\1{2,}", r"\1", text)
+    text = re.sub(r"\b0?0:00\b", " půlnoc ", text)
     text = re.sub(r"(?<=\d)\s*/\s*(?=\d)", " děleno ", text)
     text = re.sub(r"(?<![\w\d])-(?=\d)", " minus ", text)
     text = re.sub(r"\d{1,4}", lambda m: f" {number(int(m.group()))} ", verbal(text))
     return [INFLECTED.get(word, word) for word in tokens(text)]
 
 
+# Cries. A recogniser writes them down in many ways, and nobody has to understand them.
+NOISES = set("au jau ou ó oh ach uf brr fí fíí fú fu jú ju júú hepčí hepčík pst pšt ps pss psss blub bub bum duc he hm hmm jupí ha".split())
+
+
+def understood(heard: str, text: str) -> bool:
+    """Every real word at its place; what was heard besides is no more than the cries in the text."""
+    said, got = canon(text), [word for word in canon(heard) if word not in NOISES]
+    core = [word for word in said if word not in NOISES]
+    same = sum(block.size for block in SequenceMatcher(None, core, got, autojunk=False).get_matching_blocks())
+    return same == len(core) and len(got) - len(core) <= len(said) - len(core)
+
+
 def sounds(text: str) -> str:
     """Spelling reduced to what can be heard: 'vyšly' and 'vyšli' are the same to the ear."""
-    s = "".join(canon(text))
+    s = "".join(word for word in canon(text) if word not in NOISES)
     s = re.sub("jse|jsi|jso", lambda m: m.group()[1:], s)
     s = re.sub("[dtn](?=[iíě])", lambda m: {"d": "ď", "t": "ť", "n": "ň"}[m.group()], s)
     s = re.sub("mě", "mňe", s)
@@ -228,7 +241,19 @@ def sounds(text: str) -> str:
 
 
 def role_of(line: dict) -> dict:
-    return CAST[line["who"]] | DIRECTIONS.get(line["id"], {})
+    cast, directions = CAST[line["who"]], DIRECTIONS.get(line["id"], {})
+    role = cast | directions
+    if "HDOmni" not in cast["voice"]:
+        # This voice cannot act; it finds the tone by itself.
+        role["styles"] = cast["styles"]
+    elif "styles" not in directions:
+        role["styles"] = next((styles for words, styles in MOODS if re.search(words, line["cs"].lower())), cast["styles"])
+    return role
+
+
+def readable(line: dict) -> str:
+    """The text as the voice gets it: some words need another spelling to sound right."""
+    return DIRECTIONS.get(line["id"], {}).get("say", line["cs"])
 
 
 def request_for(line: dict, style: str | None) -> str:
@@ -253,14 +278,14 @@ def melody(samples: np.ndarray, rate: int) -> tuple[float, float]:
 
 def judge(speech: Speech, audio: bytes | Path, line: dict) -> dict:
     """An unbiased recogniser listens, then the pronunciation is scored against the text."""
-    small = to_16k(audio)
+    small, texts = to_16k(audio), {line["cs"], readable(line)}
     heard = speech.transcribe(small)
     scores = speech.assess(small, verbal(line["cs"]))
     marks = [mark for _, mark, _ in scores["words"] if mark is not None]
     return {
         "heard": heard,
-        "exact": canon(heard) == canon(line["cs"]),
-        "same_sounds": sounds(heard) == sounds(line["cs"]),
+        "exact": any(understood(heard, text) for text in texts),
+        "same_sounds": any(sounds(heard) == sounds(text) for text in texts),
         "accuracy": scores["accuracy"] or 0,
         "worst": min(marks or [0]),
         "weak": [word for word, mark, _ in scores["words"] if (mark or 0) < 75],
@@ -268,16 +293,16 @@ def judge(speech: Speech, audio: bytes | Path, line: dict) -> dict:
 
 
 def rate_take(verdict: dict, spread: float, seconds: float, letters: int, drama: float) -> float:
-    understood = 26 if verdict["exact"] else 24 if verdict["same_sounds"] else 0
+    heard = 26 if verdict["exact"] else 24 if verdict["same_sounds"] else 0
     pace = letters / max(seconds, 0.2)
     hurried = 6 * max(pace - 17, 0) + 4 * max(6 - pace, 0)
     return (
-        understood + verdict["accuracy"] + 0.35 * verdict["worst"]
+        heard + verdict["accuracy"] + 0.35 * verdict["worst"]
         + drama * min(spread, 7.0) * 2 - hurried
     )
 
 
-def take_line(speech: Speech | None, line: dict, fresh: bool) -> list[tuple[Path, dict]]:
+def take_line(speech: Speech | None, line: dict, fresh: bool, more: int = 0) -> list[tuple[Path, dict]]:
     """Synthesises the competing takes (or finds them in the cache), best first."""
     role = role_of(line)
     folder = TAKES / line["id"]
@@ -286,7 +311,7 @@ def take_line(speech: Speech | None, line: dict, fresh: bool) -> list[tuple[Path
         for old in folder.glob("*"):
             old.unlink()
     takes = []
-    for number in range(role["takes"]):
+    for number in range(role["takes"] + more):
         style = role["styles"][number % len(role["styles"])]
         markup = request_for(line, style)
         stem = f"{hashlib.sha1(markup.encode()).hexdigest()[:14]}-{style}-{number // len(role['styles'])}"
@@ -376,6 +401,40 @@ def mosquito(x: np.ndarray, name: str, layer: float, rasp: float, beat: float) -
     return x * (1 - rasp + rasp * ring * 1.25) + layer * wings * level
 
 
+def growl(x: np.ndarray, depth: float) -> np.ndarray:
+    """Gravel: every second swing of the vocal cords is weaker, as in a hoarse, grumbling voice."""
+    half = np.cumsum(pitch_track(x, 120)) / SR / 2
+    return x * (1 - depth * (0.5 - 0.5 * np.cos(TAU * half[: len(x)])))
+
+
+def helmet(x: np.ndarray, freq: float, ring: float, tone: float) -> np.ndarray:
+    """The hollow sound of a head in a metal pot: the voice comes back from the walls."""
+    period = int(SR / freq)
+    b, a = signal.butter(1, tone, fs=SR)
+    # Feedback through a low-pass filter, written as one recursive filter.
+    denominator = np.concatenate([a, np.zeros(period + len(b) - len(a))])
+    denominator[period : period + len(b)] -= ring * b
+    return signal.lfilter(a, denominator, x)
+
+
+def gurgle(x: np.ndarray, name: str, depth: float, level: float) -> np.ndarray:
+    """Water in the helmet: the voice trembles, and small bubbles rise while he talks."""
+    rng = rng_for(name)
+    seconds = len(x) / SR
+    rate = 19 + 7 * wander(rng, seconds + 0.1, 3, False)[: len(x)]
+    wet = x * (1 - depth * (0.5 + 0.5 * np.sin(TAU * np.cumsum(rate) / SR)))
+    loud = follow(x, 0.01, 0.12)
+    out = np.concatenate([wet, np.zeros(count(0.3))])
+    at = 0.03
+    while at < seconds:
+        start = count(at)
+        if start < len(loud) and loud[start] > 0.12 * loud.max():
+            blob = bubble(np.exp(rng.uniform(np.log(380), np.log(1500))), rng.uniform(0.007, 0.02), rng.uniform(0.5, 1.3))
+            out[start : start + len(blob)] += level * rng.uniform(0.3, 1.0) * loud[start] * blob[: len(out) - start]
+        at += rng.exponential(0.07)
+    return out
+
+
 def character(x: np.ndarray, line: dict) -> np.ndarray:
     who = line["who"]
     if who == "echo":
@@ -396,6 +455,30 @@ def character(x: np.ndarray, line: dict) -> np.ndarray:
             x = peak_eq(x, freq, gain, q)
         x = mosquito(compress(x, -22, 2.2), line["id"], 0.14, 0.05, 92)
         return reverb(x, 0.6, 0.022, damping=0.5, gap=0.02, seed=93)
+    if who == "bodec":
+        # Coal dust in the throat, and heavy wings.
+        x = growl(peak_eq(peak_eq(high(x, 60), 190, 3.0, 0.9), 520, -2.0, 1.0), 0.42)
+        x = peak_eq(peak_eq(drive(x, 0.06), 1900, 3.0, 1.0), 3400, 2.0, 1.2)
+        x = mosquito(compress(x, -22, 2.4), line["id"], 0.1, 0.03, 64)
+        return reverb(x, 0.45, 0.028, damping=0.7, gap=0.012, seed=95)
+    if who == "splouch":
+        x = peak_eq(peak_eq(high(x, 140), 480, -2.0, 1.0), 2600, 3.5, 1.1)
+        x = helmet(compress(x, -20, 2.2), 610, 0.3, 2600)
+        x = gurgle(x, line["id"], 0.24, 0.5)
+        return reverb(x, 0.3, 0.03, damping=0.5, seed=96)
+    if who == "kudla":
+        # The nose of a lord, in a helmet with the visor half down.
+        x = high(x, 110)
+        for freq, gain, q in ((240, 1.5, 1.0), (540, -3.5, 1.2), (1080, 3.8, 1.8), (2500, 3.5, 1.4)):
+            x = peak_eq(x, freq, gain, q)
+        x = helmet(compress(x, -22, 2.2), 940, 0.18, 3800)
+        return reverb(mosquito(x, line["id"], 0.1, 0.03, 88), 0.7, 0.032, damping=0.4, gap=0.02, seed=97)
+    if who == "rezek":
+        # More chest and less glitter than Jiskra, who is about as young.
+        x = high(x, 110)
+        for freq, gain, q in ((215, 2.5, 0.9), (950, 1.5, 1.0), (5200, -2.0, 0.8)):
+            x = peak_eq(x, freq, gain, q)
+        return reverb(compress(x, -20, 2.2), 0.24, 0.028, damping=0.45, seed=98)
     # kapitan: a tin soldier with a tiny megaphone.
     x = high(x, 260)
     for freq, gain, q in ((520, -3.0, 1.0), (1500, 4.0, 1.2), (3000, 2.5, 1.4)):
@@ -439,32 +522,50 @@ def encode(x: np.ndarray, target: Path) -> None:
 # --- the batch ---------------------------------------------------------------------------------
 
 
-def produce(speech: Speech | None, line: dict, old: dict | None, fresh: bool) -> dict:
-    """Shapes the best take. When it is no longer understood afterwards, the next ones get a try."""
+def clear(verdict: dict | None) -> bool:
+    return bool(verdict) and (verdict["exact"] or verdict["same_sounds"])
+
+
+def points(final: dict) -> float:
+    return 40 * clear(final) + final["accuracy"] + 0.35 * final["worst"]
+
+
+def produce(speech: Speech | None, line: dict, old: dict | None, fresh: bool, retry: bool = False) -> dict:
+    """Shapes the best take. When it is no longer understood afterwards, the next ones get a try, and
+    when nobody understands any of them, the voice has to read the line some more times."""
     takes = take_line(speech, line, fresh)
     settings = [[take[0].stem for take in takes], sorted((k, str(v)) for k, v in role_of(line).items()), SHAPE_VERSION, QUALITY]
     key = hashlib.sha1(json.dumps(settings).encode()).hexdigest()[:14]
     target = OUT / f"{line['id']}.mp3"
-    if old and old.get("key") == key and target.exists() and not fresh:
+    if old and old.get("key") == key and target.exists() and not fresh and not retry:
         return old
     if speech is None and old:
         takes = [take for take in takes if take[0].name == old["take"]] or takes
-    best = None
-    for audio, verdict in takes[:4]:
-        x = shape(audio, line)
-        encode(x, target)
-        entry = {
-            "key": key, "who": line["who"], "text": line["cs"], "take": audio.name,
-            "duration": round(len(x) / SR, 3), "lufs": round(integrated(x), 1), "raw": verdict,
-        }
-        if speech is None:
-            return entry | ({"final": old["final"]} if old and "final" in old else {})
-        final = entry["final"] = judge(speech, target, line)
-        understood = final["exact"] or final["same_sounds"]
-        points = 40 * understood + final["accuracy"] + 0.35 * final["worst"]
-        if best is None or points > best[0]:
-            best = (points, entry, x)
-        if understood and final["accuracy"] >= 85 and final["worst"] >= 60:
+    best, tried, rounds = None, set(), (0, 6)
+    if retry and old:
+        # The reading that is there now has to be beaten.
+        kept = TAKES / line["id"] / old["take"]
+        best, tried = (points(old["final"]), old, shape(kept, line)), {kept}
+        rounds = (max(len(list(kept.parent.glob("*.json"))) - role_of(line)["takes"], 0) + 6,)
+    for more in rounds:
+        if more:
+            takes = [take for take in take_line(speech, line, False, more) if take[0] not in tried]
+        for audio, verdict in takes[: 6 if retry else 4]:
+            tried.add(audio)
+            x = shape(audio, line)
+            encode(x, target)
+            entry = {
+                "key": key, "who": line["who"], "text": line["cs"], "take": audio.name,
+                "duration": round(len(x) / SR, 3), "lufs": round(integrated(x), 1), "raw": verdict,
+            }
+            if speech is None:
+                return entry | ({"final": old["final"]} if old and "final" in old else {})
+            final = entry["final"] = judge(speech, target, line)
+            if best is None or points(final) > best[0]:
+                best = (points(final), entry, x)
+            if clear(final) and final["accuracy"] >= 85 and final["worst"] >= 60:
+                break
+        if clear(best[1]["final"]):
             break
     encode(best[2], target)
     return best[1]
@@ -472,47 +573,85 @@ def produce(speech: Speech | None, line: dict, old: dict | None, fresh: bool) ->
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("ids", nargs="*")
+    parser.add_argument("ids", nargs="*", help="lines or characters")
+    parser.add_argument("--list", action="store_true", help="only show what is new or changed")
+    parser.add_argument("--retry", action="store_true", help="more takes of lines that were not understood")
     parser.add_argument("--force", action="store_true", help="new takes from the service")
     parser.add_argument("--shape", action="store_true", help="work offline from cached takes")
     parser.add_argument("--check", action="store_true", help="recognise the finished files again")
     args = parser.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
+    if args.force and not args.ids:
+        parser.error("--force replaces good takes: name the lines or a character")
     TAKES.mkdir(parents=True, exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     index_file = WORK / "index.json"
     index = json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
+    spoken_texts = json.loads(SPOKEN.read_text(encoding="utf-8")) if SPOKEN.exists() else {}
     lines = load_lines()
-    known = {line["id"] for line in lines}
-    for name in [name for name in index if name not in known]:
-        del index[name]
-        (OUT / f"{name}.mp3").unlink(missing_ok=True)
-    wanted = [line for line in lines if not args.ids or line["id"] in args.ids or line["who"] in args.ids]
-    speech = None if args.shape else Speech()
 
-    def work(line: dict) -> tuple[str, dict | str]:
+    def settled(line: dict) -> bool:
+        return spoken_texts.get(line["id"]) == [line["who"], line["cs"]] and (OUT / f"{line['id']}.mp3").exists()
+
+    chosen = [line for line in lines if not args.ids or line["id"] in args.ids or line["who"] in args.ids]
+    wanted = [line for line in chosen if args.force or args.shape or args.check or not settled(line)]
+    if args.shape or args.check:
+        # Lines from another machine have no takes here; what is finished stays as it is.
+        wanted = [line for line in wanted if line["id"] in index]
+    if args.retry:
+        wanted += [line for line in chosen if line not in wanted and "final" in index.get(line["id"], {}) and not clear(index[line["id"]]["final"])]
+    if args.list:
+        for line in wanted:
+            print(f"{line['id']:18} {line['who']:9} {', '.join(role_of(line)['styles']):36} {line['cs']}")
+        print(f"{len(wanted)} of {len(chosen)} lines are new or changed")
+        return
+    speech = None if args.shape or not wanted else Speech()
+
+    def work(line: dict) -> tuple[dict, dict | str]:
         try:
             if args.check:
-                return line["id"], index[line["id"]] | {"final": judge(speech, OUT / f"{line['id']}.mp3", line)}
-            return line["id"], produce(speech, line, index.get(line["id"]), args.force)
+                return line, index[line["id"]] | {"final": judge(speech, OUT / f"{line['id']}.mp3", line)}
+            return line, produce(speech, line, index.get(line["id"]), args.force, args.retry and settled(line))
         except Exception as error:  # one bad line must not stop the batch
-            return line["id"], f"{type(error).__name__}: {error}"
+            return line, f"{type(error).__name__}: {error}"
+
+    def remember() -> None:
+        index_file.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+        order = [line["id"] for line in lines if line["id"] in spoken_texts]
+        rows = [f"  {json.dumps(name)}: {json.dumps(spoken_texts[name], ensure_ascii=False)}" for name in order]
+        SPOKEN.write_text("{\n" + ",\n".join(rows) + "\n}\n", encoding="utf-8", newline="\n")
 
     failures = []
     with ThreadPoolExecutor(5) as pool:
-        for name, entry in pool.map(work, wanted):
+        for number, (line, entry) in enumerate(pool.map(work, wanted), 1):
+            name = line["id"]
             if isinstance(entry, str):
                 failures.append(f"{name}: {entry}")
                 continue
             index[name] = entry
-            index_file.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+            spoken_texts[name] = [line["who"], line["cs"]]
+            remember()
+            final = entry.get("final")
+            doubt = "" if not final or clear(final) else f"   heard: {final['heard']}"
+            print(f"{number:3}/{len(wanted)} {name:18} {line['who']:9} {entry['take'].split('-')[1]:12} {line['cs']}{doubt}", flush=True)
     print(f"{len(wanted) - len(failures)} lines ready, {len(failures)} failed")
     for failure in failures:
         print("  FAILED", failure)
-    for line in wanted:
-        entry = index.get(line["id"], {})
-        final = entry.get("final")
-        if final and not (final["exact"] or final["same_sounds"]):
-            print(f"  {line['id']:16} {line['cs']}\n{'':19}heard: {final['heard']}  (accuracy {final['accuracy']:.0f}, weak: {', '.join(final['weak']) or 'none'})")
+    if not args.ids:
+        # Lines that were taken out of the texts lose their file. The texts are read again: others edit them.
+        lines = load_lines()
+        known = {line["id"] for line in lines}
+        for path in OUT.glob("*.mp3"):
+            if path.stem not in known:
+                print("  no longer in the texts:", path.name)
+                path.unlink()
+                spoken_texts.pop(path.stem, None)
+        remember()
+    from manifest import write_manifest
+
+    problems = write_manifest()
+    for problem in problems:
+        print("PROBLEM", problem)
+    sys.exit(bool(failures or problems))
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ import { type TextureLibrary, type TileSet, useTextures } from './surface';
 
 /** Loads models and textures. Models are kept by the names of their top-level objects. */
 
-export type ModelGroup = 'hero' | 'bugs' | 'props' | 'cave' | 'trees' | 'pond' | 'town' | 'storm' | 'hazards' | 'bosses' | 'crew';
+export type ModelGroup = 'hero' | 'bugs' | 'props' | 'cave' | 'trees' | 'pond' | 'town' | 'storm' | 'hazards' | 'bosses' | 'crew' | 'isles' | 'fleet' | 'court';
 
 /** Address of a file of the game, on any base path. */
 export const url = (path: string): string => new URL(path, document.baseURI).href;

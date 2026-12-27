@@ -11,11 +11,9 @@
  */
 import { chromium } from 'playwright-core';
 
+import { impatient, openAll, option } from './common.mjs';
+
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
 const card = option('card', 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)');
 const [width, height] = option('size', '1366x768').split('x').map(Number);
 const cpu = Number(option('cpu', '1'));
@@ -24,7 +22,7 @@ const visits = Number(option('visits', '1'));
 const level = option('level', 'cave');
 const real = args.includes('--real');
 
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: [real ? '--use-angle=d3d11' : '--use-angle=d3d11-warp', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+const browser = impatient(await chromium.launch({ channel: 'msedge', headless: true, args: [real ? '--use-angle=d3d11' : '--use-angle=d3d11-warp', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] }));
 const context = await browser.newContext({ viewport: { width, height } });
 const page = await context.newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', String(e.stack ?? e).slice(0, 600)));
@@ -70,7 +68,7 @@ await report('naming', 6000);
 await page.fill('input[type=text]', 'Blesk');
 await page.keyboard.press('Enter');
 await page.waitForSelector('.screen.story', { timeout: 60000 });
-if (level !== 'cave') await page.evaluate(() => Object.assign(window.game.saves.pilot.levels, { cave: { plays: 1, best: 1, medal: 1, gems: 0 }, pond: { plays: 1, best: 1, medal: 1, gems: 0 }, town: { plays: 1, best: 1, medal: 1, gems: 0 } }));
+if (level !== 'cave') await openAll(page);
 for (let i = 0; i < 4; i++) {
   await report(`story ${i + 1}`, 4000);
   await page.keyboard.press('Space');

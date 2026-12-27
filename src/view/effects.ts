@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { GLSL_HAZE, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
+import { GLSL_ATMOSPHERE, GLSL_HAZE, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
 
 /** Sparks, trails and glows. Everything additive lives here. */
 
@@ -225,7 +225,7 @@ export class Ribbon {
         varying vec2 vS; varying float vNear; uniform vec3 uColor; uniform float uPower;
         void main() {
           float across = (1.0 - vS.x * vS.x) * vNear;
-          float along = pow(1.0 - vS.y, 1.7);
+          float along = pow(max(1.0 - vS.y, 0.0), 1.7);
           gl_FragColor = vec4(uColor * uPower * across * along, 1.0);
         }`,
     });
@@ -420,5 +420,125 @@ export class Flash {
     this.age += dt;
     this.uniforms.uT.value = Math.min(1, this.age / this.life);
     if (this.age >= this.life) this.mesh.visible = false;
+  }
+}
+
+export interface Pieces {
+  position: THREE.Vector3;
+  count: number;
+  colors: readonly THREE.ColorRepresentation[];
+  /** Base velocity and random spread. */
+  velocity?: THREE.Vector3;
+  spread?: number;
+  size?: number;
+  /** Longer than wide by this factor: splinters. */
+  long?: number;
+  radius?: number;
+  life?: number;
+}
+
+/** Solid pieces that fly, turn and fall when something bursts. They live in the vertex shader, like the sparks. */
+export class Debris {
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+  private readonly from: THREE.InstancedBufferAttribute;
+  private readonly fly: THREE.InstancedBufferAttribute;
+  private readonly tone: THREE.InstancedBufferAttribute;
+  private readonly turn: THREE.InstancedBufferAttribute;
+  private readonly color = new THREE.Color();
+  private next = 0;
+  private until = 0;
+
+  constructor(private readonly capacity = 260) {
+    const solid = new THREE.IcosahedronGeometry(1, 0);
+    const g = new THREE.InstancedBufferGeometry();
+    const place = solid.getAttribute('position') as THREE.BufferAttribute;
+    // Uneven, so that nobody takes them for balls.
+    for (let i = 0; i < place.count; i++) {
+      const k = 0.72 + 0.42 * Math.abs(Math.sin(place.getX(i) * 7.1 + place.getY(i) * 3.3 + place.getZ(i) * 5.7));
+      place.setXYZ(i, place.getX(i) * k, place.getY(i) * k, place.getZ(i) * k * 0.7);
+    }
+    solid.computeVertexNormals();
+    g.setAttribute('position', place);
+    g.setAttribute('normal', solid.getAttribute('normal'));
+    const attribute = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
+    this.from = attribute();
+    this.fly = attribute();
+    this.tone = attribute();
+    this.turn = attribute();
+    for (let i = 0; i < capacity; i++) this.from.setW(i, -100);
+    g.setAttribute('aFrom', this.from);
+    g.setAttribute('aFly', this.fly);
+    g.setAttribute('aTone', this.tone);
+    g.setAttribute('aTurn', this.turn);
+    g.instanceCount = capacity;
+    this.mesh = new THREE.Mesh(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: shared(),
+        vertexShader: /* glsl */ `
+          attribute vec4 aFrom, aFly, aTone, aTurn;
+          varying vec3 vW, vN, vC;
+          ${GLSL_SHARED}
+          vec3 turned(vec3 v, vec3 axis, float a) { return v * cos(a) + cross(axis, v) * sin(a) + axis * dot(axis, v) * (1.0 - cos(a)); }
+          void main() {
+            float age = uTime - aFrom.w, t = age / aFly.w;
+            if (t < 0.0 || t > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+            vec3 axis = normalize(vec3(aTurn.x - 0.5, aTurn.y - 0.5, fract(aTurn.x * 7.0 + aTurn.y * 3.0) - 0.5) + 1e-3);
+            float a = aTurn.z * 6.28 + age * (3.0 + 9.0 * aTurn.y);
+            float size = aTone.w * (1.0 - smoothstep(0.6, 1.0, t));
+            vec3 p = turned(position * vec3(1.0, aTurn.w, 1.0) * size, axis, a);
+            vN = turned(normal, axis, a);
+            p += aFrom.xyz + aFly.xyz * (1.0 - exp(-1.1 * age)) / 1.1;
+            p.y -= 11.0 * age * age;
+            vW = p; vC = aTone.rgb;
+            vec4 m = viewMatrix * vec4(p, 1.0);
+            // Nothing may fly right into the camera.
+            if (-m.z < 1.4) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+            gl_Position = projectionMatrix * m;
+          }`,
+        fragmentShader: /* glsl */ `
+          varying vec3 vW, vN, vC;
+          ${GLSL_SHARED}
+          ${GLSL_ATMOSPHERE}
+          void main() {
+            vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
+            vec3 light = uMoonColor * max(dot(N, uMoonDir), 0.0) * 1.2 + ambientLight(N) * 1.7 + sparkLight(vW, N) + lampLight(vW, N) * 0.7 + vec3(0.26, 0.25, 0.34) * (0.4 + 0.6 * max(dot(N, V), 0.0));
+            gl_FragColor = vec4(atmosphere(vC * light, vW, N), 1.0);
+          }`,
+      }),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+  }
+
+  burst(options: Pieces, now: number): void {
+    const { position, count, colors, velocity, spread = 9, size = 0.3, long = 1, radius = 1, life = 1.5 } = options;
+    for (let i = 0; i < count; i++) {
+      const k = this.next;
+      this.next = (this.next + 1) % this.capacity;
+      const u = Math.random() * 2 - 1;
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(1 - u * u);
+      const [dx, dy, dz] = [Math.cos(a) * r, u, Math.sin(a) * r];
+      const far = radius * (0.3 + 0.7 * Math.random());
+      const m = spread * (0.35 + 0.65 * Math.random());
+      const ahead = 0.35 + 0.75 * Math.random();
+      this.from.setXYZW(k, position.x + dx * far, position.y + dy * far, position.z + dz * far, now - Math.random() * 0.02);
+      this.fly.setXYZW(k, (velocity?.x ?? 0) * ahead + dx * m, (velocity?.y ?? 0) * ahead + dy * m + spread * 0.25, (velocity?.z ?? 0) * ahead + dz * m, life * (0.6 + 0.6 * Math.random()));
+      this.color.set(colors[Math.floor(Math.random() * colors.length)] as THREE.ColorRepresentation).multiplyScalar(0.7 + Math.random() * 0.5);
+      this.tone.setXYZW(k, this.color.r, this.color.g, this.color.b, size * (0.45 + 0.9 * Math.random()));
+      this.turn.setXYZW(k, Math.random(), Math.random(), Math.random(), long * (0.7 + 0.6 * Math.random()));
+    }
+    for (const attribute of [this.from, this.fly, this.tone, this.turn]) attribute.needsUpdate = true;
+    this.until = Math.max(this.until, now + life * 1.3);
+    this.mesh.visible = true;
+  }
+
+  update(now: number): void {
+    if (this.mesh.visible && now > this.until) this.mesh.visible = false;
+  }
+
+  dispose(): void {
+    this.mesh.material.dispose();
   }
 }

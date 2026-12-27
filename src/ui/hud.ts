@@ -1,9 +1,12 @@
-import { type Flight, TYPING } from '../game/flight';
+import type { FlightPath } from '../core/path';
+import { type Flight, TURBO_TIME, TYPING } from '../game/flight';
 import type { Challenge, FlightEvent, Tip } from '../game/types';
 import type { Explanation, Lesson, SkillId, Text } from '../learn/types';
 import type { Action, Device, Input } from '../app/input';
+import { face, NAMES, VILLAINS } from './cast';
 import { figureNode, h, icon, moveFocus, taskText } from './dom';
 import { figureSvg } from './figure';
+import { Gauges } from './gauges';
 import { sideCard } from './layout';
 import { lang, number, t, tr } from './strings';
 
@@ -17,16 +20,11 @@ export interface HudHooks {
   canRead(): boolean;
   skillName(id: SkillId): string;
   sound(id: string): void;
-  /** Address of a portrait. */
-  face(who: string): string;
+  /** The drawn heads of the hero and of the bat he races against. */
+  head(who: 'hero' | 'rival'): HTMLElement;
+  /** Another way to fly, or what is special tonight. */
+  sign: { icon: Element; name: string } | null;
 }
-
-const NAMES: Record<string, Text> = {
-  echo: { cs: 'Babička Echo', en: 'Grandma Echo' },
-  jiskra: { cs: 'Jiskra', en: 'Jiskra' },
-  komarula: { cs: 'Hraběnka Komárula', en: 'Countess Komárula' },
-  kapitan: { cs: 'Kapitán', en: 'Captain' },
-};
 
 /** Name of the control for an action on the device in use. */
 export function keyName(action: Action, device: Device): string {
@@ -47,6 +45,9 @@ export class Hud {
   private readonly fill = h('i');
   private readonly me = h('div', { class: 'me' });
   private readonly marks: { at: number; node: HTMLElement }[] = [];
+  private readonly gauges: Gauges;
+  /** The way through the level itself; secret passages lie beside it. */
+  private readonly path: FlightPath;
   private readonly abilities = h('div', { class: 'abilities' });
   private readonly dashButton: HTMLButtonElement;
   private readonly echoButton: HTMLButtonElement;
@@ -100,23 +101,36 @@ export class Hud {
     this.turboRing = this.turboButton.querySelector('circle') as SVGCircleElement;
     this.abilities.append(this.echoButton, this.turboButton, this.dashButton);
     this.me.innerHTML = '<svg viewBox="0 0 40 40" width="100%" height="100%"><path d="M20 15c-3-5-6-7-7-7 .5 3 .5 5 1 7C8 12 3 14 0 19c4-1 6 0 7 3 3-1 5 0 6 3 2-1 4 0 7 4 3-4 5-5 7-4 1-3 3-4 6-3 1-3 3-4 7-3-3-5-8-7-14-4 .5-2 .5-4 1-7-1 0-4 2-7 7z" fill="#fff3cf" stroke="#3a2a86" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    this.gauges = new Gauges(flight, { head: hooks.head, face });
+    this.echoButton.append(...(this.gauges.ear ? [this.gauges.ear] : []));
+    this.path = (flight.ways[0] as { path: FlightPath }).path;
+    const { path } = this;
     const track = h('div', { class: 'track' }, this.fill);
     flight.level.sections.forEach((section, i) => {
       const n = section.challenges?.length ?? 0;
-      for (let k = 0; k < n; k++) {
-        const at = ((flight.path.starts[i] as number) + (section.length * k) / n) / flight.path.length;
-        const node = h('b', { style: { left: `${at * 100}%` } });
+      section.challenges?.forEach((spec, k) => {
+        const at = ((path.starts[i] as number) + (section.length * k) / n) / path.length;
+        const node = h('b', { class: spec.boss ? 'boss' : '', style: { left: `${at * 100}%` } }, spec.final ? icon('crown') : null);
         this.marks.push({ at, node });
         track.append(node);
-      }
+      });
     });
     track.append(this.me);
     this.root = h(
       'div',
       { class: 'hud' },
-      h('div', { class: 'counts' }, this.dustBox, this.bugBox, this.combo),
+      this.gauges.danger,
+      h('div', { class: 'counts' }, this.dustBox, this.bugBox, this.gauges.shields, this.combo),
+      this.gauges.pops,
       track,
-      h('div', { class: 'corner' }, this.stones, h('button', { class: 'btn ghost round', 'aria-label': t('pause'), tabindex: '-1', onclick: onPause }, icon('pause'))),
+      this.gauges.bar,
+      h(
+        'div',
+        { class: 'corner' },
+        hooks.sign ? h('span', { class: 'mode-sign', title: hooks.sign.name, 'aria-label': hooks.sign.name }, hooks.sign.icon) : null,
+        this.stones,
+        h('button', { class: 'btn ghost round', 'aria-label': t('pause'), tabindex: '-1', onclick: onPause }, icon('pause')),
+      ),
       this.layer,
       this.speech,
       this.abilities,
@@ -162,15 +176,19 @@ export class Hud {
         return node;
       }));
     }
-    const at = Math.min(1, flight.s / (flight.path.length - 30));
-    this.fill.style.width = `${at * 100}%`;
-    this.me.style.left = `${at * 100}%`;
-    for (const mark of this.marks) mark.node.classList.toggle('on', at > mark.at + 0.004 && !(flight.challenge && at < mark.at + 0.06));
+    // A secret passage leads away from the line of progress, and back to the same place.
+    if (flight.way === 0) {
+      const at = Math.min(1, flight.s / (this.path.length - 30));
+      this.fill.style.width = `${at * 100}%`;
+      this.me.style.left = `${at * 100}%`;
+      for (const mark of this.marks) mark.node.classList.toggle('on', at > mark.at + 0.004 && !(flight.challenge && at < mark.at + 0.06));
+    }
+    this.gauges.update();
     this.combo.classList.toggle('on', flight.multiplier > 1 && !(flight.challenge && this.side));
     if (flight.multiplier > 1) this.combo.textContent = t('combo', { n: flight.multiplier });
     const full = flight.charge >= 1 && flight.turbo <= 0;
     this.turboButton.classList.toggle('full', full);
-    this.turboRing.style.strokeDashoffset = String(289 * (1 - (flight.turbo > 0 ? flight.turbo / 4.2 : flight.charge)));
+    this.turboRing.style.strokeDashoffset = String(289 * (1 - (flight.turbo > 0 ? flight.turbo / (TURBO_TIME * flight.perks.turbo) : flight.charge)));
     this.echoButton.classList.toggle('wait', flight.echoWait > 0);
     // During a task only fingers need these buttons (for the echo), and never above the number pad.
     this.abilities.classList.toggle('away', flight.challenge !== null && (this.hooks.input.device !== 'touch' || this.pad !== null));
@@ -192,17 +210,24 @@ export class Hud {
   // ----------------------------------------------------------------------------- events
 
   handle(event: FlightEvent): void {
+    this.gauges.handle(event);
     switch (event.type) {
       case 'combo':
-        this.toast(t('combo', { n: event.level }), 'low');
+        this.bump(this.combo);
         break;
+      case 'door':
+        if (event.phase === 'enter') this.banner(t('secret'));
+        break;
+      case 'reveal': {
+        // Some doors have to be opened.
+        const door = this.flight.entities.find((e) => e.id === event.id);
+        if (door?.needs && !this.flight.challenge) this.showTip(door.needs, 5);
+        break;
+      }
       case 'charged':
         // In the middle of a task it waits.
         if (this.flight.challenge) this.later = 'turbo';
-        else {
-          this.toast(t('charged'), 'low');
-          this.showTip('turbo', 3.5);
-        }
+        else this.showTip('turbo', 3.5);
         break;
       case 'gem':
         this.toast(t('gemFound'));
@@ -252,6 +277,13 @@ export class Hud {
     }
   }
 
+  /** A great moment: large, and only for a while. */
+  private banner(text: string): void {
+    const node = h('div', { class: 'banner' }, icon('door'), h('b', {}, text));
+    this.root.append(node);
+    setTimeout(() => node.remove(), 2600);
+  }
+
   toast(text: string, kind = ''): void {
     const same = this.root.querySelector(`.toast${kind.includes('low') ? '.low' : ':not(.low)'}`);
     same?.remove();
@@ -272,9 +304,10 @@ export class Hud {
   private tipParts(tip: Tip): (Node | string)[] {
     const { device } = this.hooks.input;
     const key = (name: string): HTMLElement => h('span', { class: 'key' }, name);
-    if (tip !== 'steer') return device === 'touch' ? [t('tipTouch'), icon(tip), t(tip)] : [icon(tip), t(tip), key(keyName(tip, device))];
-    if (device === 'gamepad') return [t('tipSteer'), t('tipSteerPad')];
-    if (device === 'touch') return [t('tipSteer'), t('tipSteerTouch')];
+    const what = tip === 'turbo' && this.flight.charge >= 1 ? t('charged') : tip === 'steer' ? '' : t(tip);
+    if (tip !== 'steer') return device === 'touch' ? [t('tipTouch'), icon(tip), t(tip)] : [icon(tip), what, key(keyName(tip, device))];
+    if (device === 'gamepad') return [`${t('tipSteer')} ${t('tipSteerPad')}`];
+    if (device === 'touch') return [`${t('tipSteer')} ${t('tipSteerTouch')}`];
     return [t('tipSteer'), h('span', { class: 'arrows' }, ...['←', '↑', '↓', '→'].map(key)), t('tipSteerMouse')];
   }
 
@@ -288,11 +321,8 @@ export class Hud {
   /** Subtitles with the face of the speaker. */
   say(who: string, text: Text, seconds: number): void {
     clearTimeout(this.speechTimer);
-    this.speech.className = `speech on ${who}`;
-    this.speech.replaceChildren(
-      h('div', { class: 'face', style: { backgroundImage: `url("${this.hooks.face(who)}")` } }),
-      h('div', { class: 'words panel' }, h('b', {}, tr(NAMES[who] ?? { cs: '', en: '' })), tr(text)),
-    );
+    this.speech.className = `speech on${VILLAINS.has(who) ? ' villain' : ''}`;
+    this.speech.replaceChildren(face(who), h('div', { class: 'words panel' }, h('b', {}, tr(NAMES[who] ?? { cs: '', en: '' })), tr(text)));
     this.speechTimer = window.setTimeout(() => this.speech.classList.remove('on'), seconds * 1000);
   }
 
@@ -402,7 +432,7 @@ export class Hud {
     this.help = h(
       'div',
       { class: `help panel ${kind}` },
-      h('h3', {}, h('span', { class: 'face', style: { backgroundImage: `url("${this.hooks.face('echo')}")` } }), icon(name), title),
+      h('h3', {}, face('echo'), icon(name), title),
       extra ? h('p', { class: 'why' }, taskText(extra)) : null,
       h('p', {}, taskText(tr(what.text))),
       what.figure ? h('div', { html: figureSvg(what.figure, lang()) }) : null,
@@ -527,7 +557,7 @@ export class Hud {
   // ------------------------------------------------------------------------------- lesson
 
   /** "Jak na to?": two or three steps before the first task of a new kind. Who knows it already may skip it. */
-  openLesson(lesson: Lesson, face: string, done: () => void): { next(): void } {
+  openLesson(lesson: Lesson, done: () => void): { next(): void } {
     let step = 0;
     const title = h('h2', {}, `${t('lessonTitle')} ${tr(lesson.title)}`);
     const body = h('div', { class: 'step' });
@@ -557,7 +587,7 @@ export class Hud {
     this.lesson = h(
       'div',
       { class: 'screen lesson shade' },
-      h('div', { class: 'panel' }, h('div', { class: 'echo', style: { backgroundImage: `url("${face}")` } }), h('div', {}, title, body, h('div', { class: 'bar' }, dots, h('span', { class: 'space' }), h('button', { class: 'btn ghost', onclick: close }, t('lessonSkip')), go))),
+      h('div', { class: 'panel' }, h('div', { class: 'echo' }, face('echo')), h('div', {}, title, body, h('div', { class: 'bar' }, dots, h('span', { class: 'space' }), h('button', { class: 'btn ghost', onclick: close }, t('lessonSkip')), go))),
     );
     this.root.append(this.lesson);
     show();

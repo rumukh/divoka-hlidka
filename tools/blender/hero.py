@@ -1,9 +1,8 @@
-"""The hero: a young brown long-eared bat, and the things it can wear.
+"""The bats of the patrol and everything they can wear.
 
-Exports public/models/hero.glb. Every top-level object is one part; its origin is its pivot.
-The fur colours are chosen by the player, so vertex colours of `fur` and `ear` parts are masks:
-    fur: R light belly, G dark marking, B fur length
-    ear: R inner side, G rim, B height along the ear
+Exports public/models/hero.glb. Every top-level object is one part; its origin is its pivot. The bats
+come from crew.py; hats are named `hat_*`, things for the neck `neck_*`. A part whose name ends with
+`_turns` spins around its own upright axis.
 Front is -Y, up is +Z (see docs/art-bible.md).
 """
 
@@ -12,288 +11,18 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from lib import *  # noqa: E402,F403
+from crew import BATS, EYES as ALL_EYES, HEAD, NECK, build, pivot  # noqa: E402
 
 reset()
-PARTS = []
-
-HEAD = Vector((0, -0.62, 0.2))
-NECK = Vector((0, -0.36, 0.1))
-
-
-def pivot(obj, at):
-    """Moves the origin of a part to `at` (world), keeping the surface where it is."""
-    bake_transform(obj)
-    obj.data.transform(Matrix.Translation(-Vector(at)))
-    obj.location = at
-    return obj
-
-
-def part(obj, name, at):
-    obj.name = name
-    obj.data.name = name
-    pivot(obj, at)
-    PARTS.append(obj)
-    return obj
-
-
-# ------------------------------------------------------------------------------------- fur
-
-body = voxel_union(
-    [
-        sphere("b1", 0.34, (0, -0.02, 0.0), (1.02, 1.35, 0.98)),
-        sphere("b2", 0.33, (0, -0.24, 0.02), (1.12, 1.0, 1.05)),
-        sphere("b3", 0.25, (0, 0.33, -0.02), (0.95, 1.15, 0.9)),
-        sphere("b4", 0.17, (0.23, -0.2, 0.08)),
-        sphere("b5", 0.17, (-0.23, -0.2, 0.08)),
-        sphere("b6", 0.13, (0.13, 0.47, -0.07), (1, 1.3, 1)),
-        sphere("b7", 0.13, (-0.13, 0.47, -0.07), (1, 1.3, 1)),
-    ],
-    "body",
-    voxel=0.022,
-    smooth=14,
-    mat="fur",
-)
-decimate(body, 3600)
-
-
-def body_mask(p, n, m):
-    belly = smoothstep(0.1, -0.75, n.z) * smoothstep(0.55, 0.2, p.y)
-    back = smoothstep(0.55, 0.95, n.z) * smoothstep(-0.3, 0.1, p.y) * 0.7
-    collar = smoothstep(-0.12, -0.32, p.y)
-    length = 0.62 + 0.55 * collar - 0.25 * smoothstep(0.35, 0.6, p.y)
-    return (max(belly, collar * 0.55 * smoothstep(0.9, -0.2, n.z)), back, length)
-
-
-paint(body, body_mask)
-part(body, "body", (0, 0, 0))
-
-head = voxel_union(
-    [
-        sphere("h1", 0.43, HEAD, (1.08, 0.98, 0.95)),
-        sphere("h2", 0.21, HEAD + Vector((0.245, -0.13, -0.11)), (1.05, 0.95, 0.88)),
-        sphere("h3", 0.21, HEAD + Vector((-0.245, -0.13, -0.11)), (1.05, 0.95, 0.88)),
-        sphere("h4", 0.165, HEAD + Vector((0, -0.36, -0.125)), (1.2, 0.95, 0.82)),
-        sphere("h5", 0.19, HEAD + Vector((0.2, 0.02, 0.28)), (1.0, 0.8, 0.9)),
-        sphere("h6", 0.19, HEAD + Vector((-0.2, 0.02, 0.28)), (1.0, 0.8, 0.9)),
-        sphere("h7", 0.12, HEAD + Vector((0, -0.24, -0.3)), (1.5, 1.0, 0.8)),
-    ],
-    "head",
-    voxel=0.02,
-    smooth=12,
-    mat="fur",
-)
-
-EYE_R = 0.168
-EYES = [HEAD + Vector((s * 0.188, -0.265, 0.05)) for s in (1, -1)]
-# Shallow sockets, so that the eyes sit in the head.
-for v in head.data.vertices:
-    for e in EYES:
-        d = v.co - e
-        if d.length < EYE_R * 1.12:
-            v.co = e + d.normalized() * (EYE_R * 0.93)
-head.data.update()
-decimate(head, 4200)
-
-
-def on_head(x, z, out):
-    """Point on the front of the head at (x, z) relative to its centre, `out` in front of the skin."""
-    hit, at, normal, _ = head.ray_cast(HEAD + Vector((x, -2, z)), Vector((0, 1, 0)))
-    return at + normal * out if hit else HEAD + Vector((x, -0.5, z))
-
-
-# The closed mouth: two soft arcs below the nose with the corners up.
-SMILE = []
-for i in range(33):
-    t = i / 16 - 1
-    k = abs(t)
-    z = -0.176 - 0.034 * math.sin(math.pi * min(k / 0.66, 1)) + 0.05 * max(0, (k - 0.66) / 0.34) ** 1.2
-    SMILE.append(on_head(t * 0.165, z, 0.004))
-
-
-def head_mask(p, n, m):
-    q = p - HEAD
-    front = smoothstep(-0.12, -0.36, q.y)
-    muzzle = smoothstep(0.32, 0.12, (q - Vector((0, -0.4, -0.15))).length)
-    cheeks = smoothstep(0.3, 0.12, (Vector((abs(q.x), q.y, q.z)) - Vector((0.3, -0.24, -0.2))).length)
-    near_eye = min((p - e).length for e in EYES)
-    around = smoothstep(0.32, 0.17, near_eye)
-    light = max(muzzle, 0.8 * cheeks, 0.75 * around * front, 0.6 * smoothstep(-0.1, -0.4, q.z))
-    crown = smoothstep(0.45, 0.9, n.z) * smoothstep(-0.32, -0.05, q.y) * 0.75
-    stripe = smoothstep(0.1, 0.02, abs(q.x)) * smoothstep(0.02, 0.25, q.z) * front * 0.8
-    length = 0.58 + 0.75 * cheeks * smoothstep(0.17, 0.3, near_eye) + 0.35 * smoothstep(0.05, 0.3, q.y)
-    length *= 1 - 0.8 * max(muzzle, around)
-    # The tuft between the ears is simply long fur.
-    length += 1.5 * smoothstep(0.2, 0.03, abs(q.x)) * smoothstep(0.24, 0.4, q.z) * smoothstep(0.2, -0.02, q.y)
-    # Short hair around the mouth, so that the smile is never hidden.
-    length *= 0.25 + 0.75 * smoothstep(0.02, 0.07, min((p - s).length for s in SMILE))
-    return (light, max(crown, stripe) * (1 - muzzle), max(0.06, length))
-
-
-paint(head, head_mask)
-part(head, "head", NECK)
-
-# ------------------------------------------------------------------------------------ ears
-
-EAR_H, EAR_W = 1.0, 0.265
-
-
-def ear_width(v):
-    return EAR_W * (1 - v**2.6) ** 0.8 * (0.72 + 1.25 * v * (1 - v))
-
-
-def make_ear(side):
-    nu, nv = 14, 26
-    verts, faces, mask = [], [], []
-
-    def point(u, v, layer):
-        w = ear_width(v)
-        cup = 0.15 * (1 - 0.45 * v) * (1 - u * u)
-        x = u * w + side * (0.16 * v * v)
-        y = cup - 0.02 - 0.1 * v * v + 0.17 * v**3
-        ridges = 0.006 * math.sin(v * 52) * (1 - abs(u)) * smoothstep(0.98, 0.7, v)
-        rim = (1 - u * u) ** 0.35 if abs(u) < 1 else 0
-        thick = 0.026 * rim * (1 - 0.5 * v)
-        y += thick if layer == 0 else -thick + ridges
-        return Vector((x, y, v * EAR_H - 0.06))
-
-    for layer in (0, 1):
-        for j in range(nv + 1):
-            v = j / nv
-            for i in range(nu + 1):
-                u = i / nu * 2 - 1
-                verts.append(point(u, v, layer))
-                mask.append((float(layer), smoothstep(0.72, 1.0, max(abs(u), v)), v))
-    n = nu + 1
-    size = n * (nv + 1)
-    for layer in (0, 1):
-        for j in range(nv):
-            for i in range(nu):
-                a = layer * size + j * n + i
-                quad = (a, a + 1, a + n + 1, a + n)
-                faces.append(tuple(reversed(quad)) if layer == 0 else quad)
-    obj = from_data("ear", verts, faces, "ear")
-    layer = obj.data.color_attributes.new(COLOR, "FLOAT_COLOR", "CORNER")
-    for poly in obj.data.polygons:
-        for li in poly.loop_indices:
-            c = mask[obj.data.loops[li].vertex_index]
-            layer.data[li].color = (*c, 1.0)
-    apply(obj, "WELD", merge_threshold=0.0004)
-    # The little lobe in front of the ear canal.
-    tragus = tube("tragus", [(0.0, -0.05, -0.02), (side * 0.012, -0.085, 0.13), (side * 0.03, -0.1, 0.27)], [0.05, 0.038, 0.006], 10, "ear")
-    apply(tragus, "SMOOTH", factor=0.3, iterations=2)
-    paint(tragus, lambda p, n, m: (0.85, 0.3, 0.2))
-    out = join([obj, tragus], "ear")
-    return shade_smooth(out)
-
-
-for side, tag in ((1, "l"), (-1, "r")):
-    ear = make_ear(side)
-    ear.matrix_basis = Matrix.LocRotScale(
-        HEAD + Vector((side * 0.235, 0.03, 0.3)), Euler((math.radians(4), math.radians(side * 17), math.radians(side * 14))), None
-    )
-    bake_transform(ear)
-    part(ear, f"ear_{tag}", HEAD + Vector((side * 0.235, 0.03, 0.3)))
-
-# ------------------------------------------------------------------------------------ eyes
-
-for side, tag, e in ((1, "l", EYES[0]), (-1, "r", EYES[1])):
-    # The game shader draws iris and pupil from the object-space direction; -Y is the gaze.
-    eye = sphere("eye", EYE_R, (0, 0, 0), segments=32, rings=24, mat="eye")
-    paint(eye, (1, 1, 1))
-    eye.location = e
-    part(eye, f"eye_{tag}", e)
-    # Upper lid: a cap that rotates around X to blink.
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=18, radius=EYE_R * 1.06)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.004], context="VERTS")
-    lid = from_bmesh("lid", bm, "fur")
-    shade_smooth(lid)
-    paint(lid, (0.35, 0.35, 0.0))
-    lid.location = e
-    part(lid, f"lid_{tag}", e)
-
-# ------------------------------------------------------------------------- nose and mouth
-
-nose = voxel_union(
-    [
-        sphere("n1", 0.052, (0.032, 0, 0.012), (1.1, 0.8, 0.85)),
-        sphere("n2", 0.052, (-0.032, 0, 0.012), (1.1, 0.8, 0.85)),
-        sphere("n3", 0.042, (0, 0.004, -0.028), (1.0, 0.8, 1.0)),
-    ],
-    "nose",
-    voxel=0.008,
-    smooth=5,
-    mat="skin",
-)
-decimate(nose, 500)
-paint(nose, lambda p, n, m: mix(srgb("#5a2f3f"), srgb("#c77b86"), smoothstep(-0.03, 0.05, p.z + 0.4 * max(0, n.z) * 0.05)))
-nose.location = HEAD + Vector((0, -0.53, -0.055))
-part(nose, "nose", HEAD + Vector((0, -0.36, -0.12)))
-
-smile = tube("smile", SMILE, [0.0035 + 0.0065 * math.sin(math.pi * min(1, max(0, i / 32))) ** 0.6 for i in range(33)], 8, "mouth")
-paint(smile, srgb("#3a1524"))
-part(smile, "mouth_smile", HEAD + Vector((0, -0.36, -0.16)))
-
-# The open mouth: a wide laugh with raised corners, a tongue and two tiny fangs.
-W, UP, DOWN = 0.158, 0.03, 0.135
-cavity = sphere("cavity", 1.0, (0, 0, 0), (1, 1, 1), 40, 28, "mouth")
-for v in cavity.data.vertices:
-    x, y, z = v.co
-    v.co = Vector((x * W, y * 0.07, z * (UP if z > 0 else DOWN) + 1.5 * (x * W) ** 2))
-cavity.data.update()
-paint(cavity, lambda p, n, m: mix(srgb("#2a0c18"), srgb("#8a2b40"), smoothstep(-0.05, -0.02, p.y) * 0.6 + smoothstep(-0.02, -0.13, p.z) * 0.7))
-tongue = voxel_union(
-    [sphere("t1", 0.05, (0.026, -0.03, -0.078), (1.05, 0.72, 0.8)), sphere("t2", 0.05, (-0.026, -0.03, -0.078), (1.05, 0.72, 0.8))],
-    "tongue",
-    voxel=0.006,
-    smooth=4,
-    mat="skin",
-)
-decimate(tongue, 420)
-paint(tongue, lambda p, n, m: mix(srgb("#d9536f"), srgb("#ff9aa9"), smoothstep(-0.12, -0.05, p.z)))
-fangs = []
-for s in (1, -1):
-    fang = tube("fang", [(s * 0.078, -0.046, 0.03), (s * 0.077, -0.066, 0.0), (s * 0.073, -0.066, -0.034)], [0.0165, 0.0135, 0.002], 10, "tooth")
-    paint(fang, srgb("#fff8ea"))
-    fangs.append(fang)
-mouth = join([cavity, tongue, *fangs], "mouth_open")
-mouth.location = HEAD + Vector((0, -0.455, -0.19))
-part(mouth, "mouth_open", HEAD + Vector((0, -0.4, -0.17)))
-smile_fangs = []
-for s in (1, -1):
-    at = min(SMILE, key=lambda v: abs(v.x - s * 0.072))
-    fang = tube("fang", [at + Vector(o) for o in [(0, 0.006, 0.01), (0, -0.006, -0.014), (-s * 0.003, 0.0, -0.04)]], [0.0125, 0.01, 0.0015], 10, "tooth")
-    paint(fang, srgb("#fff8ea"))
-    smile_fangs.append(fang)
-sf = join(smile_fangs, "fangs")
-part(sf, "fangs", HEAD + Vector((0, -0.36, -0.16)))
-# ------------------------------------------------------------------------------------ feet
-
-for side, tag in ((1, "l"), (-1, "r")):
-    base = Vector((side * 0.14, 0.52, -0.1))
-    pieces = [tube("leg", [base, base + Vector((side * 0.02, 0.09, -0.03)), base + Vector((side * 0.03, 0.17, -0.05))], [0.062, 0.045, 0.05], 10, "skin")]
-    for k in range(3):
-        a = (k - 1) * 0.42
-        root = base + Vector((side * 0.03 + 0.03 * (k - 1), 0.18, -0.05))
-        d = Vector((math.sin(a), math.cos(a), 0))
-        toe = [root, root + d * 0.055 + Vector((0, 0, 0.012)), root + d * 0.1 + Vector((0, 0, -0.012))]
-        pieces.append(tube("toe", toe, [0.03, 0.026, 0.02], 8, "skin"))
-        claw = [root + d * 0.095 + Vector((0, 0, -0.008)), root + d * 0.13 + Vector((0, 0, -0.018)), root + d * 0.15 + Vector((0, 0, -0.05))]
-        pieces.append(tube("claw", claw, [0.016, 0.011, 0.002], 6, "claw"))
-    foot = join(pieces, "foot")
-    paint(foot, srgb("#7d5563"))
-    paint(foot, srgb("#2f2430"), only="claw")
-    part(foot, f"foot_{tag}", base)
-
+PARTS = [obj for name in BATS for obj in build(name)] if "--gear" not in sys.argv else build("usak")
+EYES = ALL_EYES["usak"]
 # ------------------------------------------------------------------------------- wardrobe
 # Hats are placed on the head; their pivot is the neck, like the head's.
 
-GEAR = []
-
 
 def gear(obj, name, at=NECK):
-    part(obj, name, at)
-    GEAR.append(obj)
+    obj.name = obj.data.name = name
+    PARTS.append(pivot(obj, at))
 
 
 TOP = HEAD + Vector((0, -0.05, 0.4))
@@ -557,23 +286,265 @@ gl.append(br)
 gg = join(gl, "face_glasses")
 gear(gg, "face_glasses", NECK)
 
+# ------------------------------------------------------------------------------- new things
+# Rewards of the later flights.
+
+
+def shade(low, high, a, b, axis=2):
+    """Colour by height."""
+    low, high = srgb(low), srgb(high)
+    return lambda p, n, m: mix(low, high, smoothstep(a, b, p[axis]))
+
+
+def arch(radius, height, base, around=1.0, steps=17, start=-0.5, end=0.5):
+    """Points of an arch over a dome from front to back."""
+    out = []
+    for i in range(steps):
+        a = math.pi * (start + (end - start) * i / (steps - 1))
+        out.append((0, math.sin(a) * radius * around, base + math.cos(a) * height))
+    return out
+
+
+def dents(obj, places):
+    """Pushes the surface in around some points: this has seen a lot."""
+    for v in obj.data.vertices:
+        for at, radius, deep in places:
+            d = v.co - Vector(at)
+            if d.length < radius:
+                k = (1 - (d.length / radius) ** 2) ** 2
+                flat = Vector((v.co.x, v.co.y, 0.3 * v.co.z))
+                v.co -= flat.normalized() * deep * k
+    obj.data.update()
+
+
+# Miner's helmet with a lamp.
+hm = []
+dome = lathe("dome", [(0.4, -0.12), (0.468, -0.142), (0.482, -0.128), (0.47, -0.112), (0.408, -0.082), (0.4, -0.02), (0.368, 0.07), (0.29, 0.142), (0.16, 0.184), (0.0, 0.195)], 40, "skin")
+for v in dome.data.vertices:
+    v.co.y = v.co.y * 1.02 + 0.03 - (0.055 * smoothstep(-0.2, -0.45, v.co.y) if v.co.z < -0.09 else 0)
+dents(dome, [((0.26, -0.2, 0.09), 0.13, 0.045), ((-0.3, 0.18, 0.05), 0.12, 0.04)])
+paint(dome, shade("#d08a1e", "#ffc93f", -0.14, 0.12))
+hm.append(dome)
+for x in (-0.15, 0, 0.15):
+    rib = tube("rib", [(x * (1 - 0.3 * abs(math.sin(a))), 0.03 + math.sin(a) * 0.4 * (1 - 1.1 * x * x), -0.03 + math.cos(a) * (0.222 - 1.1 * x * x)) for a in [(-0.45 + 0.9 * i / 14) * math.pi for i in range(15)]], [0.008 + 0.012 * math.sin(math.pi * i / 14) for i in range(15)], 8, "skin")
+    paint(rib, shade("#e09a26", "#ffe07a", -0.1, 0.2))
+    hm.append(rib)
+plate = cube("plate", (0.17, 0.03, 0.15), (0, -0.39, 0.015), (math.radians(-16), 0, 0), 0.02, 2, "cloth")
+paint(plate, srgb("#6b3a24"))
+rim = lathe("rim", [(0.05, 0.0), (0.085, 0.0), (0.1, 0.03), (0.107, 0.08), (0.098, 0.095), (0.088, 0.085)], 26, "gold")
+rim.matrix_basis = Matrix.LocRotScale(Vector((0, -0.4, 0.02)), Euler((math.radians(84), 0, 0)), None)
+paint(rim, srgb("#ffd36b"))
+bulb = sphere("bulb", 0.088, (0, -0.478, 0.012), (1, 0.42, 1), 20, 12, "glow")
+paint(bulb, srgb("#ffe9b0"))
+hm += [plate, rim, bulb]
+on_top(hm, "hat_miner", (-3, 0, 0), (0, -0.015, 0.0))
+
+# Sailor's cap with a pompon and two ribbons that wave behind.
+hs = []
+band = lathe("band", [(0.3, -0.13), (0.368, -0.13), (0.374, -0.124), (0.378, -0.12), (0.378, -0.108), (0.375, -0.104), (0.375, -0.062), (0.378, -0.058), (0.378, -0.046), (0.374, -0.04), (0.36, -0.03)], 40, "cloth")
+paint(band, lambda p, n, m: srgb("#ffd36b") if -0.121 < p.z < -0.107 or -0.059 < p.z < -0.045 else srgb("#2f4fb0"))
+crown_ = lathe("crown", [(0.36, -0.05), (0.42, -0.015), (0.485, 0.035), (0.492, 0.065), (0.45, 0.095), (0.3, 0.118), (0.0, 0.125)], 40, "cloth", 0.03, 8)
+paint(crown_, shade("#cfd8f0", "#ffffff", -0.05, 0.08))
+ball = ico("ball", 0.082, (0, 0, 0.165), (1, 1, 0.92), 4, "cloth")
+displace(ball, 0.02, 16, 2, 3)
+paint(ball, lambda p, n, m: mix(srgb("#b3202f"), srgb("#ff6a5a"), smoothstep(-0.6, 0.8, n.z)))
+anchor = [
+    tube("shaft", [(0, -0.386, -0.052), (0, -0.386, -0.112)], 0.0075, 7, "gold"),
+    tube("arms", [(0.034 * math.sin(a), -0.386, -0.087 - 0.026 * math.cos(a)) for a in [(-0.5 + i / 8) * math.pi for i in range(9)]], [0.003 + 0.006 * math.sin(math.pi * i / 8) for i in range(9)], 7, "gold"),
+    tube("bar", [(-0.02, -0.386, -0.064), (0.02, -0.386, -0.064)], 0.006, 7, "gold"),
+]
+for o in anchor:
+    paint(o, srgb("#ffe08a"))
+hs += [band, crown_, ball, *anchor]
+for s in (1, -1):
+    verts, faces = [], []
+    for i in range(13):
+        t = i / 12
+        c = Vector((s * (0.05 + 0.1 * t), 0.35 + 0.44 * t, -0.075 - 0.05 * t - 0.035 * math.sin(t * 7 + s)))
+        w = 0.042 + 0.014 * t
+        verts += [c + Vector((-w, 0, 0.008 * math.sin(t * 5))), c + Vector((w, 0, -0.008 * math.sin(t * 5)))]
+    verts[-1] += Vector((0, 0.03, 0))
+    verts[-2] += Vector((0, -0.02, 0))
+    for i in range(12):
+        a = i * 2
+        faces.append((a, a + 1, a + 3, a + 2))
+    ribbon = from_data("ribbon", verts, faces, "cloth")
+    apply(ribbon, "SOLIDIFY", thickness=0.012, offset=0)
+    paint(ribbon, lambda p, n, m: srgb("#ffd36b") if 0.7 < p.y < 0.735 else mix(srgb("#1c2f74"), srgb("#3f5cc0"), smoothstep(0.35, 0.8, p.y)))
+    hs.append(ribbon)
+on_top(hs, "hat_sailor", (-5, 5, 0), (0, 0.0, 0.0))
+
+# A knight's helmet. The visor is pushed up, the plume is as proud as that of Kapitán Kudla.
+hk = []
+dome = lathe("dome", [(0.4, -0.2), (0.425, -0.205), (0.432, -0.19), (0.415, -0.172), (0.41, -0.07), (0.378, 0.05), (0.3, 0.145), (0.18, 0.205), (0.07, 0.228), (0.0, 0.232)], 44, "metal")
+for v in dome.data.vertices:
+    # Open in front, longer behind.
+    front = smoothstep(0.05, 0.34, -v.co.y)
+    if v.co.z < -0.02:
+        v.co.z += front * 0.1 * smoothstep(-0.02, -0.16, v.co.z) - 0.05 * smoothstep(0.1, 0.4, v.co.y) * smoothstep(-0.02, -0.16, v.co.z)
+    v.co.y = v.co.y * 1.03 + 0.03
+dents(dome, [((-0.3, 0.12, 0.08), 0.13, 0.05), ((0.2, 0.32, 0.0), 0.12, 0.04)])
+paint(dome, shade("#8d9cbc", "#f2f6ff", -0.2, 0.18))
+rim_line = []
+for i in range(41):
+    a = i / 40 * 2 * math.pi
+    y = -math.cos(a) * 0.432
+    front = smoothstep(0.05, 0.34, -y)
+    rim_line.append((math.sin(a) * 0.43, y * 1.03 + 0.03, -0.196 + 0.1 * front - 0.05 * smoothstep(0.1, 0.4, y)))
+trim = tube("trim", rim_line, 0.017, 8, "gold", cap=False)
+paint(trim, srgb("#ffd36b"))
+crest = tube("crest", [(p[0], p[1] + 0.03, p[2]) for p in arch(0.4, 0.232, 0.0, 1.03, 19, -0.36, 0.47)], [0.012 + 0.018 * math.sin(math.pi * i / 18) for i in range(19)], 8, "gold")
+paint(crest, srgb("#ffd98a"))
+hk += [dome, trim, crest]
+# The visor is modelled closed, with a beak and slits, and then turned up around the bolts.
+HINGE = Vector((0, 0.02, -0.06))
+LIFT = Matrix.Translation(HINGE) @ Matrix.Rotation(math.radians(-50), 4, "X") @ Matrix.Translation(-HINGE)
+
+
+def visor_point(a, z, out=0.0):
+    """`a`: 0 = in front, `z`: height in the closed visor, -0.2 to 0.08."""
+    beak = math.exp(-((a / 0.62) ** 2)) * (1 - (abs(z + 0.075) / 0.17) ** 1.4)
+    r = 0.436 + 0.2 * max(0, beak) + out
+    return LIFT @ Vector((math.sin(a) * r * 0.98, 0.03 - math.cos(a) * r, z))
+
+
+nu, nv = 24, 10
+grid = [visor_point((i / nu - 0.5) * 2.9, 0.075 - (0.27 * j / nv) * (1 - 0.35 * abs(i / nu * 2 - 1) ** 3)) for j in range(nv + 1) for i in range(nu + 1)]
+visor = from_data("visor", grid, [(j * (nu + 1) + i, (j + 1) * (nu + 1) + i, (j + 1) * (nu + 1) + i + 1, j * (nu + 1) + i + 1) for j in range(nv) for i in range(nu)], "metal")
+apply(visor, "SOLIDIFY", thickness=0.02, offset=1)
+paint(visor, lambda p, n, m: mix(srgb("#9aa8c6"), srgb("#ffffff"), smoothstep(-0.4, 0.7, n.z - 0.3 * n.y)))
+hk.append(visor)
+for level in (0.077, -0.193):
+    edge = tube("edge", [visor_point((i / 26 - 0.5) * 2.86, level + (0.09 * abs(i / 13 - 1) ** 3 if level < 0 else 0), 0.004) for i in range(27)], 0.013, 7, "gold")
+    paint(edge, srgb("#ffd36b"))
+    hk.append(edge)
+for s in (1, -1):
+    # One slit for each eye, and holes to breathe.
+    slit = tube("slit", [visor_point(s * (0.2 + 0.1 * i), 0.0 + 0.004 * i, 0.012) for i in range(7)], [0.006, 0.014, 0.016, 0.016, 0.016, 0.013, 0.005], 7, "mouth")
+    paint(slit, srgb("#141a30"))
+    hk.append(slit)
+    for k, (a, z) in enumerate(((0.2, -0.07), (0.34, -0.075), (0.48, -0.08), (0.25, -0.115), (0.39, -0.12))):
+        hole = sphere("hole", 0.0135, visor_point(s * a, z, 0.014), segments=8, rings=6, mat="mouth")
+        paint(hole, srgb("#141a30"))
+        hk.append(hole)
+    bolt = lathe("bolt", [(0.0, -0.02), (0.052, -0.02), (0.056, 0.0), (0.045, 0.018), (0.02, 0.03), (0.0, 0.032)], 16, "gold")
+    bolt.matrix_basis = Matrix.LocRotScale(Vector((s * 0.432, 0.02, -0.06)), Euler((0, math.radians(s * 90), 0)), None)
+    paint(bolt, srgb("#ffe08a"))
+    hk.append(bolt)
+hk.append(plume("plume", [(0, 0.13, 0.2), (0, 0.15, 0.36), (0, 0.27, 0.5), (0, 0.46, 0.52), (0, 0.61, 0.4), (0, 0.65, 0.23), (0, 0.6, 0.12)], 0.17, ("#8f1230", "#ff4f6e"), 24, 7, seed=4))
+socket = lathe("socket", [(0.05, -0.02), (0.046, 0.03), (0.036, 0.06), (0.04, 0.075)], 14, "gold")
+socket.location = (0, 0.13, 0.2)
+paint(socket, srgb("#ffd36b"))
+hk.append(socket)
+on_top(hk, "hat_knight", (-5, 0, 0), (0, 0.0, 0.01))
+# Cap with a propeller that turns.
+hp = []
+dome = lathe("dome", [(0.37, -0.12), (0.392, -0.118), (0.392, -0.085), (0.378, -0.075), (0.362, 0.0), (0.31, 0.085), (0.2, 0.145), (0.08, 0.168), (0.0, 0.17)], 48, "cloth")
+wheel = [srgb(c) for c in ("#ff4f4f", "#ffd23f", "#3f8bff", "#3fcf6a")]
+paint(dome, lambda p, n, m: srgb("#ffffff") if p.z < -0.078 else mix(tuple(c * 0.75 for c in wheel[int((math.atan2(p.x, p.y) / (2 * math.pi) + 0.5) * 8) % 4]), wheel[int((math.atan2(p.x, p.y) / (2 * math.pi) + 0.5) * 8) % 4], smoothstep(-0.05, 0.15, p.z)))
+hp.append(dome)
+knob = lathe("knob", [(0.05, 0.155), (0.042, 0.19), (0.016, 0.2), (0.015, 0.27), (0.0, 0.272)], 16, "gold")
+paint(knob, srgb("#ffd36b"))
+hp.append(knob)
+TILT = (-7, 9, 0)
+on_top(hp, "hat_propeller", TILT, (0.01, 0.0, 0.0))
+blades = []
+for s, colour in ((1, ("#c21f33", "#ff6a5c")), (-1, ("#1f5fc2", "#6ab4ff"))):
+    verts, faces = [], []
+    for i in range(13):
+        t = i / 12
+        w = 0.058 * math.sin(math.pi * min(1, 0.12 + 0.88 * t) ** 0.8) ** 0.7 + 0.012
+        pitch = 0.62 - 0.3 * t
+        for u in (-1, -0.33, 0.33, 1):
+            verts.append((s * (0.02 + 0.27 * t), s * u * w * math.cos(pitch), u * w * math.sin(pitch) + 0.012 * (1 - u * u)))
+    for i in range(12):
+        for j in range(3):
+            a = i * 4 + j
+            faces.append((a, a + 1, a + 5, a + 4))
+    blade = from_data("blade", verts, faces, "cloth")
+    apply(blade, "SOLIDIFY", thickness=0.014, offset=0)
+    paint(blade, shade(colour[0], colour[1], -0.04, 0.04))
+    blades.append(blade)
+nut = sphere("nut", 0.034, (0, 0, 0.0), (1, 1, 0.9), 14, 10, "gold")
+paint(nut, srgb("#ffe08a"))
+turning = join([*blades, nut], "hat_propeller_turns")
+bake_ao(turning, 0.4, 0.2, 16, ground=False)
+at = Matrix.LocRotScale(TOP + Vector((0.01, 0, 0)), Euler([math.radians(a) for a in TILT]), None)
+turning.location = at @ Vector((0, 0, 0.262))
+turning.rotation_mode = "QUATERNION"
+turning.rotation_quaternion = at.to_quaternion()
+PARTS.append(turning)
+
+# A toadstool.
+hr = []
+cap = lathe("cap", [(0.0, -0.055), (0.2, -0.06), (0.36, -0.1), (0.485, -0.155), (0.525, -0.15), (0.525, -0.11), (0.46, 0.0), (0.35, 0.1), (0.2, 0.165), (0.07, 0.185), (0.0, 0.187)], 44, "cap", 0.035, 6)
+paint(cap, lambda p, n, m: mix(srgb("#fff0dc"), srgb("#c9a890"), 0.5 + 0.5 * math.sin(math.atan2(p.x, p.y) * 34)) if n.z < -0.25 else mix(srgb("#a8142a"), srgb("#ff4436"), smoothstep(-0.16, 0.14, p.z)))
+hr.append(cap)
+rng = random.Random(11)
+spots = [(0.0, 0.05, 0.085), (0.24, -0.16, 0.072), (-0.22, -0.2, 0.062), (0.03, -0.37, 0.068), (0.36, 0.1, 0.062), (-0.37, 0.04, 0.07), (0.17, 0.3, 0.07), (-0.16, 0.28, 0.06), (0.4, -0.2, 0.044), (-0.4, -0.18, 0.05), (0.0, 0.44, 0.052), (-0.33, 0.29, 0.045), (0.34, 0.31, 0.045), (-0.2, -0.41, 0.045), (0.24, -0.4, 0.04)]
+for x, y, r in spots:
+    hit, at_, normal, _ = cap.ray_cast(Vector((x, y, 2)), Vector((0, 0, -1)))
+    if not hit:
+        continue
+    dot = sphere("dot", r, (0, 0, 0), (1, 1, 0.3), 14, 8, "cap")
+    dot.matrix_basis = Matrix.LocRotScale(at_ + normal * 0.002, Vector((0, 0, 1)).rotation_difference(normal), Vector((1 + rng.random() * 0.25, 1, 1)))
+    paint(dot, srgb("#fff6ea"))
+    hr.append(dot)
+on_top(hr, "hat_mushroom", (-8, 8, 0), (0, 0.0, 0.015))
+
+# A bell on a red ribbon.
+loop = tube("loop", [around_neck(i / 36 * 2 * math.pi, 0.405, 0.385, 0.25, 0.05) for i in range(37)], 0.034, 10, "cloth", cap=False)
+paint(loop, lambda p, n, m: mix(srgb("#a81f3a"), srgb("#ff5f73"), smoothstep(-0.7, 0.7, n.z - n.y)))
+C = Vector((0, -0.655, -0.44))
+bell = lathe("bell", [(0.0, -0.118), (0.05, -0.107), (0.094, -0.068), (0.113, -0.012), (0.124, 0.0), (0.113, 0.012), (0.1, 0.056), (0.06, 0.098), (0.022, 0.114), (0.0, 0.116)], 30, "gold")
+bell.location = C
+bake_transform(bell)
+paint(bell, lambda p, n, m: mix(srgb("#c98a1c"), srgb("#ffe08a"), smoothstep(-0.12, 0.1, p.z - C.z)))
+slot = cube("slot", (0.13, 0.02, 0.018), C + Vector((0, -0.088, -0.056)), (math.radians(-38), 0, 0), 0.006, 2, "mouth")
+paint(slot, srgb("#3a1c08"))
+pip = sphere("pip", 0.02, C + Vector((0, -0.082, -0.068)), segments=12, rings=8, mat="mouth")
+paint(pip, srgb("#3a1c08"))
+eyelet = tube("eyelet", [C + Vector((0.026 * math.cos(a), 0, 0.126 + 0.026 * math.sin(a))) for a in [i / 14 * 2 * math.pi for i in range(15)]], 0.009, 7, "gold", cap=False)
+paint(eyelet, srgb("#ffd36b"))
+ties = []
+for s in (1, -1):
+    tie = sphere("tie", 0.075, C + Vector((s * 0.085, -0.005, 0.165)), (1.15, 0.45, 0.72), 14, 10, "cloth")
+    for v in tie.data.vertices:
+        v.co.z = C.z + 0.165 + (v.co.z - C.z - 0.165) * (0.5 + 5.5 * min(0.12, abs(v.co.x)))
+    paint(tie, lambda p, n, m: mix(srgb("#c22440"), srgb("#ff7a88"), smoothstep(-0.5, 0.8, n.z)))
+    ties.append(tie)
+middle = sphere("middle", 0.032, C + Vector((0, -0.012, 0.165)), segments=12, rings=8, mat="cloth")
+paint(middle, srgb("#d92f4c"))
+gear(join([loop, bell, slot, pip, eyelet, *ties, middle], "neck_bell"), "neck_bell", (0, 0, 0))
+
+# A star that glows, in a golden frame on a fine chain.
+chain = tube("chain", [around_neck(i / 40 * 2 * math.pi, 0.4, 0.38, 0.27, 0.05) for i in range(41)], [0.0125 + 0.0045 * (i % 2) for i in range(41)], 8, "gold", cap=False)
+paint(chain, srgb("#ffd98a"))
+C = Vector((0, -0.668, -0.44))
+
+
+def star_points(r, y, waist=0.52):
+    return [C + Vector((math.sin(i * math.pi / 5) * r * (1 if i % 2 == 0 else waist), y, math.cos(i * math.pi / 5) * r * (1 if i % 2 == 0 else waist))) for i in range(10)]
+
+
+def pillow(name, r, deep, mat):
+    """A star with a raised middle on both sides."""
+    ring = star_points(r, 0)
+    verts = [*ring, C + Vector((0, -deep, 0)), C + Vector((0, deep, 0))]
+    faces = [(i, (i + 1) % 10, 10) for i in range(10)] + [((i + 1) % 10, i, 11) for i in range(10)]
+    o = from_data(name, verts, faces, mat, smooth=False)
+    apply(o, "BEVEL", width=0.008, segments=2)
+    return shade_smooth(o, 40)
+
+
+frame_ = pillow("frame", 0.162, 0.03, "gold")
+paint(frame_, srgb("#ffcf5a"))
+light = pillow("light", 0.118, 0.062, "glow")
+paint(light, lambda p, n, m: mix(srgb("#ffd76a"), srgb("#fff6d0"), smoothstep(0.12, 0.0, (p - C).length)))
+gear(join([chain, frame_, light], "neck_star"), "neck_star", (0, 0, 0))
+
 # ---------------------------------------------------------------------------------- output
 
 if __name__ == "__main__":
-    export("hero.glb", PARTS)
-    if "--preview" in sys.argv:
-        # Only for judging the shapes: give the masks plain colours.
-        furm = material("fur")
-        nodes, links = furm.node_tree.nodes, furm.node_tree.links
-        bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
-        for l in list(bsdf.inputs["Base Color"].links):
-            links.remove(l)
-        bsdf.inputs["Base Color"].default_value = (0.35, 0.22, 0.3, 1)
-        eyem = material("eye")
-        b2 = next(n for n in eyem.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        for l in list(b2.inputs["Base Color"].links):
-            eyem.node_tree.links.remove(l)
-        b2.inputs["Base Color"].default_value = (0.02, 0.01, 0.03, 1)
-        base = [p for p in PARTS if p not in GEAR and p.name != "mouth_open"]
-        preview("hero-front", base, yaw=18, pitch=6, size=(800, 800), night=False, samples=24, ground=False)
-        preview("hero-back", base, yaw=160, pitch=24, size=(800, 800), night=False, samples=24, ground=False)
+    tidy_uv(PARTS)
+    export(os.path.join(CAPTURES, "gear.glb") if "--gear" in sys.argv else "hero.glb", PARTS)

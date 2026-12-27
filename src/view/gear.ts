@@ -13,7 +13,7 @@ const matte = FINISHES.cloth as Finish;
 
 const cache = new Map<string, THREE.ShaderMaterial>();
 
-export const GEAR_LIGHT = /* glsl */ `
+const GEAR_LIGHT = /* glsl */ `
 struct Finish { float gloss, shine, mirror, glow, through, rim, metal; };
 vec3 gearLight(vec3 color, vec3 p, vec3 N, Finish f) {
   vec3 V = normalize(cameraPosition - p);
@@ -31,7 +31,10 @@ vec3 gearLight(vec3 color, vec3 p, vec3 N, Finish f) {
   float near = 1.0 / (1.0 + 0.32 * dot(uSparkPos - p, uSparkPos - p));
   lit += tint * uSparkColor * uSparkPower * pow(max(dot(N, H2), 0.0), f.gloss) * f.shine * near;
   float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  lit += tint * hazeColor(reflect(-V, N)) * f.mirror * (0.35 + 1.6 * fresnel);
+  vec3 R = reflect(-V, N);
+  lit += tint * hazeColor(R) * f.mirror * (0.35 + 1.6 * fresnel);
+  // Helmets and armour of the bosses mirror a bright sky and a warm horizon, so that brass looks like brass.
+  lit += tint * color * f.mirror * f.metal * uPolish * (vec3(1.0, 0.96, 0.9) * smoothstep(0.15, 0.85, R.y) + vec3(1.0, 0.72, 0.42) * 0.55 * smoothstep(0.42, 0.0, abs(R.y + 0.12)));
   lit += (uMoonColor * 0.5 + uAmbientTop) * fresnel * f.rim;
   float through = pow(max(dot(-V, L), 0.0), 2.0) + max(dot(-N, L), 0.0) * 0.6;
   lit += color * color * uMoonColor * through * f.through * 1.6;
@@ -54,9 +57,11 @@ export function gearMaterial(name: string, variant = ''): THREE.ShaderMaterial {
       uFinishA: { value: new THREE.Vector4(f.gloss, f.shine, f.mirror, f.glow) },
       uFinishB: { value: new THREE.Vector3(f.through, f.rim, f.metal) },
       uFill: { value: variant === 'actor' ? 3.7 : variant === 'boss' ? 3.2 : 1.7 },
-      uUnder: { value: variant === 'actor' ? 1.15 : 0 },
+      uUnder: { value: variant === 'actor' ? 1.15 : variant === 'boss' ? 0.5 : 0 },
+      uPolish: { value: variant === 'boss' ? 0.6 : 0 },
       // Dark clothes of the actors get lighter: they have to be read against the night.
-      uLift: { value: variant === 'actor' || variant === 'boss' ? 0.76 : 1 },
+      // The gold of the bosses keeps its deep colour, or it turns into cream.
+      uLift: { value: variant === 'boss' && name === 'gold' ? 1.25 : variant === 'actor' || variant === 'boss' ? (name === 'metal' && variant === 'boss' ? 0.92 : 0.76) : 1 },
       // Haze takes less of the actors than of the landscape.
       uClear: { value: variant === 'actor' || variant === 'boss' ? 0.55 : 0 },
       uFlash: { value: 0 },
@@ -88,7 +93,7 @@ export function gearMaterial(name: string, variant = ''): THREE.ShaderMaterial {
       varying vec2 vT;
       ${GLSL_SHARED}
       ${GLSL_ATMOSPHERE}
-      uniform vec4 uFinishA; uniform vec3 uFinishB; uniform float uFill, uUnder, uFlash, uLift, uClear; uniform vec3 uTint;
+      uniform vec4 uFinishA; uniform vec3 uFinishB; uniform float uFill, uUnder, uPolish, uFlash, uLift, uClear; uniform vec3 uTint;
       ${GEAR_LIGHT}
       void main() {
         vec3 N = normalize(vN);

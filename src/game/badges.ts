@@ -10,8 +10,8 @@ export const BADGES: readonly { id: BadgeId; name: Text; text: Text; earned(leve
   {
     id: 'sums',
     name: t('Počtář', 'Number wizard'),
-    text: t('Nejméně šest úloh ze sedmi správně hned napoprvé.', 'At least six tasks out of seven right at the first try.'),
-    earned: (_, r) => r.answers > 0 && r.firstTry / r.answers >= 6 / 7,
+    text: t('Všechny úlohy správně hned napoprvé. Jedna se smí nepovést.', 'All tasks right at the first try. One may go wrong.'),
+    earned: (_, r) => r.answers > 1 && r.answers - r.firstTry <= 1,
   },
   {
     id: 'clean',

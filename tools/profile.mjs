@@ -3,47 +3,20 @@
  *   node tools/profile.mjs pond:70 pond:1705 town:1736 [--quality high] [--size 1920x1080]
  * Needs the same preview server as tools/tour.mjs.
  */
-import { chromium } from 'playwright-core';
+import { begin, launch, openBrowser, option } from './common.mjs';
 
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
 const places = args.filter((a) => /^\w+:\d+$/.test(a)).map((a) => a.split(':'));
 const [width, height] = option('size', '1920x1080').split('x').map(Number);
 const quality = option('quality', 'high');
 
-const browser = await chromium.launch({
-  channel: 'msedge',
-  headless: true,
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--disable-gpu-vsync', '--disable-frame-rate-limit'],
-});
+const browser = await openBrowser('--disable-gpu-vsync', '--disable-frame-rate-limit');
 const page = await browser.newPage({ viewport: { width, height } });
 page.on('pageerror', (e) => console.log('[pageerror]', String(e.stack ?? e).slice(0, 900)));
-const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
-await page.goto(option('base', 'http://127.0.0.1:4342/?debug'), { timeout: 180000 });
-await ready();
-await page.fill('input[type=text]', 'Blesk');
-await page.keyboard.press('Enter');
-await page.waitForTimeout(800);
-await page.evaluate((q) => {
-  const { game } = window;
-  const p = game.saves.pilot;
-  p.settings.quality = q;
-  p.seen.push('intro');
-  const done = { plays: 1, best: 1, medal: 1, gems: 0 };
-  p.levels = { cave: { ...done }, pond: { ...done }, town: { ...done } };
-  game.saves.save();
-}, quality);
-await page.reload({ timeout: 180000 });
-await ready();
+await begin(page, { quality });
 
 for (const [level, goal] of places) {
-  await page.evaluate((id) => {
-    window.game.launch(id);
-  }, level);
-  await page.waitForFunction(() => window.game.run && !window.game.busy, null, { timeout: 300000 });
+  await launch(page, level);
   const rows = await page.evaluate(async (at) => {
     const { game, Bot } = window;
     game.paused = true;

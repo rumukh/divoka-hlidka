@@ -15,14 +15,15 @@ import numpy as np
 
 from manifest import AUDIO, RATE, ROOT, decode
 from synth import db, integrated, limit
+from voices import load_lines
 
 OUT = ROOT / ".captures" / "audio"
 MANIFEST = json.loads((ROOT / "src" / "audio" / "manifest.json").read_text(encoding="utf-8"))
-TEXT = {line["id"]: line["cs"] for line in json.loads((ROOT / "content" / "voice-lines.json").read_text(encoding="utf-8"))["lines"]}
+TEXT = {line["id"]: line["cs"] for line in load_lines()}
 
 ABOUT = {
     "dust": "stardust; here climbing the scale with playbackRate", "catch_a": "chomp, pop, squeak", "catch_b": "variant", "catch_c": "variant",
-    "dash": "attack dash", "pass": "something flies by", "ring": "moon ring", "turbo_on": "turbo starts", "turbo_off": "turbo ends",
+    "dash": "attack dash", "ring": "moon ring", "turbo_on": "turbo starts", "turbo_off": "turbo ends",
     "echo": "sonar", "echo_found": "echo uncovered something", "stun": "dizzy birds", "sting": "stung", "bonk_a": "bump, wood", "bonk_b": "bump, stone",
     "captain_in": "captain's trumpet", "captain_out": "captain deflates", "target": "aim locks on", "correct": "right answer", "correct_big": "right answer, big",
     "wrong": "wrong answer, kind", "light": "moonlight flies up", "star": "a star lights up", "gem": "moonstone", "slowmo_in": "time slows down",
@@ -33,6 +34,15 @@ ABOUT = {
     "flap": "wing beat", "flap_big": "big wing beat", "ui_move": "menu: move", "ui_ok": "menu: confirm", "ui_back": "menu: back", "ui_open": "menu: open",
     "coin": "buying", "equip": "putting on", "page": "comic page", "medal_1": "bronze", "medal_2": "silver", "medal_3": "gold", "medal_4": "platinum",
     "count": "score counting", "unlock": "new item",
+    "near_a": "a close pass", "near_b": "variant", "near_c": "variant", "pass": "cleanly through an opening", "formation": "a whole swarm caught",
+    "gold_start": "a golden mosquito appears", "gold_won": "caught", "gold_lost": "got away", "shot_a": "a drop is spat", "shot_b": "variant", "shot_c": "variant",
+    "parry_a": "a drop is knocked away", "parry_b": "variant", "parry_c": "variant", "parry_back": "sent back", "shield_lost": "the shield took it", "shield_back": "a new shield",
+    "warn": "something starts to move", "jet_geyser": "geyser", "jet_steam": "steam", "jet_spores": "puffball", "jet_bubbles": "bubbles", "jet_sparks": "firework fountain",
+    "jet_smoke": "chimney", "jet_bolt": "small lightning", "jet_gust": "gust", "smash_wood": "boards break", "smash_rock": "rock breaks", "smash_web": "web tears", "smash_glass": "glass breaks",
+    "door_open": "a secret door shows itself", "door_enter": "into the passage", "door_leave": "and back", "foe_enter": "a big captain appears", "foe_shoot": "he spits a volley",
+    "foe_charge": "he revs up (0.85 s) and charges", "foe_parried": "he is thrown back", "foe_hit": "he is hit", "foe_down": "he is beaten", "race_start": "race: go", "race_won": "race won",
+    "race_lost": "race lost", "chase_start": "something comes from behind", "chase_caught": "it caught us", "chase_escaped": "we got away", "badge": "badge", "feat": "feat",
+    "join": "a new friend", "album": "a new animal in the album", "learn": "flight school", "resume": "a flight goes on", "mode": "another way to fly",
 }
 
 
@@ -99,6 +109,7 @@ def voice_demo() -> None:
     for ids in (
         ("intro.1", "l1.echo", "wrong.4", "medal.gold"), ("l1.steer", "l2.fish1", "l1.rings", "praise.3", "l3.bells"),
         ("intro.3", "l4.meet", "l4.hit1", "l4.win"), ("cap.in1", "cap.in2", "cap.ouch3", "cap.ha2", "cap.ouch4"),
+        *([name for name, clip in MANIFEST["voice"].items() if clip["who"] == who][:6] for who in ("bodec", "splouch", "kudla", "rezek")),
     ):
         for name in ids:
             tape.add(sound("voice", name), f"{MANIFEST['voice'][name]['who']:9} {name:11} {TEXT[name]}", 0.45)
@@ -122,8 +133,15 @@ def sfx_montage() -> None:
             for index in range(4):
                 row[int(0.2 * index * RATE) :][: len(x)] += x[: len(row) - int(0.2 * index * RATE)]
             tape.add(row, label + " (four times)", 0.4)
+        elif name.startswith("shot"):
+            continue
         else:
             tape.add(sound("sfx", name), label, 0.55)
+    row = np.zeros((int(2.2 * RATE), 2))
+    for index in range(14):
+        x = sound("sfx", f"shot_{'abc'[(index * 2) % 3]}")
+        row[int(0.12 * index * RATE) :][: len(x)] += x
+    tape.add(row, "shot_a, _b, _c  a spiral of fourteen drops", 0.5)
     for name, item in MANIFEST["loops"].items():
         length = item["loopEnd"] - item["loopStart"]
         tape.add(faded(looped("loops", name, 7.0, item["loopStart"] + max(length - 3.5, 0))) * db(6), f"{name:14} loop, 6 dB louder than in the game; the seam is in the middle", 0.4)

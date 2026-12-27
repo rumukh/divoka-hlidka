@@ -17,10 +17,11 @@ import numpy as np
 import soundfile as sf
 from scipy import signal
 
-from sfx import kvak, mosquito
+from parts import kvak, mosquito, rolling
 from synth import (
-    CRYSTAL, SR, TAU, _blep_saw, _room, band, bubble, celesta, count, curve, db, decay, high, loudness,
-    low, mix, modal, noise, note, penta, pulse, rng_for, sine, ticks, unit, vowel, wander,
+    CRYSTAL, METAL, SR, STONE, TAU, WOOD, _blep_saw, _room, band, bubble, celesta, count, curve, db,
+    decay, high, loudness, low, mix, modal, noise, note, penta, pulse, rng_for, sine, ticks, unit,
+    vowel, wander,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -255,6 +256,220 @@ def waterfall(rng):
             out[:, channel] += share * unit(round_trip(lambda x: band(x, freq, q), source * moving(rng, seconds, rate, 0.32)))
     foam = [(rng.uniform(0, seconds), bubble(np.exp(rng.uniform(np.log(300), np.log(1900))), rng.uniform(0.006, 0.022), rng.uniform(0.2, 0.9)), rng.uniform(0.1, 1) ** 2, rng.uniform(-0.9, 0.9)) for _ in range(500)]
     return 0.3 * unit(out) + space(place(size, foam) * 0.07, 0.7, 0.2, 0.5, 211)
+
+
+def creak(rng, seconds: float, slow: float, fast: float, size: float = 1.0) -> np.ndarray:
+    """Old wood that rubs on wood: it sticks and slips, from `slow` to `fast` times a second."""
+    rate = slow * (fast / slow) ** (0.5 + 0.5 * wander(rng, seconds, 4, False))
+    slips = np.flatnonzero(np.diff(np.floor(np.cumsum(rate) / SR)))
+    train = np.zeros(count(seconds))
+    train[slips] = rng.uniform(0.35, 1, len(slips))
+    ringing = sum(share * band(train, freq * size, 22) for freq, share in ((290, 1.0), (520, 0.8), (870, 0.7), (1420, 0.45), (2300, 0.25)))
+    return unit(ringing * curve(seconds, (0, 0), (0.3 * seconds, 1), (0.75 * seconds, 0.7), (seconds, 0)))
+
+
+def drops_of(rng, seconds: float, gap: tuple[float, float]) -> list:
+    """Single drops that fall here and there."""
+    out, at = [], rng.uniform(0.2, 0.8)
+    while at < seconds - 0.3:
+        out.append((at, drip(rng), rng.uniform(0.2, 1.0) ** 1.5, rng.uniform(-0.9, 0.9)))
+        at += rng.uniform(*gap)
+    return out
+
+
+@loop(24, -36)
+def amb_mine(rng):
+    seconds, size = 24, count(24)
+    air = wide(rng, seconds, -4)
+    draft = np.stack([
+        round_trip(lambda x, f: band(x, f, 2.2), air[:, c], 210 * 2 ** (0.5 * wander(rng, seconds, 0.3))) * moving(rng, seconds, 0.3, 0.5) for c in range(2)
+    ], axis=1)
+    deep = np.stack([round_trip(lambda x: band(x, note("A1"), 6), air[:, c]) * moving(rng, seconds, 0.25, 0.6) for c in range(2)], axis=1)
+
+    def pick(pitch: float) -> np.ndarray:
+        # Iron on stone, far down in another gallery: a dull crack, chips, hardly any ring.
+        iron = unit(modal(760 * pitch, METAL, 0.016, 0.16, rng))
+        chips = [(0.03 + rng.exponential(0.05), unit(band(noise(rng, 0.02), rng.uniform(900, 2600), 1.5) * decay(0.02, 0.003, 0.0003)), rng.uniform(0.05, 0.25)) for _ in range(9)]
+        return low(mix((0, iron, 0.55), (0, unit(band(noise(rng, 0.09), 1300 * pitch, 0.6) * decay(0.09, 0.013, 0.0006)), 1.0), (0, unit(modal(190, STONE, 0.02, 0.15, rng, attack=0.002)), 0.5), *chips), 3000)
+
+    knocks = []
+    for start, pan, far, pitch, times in ((1.3, -0.6, 0.8, 1.0, 4), (7.9, 0.7, 0.55, 0.86, 3), (13.4, -0.35, 1.0, 1.08, 5), (19.6, 0.5, 0.65, 0.94, 3)):
+        for k in range(times):
+            knocks.append((start + 0.62 * k + rng.uniform(-0.03, 0.03), pick(pitch * rng.uniform(0.985, 1.015)), far * rng.uniform(0.75, 1.0), pan))
+    beams = [(at, creak(rng, length, 14, 46, big), gain, pan) for at, length, big, gain, pan in ((4.9, 1.3, 0.8, 1.0, 0.45), (11.2, 0.8, 1.15, 0.6, -0.7), (17.3, 1.6, 0.7, 0.85, -0.2), (22.6, 0.7, 1.0, 0.5, 0.75))]
+    # Once a cart rolls by behind the wall, with a wheel that wants oil.
+    length = 4.2
+    path = curve(length, (0, 0), (2.0, 1), (length, 0))
+    cart = unit(low(noise(rng, length, -5), 260) * (0.6 + 0.4 * np.maximum(np.sin(TAU * 7.4 * ticks(length)), 0) ** 3)) * path
+    squeal = unit(creak(rng, length, 60, 130, 1.5) * np.maximum(np.sin(TAU * 1.9 * ticks(length)), 0) ** 4) * path
+    wetness = space(place(size, drops_of(rng, seconds, (0.8, 2.6))) * 0.17, 0.7, 0.1, 0.7, 221)
+    far = space(place(size, knocks) * 0.17, 1.6, 0.5, 0.7, 222)
+    wood = space(place(size, beams) * 0.1, 1.0, 0.35, 0.6, 223)
+    rolling = space(place(size, [(8.8, cart, 0.12, 0.3), (8.8, squeal, 0.05, 0.3)]), 1.4, 0.5, 0.7, 224)
+    return 0.10 * unit(draft) + 0.05 * unit(deep) + wetness + far + wood + rolling
+
+
+@loop(24, -34)
+def amb_mill(rng):
+    seconds, size = 24, count(24)
+    race = np.zeros((size, 2))
+    for channel in range(2):
+        source = noise(rng, seconds, -2)
+        for freq, share, rate in ((420, 0.6, 9), (1100, 0.8, 14), (2600, 0.6, 20), (5200, 0.3, 25)):
+            race[:, channel] += share * unit(round_trip(lambda x: band(x, freq, 1.2), source * np.maximum(moving(rng, seconds, rate, 0.75), 0) ** 1.6))
+    ripples = [(rng.uniform(0, seconds), bubble(np.exp(rng.uniform(np.log(380), np.log(2600))), rng.uniform(0.006, 0.02), rng.uniform(0.3, 1.1)), rng.uniform(0.1, 1) ** 2, rng.uniform(-0.8, 0.5)) for _ in range(1100)]
+    # Twenty-four paddles a turn, one turn in twelve seconds: every half second one dips in, every second one heavily.
+    paddles, turns = [], 48
+    for k in range(turns):
+        at, heavy = k * seconds / turns + rng.uniform(-0.02, 0.02), 1.0 if k % 2 else 0.55
+        length = 0.42
+        slosh = band(noise(rng, length, -2), curve(length, (0, 380), (0.12, 900), (length, 420), shape="exp"), 0.8) * curve(length, (0, 0), (0.1, 1), (0.22, 0.45), (length, 0))
+        paddles.append((at, unit(slosh), 0.7 * heavy * rng.uniform(0.75, 1.0), rng.uniform(-0.35, 0.1)))
+        paddles.append((at + 0.06, unit(modal(rng.uniform(125, 150), ((1, 1, 1), (1.9, 0.6, 0.7), (3.1, 0.3, 0.4)), 0.03, 0.2, rng, attack=0.006)), 0.18 * heavy, -0.15))
+        for _ in range(3):
+            paddles.append((at + rng.uniform(0.1, 0.4), bubble(np.exp(rng.uniform(np.log(350), np.log(1500))), rng.uniform(0.008, 0.02), rng.uniform(0.3, 1.0)), rng.uniform(0.05, 0.28), rng.uniform(-0.6, 0.4)))
+    axle = [(3.0 * k + 0.7 + rng.uniform(-0.1, 0.1), creak(rng, rng.uniform(1.0, 1.7), 18, 75, 0.8 if k % 2 else 1.05), rng.uniform(0.6, 1.0), 0.35) for k in range(8)]
+    # The clapper that shakes the grain: klap-klap-klap, inside the house.
+    clapper = []
+    for k in range(int(seconds * 3)):
+        knock = low(modal(430 if k % 3 else 350, ((1, 1, 1), (2.6, 0.4, 0.5), (4.4, 0.2, 0.3)), 0.02, 0.15, rng, attack=0.002), 1500)
+        clapper.append((k / 3 + rng.uniform(-0.008, 0.008), unit(knock), (0.6 if k % 3 else 1.0) * rng.uniform(0.85, 1.0), 0.6))
+    water = 0.085 * unit(race) + space(place(size, ripples) * 0.085, 0.5, 0.12, 0.5, 237) + space(place(size, paddles) * 0.11, 0.6, 0.15, 0.5, 225)
+    house = space(place(size, clapper) * 0.02, 0.6, 0.4, 0.7, 226) + space(place(size, axle) * 0.13, 0.8, 0.3, 0.6, 227)
+    return water + house
+
+
+def babble(rng, seconds: float, pitch: float, size: float) -> np.ndarray:
+    """Somebody chats far away: syllables with changing vowels and a melody, but no words."""
+    out = np.zeros(count(seconds) + count(0.5))
+    at = rng.uniform(0, 1.2)
+    while at < seconds - 0.4:
+        syllables = int(rng.integers(3, 11))
+        pace = rng.uniform(0.85, 1.2)
+        for k in range(syllables):
+            # Speech never holds a tone: every syllable glides, and hisses and stops cut in between.
+            length = rng.uniform(0.08, 0.17) * pace * (1.5 if k == syllables - 1 else 1)
+            if at + length > seconds:
+                break
+            tune = pitch * (1.12 - 0.28 * k / syllables) * 2 ** rng.normal(0, 0.13)
+            f = curve(length, (0, tune * 2 ** rng.normal(0.05, 0.12)), (length, tune * 2 ** rng.normal(-0.08, 0.12))) * (1 + 0.02 * wander(rng, length, 60, False))
+            first, second = rng.choice(list("aeiou"), 2)
+            glide = np.linspace(0, 1, count(length))
+            source = pulse(f, length, 0.28) + 0.2 * noise(rng, length)
+            voice = vowel(source, first, size) * (1 - glide) + vowel(source, second, size) * glide
+            out_at = count(at)
+            sound = unit(voice) * curve(length, (0, 0), (0.018, 1), (length * 0.55, 0.75), (length, 0)) * rng.uniform(0.5, 1.0)
+            out[out_at : out_at + len(sound)] += sound
+            at += length
+            if rng.random() < 0.7:
+                hiss = rng.uniform(0.03, 0.09)
+                air = unit(band(noise(rng, hiss), rng.uniform(1800, 5200), 1.0)) * curve(hiss, (0, 0), (0.01, 1), (hiss, 0)) * rng.uniform(0.15, 0.5)
+                out[count(at) : count(at) + len(air)] += air
+                at += hiss
+        at += rng.uniform(0.3, 1.8)
+    return out[: count(seconds)]
+
+
+def laugh(rng, pitch: float, size: float) -> np.ndarray:
+    """Ha-ha-ha."""
+    layers = []
+    for k in range(int(rng.integers(4, 7))):
+        length = 0.13
+        f = curve(length, (0, pitch * 1.12 * 0.95**k), (length, pitch * 0.88 * 0.95**k))
+        ha = unit(vowel(pulse(f, length, 0.3) + 0.5 * noise(rng, length), "a", size)) * curve(length, (0, 0), (0.025, 1), (length, 0))
+        layers.append((0.17 * k, ha, 1 - 0.1 * k))
+    return mix(*layers)
+
+
+@loop(28, -36)
+def amb_market(rng):
+    seconds, size = 28, count(28)
+    people = []
+    for k in range(26):
+        child = k % 4 == 0
+        voice = babble(rng, seconds, rng.uniform(250, 330) if child else rng.uniform(105, 225), rng.uniform(1.15, 1.3) if child else rng.uniform(0.92, 1.1))
+        people.append((rng.uniform(0, seconds), voice, rng.uniform(0.2, 1.0), rng.uniform(-0.95, 0.95)))
+    fun = [(at, laugh(rng, pitch, big), gain, pan) for at, pitch, big, gain, pan in ((3.6, 230, 1.05, 0.8, -0.5), (9.8, 310, 1.25, 0.9, 0.6), (10.4, 285, 1.2, 0.6, 0.45), (17.5, 150, 0.95, 0.7, -0.2), (23.9, 340, 1.3, 0.7, 0.8))]
+    crowd = round_trip(lambda x: high(low(x, 3000), 180), space(place(size, people) * 0.05 + place(size, fun) * 0.07, 0.7, 0.42, 0.7, 228))
+    # Paper lanterns: small flames that crackle close by.
+    sparks = []
+    for _ in range(150):
+        tau = rng.uniform(0.0006, 0.0025)
+        sparks.append((rng.uniform(0, seconds), unit(band(noise(rng, 0.02), rng.uniform(1800, 6500), 1.5) * decay(0.02, tau, 0.0003)), rng.uniform(0.1, 1) ** 2.5, rng.choice([-0.55, 0.2, 0.7]) + rng.uniform(-0.1, 0.1)))
+    flame = np.stack([round_trip(lambda x: band(x, 480, 0.7), noise(rng, seconds, -2)) * np.maximum(moving(rng, seconds, 7, 0.6), 0) for _ in range(2)], axis=1)
+    cups = []
+    for at, pan in ((5.2, 0.5), (12.9, -0.6), (13.15, -0.55), (20.7, 0.3), (26.2, -0.4)):
+        cups.append((at, modal(rng.uniform(1900, 3100), ((1, 1, 1), (2.32, 0.5, 0.6), (4.25, 0.3, 0.4)), 0.09, 0.6, rng), rng.uniform(0.5, 1), pan))
+    small = space(place(size, sparks) * 0.045, 0.3, 0.1, 0.5, 229) + space(place(size, cups) * 0.02, 1.0, 0.5, 0.5, 230)
+    return 1.25 * crowd + small + 0.012 * unit(flame)
+
+
+@loop(24, -35)
+def amb_clock(rng):
+    seconds, size = 24, count(24)
+
+    def swing(pitch: float) -> np.ndarray:
+        # The great pendulum: wood, iron, and the whole tower behind it.
+        thud = mix((0, unit(low(noise(rng, 0.2, -4), 190 * pitch) * decay(0.2, 0.035, 0.002)), 1.0), (0, unit(modal(97 * pitch, WOOD, 0.03, 0.3, rng, attack=0.003)), 0.6))
+        latch = mix((0, unit(modal(830 * pitch, METAL, 0.012, 0.15, rng)), 1.0), (0, unit(band(noise(rng, 0.06), 2100 * pitch, 0.7) * decay(0.06, 0.007, 0.0004)), 1.1))
+        return low(mix((0, thud, 0.3), (0, latch, 0.85), (0.048, latch, 0.4)), 5200)
+
+    # Slow, so that it never argues with the beat of the music.
+    great = [(1.5 * k, swing(1.0 if k % 2 else 0.9), 1.0 if k % 2 else 0.85, -0.12 if k % 2 else 0.12) for k in range(16)]
+    wheels = []
+    for rate, pitch, gain, pan in ((4, 2600, 0.34, -0.6), (2.5, 1750, 0.42, 0.55), (0.75, 940, 0.7, 0.25)):
+        for k in range(int(round(rate * seconds))):
+            click = unit(band(noise(rng, 0.03), pitch * 1.7, 0.9) * decay(0.03, 0.003, 0.0003))
+            tooth = mix((0, unit(modal(pitch * rng.uniform(0.97, 1.03), METAL[:6], 0.004 + 4 / pitch, 0.1, rng)), 1.0), (0, click, 0.8))
+            wheels.append(((k + rng.uniform(-0.012, 0.012)) / rate, tooth, 0.8 * gain * rng.uniform(0.75, 1.0), pan))
+    ropes = [(at, creak(rng, length, 12, 38, big), gain, pan) for at, length, big, gain, pan in ((3.9, 1.5, 0.6, 0.9, -0.5), (14.2, 1.2, 0.75, 0.6, 0.6), (20.1, 1.7, 0.55, 0.8, 0.1))]
+    draft = np.stack([round_trip(lambda x, f: band(x, f, 3), noise(rng, seconds, -3), 260 * moving(rng, seconds, 0.3, 0.35)) * moving(rng, seconds, 0.35, 0.6) for _ in range(2)], axis=1)
+    # The bells above feel every stroke and hum along.
+    hum = np.zeros((size, 2))
+    for freq, share in ((note("A2"), 1.0), (note("E3"), 0.5), (note("A3"), 0.35)):
+        for channel in range(2):
+            hum[:, channel] += share * sine((round(freq * seconds) + channel) / seconds, seconds, rng.random()) * moving(rng, seconds, 0.4, 0.5)
+    beat = space(place(size, great) * 0.13, 1.3, 0.3, 0.7, 231)
+    train = space(place(size, wheels) * 0.05, 0.8, 0.25, 0.5, 232)
+    return beat + train + space(place(size, ropes) * 0.055, 1.3, 0.4, 0.6, 233) + 0.045 * unit(draft) + 0.012 * unit(hum)
+
+
+# --- weather and water that come closer: the game sets how loud they are -----------------------
+
+
+@loop(12, -25)
+def wind_loop(rng):
+    """Even in loudness; the gusts belong to the flight."""
+    seconds, size = 12, count(12)
+    out = np.zeros((size, 2))
+    for channel in range(2):
+        source = noise(rng, seconds, -2)
+        path = 560 * 2 ** (0.7 * wander(rng, seconds, 0.9))
+        rush = unit(round_trip(lambda x, f: band(x, f * 1.5, 0.7), source, path)) * moving(rng, seconds, 1.4, 0.25)
+        howl = unit(round_trip(lambda x, f: band(x, f, 9), source, path)) * moving(rng, seconds, 0.8, 0.5)
+        whistle = unit(round_trip(lambda x, f: band(x, f * 2.02, 16), source, path)) * np.maximum(moving(rng, seconds, 0.5, 0.9), 0)
+        edge = unit(round_trip(lambda x: band(x, 4300, 0.6), noise(rng, seconds))) * moving(rng, seconds, 5, 0.4)
+        press = unit(round_trip(lambda x: low(x, 130), noise(rng, seconds, -4))) * moving(rng, seconds, 2.5, 0.35)
+        out[:, channel] = 0.75 * rush + 0.34 * howl + 0.09 * whistle + 0.12 * edge + 0.34 * press
+    return out
+
+
+@loop(10, -22)
+def flood_loop(rng):
+    """A wall of water that rolls through a tunnel."""
+    seconds, size = 10, count(10)
+    out = np.zeros((size, 2))
+    # It tumbles: slow surges that go through all of its parts.
+    surge = moving(rng, seconds, 2.2, 0.3)
+    for channel in range(2):
+        source = noise(rng, seconds, -2)
+        for freq, q, share, rate in ((62, 0.9, 0.8, 1.8), (150, 0.8, 0.95, 2.5), (390, 0.8, 0.85, 4), (980, 0.8, 0.7, 6), (2300, 0.8, 0.5, 9), (5600, 0.7, 0.3, 12)):
+            out[:, channel] += share * unit(round_trip(lambda x: band(x, freq, q), source * moving(rng, seconds, rate, 0.45)))
+        out[:, channel] *= surge
+    gulps = [(rng.uniform(0, seconds), bubble(np.exp(rng.uniform(np.log(130), np.log(700))), rng.uniform(0.018, 0.05), rng.uniform(0.3, 1.1)), rng.uniform(0.15, 1) ** 1.5, rng.uniform(-0.8, 0.8)) for _ in range(150)]
+    foam = [(rng.uniform(0, seconds), bubble(np.exp(rng.uniform(np.log(800), np.log(3400))), rng.uniform(0.004, 0.012), rng.uniform(0.2, 0.9)), rng.uniform(0.1, 1) ** 2, rng.uniform(-0.9, 0.9)) for _ in range(700)]
+    stones = [(rng.uniform(0, seconds), low(modal(rng.uniform(150, 420), ((1, 1, 1), (1.62, 0.8, 0.8), (2.47, 0.6, 0.6)), 0.02, 0.2, rng, attack=0.002), 900), rng.uniform(0.2, 1) ** 2, rng.uniform(-0.5, 0.5)) for _ in range(40)]
+    return 0.26 * unit(out) + space(place(size, gulps) * 0.07, 0.8, 0.2, 0.6, 234) + space(place(size, foam) * 0.05, 0.6, 0.15, 0.4, 235) + space(place(size, stones) * 0.05, 1.0, 0.3, 0.7, 236)
 
 
 # --- mono loops for things in the scene --------------------------------------------------------

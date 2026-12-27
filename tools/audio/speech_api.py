@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import base64
 import http.client
+import io
 import json
+import math
 import os
 import re
 import shutil
@@ -17,7 +19,12 @@ import time
 import unicodedata
 import urllib.error
 import urllib.request
+from functools import lru_cache
 from xml.sax.saxutils import escape
+
+import numpy as np
+import soundfile as sf
+from scipy import signal
 
 LANGUAGE = "cs-CZ"
 RETRY = {429, 500, 502, 503, 504}
@@ -36,6 +43,24 @@ def _az(*arguments: str):
     return json.loads(done.stdout)
 
 
+@lru_cache(maxsize=None)
+def _key_of(region: str) -> str:
+    accounts = [
+        account
+        for account in _az("cognitiveservices", "account", "list")
+        if account["kind"] in ("AIServices", "SpeechServices") and account["location"] == region
+    ]
+    # Several resources offer the same voices; an audio one is the natural choice.
+    accounts.sort(key=lambda account: ("audio" not in account["name"], account["name"]))
+    if not accounts:
+        raise RuntimeError(f"No Azure Speech resource in {region}.")
+    keys = _az(
+        "cognitiveservices", "account", "keys", "list",
+        "-g", accounts[0]["resourceGroup"], "-n", accounts[0]["name"],
+    )
+    return keys["key1"]
+
+
 class Speech:
     """One Azure AI Services / Speech resource."""
 
@@ -44,20 +69,7 @@ class Speech:
         if key and env_region:
             self.region, self._key = env_region, key
             return
-        accounts = [
-            account
-            for account in _az("cognitiveservices", "account", "list")
-            if account["kind"] in ("AIServices", "SpeechServices") and account["location"] == region
-        ]
-        # Several resources offer the same voices; an audio one is the natural choice.
-        accounts.sort(key=lambda account: ("audio" not in account["name"], account["name"]))
-        if not accounts:
-            raise RuntimeError(f"No Azure Speech resource in {region}.")
-        keys = _az(
-            "cognitiveservices", "account", "keys", "list",
-            "-g", accounts[0]["resourceGroup"], "-n", accounts[0]["name"],
-        )
-        self.region, self._key = region, keys["key1"]
+        self.region, self._key = region, _key_of(region)
 
     def _post(self, url: str, data: bytes, headers: dict[str, str], timeout: int = 120) -> bytes:
         headers = {"Ocp-Apim-Subscription-Key": self._key, "User-Agent": "divoka-hlidka", **headers}
@@ -151,19 +163,13 @@ def ssml(voice: str, body: str, language: str = LANGUAGE) -> str:
 
 def to_16k(path_or_bytes) -> bytes:
     """Any audio file (path or bytes) as the 16 kHz mono WAV that recognition wants."""
-    piped = isinstance(path_or_bytes, (bytes, bytearray))
-    done = subprocess.run(
-        [
-            "ffmpeg", "-v", "error", "-i", "pipe:0" if piped else str(path_or_bytes),
-            "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", "pipe:1",
-        ],
-        input=bytes(path_or_bytes) if piped else None,
-        capture_output=True,
-    )
-    if done.returncode:
-        raise RuntimeError(done.stderr.decode("utf-8", errors="replace")[:300])
-    return done.stdout
-
+    source = io.BytesIO(path_or_bytes) if isinstance(path_or_bytes, (bytes, bytearray)) else path_or_bytes
+    samples, rate = sf.read(source, dtype="float64", always_2d=True)
+    share = math.gcd(rate, 16000)
+    small = signal.resample_poly(samples.mean(axis=1), 16000 // share, rate // share)
+    out = io.BytesIO()
+    sf.write(out, np.clip(small, -1, 1), 16000, format="WAV", subtype="PCM_16")
+    return out.getvalue()
 
 _NUMBERS = {
     "0": "nula", "1": "jedna", "2": "dva", "3": "tři", "4": "čtyři", "5": "pět", "6": "šest",

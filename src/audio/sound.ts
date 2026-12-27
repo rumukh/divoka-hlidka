@@ -10,12 +10,18 @@ interface Track {
   loopStart?: number;
   loopEnd?: number;
   bpm?: number;
+  /** Bars between loopStart and loopEnd. */
+  bars?: number;
+  /** Always starts with its first note, however often it comes back. */
+  fresh?: boolean;
   gain?: number;
 }
 interface Effect {
   file: string;
   gain?: number;
   duration?: number;
+  /** Plays faster or slower by up to this share, a little different every time. */
+  vary?: number;
   loopStart?: number;
   loopEnd?: number;
 }
@@ -47,6 +53,33 @@ export const pentatonic = (step: number): number => semitones(12 * Math.floor(st
 
 /** The mix is held below this level (dB). */
 const CEILING = -5;
+/** A track that was left goes on where it was when it comes back within so many seconds. */
+const RETURN = 300;
+/** Decoded music, voices and loops that are kept for the next time, in bytes. */
+const SHELF = 200e6;
+/** Downloads at the same time when effects are loaded ahead: the flight needs the line, too. */
+const PRELOADS = 4;
+
+/** Sounds that are heard often come in several versions: `near` stands for near_a, near_b and near_c. */
+const VARIANTS = new Map<string, string[]>();
+for (const id of Object.keys(manifest.sfx)) {
+  const name = /^(.+)_[a-e]$/.exec(id)?.[1];
+  if (name && !(name in manifest.sfx)) VARIANTS.set(name, [...(VARIANTS.get(name) ?? []), id]);
+}
+
+interface Music {
+  id: string;
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  /** Place in the track (seconds) at the time `at` of the context. */
+  from: number;
+  at: number;
+}
+interface Loop {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  level: number;
+}
 
 export class Sound {
   private context: AudioContext | null = null;
@@ -57,12 +90,17 @@ export class Sound {
   private voiceBus!: GainNode;
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
   private readonly ready = new Map<string, AudioBuffer>();
-  private music: { id: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  /** What may be forgotten again, the longest unused first. */
+  private readonly shelf = new Map<string, number>();
+  private music: Music | null = null;
   private wantedMusic: string | null = null;
-  private readonly loops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode }>();
+  /** Where tracks were left, and when. */
+  private readonly left = new Map<string, { place: number; when: number }>();
+  private readonly loops = new Map<string, Loop>();
   private readonly wantedLoops = new Map<string, number>();
   private voice: AudioBufferSourceNode | null = null;
   private readonly last = new Map<string, number>();
+  private readonly lastVariant = new Map<string, string>();
   private volumes = { music: 0.7, sfx: 0.85, voice: 1 };
   private calm = 0;
   /** True while a voice is speaking. */
@@ -140,30 +178,60 @@ export class Sound {
     else void this.context.resume();
   }
 
-  private load(file: string): Promise<AudioBuffer | null> {
+  // --------------------------------------------------------------------------- files
+
+  /** `keep`: effects stay in memory; music, voices and loops make room for each other. */
+  private load(file: string, keep = false): Promise<AudioBuffer | null> {
     let found = this.buffers.get(file);
-    if (!found) {
-      found = (async () => {
-        try {
-          const response = await patiently(() => fetch(url(`audio/${file}`)));
-          if (!response.ok) return null;
-          const data = await response.arrayBuffer();
-          const context = this.context ?? new OfflineAudioContext(2, 1, 44100);
-          const buffer = await context.decodeAudioData(data);
-          this.ready.set(file, buffer);
-          return buffer;
-        } catch {
-          return null;
-        }
-      })();
-      this.buffers.set(file, found);
+    if (found) {
+      const size = this.shelf.get(file);
+      if (size !== undefined) {
+        this.shelf.delete(file);
+        this.shelf.set(file, size);
+      }
+      return found;
     }
+    found = (async () => {
+      try {
+        const response = await patiently(() => fetch(url(`audio/${file}`)));
+        if (!response.ok) throw new Error(`${file}: ${response.status}`);
+        const data = await response.arrayBuffer();
+        const context = this.context ?? new OfflineAudioContext(2, 1, 44100);
+        const buffer = await context.decodeAudioData(data);
+        this.ready.set(file, buffer);
+        if (!keep) this.store(file, buffer);
+        return buffer;
+      } catch {
+        // Silent this time. Whoever needs it next asks again.
+        this.buffers.delete(file);
+        return null;
+      }
+    })();
+    this.buffers.set(file, found);
     return found;
+  }
+
+  /** Two minutes of music fill 50 MB once they are decoded. What plays now lives on without the shelf. */
+  private store(file: string, buffer: AudioBuffer): void {
+    this.shelf.set(file, buffer.length * buffer.numberOfChannels * 4);
+    let sum = 0;
+    for (const size of this.shelf.values()) sum += size;
+    for (const [old, size] of this.shelf) {
+      if (sum <= SHELF || old === file) break;
+      this.shelf.delete(old);
+      this.buffers.delete(old);
+      this.ready.delete(old);
+      sum -= size;
+    }
   }
 
   /** Loads the short sounds ahead of time. */
   async preload(): Promise<void> {
-    await Promise.all(Object.values(manifest.sfx).map((s) => this.load(s.file)));
+    const waiting = Object.values(manifest.sfx).map((s) => s.file);
+    const next = async (): Promise<void> => {
+      for (let file = waiting.shift(); file; file = waiting.shift()) await this.load(file, true);
+    };
+    await Promise.all(Array.from({ length: PRELOADS }, next));
   }
 
   preloadMusic(id: string): void {
@@ -171,22 +239,36 @@ export class Sound {
     if (track) void this.load(track.file);
   }
 
+  // --------------------------------------------------------------------------- effects
+
+  /** One of the versions of a sound, never the same twice in a row. */
+  private variant(id: string): string {
+    const all = VARIANTS.get(id);
+    if (!all) return id;
+    const others = all.filter((v) => v !== this.lastVariant.get(id));
+    const chosen = others[Math.floor(Math.random() * others.length)] ?? (all[0] as string);
+    this.lastVariant.set(id, chosen);
+    return chosen;
+  }
+
+  /** Plays an effect, or one of its versions. A name that does not exist is silent. */
   play(id: string, options: PlayOptions = {}): void {
-    const effect = manifest.sfx[id];
     const c = this.context;
-    if (!effect || !c || c.state !== 'running') return;
+    if (!c || c.state !== 'running') return;
     const now = c.currentTime;
     // The same sound twice in the same moment only gets louder.
     if (now - (this.last.get(id) ?? -1) < 0.03) return;
+    const effect = manifest.sfx[this.variant(id)];
+    if (!effect) return;
     this.last.set(id, now);
     const buffer = this.ready.get(effect.file);
     if (!buffer) {
-      void this.load(effect.file);
+      void this.load(effect.file, true);
       return;
     }
     const source = c.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = options.rate ?? 1;
+    source.playbackRate.value = (options.rate ?? 1) * (1 + (effect.vary ?? 0) * (2 * Math.random() - 1));
     const gain = c.createGain();
     gain.gain.value = (effect.gain ?? 1) * (options.gain ?? 1);
     source.connect(gain);
@@ -198,22 +280,30 @@ export class Sound {
     source.start(now + (options.delay ?? 0));
   }
 
+  // --------------------------------------------------------------------------- music
+
+  /**
+   * Fades over to another track, or to silence. The old one plays until the new one is loaded. Who comes
+   * back to a track soon (after a chase, after a duel) hears it go on where it was, on the first beat of a
+   * bar. A name that does not exist changes nothing.
+   */
   playMusic(id: string | null, fade = 1.2): void {
     if (id === this.wantedMusic) return;
+    const track = id ? manifest.music[id] : undefined;
+    if (id && !track) return;
     this.wantedMusic = id;
     const c = this.context;
     if (!c) return;
-    if (this.music) {
-      const old = this.music;
-      old.gain.gain.cancelScheduledValues(c.currentTime);
-      old.gain.gain.setTargetAtTime(0, c.currentTime, fade / 3);
-      old.source.stop(c.currentTime + fade * 1.6);
-      this.music = null;
+    if (!id || !track) {
+      this.fadeMusic(fade);
+      this.left.clear();
+      return;
     }
-    const track = id ? manifest.music[id] : undefined;
-    if (!id || !track) return;
     void this.load(track.file).then((buffer) => {
-      if (!buffer || this.wantedMusic !== id || this.music?.id === id) return;
+      if (this.wantedMusic !== id) return;
+      if (!buffer) this.wantedMusic = this.music?.id ?? null;
+      if (!buffer || this.music?.id === id) return;
+      this.fadeMusic(fade);
       const source = c.createBufferSource();
       source.buffer = buffer;
       if (track.loopEnd) {
@@ -225,10 +315,39 @@ export class Sound {
       gain.gain.value = 0;
       gain.gain.setTargetAtTime(track.gain ?? 1, c.currentTime, fade / 3);
       source.connect(gain).connect(this.musicBus);
-      source.start();
-      this.music = { id, source, gain };
+      const from = this.returnTo(id, track);
+      source.start(0, from);
+      this.music = { id, source, gain, from, at: c.currentTime };
     });
   }
+
+  private fadeMusic(fade: number): void {
+    const { context: c, music } = this;
+    if (!c || !music) return;
+    this.left.set(music.id, { place: this.placeOf(music), when: c.currentTime });
+    music.gain.gain.cancelScheduledValues(c.currentTime);
+    music.gain.gain.setTargetAtTime(0, c.currentTime, fade / 3);
+    music.source.stop(c.currentTime + fade * 1.6);
+    this.music = null;
+  }
+
+  /** Where in its track the music is now. */
+  private placeOf(music: Music): number {
+    const { loopStart = 0, loopEnd = 0 } = manifest.music[music.id] ?? {};
+    const place = music.from + (this.context as AudioContext).currentTime - music.at;
+    return loopEnd && place > loopEnd ? loopStart + ((place - loopStart) % (loopEnd - loopStart)) : place;
+  }
+
+  private returnTo(id: string, track: Track): number {
+    const left = this.left.get(id);
+    this.left.delete(id);
+    const { loopStart = 0, loopEnd = 0, bars = 0, fresh } = track;
+    if (!left || fresh || !loopEnd || !bars || left.place < loopStart || (this.context as AudioContext).currentTime - left.when > RETURN) return 0;
+    const bar = (loopEnd - loopStart) / bars;
+    return loopStart + Math.floor((left.place - loopStart) / bar) * bar;
+  }
+
+  // --------------------------------------------------------------------------- loops
 
   /** Continuous sounds: ambience, turbo, swarm. `gain` 0 stops the loop. */
   async loop(id: string, gain: number, fade = 0.5): Promise<void> {
@@ -239,9 +358,9 @@ export class Sound {
     const running = this.loops.get(id);
     const effect = manifest.loops[id] ?? manifest.sfx[id];
     if (!effect) return;
-    const level = gain * (effect.gain ?? 1);
     if (running) {
-      running.gain.gain.setTargetAtTime(level, c.currentTime, fade / 3);
+      running.level = gain;
+      running.gain.gain.setTargetAtTime(gain * (effect.gain ?? 1), c.currentTime, fade / 3);
       if (gain <= 0) {
         running.source.stop(c.currentTime + fade * 2);
         this.loops.delete(id);
@@ -250,7 +369,8 @@ export class Sound {
     }
     if (gain <= 0) return;
     const buffer = await this.load(effect.file);
-    if (!buffer || !this.wantedLoops.has(id) || this.loops.has(id)) return;
+    const wanted = this.wantedLoops.get(id);
+    if (!buffer || wanted === undefined || this.loops.has(id)) return;
     const source = c.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
@@ -258,15 +378,37 @@ export class Sound {
     source.loopEnd = effect.loopEnd ?? buffer.duration;
     const node = c.createGain();
     node.gain.value = 0;
-    node.gain.setTargetAtTime((this.wantedLoops.get(id) ?? gain) * (effect.gain ?? 1), c.currentTime, fade / 3);
+    node.gain.setTargetAtTime(wanted * (effect.gain ?? 1), c.currentTime, fade / 3);
     source.connect(node).connect(this.sfxBus);
-    source.start();
-    this.loops.set(id, { source, gain: node });
+    source.start(0, source.loopStart);
+    this.loops.set(id, { source, gain: node, level: wanted });
+  }
+
+  /**
+   * For a loop whose volume follows the flight (wind, flood): may be called in every picture. It begins when
+   * it is first heard and goes on silently at 0, so that it is there at once when it comes back.
+   * `loop(id, 0)` or `stopLoops()` ends it.
+   */
+  setLoopGain(id: string, value: number): void {
+    const gain = Math.max(0, value);
+    const running = this.loops.get(id);
+    if (!running) {
+      if (this.wantedLoops.has(id)) this.wantedLoops.set(id, gain);
+      else if (gain > 0.01) void this.loop(id, gain, 0.6);
+      return;
+    }
+    if (Math.abs(gain - running.level) < 0.01 && (gain > 0 || running.level === 0)) return;
+    running.level = gain;
+    this.wantedLoops.set(id, gain);
+    const effect = manifest.loops[id] ?? manifest.sfx[id];
+    running.gain.gain.setTargetAtTime(gain * (effect?.gain ?? 1), (this.context as AudioContext).currentTime, 0.12);
   }
 
   stopLoops(): void {
     for (const id of [...this.loops.keys(), ...this.wantedLoops.keys()]) void this.loop(id, 0);
   }
+
+  // --------------------------------------------------------------------------- voices
 
   hasVoice(id: string): boolean {
     return id in manifest.voice;

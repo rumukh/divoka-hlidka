@@ -1,43 +1,19 @@
 /**
  * Is the camera calm? Flies whole levels with the bot, frame by frame, and reports places where the
  * camera or the hero moves farther in one frame than any speed of the game allows, or turns abruptly.
- *   node tools/calm.mjs [--levels cave,pond]
+ *   node tools/calm.mjs [--levels cave,pond]   (all flights without it)
  * Needs the same preview server as tools/tour.mjs.
  */
-import { chromium } from 'playwright-core';
+import { begin, launch, levelsOf, openBrowser } from './common.mjs';
 
-const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
-const levels = option('levels', 'cave,pond,town,storm').split(',');
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+const levels = levelsOf('all');
+const browser = await openBrowser();
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 page.on('pageerror', (e) => console.log('[pageerror]', String(e.stack ?? e).slice(0, 900)));
-const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
-await page.goto(option('base', 'http://127.0.0.1:4342/?debug'), { timeout: 180000 });
-await ready();
-await page.fill('input[type=text]', 'Blesk');
-await page.keyboard.press('Enter');
-await page.waitForTimeout(800);
-await page.evaluate(() => {
-  const { game } = window;
-  const p = game.saves.pilot;
-  p.settings.quality = 'low';
-  p.seen.push('intro');
-  const done = { plays: 1, best: 1, medal: 1, gems: 0 };
-  p.levels = { cave: { ...done }, pond: { ...done }, town: { ...done } };
-  game.saves.save();
-});
-await page.reload({ timeout: 180000 });
-await ready();
+await begin(page, { quality: 'low' });
 let total = 0;
 for (const level of levels) {
-  await page.evaluate((id) => {
-    window.game.launch(id);
-  }, level);
-  await page.waitForFunction((id) => window.game.run?.id === id && !window.game.busy, level, { timeout: 300000 });
+  await launch(page, level);
   const report = await page.evaluate(async () => {
     const { game, Bot } = window;
     game.paused = true;

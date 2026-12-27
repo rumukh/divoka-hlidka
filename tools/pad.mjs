@@ -5,15 +5,9 @@
  *   node tools/pad.mjs [--base http://127.0.0.1:4342/?debug]
  * Needs the same preview server as tools/tour.mjs.
  */
-import { chromium } from 'playwright-core';
+import { address, enter, launch, openBrowser, ready, save } from './common.mjs';
 
-const args = process.argv.slice(2);
-const base = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'http://127.0.0.1:4342/?debug';
-const browser = await chromium.launch({
-  channel: 'msedge',
-  headless: true,
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'],
-});
+const browser = await openBrowser();
 let bad = 0;
 const fail = (text) => {
   bad++;
@@ -23,24 +17,11 @@ for (const [kind, width, height] of [['mouse', 1280, 720], ['mouse', 1920, 1080]
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: kind === 'touch' });
   const page = await context.newPage();
   page.on('pageerror', (e) => fail(String(e.stack ?? e).slice(0, 600)));
-  const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
-  await page.goto(base, { timeout: 180000 });
-  await ready();
-  await page.fill('input[type=text]', 'Blesk');
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(800);
-  await page.evaluate(() => {
-    const p = window.game.saves.pilot;
-    p.settings.quality = 'low';
-    p.seen.push('intro');
-    window.game.saves.save();
-  });
+  await enter(page, address());
+  await save(page, { quality: 'low' });
   await page.reload({ timeout: 180000 });
-  await ready();
-  await page.evaluate(() => {
-    window.game.launch('cave');
-  });
-  await page.waitForFunction(() => window.game.run && !window.game.busy, null, { timeout: 300000 });
+  await ready(page);
+  await launch(page, 'cave');
   await page.evaluate(() => {
     const { game, Bot } = window;
     const { run } = game;
@@ -92,7 +73,7 @@ for (const [kind, width, height] of [['mouse', 1280, 720], ['mouse', 1920, 1080]
     await press(erase);
     if ((await value()) !== '') fail(`${kind} ${width}x${height}: erasing after ${key.label} left "${await value()}"`);
   }
-  const answer = await page.evaluate(() => String(window.game.run.flight.challenge.task.answer));
+  const { answer, solved } = await page.evaluate(() => ({ answer: String(window.game.run.flight.challenge.task.answer), solved: window.game.run.flight.answers }));
   // A wrong number first, and then the right one without any pause: no digit may get lost.
   for (const digit of String(Number(answer) + 1)) await press(keys.find((k) => k.label === digit));
   await press(ok);
@@ -102,7 +83,7 @@ for (const [kind, width, height] of [['mouse', 1280, 720], ['mouse', 1920, 1080]
   await press(ok);
   await page.waitForTimeout(500);
   const state = await page.evaluate(() => ({ answers: window.game.run.flight.answers }));
-  if (state.answers !== 6) fail(`${kind} ${width}x${height}: the right answer ${answer} was not accepted (${JSON.stringify(state)})`);
+  if (state.answers !== solved + 1) fail(`${kind} ${width}x${height}: the right answer ${answer} was not accepted (${JSON.stringify(state)})`);
   console.log(`${kind} ${width}x${height}: 10 digits, erase and OK pressed, answer ${answer} typed right after a wrong one`);
   await context.close();
 }

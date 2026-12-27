@@ -1,132 +1,166 @@
 """Writes src/audio/manifest.json from the files in public/audio and checks the whole pack.
 
-    python tools\\audio\\manifest.py
+    python tools\audio\manifest.py
 
 Everything is measured on the files as they are delivered: durations, loudness, peaks, sizes.
+Measurements of files that did not change are taken from .captures/audio/measured.json.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
-from loops import LOOPS, LEAD
+from loops import LEAD, LOOPS
+from parts import VARY
 from sfx import EFFECTS
 from synth import db, integrated, loudness, true_peak
 from voices import load_lines
 
 ROOT = Path(__file__).resolve().parents[2]
 AUDIO = ROOT / "public" / "audio"
+WORK = ROOT / ".captures" / "audio"
 RATE = 44100
-MUSIC_LIMIT, REST_LIMIT = 14.0, 9.0
+# Megabytes. Music and voices are loaded one by one when they are needed, effects all at the start.
+MUSIC_LIMIT, EFFECTS_LIMIT, VOICE_LIMIT = 36.5, 9.0, 13.0
 
 # Level of each track in the game. All files have the same loudness; under speech less is more.
-MUSIC_GAIN = {"title": 0.8, "cave": 0.7, "pond": 0.7, "town": 0.7, "boss": 0.75, "victory": 0.9, "story": 0.55}
+MUSIC_GAIN = {
+    "title": 0.8, "cave": 0.7, "pond": 0.7, "town": 0.7, "boss": 0.75, "victory": 0.9, "story": 0.55,
+    "grove": 0.7, "river": 0.7, "mine": 0.7, "reeds": 0.7, "mill": 0.7, "market": 0.7, "clock": 0.68, "castle": 0.7,
+    "isles": 0.7, "thunder": 0.72, "duel": 0.75, "chase": 0.75, "patrol": 0.7,
+}
+# The others go on where they were when they come back soon.
+MUSIC_FRESH = {"duel", "chase"}
 
 
 def decode(path: Path) -> np.ndarray:
+    """Samples as (n, channels). MP3 goes through ffmpeg, which cuts the run-in of the encoder like a browser."""
+    if path.suffix != ".mp3":
+        return sf.read(path, dtype="float64", always_2d=True)[0]
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ar", str(RATE), "pipe:1"],
         capture_output=True, check=True,
     ).stdout
-    channels = int(subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "stream=channels", "-of", "csv=p=0", str(path)],
-        capture_output=True, check=True, text=True,
-    ).stdout.strip().split()[0])
-    return np.frombuffer(raw, np.float32).reshape(-1, channels).astype(np.float64)
+    return np.frombuffer(raw, np.float32).reshape(-1, sf.info(path).channels).astype(np.float64)
 
 
-def main() -> None:
-    problems: list[str] = []
-    table: list[str] = []
-
-    def measure(path: Path, kind: str) -> tuple[np.ndarray, float]:
-        x = decode(path)
-        peak = true_peak(x)
-        if np.isnan(x).any() or np.abs(x).max() < 0.05:
-            problems.append(f"{path.name}: silent or broken")
-        if np.abs(x).max() >= 0.999:
-            problems.append(f"{path.name}: clips")
-        level = loudness(x) if kind == "sfx" else integrated(x)
-        table.append(f"{path.relative_to(AUDIO).as_posix():28} {len(x) / RATE:7.2f} s  {path.stat().st_size / 1000:7.0f} kB  {level:6.1f} LUFS  {peak:5.1f} dBTP")
-        return x, level
-
-    music = {}
-    finished = json.loads((ROOT / "tools/audio/music/finished.json").read_text(encoding="utf-8"))
-    for name in MUSIC_GAIN:
-        path = AUDIO / "music" / f"{name}.mp3"
-        if name not in finished or not path.exists():
-            problems.append(f"music {name} is missing")
-            continue
-        track = finished[name]
-        x, _ = measure(path, "music")
-        music[name] = {
-            "file": f"music/{name}.mp3", "loopStart": track["loopStart"], "loopEnd": track["loopEnd"],
-            "bpm": track["bpm"], "gain": MUSIC_GAIN[name], "duration": round(len(x) / RATE, 3),
-        }
-        if track["loopEnd"] and len(x) / RATE < track["loopEnd"] + 1:
-            problems.append(f"music {name}: no music left behind loopEnd for a crossfade")
-
-    loops = {}
-    for name, (_, seconds, level, kind) in LOOPS.items():
-        path = AUDIO / "loops" / f"{name}.{kind}"
-        x, _ = measure(path, "loop")
+def measure(path: Path) -> dict:
+    x = decode(path)
+    result = {"seconds": len(x) / RATE, "peak": float(np.abs(x).max()), "true_peak": true_peak(x), "broken": bool(np.isnan(x).any())}
+    group = path.parent.name
+    if group == "sfx":
+        return result | {"level": loudness(x)}
+    if group == "loops":
+        _, seconds, _, kind = LOOPS[path.stem]
         start = LEAD if kind == "mp3" else 0.0
-        lap = x[int(start * RATE) : int((start + seconds) * RATE)]
-        loops[name] = {
-            "file": f"loops/{path.name}", "loopStart": start, "loopEnd": round(start + seconds, 4),
-            "gain": round(min(db(level - loudness(lap, 3.0)), 1.0), 3),
-        }
-        if len(x) / RATE < start + seconds - 0.001:
-            problems.append(f"loop {name} is shorter than its loop")
+        result["lap"] = loudness(x[int(start * RATE) : int((start + seconds) * RATE)], 3.0)
+    return result | {"level": integrated(x)}
 
-    sfx = {}
-    for name, (_, level, _, _) in EFFECTS.items():
-        name = name.rstrip("_")
-        path = AUDIO / "sfx" / f"{name}.wav"
-        x, loud = measure(path, "sfx")
-        sfx[name] = {"file": f"sfx/{name}.wav", "gain": round(min(db(level - loud), 1.0), 2), "duration": round(len(x) / RATE, 3)}
 
-    voice = {}
-    for line in load_lines():
-        path = AUDIO / "voice" / f"{line['id']}.mp3"
-        if not path.exists():
-            problems.append(f"voice {line['id']} is missing")
-            continue
-        x, level = measure(path, "voice")
-        if abs(level + 16) > 0.6:
-            problems.append(f"voice {line['id']}: {level:.1f} LUFS")
-        voice[line["id"]] = {"file": f"voice/{line['id']}.mp3", "duration": round(len(x) / RATE, 3), "who": line["who"]}
+def measure_all(paths: list[Path]) -> dict[Path, dict]:
+    store = WORK / "measured.json"
+    known = json.loads(store.read_text(encoding="utf-8")) if store.exists() else {}
+    keys = {path: f"{path.relative_to(AUDIO).as_posix()} {hashlib.sha1(path.read_bytes()).hexdigest()[:16]}" for path in paths}
+    fresh = [path for path in paths if keys[path] not in known]
+    with ThreadPoolExecutor(4) as pool:
+        for path, result in zip(fresh, pool.map(measure, fresh)):
+            known[keys[path]] = result
+    known = {key: known[key] for key in keys.values()}
+    WORK.mkdir(parents=True, exist_ok=True)
+    store.write_text(json.dumps(known), encoding="utf-8")
+    return {path: known[key] for path, key in keys.items()}
 
-    known = {AUDIO / item["file"] for group in (music, loops, sfx, voice) for item in group.values()}
-    for path in AUDIO.rglob("*.*"):
-        if path not in known:
-            problems.append(f"{path.relative_to(AUDIO).as_posix()} is not in the manifest")
-    target = ROOT / "src" / "audio" / "manifest.json"
-    target.parent.mkdir(parents=True, exist_ok=True)
+
+def write_manifest() -> list[str]:
+    """Returns what is wrong with the pack."""
+    problems: list[str] = []
+    finished = json.loads((ROOT / "tools/audio/music/finished.json").read_text(encoding="utf-8"))
+    lines = load_lines()
+    wanted = (
+        [("music", name, f"music/{name}.mp3") for name in MUSIC_GAIN if name in finished]
+        + [("loops", name, f"loops/{name}.{kind}") for name, (_, _, _, kind) in LOOPS.items()]
+        + [("sfx", name.rstrip("_"), f"sfx/{name.rstrip('_')}.flac") for name in EFFECTS]
+        + [("voice", line["id"], f"voice/{line['id']}.mp3") for line in lines]
+    )
+    missing = [item for item in wanted if not (AUDIO / item[2]).exists()]
+    problems += [f"{group} {name} is missing" for group, name, _ in missing if group != "voice"]
+    silent = [name for group, name, _ in missing if group == "voice"]
+    if silent:
+        problems.append(f"{len(silent)} lines have no voice yet (voices.py makes them): {', '.join(silent[:8])}{' ...' if len(silent) > 8 else ''}")
+    wanted = [item for item in wanted if item not in missing]
+    measured = measure_all([AUDIO / file for _, _, file in wanted])
+
+    groups: dict[str, dict] = {"music": {}, "loops": {}, "sfx": {}, "voice": {}}
+    levels = {name.rstrip("_"): level for name, (_, level, _, _) in EFFECTS.items()}
+    who = {line["id"]: line["who"] for line in lines}
+    table = []
+    for group, name, file in wanted:
+        path, m = AUDIO / file, measured[AUDIO / file]
+        table.append(f"{file:28} {m['seconds']:7.2f} s  {path.stat().st_size / 1000:7.0f} kB  {m['level']:6.1f} LUFS  {m['true_peak']:5.1f} dBTP")
+        if m["broken"] or m["peak"] < 0.05:
+            problems.append(f"{file}: silent or broken")
+        if m["peak"] >= 0.999:
+            problems.append(f"{file}: clips")
+        seconds = round(m["seconds"], 3)
+        if group == "music":
+            track = finished[name]
+            entry = {
+                "file": file, "loopStart": track["loopStart"], "loopEnd": track["loopEnd"], "bpm": track["bpm"], "bars": track["bars"],
+                "gain": MUSIC_GAIN[name], "duration": seconds,
+            } | ({"fresh": True} if name in MUSIC_FRESH else {})
+            if track["loopEnd"] and m["seconds"] < track["loopEnd"] + 1:
+                problems.append(f"{file}: no music left behind loopEnd for a crossfade")
+        elif group == "loops":
+            _, length, level, kind = LOOPS[name]
+            start = LEAD if kind == "mp3" else 0.0
+            entry = {"file": file, "loopStart": start, "loopEnd": round(start + length, 4), "gain": round(min(db(level - m["lap"]), 1.0), 3)}
+            if m["seconds"] < start + length - 0.001:
+                problems.append(f"{file} is shorter than its loop")
+        elif group == "sfx":
+            entry = {"file": file, "gain": round(min(db(levels[name] - m["level"]), 1.0), 2), "duration": seconds}
+            if name in VARY:
+                entry["vary"] = VARY[name]
+        else:
+            entry = {"file": file, "duration": seconds, "who": who[name]}
+            if abs(m["level"] + 16) > 0.6:
+                problems.append(f"{file}: {m['level']:.1f} LUFS")
+        groups[group][name] = entry
+
+    known = {AUDIO / file for _, _, file in wanted}
+    problems += [f"{path.relative_to(AUDIO).as_posix()} is not in the manifest" for path in AUDIO.rglob("*.*") if path not in known]
 
     def block(items: dict) -> str:
         rows = [f"    {json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}" for key, value in items.items()]
         return "{\n" + ",\n".join(rows) + "\n  }"
 
-    groups = (("music", music), ("loops", loops), ("sfx", sfx), ("voice", voice))
-    target.write_text("{\n" + ",\n".join(f'  "{key}": {block(items)}' for key, items in groups) + "\n}\n", encoding="utf-8")
-    json.loads(target.read_text(encoding="utf-8"))
+    text = "{\n" + ",\n".join(f'  "{key}": {block(items)}' for key, items in groups.items()) + "\n}\n"
+    json.loads(text)
+    (ROOT / "src" / "audio" / "manifest.json").write_text(text, encoding="utf-8", newline="\n")
 
-    sizes = {key: sum((AUDIO / item["file"]).stat().st_size for item in items.values()) / 1e6 for key, items in groups}
-    rest = sum(size for key, size in sizes.items() if key != "music")
-    if sizes["music"] > MUSIC_LIMIT:
-        problems.append(f"music is {sizes['music']:.2f} MB, more than {MUSIC_LIMIT}")
-    if rest > REST_LIMIT:
-        problems.append(f"everything else is {rest:.2f} MB, more than {REST_LIMIT}")
-    report = ROOT / ".captures" / "audio" / "pack.txt"
+    sizes = {key: sum((AUDIO / item["file"]).stat().st_size for item in items.values()) / 1e6 for key, items in groups.items()}
+    for what, size, limit in (("music", sizes["music"], MUSIC_LIMIT), ("effects and loops", sizes["sfx"] + sizes["loops"], EFFECTS_LIMIT), ("voices", sizes["voice"], VOICE_LIMIT)):
+        if size > limit:
+            problems.append(f"{what}: {size:.2f} MB, more than {limit}")
+    report = WORK / "pack.txt"
     report.write_text("\n".join(table) + "\n", encoding="utf-8")
-    print(", ".join(f"{key}: {len(items)} files, {sizes[key]:.2f} MB" for key, items in groups))
+    print(", ".join(f"{key}: {len(items)} files, {sizes[key]:.2f} MB" for key, items in groups.items()))
     print(f"measurements in {report.relative_to(ROOT)}")
+    coming = [name for name in MUSIC_GAIN if name not in finished]
+    if coming:
+        print("music still to come:", ", ".join(coming))
+    return problems
+
+
+def main() -> None:
+    problems = write_manifest()
     for problem in problems:
         print("PROBLEM", problem)
     sys.exit(bool(problems))

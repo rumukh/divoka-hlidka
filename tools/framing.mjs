@@ -8,42 +8,18 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { chromium } from 'playwright-core';
+import { begin, launch, levelsOf, openBrowser, option } from './common.mjs';
 
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
-const levels = option('levels', 'cave,pond,town,storm').split(',');
+const levels = levelsOf('all');
 const sizes = option('sizes', '1280x720,1920x1080,2560x1080,1024x768').split(',').map((s) => s.split('x').map(Number));
 const shots = args.includes('--shots');
 mkdirSync('.captures', { recursive: true });
 
-const browser = await chromium.launch({
-  channel: 'msedge',
-  headless: true,
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'],
-});
+const browser = await openBrowser();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('[pageerror]', String(e.stack ?? e).slice(0, 900)));
-const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
-await page.goto(option('base', 'http://127.0.0.1:4342/?debug'), { timeout: 180000 });
-await ready();
-await page.fill('input[type=text]', 'Blesk');
-await page.keyboard.press('Enter');
-await page.waitForTimeout(800);
-await page.evaluate((quality) => {
-  const { game } = window;
-  const p = game.saves.pilot;
-  p.settings.quality = quality;
-  p.seen.push('intro');
-  const done = { plays: 1, best: 1, medal: 1, gems: 0 };
-  p.levels = { cave: { ...done }, pond: { ...done }, town: { ...done } };
-  game.saves.save();
-}, shots ? 'high' : 'low');
-await page.reload({ timeout: 180000 });
-await ready();
+await begin(page, { quality: shots ? 'high' : 'low' });
 await page.addStyleTag({ content: '* { animation: none !important; transition: none !important; }' });
 
 let total = 0;
@@ -51,10 +27,7 @@ for (const [width, height] of sizes) {
   await page.setViewportSize({ width, height });
   for (const level of levels) {
     for (const figure of [false, true]) {
-      await page.evaluate((id) => {
-        window.game.launch(id);
-      }, level);
-      await page.waitForFunction(() => window.game.run && !window.game.busy, null, { timeout: 300000 });
+      await launch(page, level);
       const count = await page.evaluate((wantFigure) => {
         const { game, Bot, GENERATORS, SKILL_INFO, Random } = window;
         game.paused = true;

@@ -196,3 +196,31 @@ export const bugs = (pattern: 'line' | 'vee' | 'circle' | 'cloud' | 'wave' | 'sn
 export const gem = (at: number, x: number, y: number, hidden = false): Spawn => ({ kind: 'gem', at, x, y, ...(hidden ? { hidden } : {}) });
 
 export const door = (at: number, x: number, y: number, needs?: 'dash' | 'turbo', secret = 0): Spawn => ({ kind: 'door', at, x, y, secret, ...(needs ? { needs } : {}) });
+
+/** Things that float in the air and sway around their places, each a little later than the one before. */
+export function adrift(at: number, places: readonly (readonly [x: number, y: number, radius?: number])[], gap: number, o: { look: string; radius?: number; move?: Motion; wave?: number }): Spawn[] {
+  const { radius = 2.8, move, wave = 0.3 } = o;
+  return places.map(([x, y, r], i): Spawn => ({ kind: 'ball', at: at + i * gap, x, y, radius: r ?? radius, look: o.look, ...turned(move, i * wave) }));
+}
+
+/** Two rows of things that swing towards each other and apart again: the way leads through between them. */
+export function pinch(at: number, count: number, gap: number, o: { look: string; radius?: number; x?: number; y?: number | readonly number[]; close?: number; period?: number; wave?: number; dust?: boolean }): Spawn[] {
+  const { radius = 2.8, x = 6, close = 1.6, period = 4, wave = 0.35 } = o;
+  const height = (i: number): number => (typeof o.y === 'object' ? (o.y[i % o.y.length] as number) : (o.y ?? 0));
+  return [
+    ...times(count, (i) => i).flatMap((i) =>
+      [-1, 1].map((side): Spawn => ({ kind: 'ball', at: at + i * gap, x: side * x, y: height(i), radius, look: o.look, move: { x: side * close, period, phase: i * wave } })),
+    ),
+    ...(o.dust === false ? [] : trail(times(count, (i): Place => [at + i * gap, 0, height(i)]))),
+  ];
+}
+
+/** Things that sink past from above, for places without a ground on which something could land. The stardust goes around them. */
+export function sinking(at: number, xs: readonly number[], gap: number, o: { look: string; radius?: number; time?: number; ahead?: number; lane?: number; dust?: boolean }): Spawn[] {
+  const { radius = 1.5, time = 4.2, ahead = 60, lane = 4 } = o;
+  const free = (x: number): number => (x > 0 ? Math.min(-1.5, x - lane) : Math.max(1.5, x + lane));
+  return [
+    ...xs.map((x, i): Spawn => ({ kind: 'ball', at: at + i * gap, x, y: 13, radius, look: o.look, cross: { x, y: -13, time, ahead } })),
+    ...(o.dust === false ? [] : trail(xs.map((x, i): Place => [at + i * gap, free(x), 0]))),
+  ];
+}

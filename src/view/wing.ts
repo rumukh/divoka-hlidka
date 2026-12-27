@@ -14,19 +14,37 @@ const S: V2 = [0, 0];
 const E: V2 = [0.44, -0.22];
 const W: V2 = [1.02, 0.42];
 const ANKLE: V2 = [-0.12, -0.84];
-const TIPS: readonly { tip: V2; bend: number; fold: number }[] = [
-  { tip: [1.98, 0.36], bend: 0.05, fold: -1.94 },
-  { tip: [2.72, -0.02], bend: 0.12, fold: -1.75 },
-  { tip: [2.16, -1.0], bend: 0.1, fold: -1.03 },
-  { tip: [1.2, -1.28], bend: 0.05, fold: -0.42 },
-];
+
+interface Finger {
+  tip: V2;
+  bend: number;
+  fold: number;
+}
+/** `fold` turns every finger until all of them lie side by side along the arm. */
+const fingers = (...tips: readonly (readonly [x: number, z: number, bend: number])[]): Finger[] =>
+  tips.map(([x, z, bend], k) => ({ tip: [x, z], bend, fold: ([-2.002, -2.003, -1.924, -1.885][k] as number) - Math.atan2(z - W[1], x - W[0]) }));
+
+/** Outlines of the wings: that of the first bat, a long and narrow one for speed, a broad and round one. */
+const SHAPES = {
+  long: [
+    { tip: [1.98, 0.36], bend: 0.05, fold: -1.94 },
+    { tip: [2.72, -0.02], bend: 0.12, fold: -1.75 },
+    { tip: [2.16, -1.0], bend: 0.1, fold: -1.03 },
+    { tip: [1.2, -1.28], bend: 0.05, fold: -0.42 },
+  ],
+  narrow: fingers([2.06, 0.34, 0.05], [2.96, -0.12, 0.13], [2.02, -0.74, 0.08], [1.14, -0.98, 0.04]),
+  broad: fingers([1.82, 0.32, 0.05], [2.44, -0.2, 0.14], [2.04, -1.14, 0.12], [1.12, -1.42, 0.06]),
+} satisfies Record<string, readonly Finger[]>;
+export type WingShape = keyof typeof SHAPES;
+
+/** Distance from the shoulder to the tip. */
+export const wingReach = (shape: WingShape): number => SHAPES[shape][1].tip[0] - 0.12;
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const lerp2 = (a: V2, b: V2, t: number): V2 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
 /** Point on finger `k` (0 = leading edge) at `t` from the wrist to the tip. */
-function finger(k: number, t: number): V2 {
-  const f = TIPS[k] as (typeof TIPS)[number];
+function pointOn(f: Finger, t: number): V2 {
   const [x, z] = lerp2(W, f.tip, t);
   const dx = f.tip[0] - W[0];
   const dz = f.tip[1] - W[1];
@@ -39,7 +57,9 @@ function arm(t: number): V2 {
   return t < 0.42 ? lerp2(S, E, t / 0.42) : lerp2(E, W, (t - 0.42) / 0.58);
 }
 
-export function wingGeometry(): THREE.BufferGeometry {
+export function wingGeometry(shape: WingShape = 'long'): THREE.BufferGeometry {
+  const tips: readonly Finger[] = SHAPES[shape];
+  const finger = (k: number, t: number): V2 => pointOn(tips[k] as Finger, t);
   const position: number[] = [];
   /** x: billow, y: hand fold angle, z: forearm weight, w: upper arm weight. */
   const rig: number[] = [];
@@ -79,8 +99,8 @@ export function wingGeometry(): THREE.BufferGeometry {
   // Between the fingers.
   for (let k = 0; k < 3; k++) {
     const scallop = [0.04, 0.13, 0.15][k] as number;
-    const near = TIPS[k] as (typeof TIPS)[number];
-    const far = TIPS[k + 1] as (typeof TIPS)[number];
+    const near = tips[k] as Finger;
+    const far = tips[k + 1] as Finger;
     grid(
       k === 0 ? 5 : 12,
       16,
@@ -111,7 +131,7 @@ export function wingGeometry(): THREE.BufferGeometry {
     (u, v) => {
       const fore = u < 0.42 ? 0 : 1;
       const smooth = Math.min(1, Math.max(0, (u - 0.3) / 0.35));
-      return [(TIPS[3] as (typeof TIPS)[number]).fold * v * u ** 3, lerp(fore === 1 ? smooth : smooth * 0.6, u, v), lerp(Math.min(1, u * 3), u, v)];
+      return [(tips[3] as Finger).fold * v * u ** 3, lerp(fore === 1 ? smooth : smooth * 0.6, u, v), lerp(Math.min(1, u * 3), u, v)];
     },
     (u, v) => 4 * u * (1 - u) * Math.min(1, v * 1.6) * 1.15,
     (_u, v) => v,
@@ -170,7 +190,7 @@ export function wingGeometry(): THREE.BufferGeometry {
       return [0, Math.min(1, Math.max(0, (t - 0.3) / 0.35)), Math.min(1, t * 3)];
     },
   );
-  TIPS.forEach((f, k) => {
+  tips.forEach((f, k) => {
     const t = steps(12);
     bone(
       t.map((v) => finger(k, v)),
@@ -288,6 +308,23 @@ export function wingMaterial(look: WingLook, bone: string) {
         float a = p.x * p.x + p.y * p.y - 0.42;
         return (a * a * a - p.x * p.x * p.y * p.y * p.y) > 0.0 ? 1.0 : -1.0;
       }
+      // What one disc leaves of another.
+      float moonShape(vec2 p, float r) { return max(length(p) - r, r * 0.86 - length(p - vec2(r * 0.44, r * 0.16))); }
+      float pawShape(vec2 p) {
+        p.x = abs(p.x);
+        float d = length((p - vec2(0.0, -0.1)) * vec2(0.9, 1.15)) - 0.14;
+        d = min(d, length((p - vec2(0.072, 0.15)) * vec2(1.25, 1.0)) - 0.064);
+        return min(d, length((p - vec2(0.195, 0.04)) * vec2(1.25, 1.0)) - 0.058);
+      }
+      float flakeShape(vec2 p) {
+        float a = atan(p.y, p.x), s = 6.2831853 / 6.0;
+        a = mod(a + s * 0.5, s) - s * 0.5;
+        vec2 q = vec2(cos(a), abs(sin(a))) * length(p);
+        float arm = max(q.y - 0.018, q.x - 0.4);
+        float twig = max(abs(q.y - (q.x - 0.2) * 0.9) - 0.018, max(0.2 - q.x, q.x - 0.32));
+        return min(arm, twig);
+      }
+      vec2 spin(vec2 p, float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)) * p; }
 
       void main() {
         vec3 V = normalize(cameraPosition - vW);
@@ -361,12 +398,93 @@ export function wingMaterial(look: WingLook, bone: string) {
           vec3 r = hash33(vec3(floor(vP * 26.0), 1.0));
           float dot1 = smoothstep(0.36, 0.0, length(fract(vP * 26.0) - 0.5)) * step(0.93, r.x);
           glow = mist * 0.95 + dot1 * (0.7 + 0.7 * sin(uTime * 3.0 + r.y * 40.0));
-        } else {
+        } else if (uPattern < 7.5) {
           float t = fract(out01 * 0.85 + edge * 0.25 + 0.02);
           vec3 bow = clamp(abs(fract(vec3(t) + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
           color = mix(bow, vec3(1.0), 0.12) * 0.85;
           glowColor = bow;
           glow = 0.35 * smoothstep(0.35, 1.0, edge);
+        } else if (uPattern < 8.5) {
+          // Moons and stars in a pale mist.
+          float mist = texture2D(uNoise, vP * 0.17 + vec2(uTime * 0.008, 0.0)).r;
+          glow = smoothstep(0.4, 0.85, mist) * 0.14 + smoothstep(0.6, 1.0, edge) * 0.26;
+          for (int i = 0; i < 2; i++) {
+            vec2 g = vP * (2.1 + float(i) * 2.7) + float(i) * 5.7;
+            vec3 r = hash33(vec3(floor(g), float(i) + 11.0));
+            vec2 f = spin(fract(g) - 0.5 - (r.xy - 0.5) * 0.3, (r.z - 0.5) * 1.6);
+            float s = i == 0 && r.x < 0.6 ? moonShape(f, 0.2 + 0.08 * r.y) : starShape(f, 0.1 + 0.15 * r.y);
+            float on = step(r.z, i == 0 ? 0.82 : 0.5);
+            glow += (smoothstep(0.02, -0.02, s) + 0.3 * exp(-max(s, 0.0) * 16.0)) * on * (0.74 + 0.26 * sin(uTime * 1.6 + r.y * 40.0));
+          }
+          glowColor = mix(uGlow, vec3(0.7, 0.78, 1.35), mist * 0.6);
+        } else if (uPattern < 9.5) {
+          // Ripples that run to the edge, like those on a pond.
+          float n = texture2D(uNoise, vP * 0.3).r;
+          float w = sin(edge * 21.0 - uTime * 1.5 + sin(vP.x * 3.7) * 1.5 + n * 4.0);
+          float foam = smoothstep(0.5, 0.95, w) * smoothstep(0.2, 0.75, edge);
+          color = mix(color, uTip * 1.15, foam * 0.6);
+          glow = foam * 0.7 + smoothstep(0.8, 1.0, edge) * 0.35;
+        } else if (uPattern < 10.5) {
+          // Little horseshoes, the shape of his nose.
+          vec2 g = vP * 2.9;
+          g.x += step(1.0, mod(floor(g.y), 2.0)) * 0.5;
+          vec3 r = hash33(vec3(floor(g), 3.0));
+          vec2 f = spin(fract(g) - 0.5, (r.x - 0.5) * 0.8 + 1.2);
+          float shoe = smoothstep(0.085, 0.05, abs((f.y < 0.0 ? length(f) : abs(f.x)) - 0.21)) * step(f.y, 0.2);
+          color = mix(color, uGlow, shoe * 0.45);
+          glow = shoe * 0.4 + smoothstep(0.6, 1.0, edge) * 0.3;
+        } else if (uPattern < 11.5) {
+          // Scales in rows, each row over the next one.
+          vec2 g = vec2(vP.x, -vP.y) * 4.3;
+          float row = floor((g.y - 0.56) * 2.0) + 1.0, r = 1.0, tone = 0.5;
+          for (int i = 0; i < 3; i++) {
+            float j = row + float(i), odd = 0.5 * mod(j, 2.0);
+            float x = floor(g.x - odd) + 0.5 + odd;
+            float d = length(vec2(g.x - x, g.y - j * 0.5)) / 0.56;
+            if (d < r) {
+              r = d;
+              tone = hash12(vec2(x, j));
+              break;
+            }
+          }
+          float rim = smoothstep(0.76, 0.93, r);
+          color *= mix(1.25, 0.6, r * r) * (0.8 + 0.4 * tone);
+          color = mix(color, uGlow, rim * 0.4);
+          glow = rim * 0.4 * smoothstep(0.0, 0.6, edge + 0.3) + smoothstep(0.75, 1.0, edge) * 0.4;
+        } else if (uPattern < 12.5) {
+          // Streaks along the fingers, made by the wind.
+          float n = texture2D(uNoise, vec2(vInfo.w * 1.1 + vInfo.z * 0.37, edge * 0.06 - uTime * 0.03)).g;
+          float streak = smoothstep(0.5, 0.78, n) * smoothstep(0.12, 0.9, edge);
+          color = mix(color * 0.8, uTip * 1.25, streak * 0.75);
+          glow = streak * 0.45 + pow(edge, 6.0) * 0.6;
+        } else if (uPattern < 13.5) {
+          // Thick skin: dark along the fingers, light bars between them.
+          float across = 4.0 * vInfo.w * (1.0 - vInfo.w);
+          float bars = smoothstep(0.3, 0.9, sin(edge * 17.0 + cloudy * 5.0) * 0.5 + 0.5) * smoothstep(0.35, 0.9, edge) * across;
+          color = mix(color * 0.72, color * 1.22, smoothstep(0.1, 0.8, across));
+          color = mix(color, uGlow, bars * 0.4);
+          glow = bars * 0.22 + smoothstep(0.7, 1.0, edge) * 0.3;
+        } else if (uPattern < 14.5) {
+          // Prints of little paws on their way to the tips.
+          vec2 g = vP * 2.5;
+          g.x += step(1.0, mod(floor(g.y), 2.0)) * 0.5;
+          vec3 r = hash33(vec3(floor(g), 7.0));
+          vec2 f = fract(g) - 0.5;
+          f = spin(vec2(-f.y, f.x), (r.x - 0.5) * 0.9);
+          glow = smoothstep(0.015, -0.015, pawShape(f)) * step(r.y, 0.86) * (0.72 + 0.28 * sin(uTime * 2.0 + r.z * 30.0)) + smoothstep(0.75, 1.0, edge) * 0.3;
+        } else {
+          // Frost: snow crystals and fine needles that grow from the edge.
+          float n = texture2D(uNoise, vP * 0.55).r;
+          float cover = smoothstep(0.1, 0.95, edge + (n - 0.5) * 0.6);
+          float needles = smoothstep(0.05, 0.0, abs(n - 0.5)) + 0.6 * smoothstep(0.05, 0.0, abs(texture2D(uNoise, vP * 1.5 + n).g - 0.5));
+          for (int i = 0; i < 2; i++) {
+            vec2 g = vP * (1.7 + float(i) * 1.9) + float(i) * 3.1;
+            vec3 r = hash33(vec3(floor(g), float(i) + 21.0));
+            float s = flakeShape(spin(fract(g) - 0.5 - (r.xy - 0.5) * 0.18, r.z * 6.0));
+            glow += smoothstep(0.012, -0.008, s) * step(r.y, 0.75) * (0.7 + 0.3 * sin(uTime * 1.7 + r.x * 40.0));
+          }
+          color = mix(color, uTip, cover * 0.7);
+          glow += needles * cover * 0.35 + smoothstep(0.82, 1.0, edge) * 0.4;
         }
         color = mix(color, color * 0.45 + uGlow * 0.08, vein);
         color = mix(color, uBone * (0.75 + 0.25 * N.y), isBone);

@@ -1,15 +1,16 @@
-import { FURS, LOOK_ITEMS, type LookItem, type LookSlot, TRAILS, WINGS } from '../game/looks';
-import { LEVELS } from '../game/levels';
-import { type FlightResult, LEVEL_IDS, type LevelId } from '../game/types';
-import type { LearnEvent, SkillId, StrandId, Text, Tier } from '../learn/types';
-import { type LevelProgress, levelOpen, owns, type Pilot, type Settings, today } from '../save/save';
-import { url } from '../view/assets';
-import { h, icon } from './dom';
-import { lang, number, t, tr } from './strings';
+import type { Corner } from '../app/journey';
+import { FURS, LOOK_ITEMS, type LookItem } from '../game/looks';
+import { measure } from '../game/progress';
+import { LEVEL_IDS } from '../game/types';
+import type { SkillId, StrandId, Text, Tier } from '../learn/types';
+import { type Pilot, type Settings, today } from '../save/save';
+import { face } from './cast';
+import { logo } from './cover';
+import { h, icon, picture } from './dom';
+import { lang, number, type StringKey, t, tr } from './strings';
+import { many, outOf } from './words';
 
 /** The full-screen parts of the interface. Each function builds one and knows nothing of the rest. */
-
-const picture = (name: string): string => url(`img/${name}`);
 
 const ahead: HTMLImageElement[] = [];
 /** Loads pictures in the background, so that no screen opens with an empty frame. */
@@ -20,51 +21,51 @@ export function loadPictures(names: readonly string[]): void {
     ahead.push(image);
   }
 }
-
-// ---------------------------------------------------------------------------------- medals
-
-const METALS: readonly [string, string, string][] = [
-  ['#f0b48a', '#b8693a', '#6e3515'],
-  ['#ffffff', '#a9b6d6', '#5a6690'],
-  ['#fff0a8', '#ffb52e', '#a05a08'],
-  ['#ffffff', '#8fe6ff', '#6a5be0'],
-];
-
-export function medalSvg(medal: 0 | 1 | 2 | 3 | 4): string {
-  if (medal === 0) return '';
-  const [light, mid, dark] = METALS[medal - 1] as [string, string, string];
-  const id = `m${medal}`;
-  const rays = Array.from({ length: 24 }, (_, i) => {
-    const a = (i / 24) * Math.PI * 2;
-    const b = ((i + 0.5) / 24) * Math.PI * 2;
-    return `${i ? 'L' : 'M'}${(60 + Math.cos(a) * 54).toFixed(1)} ${(60 + Math.sin(a) * 54).toFixed(1)}L${(60 + Math.cos(b) * 48).toFixed(1)} ${(60 + Math.sin(b) * 48).toFixed(1)}`;
-  }).join('');
-  return `<svg viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="${t(`medal${medal}` as 'medal1')}">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="0.55" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
-    <linearGradient id="${id}b" x1="1" y1="1" x2="0.2" y2="0"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${mid}"/></linearGradient></defs>
-    <path d="${rays}Z" fill="${dark}"/><circle cx="60" cy="59" r="46" fill="url(#${id})"/><circle cx="60" cy="59" r="37" fill="url(#${id}b)" stroke="${dark}" stroke-width="1.6" stroke-opacity="0.5"/>
-    <path d="M60 52c-4-7-8-10-10-10 1 4 1 7 2 10-9-6-19-4-26 6 7-2 11-1 13 4 5-2 9-1 11 4 4-2 7-1 10 5 3-6 6-7 10-5 2-5 6-6 11-4 2-5 6-6 13-4-7-10-17-12-26-6 1-3 1-6 2-10-2 0-6 3-10 10z" fill="${dark}"/>
-    <path d="M36 28a40 40 0 0 1 30-8" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.7"/>
-    ${medal === 4 ? '<path d="M88 22l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM26 84l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/>' : ''}</svg>`;
-}
-
 // ------------------------------------------------------------------------------------ title
 
 export interface TitleActions {
-  fly(): void;
-  wardrobe(): void;
-  stars(): void;
+  /** What the big button does. */
+  go(): void;
+  to(corner: Corner): void;
   settings(): void;
   parents(): void;
   pilots(): void;
 }
 
-export function logo(): HTMLElement {
-  return h('h1', { class: 'logo' }, h('b', {}, 'Divoká'), h('b', {}, 'hlídka'), h('small', {}, t('world')));
+export interface TitleView {
+  /** The big button: what happens, and where. */
+  label: string;
+  where: string;
+  /** Corners that are there by now, and whether something new waits in them. */
+  corners: ReadonlyMap<Corner, boolean>;
 }
 
-export function titleScreen(pilot: Pilot, actions: TitleActions): HTMLElement {
-  const button = (name: string, label: string, go: () => void, kind = ''): HTMLElement => h('button', { class: `btn ${kind}`, onclick: go }, icon(name), label);
+const CORNERS: Record<Corner, { sign: string; name: StringKey; short: StringKey }> = {
+  map: { sign: 'map', name: 'map', short: 'map' },
+  patrol: { sign: 'lantern', name: 'patrol', short: 'patrol' },
+  crew: { sign: 'bat', name: 'crew', short: 'crew' },
+  school: { sign: 'school', name: 'school', short: 'schoolShort' },
+  wardrobe: { sign: 'hanger', name: 'wardrobe', short: 'wardrobe' },
+  album: { sign: 'book', name: 'album', short: 'album' },
+  feats: { sign: 'cup', name: 'feats', short: 'feats' },
+  stars: { sign: 'sky', name: 'stars', short: 'starsShort' },
+};
+
+export function titleScreen(pilot: Pilot, view: TitleView, actions: TitleActions): HTMLElement {
+  const { corners } = view;
+  const has = (list: readonly Corner[]): Corner[] => list.filter((c) => corners.has(c));
+  const flights = has(['map', 'patrol']);
+  const nest = has(['crew', 'school', 'wardrobe', 'album', 'feats', 'stars']);
+  const corner = (c: Corner, small: boolean): HTMLElement => {
+    const { sign, name, short } = CORNERS[c];
+    const dot = corners.get(c) ?? false;
+    return h(
+      'button',
+      { class: `${small ? 'nook' : 'btn'}${dot ? ' dot' : ''}`, 'data-corner': c, 'aria-label': dot ? `${t(name)} (${t('somethingNew')})` : t(name), onclick: () => actions.to(c) },
+      small ? h('span', { class: 'sign' }, icon(sign)) : icon(sign),
+      h('span', {}, t(small ? short : name)),
+    );
+  };
   return h(
     'div',
     { class: 'screen home' },
@@ -73,14 +74,15 @@ export function titleScreen(pilot: Pilot, actions: TitleActions): HTMLElement {
       { class: 'side' },
       logo(),
       h('div', { class: 'hello' }, t('hello', { name: pilot.name })),
-      h('button', { class: 'btn gold big', 'data-first': true, onclick: actions.fly }, icon('play'), t('fly')),
-      h('div', { class: 'row' }, button('hanger', t('wardrobe'), actions.wardrobe), button('star', t('stars'), actions.stars)),
+      h('button', { class: 'btn gold big onward', 'data-first': true, onclick: actions.go }, icon('play'), h('span', {}, view.label, view.where ? h('small', {}, view.where) : null)),
+      // A newcomer sees no more than what he needs, in large buttons.
+      h('div', { class: 'row' }, ...(flights.length ? flights : nest).map((c) => corner(c, false))),
+      flights.length ? h('div', { class: 'nest' }, ...nest.map((c) => corner(c, true))) : null,
     ),
     h('div', { class: 'who' }, h('div', { class: 'purse' }, icon('star'), number(pilot.dust)), h('button', { class: 'btn ghost small', onclick: actions.pilots }, pilot.name)),
-    h('div', { class: 'foot' }, button('family', t('parents'), actions.parents, 'ghost small'), h('button', { class: 'btn ghost round', 'aria-label': t('settings'), onclick: actions.settings }, icon('gear'))),
+    h('div', { class: 'foot' }, h('button', { class: 'btn ghost small', onclick: actions.parents }, icon('family'), t('parents')), h('button', { class: 'btn ghost round', 'aria-label': t('settings'), onclick: actions.settings }, icon('gear'))),
   );
 }
-
 export function header(title: string, back: () => void, dust?: number): HTMLElement {
   return h(
     'div',
@@ -90,240 +92,6 @@ export function header(title: string, back: () => void, dust?: number): HTMLElem
     h('div', { class: 'space' }),
     dust === undefined ? null : h('div', { class: 'purse' }, icon('star'), h('span', { class: 'dust' }, number(dust))),
   );
-}
-
-// ----------------------------------------------------------------------------------- levels
-
-export function levelsScreen(pilot: Pilot, skillName: (id: SkillId) => string, go: (id: LevelId) => void, back: () => void): HTMLElement {
-  const next = LEVEL_IDS.find((id) => levelOpen(pilot, id) && !pilot.levels[id]?.medal) ?? 'cave';
-  const cards = LEVEL_IDS.map((id, i) => {
-    const level = LEVELS[id];
-    if (!level) return null;
-    const p: LevelProgress = pilot.levels[id] ?? { plays: 0, best: 0, medal: 0, gems: 0, badges: [], secret: false, modes: [], air: 0 };
-    const open = levelOpen(pilot, id);
-    const before = LEVELS[LEVEL_IDS[i - 1] as LevelId];
-    const skills = [...new Set(level.skills)].slice(0, 4).map(skillName).join(', ');
-    return h(
-      'button',
-      { class: 'level', disabled: !open, 'data-first': id === next, style: { animationDelay: `${i * 0.07}s` }, onclick: () => go(id) },
-      h('span', { class: 'num' }, String(i + 1)),
-      p.medal ? h('span', { class: 'medal', html: medalSvg(p.medal) }) : null,
-      h('div', { class: 'pic', style: { backgroundImage: `url("${picture(`level-${id}.webp`)}")` } }),
-      h(
-        'div',
-        { class: 'body' },
-        h('h3', {}, tr(level.name)),
-        h('p', {}, open ? tr(level.motto) : ''),
-        open ? h('p', {}, h('b', {}, `${t('practises')}: `), skills) : null,
-        open ? h('div', { class: 'gems', 'aria-label': `${t('moonstones')}: ${p.gems}/3` }, ...[0, 1, 2].map((k) => {
-          const node = icon('moonstone');
-          if (k < p.gems) node.classList.add('on');
-          return node;
-        }), p.best ? h('span', { style: { marginLeft: 'auto', color: 'var(--gold)', fontWeight: '800' } }, number(p.best)) : null) : null,
-      ),
-      open ? null : h('div', { class: 'wait' }, icon('lock'), before ? t('locked', { name: tr(before.name) }) : ''),
-    );
-  });
-  return h('div', { class: 'screen levels shade' }, header(t('levels'), back, pilot.dust), h('div', { class: 'cards' }, ...cards));
-}
-
-// --------------------------------------------------------------------------------- results
-
-export interface ResultActions {
-  next: (() => void) | null;
-  again(): void;
-  home(): void;
-}
-
-export function resultsScreen(name: Text, result: FlightResult, dust: number, record: boolean, news: string[], actions: ResultActions, tick: (share: number) => void): HTMLElement {
-  const points = h('div', { class: 'points' }, '0');
-  const start = performance.now() + 700;
-  const count = (now: number): void => {
-    const k = Math.min(1, Math.max(0, (now - start) / 1100));
-    points.textContent = number(result.points * (1 - (1 - k) ** 3));
-    if (k > 0 && k < 1) tick(k);
-    if (k < 1 && (points.isConnected || now < start + 200)) requestAnimationFrame(count);
-  };
-  requestAnimationFrame(count);
-  const fact = (name_: string, value: string, label: string): HTMLElement => h('div', { class: 'fact' }, icon(name_), h('b', {}, value), h('span', {}, label));
-  return h(
-    'div',
-    { class: 'screen results center shade' },
-    h(
-      'div',
-      { class: 'panel' },
-      h('h2', {}, tr(name)),
-      h('div', { class: 'medal', html: medalSvg(result.medal) }),
-      points,
-      record ? h('div', { class: 'record' }, t('record')) : null,
-      h(
-        'div',
-        { class: 'facts' },
-        fact('check', `${result.firstTry}/${result.answers}`, t('resTasks')),
-        fact('bug', `${result.bugs}/${result.bugsTotal}`, t('resBugs')),
-        fact('moonstone', `${Math.min(3, result.gems)}/3`, t('resGems')),
-        fact('star', `+${number(dust)}`, t('resDust')),
-      ),
-      news.length ? h('div', { class: 'news' }, ...news.slice(0, 5).map((n) => h('span', { class: 'chip' }, icon('star'), n))) : null,
-      h(
-        'div',
-        { class: 'go' },
-        h('button', { class: 'btn ghost', onclick: actions.home }, icon('home'), t('quit')),
-        h('button', { class: 'btn', 'data-first': actions.next === null, onclick: actions.again }, icon('again'), t('again')),
-        actions.next ? h('button', { class: 'btn gold', 'data-first': true, onclick: actions.next }, t('nextLevel'), icon('play')) : null,
-      ),
-    ),
-  );
-}
-
-export function learnNews(events: readonly LearnEvent[], skillName: (id: SkillId) => string): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const e of events) {
-    if (e.type === 'tierDown') continue;
-    const text = e.type === 'tierUp' ? t('tierUp', { name: skillName(e.skill) }) : t('starLit', { name: skillName(e.skill) });
-    if (!seen.has(text)) out.push(text);
-    seen.add(text);
-  }
-  return out;
-}
-
-// -------------------------------------------------------------------------------- wardrobe
-
-const SLOTS: readonly { slot: LookSlot; label: 'slotFur' | 'slotWings' | 'slotHat' | 'slotNeck' | 'slotTrail' }[] = [
-  { slot: 'fur', label: 'slotFur' },
-  { slot: 'wings', label: 'slotWings' },
-  { slot: 'hat', label: 'slotHat' },
-  { slot: 'neck', label: 'slotNeck' },
-  { slot: 'trail', label: 'slotTrail' },
-];
-
-const GEAR_ART: Record<string, string> = {
-  bow: '<path d="M50 50C30 20 12 25 12 50s18 30 38 0zM50 50C70 20 88 25 88 50s-18 30-38 0z" fill="#ff5f97"/><circle cx="50" cy="50" r="10" fill="#c92a6a"/>',
-  goggles: '<path d="M8 48h84" stroke="#6b3a24" stroke-width="10"/><circle cx="31" cy="50" r="20" fill="#7be7ff" stroke="#d9a441" stroke-width="7"/><circle cx="69" cy="50" r="20" fill="#7be7ff" stroke="#d9a441" stroke-width="7"/>',
-  wreath: '<ellipse cx="50" cy="54" rx="36" ry="17" fill="none" stroke="#5fae5b" stroke-width="7"/><g fill="#ff8fbd"><circle cx="20" cy="62" r="9"/><circle cx="50" cy="71" r="9"/><circle cx="80" cy="62" r="9"/></g><g fill="#fff3b0"><circle cx="35" cy="68" r="8"/><circle cx="66" cy="68" r="8"/><circle cx="50" cy="37" r="7"/></g>',
-  cap: '<path d="M18 60a32 30 0 0 1 64 0z" fill="#ff5a4f"/><path d="M50 30a32 30 0 0 1 14 30H36a32 30 0 0 1 14-30z" fill="#fff0dc"/><path d="M14 58h50c18 0 28 6 30 14-24-6-54-6-80-2z" fill="#d93c36"/>',
-  headphones: '<path d="M20 62V52a30 30 0 0 1 60 0v10" fill="none" stroke="#8089d6" stroke-width="9"/><rect x="10" y="54" width="18" height="30" rx="8" fill="#17c3b2"/><rect x="72" y="54" width="18" height="30" rx="8" fill="#17c3b2"/>',
-  witch: '<path d="M50 14c14 2 20 8 18 14l-4-4 8 42H28z" fill="#7a5bd0"/><ellipse cx="50" cy="68" rx="42" ry="11" fill="#4b3790"/><path d="M29 60h42l1.500 8h-45z" fill="#ff9e3d"/><path d="M50 56l2.500 5 5.500.8-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.8z" fill="#ffe27a"/>',
-  crown: '<path d="M16 74V34l17 17 17-27 17 27 17-17v40z" fill="#ffc64d" stroke="#c98a1c" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="62" r="6" fill="#ff4f7d"/><circle cx="30" cy="63" r="4.500" fill="#4fd0ff"/><circle cx="70" cy="63" r="4.500" fill="#8dff7a"/>',
-  scarf: '<ellipse cx="50" cy="38" rx="34" ry="15" fill="none" stroke="#f2503b" stroke-width="15"/><ellipse cx="50" cy="38" rx="34" ry="15" fill="none" stroke="#ffd54f" stroke-width="15" stroke-dasharray="13 13"/><path d="M58 48l10 38 14-4-8-36z" fill="#f2503b"/><path d="M62 62l14-4 2 8-14 4z" fill="#ffd54f"/>',
-  bowtie: '<path d="M50 50L16 32v36zM50 50l34-18v36z" fill="#1fb6a8" stroke="#178f84" stroke-width="4" stroke-linejoin="round"/><rect x="42" y="41" width="16" height="18" rx="6" fill="#178f84"/>',
-  medal: '<path d="M26 14l24 40 24-40" fill="none" stroke="#a86a45" stroke-width="7"/><circle cx="50" cy="64" r="22" fill="#e8b84a" stroke="#c98a1c" stroke-width="4"/><path d="M56 51a14 14 0 1 0 6 24 13 13 0 0 1-6-24z" fill="#e6f0ff"/>',
-};
-
-function itemArt(item: LookItem | null): string {
-  const svg = (body: string): string => `<svg viewBox="0 0 100 100">${body}</svg>`;
-  if (!item) return svg('<circle cx="50" cy="50" r="27" fill="none" stroke="#8f9bea" stroke-width="7"/><path d="M31 69l38-38" stroke="#8f9bea" stroke-width="7"/>');
-  if (item.slot === 'fur') {
-    const f = FURS[item.id] as (typeof FURS)[string];
-    return svg(`<path d="M28 40C20 14 26 6 32 6c8 4 13 16 14 28zM72 40c8-26 2-34-4-34-8 4-13 16-14 28z" fill="${f.ear}" stroke="${f.base}" stroke-width="5"/><circle cx="50" cy="58" r="34" fill="${f.base}"/><path d="M50 92a34 34 0 0 1-30-18c8-9 18-12 30-12s22 3 30 12a34 34 0 0 1-30 18z" fill="${f.belly}"/><circle cx="37" cy="56" r="9" fill="#fff"/><circle cx="63" cy="56" r="9" fill="#fff"/><circle cx="37" cy="57" r="6.500" fill="${f.iris}"/><circle cx="63" cy="57" r="6.500" fill="${f.iris}"/><circle cx="37" cy="57" r="3.500" fill="#120a20"/><circle cx="63" cy="57" r="3.500" fill="#120a20"/><path d="M45 72q5 5 10 0" stroke="#3a1524" stroke-width="3" fill="none" stroke-linecap="round"/>`);
-  }
-  if (item.slot === 'wings') {
-    const w = WINGS[item.id] as (typeof WINGS)[string];
-    const id = `w-${item.id}`;
-    const rainbow = item.id === 'rainbow';
-    const stops = rainbow ? ['#ff5a5a', '#ffd34a', '#5aff8a', '#5ac8ff', '#c05aff'].map((c, i) => `<stop offset="${i / 4}" stop-color="${c}"/>`).join('') : `<stop offset="0" stop-color="${w.root}"/><stop offset="1" stop-color="${w.tip}"/>`;
-    const deco = ({ stars: '<path d="M62 40l3 6 6 1-4.500 4.500 1 6.500-5.500-3-5.500 3 1-6.500L53 47l6-1zM38 56l2 4 4 .5-3 3 .5 4.500-3.500-2-3.500 2 .5-4.500-3-3 4-.5z"/>', hearts: '<path d="M60 58c-11-8-8-15-3.500-14 2 .5 3.500 2 3.500 4 0-2 1.500-3.500 3.500-4C68 43 71 50 60 58zM36 68c-8-6-6-11-2.500-10 1.500.3 2.500 1.500 2.500 3 0-1.500 1-2.700 2.500-3 3.500-1 5.500 4-2.500 10z"/>', butterfly: '<circle cx="66" cy="46" r="10"/><circle cx="44" cy="58" r="7"/>' } as Record<string, string>)[item.id] ?? '';
-    return svg(`<defs><linearGradient id="${id}" x1="0" y1="0.600" x2="1" y2="0.200">${stops}</linearGradient></defs><path d="M10 52C24 30 46 18 92 20c-5 12-6 24-3 40-9-4-17-3-24 6-6-6-13-6-20 4-6-7-14-9-26-6z" fill="url(#${id})" stroke="#160c33" stroke-width="3" stroke-linejoin="round"/><path d="M34 32L65 66M36 31L88 60M34 32L45 70" stroke="#160c33" stroke-width="2" opacity="0.600"/><g fill="${w.glow}">${deco}</g>`);
-  }
-  if (item.slot === 'trail') {
-    const [a, b, c] = (TRAILS[item.id] as (typeof TRAILS)[string]).colors;
-    const shape = ({ dust: '<circle r="9"/>', stars: '<path d="M0-12l3.500 7.500 8 1-6 5.700 1.600 8.300L0 6.300-7.100 10.500l1.600-8.300-6-5.700 8-1z"/>', hearts: '<path d="M0 11C-16-1-11-12-5-10.500-2-10 0-7.500 0-5.500 0-7.500 2-10 5-10.500 11-12 16-1 0 11z"/>', bubbles: '<circle r="9" fill-opacity="0.350" stroke-width="2.500" stroke="#dff8ff"/>', snow: '<path d="M0-12V12M-10.400-6L10.400 6M10.400-6L-10.400 6" stroke-width="3.500" stroke="#e8f4ff" stroke-linecap="round"/>', music: '<path d="M-3 6V-11L8-13V3" fill="none" stroke-width="3" stroke="currentColor"/><circle cx="-7" cy="7" r="4.500"/><circle cx="4.500" cy="4" r="4.500"/>' } as Record<string, string>)[item.id] ?? '';
-    return svg(`<g transform="translate(26 70) scale(1.500)" fill="${a}" color="${a}">${shape}</g><g transform="translate(54 46) scale(1.200)" fill="${b}" color="${b}">${shape}</g><g transform="translate(77 26) scale(0.900)" fill="${c}" color="${c}">${shape}</g>`);
-  }
-  return svg(GEAR_ART[item.id] ?? '');
-}
-
-export interface WardrobeHooks {
-  /** Shows a look on the hero without saving it. */
-  preview(look: Pilot['look'], turned: boolean): void;
-  save(): void;
-  sound(id: string): void;
-  bought(): void;
-  starCount(): number;
-  back(): void;
-}
-
-/** Can this item be sold, and if not, why? */
-function missing(item: LookItem, pilot: Pilot, stars: number): string | null {
-  const n = item.needs;
-  if (!n) return null;
-  if ('stars' in n) return stars >= n.stars ? null : t('needStars', { n: n.stars });
-  const medal = pilot.levels[n.level as LevelId]?.medal ?? 0;
-  const name = tr(LEVELS[n.level as LevelId]?.name ?? { cs: '', en: '' });
-  if (n.medal) return medal >= n.medal ? null : t('needMedal', { name });
-  return medal > 0 ? null : t('needLevel', { name });
-}
-
-export function wardrobeScreen(pilot: Pilot, hooks: WardrobeHooks): HTMLElement {
-  let slot: LookSlot = 'fur';
-  let chosen: string | null = pilot.look.fur;
-  const items = h('div', { class: 'items' });
-  const act = h('div', { class: 'act' });
-  const tabs = h('div', { class: 'tabs' });
-  const root = h('div', { class: 'screen wardrobe' }, header(t('wardrobe'), hooks.back, pilot.dust), h('div', { class: 'shop panel' }, tabs, items, act));
-  const worn = (s: LookSlot): string | null => pilot.look[s];
-  const price = (item: LookItem): HTMLElement => h('span', { class: 'cost' }, icon('star'), number(item.price));
-
-  const wear = (id: string | null): void => {
-    (pilot.look as unknown as Record<string, string | null>)[slot] = id;
-    hooks.sound('equip');
-    hooks.save();
-    draw();
-  };
-  const draw = (): void => {
-    const stars = hooks.starCount();
-    tabs.replaceChildren(...SLOTS.map((s) => h('button', { class: `btn ${s.slot === slot ? 'on' : 'ghost'}`, onclick: () => {
-      slot = s.slot;
-      chosen = worn(slot);
-      hooks.sound('ui_move');
-      hooks.preview(pilot.look, slot === 'wings');
-      draw();
-    } }, t(s.label))));
-    const list: (LookItem | null)[] = LOOK_ITEMS.filter((i) => i.slot === slot);
-    if (slot === 'hat' || slot === 'neck') list.unshift(null);
-    items.replaceChildren(
-      ...list.map((item) => {
-        const id = item?.id ?? null;
-        const have = !item || owns(pilot, item.slot, item.id);
-        const why = item && !have ? missing(item, pilot, stars) : null;
-        return h(
-          'button',
-          { class: `item${chosen === id ? ' on' : ''}${why ? ' locked' : ''}`, 'data-first': chosen === id, onclick: () => {
-            chosen = id;
-            hooks.sound('ui_move');
-            hooks.preview({ ...pilot.look, [slot]: id }, slot === 'wings');
-            if (have && worn(slot) !== id) wear(id);
-            else draw();
-          } },
-          h('div', { class: 'art', html: itemArt(item) }),
-          item ? tr(item.name) : t('nothing'),
-          have ? (worn(slot) === id ? h('span', { class: 'why' }, t('wearing')) : null) : why ? h('span', { class: 'why' }, why) : price(item),
-        );
-      }),
-    );
-    const item = LOOK_ITEMS.find((i) => i.slot === slot && i.id === chosen);
-    act.replaceChildren();
-    if (item && !owns(pilot, item.slot, item.id)) {
-      const why = missing(item, pilot, stars);
-      if (why) act.append(why);
-      else if (pilot.dust < item.price) act.append(t('notEnough', { n: number(item.price - pilot.dust) }), icon('star'));
-      else {
-        act.append(
-          h('button', { class: 'btn gold', onclick: () => {
-            pilot.dust -= item.price;
-            pilot.owned.push(`${item.slot}:${item.id}`);
-            hooks.sound('coin');
-            hooks.bought();
-            (root.querySelector('.dust') as HTMLElement).textContent = number(pilot.dust);
-            wear(item.id);
-          } }, t('buy'), price(item)),
-        );
-      }
-    }
-  };
-  draw();
-  return root;
 }
 
 // -------------------------------------------------------------------------------- star map
@@ -394,7 +162,7 @@ export function settingsScreen(settings: Settings, changed: (key: keyof Settings
       settings[key] = Number((e.target as HTMLInputElement).value);
       changed(key);
     } }));
-  const toggle = (key: 'gentle' | 'autoRead' | 'onlineVoice', label: 'setGentle' | 'setAutoRead' | 'setOnline'): HTMLElement =>
+  const toggle = (key: 'calm' | 'gentle' | 'autoRead' | 'onlineVoice', label: 'setCalm' | 'setGentle' | 'setAutoRead' | 'setOnline'): HTMLElement =>
     h('label', { class: 'field' }, t(label), h('input', { type: 'checkbox', class: 'switch', checked: settings[key], onchange: (e: Event) => {
       settings[key] = (e.target as HTMLInputElement).checked;
       changed(key);
@@ -427,6 +195,7 @@ export function settingsScreen(settings: Settings, changed: (key: keyof Settings
         settings.quality = v;
         changed('quality');
       })),
+      toggle('calm', 'setCalm'),
       toggle('gentle', 'setGentle'),
       reader === 'none' ? h('div', { class: 'field' }, h('small', {}, t('noReader'))) : toggle('autoRead', 'setAutoRead'),
       reader === 'online' ? toggle('onlineVoice', 'setOnline') : null,
@@ -481,6 +250,8 @@ export function parentsScreen(pilot: Pilot, persistent: boolean, hooks: ParentHo
     draw(value);
     return box;
   };
+  // Saves from the time before the tallies know their tasks only by the days.
+  const solved = Math.max(measure(pilot, 'answers'), pilot.days.reduce((n, d) => n + d.answers, 0));
   const days = pilot.days.slice(-7).reverse();
   const names = [
     { cs: 'dnes', en: 'today' },
@@ -513,6 +284,7 @@ export function parentsScreen(pilot: Pilot, persistent: boolean, hooks: ParentHo
       'div',
       { class: 'sheet panel' },
       h('p', {}, t('parIntro')),
+      h('p', { class: 'so-far' }, t('parWorld', { name: pilot.name, flights: outOf(measure(pilot, 'levels'), LEVEL_IDS.length), tasks: many(solved, 'solved') })),
       h('h3', {}, t('parDays')),
       days.length
         ? h('table', {}, ...days.map((d) => h('tr', {}, h('td', {}, dayName(d.day)), h('td', {}, t('parDay', { min: Math.max(1, Math.round(d.seconds / 60)), n: d.answers, p: d.answers ? Math.round((d.firstTry / d.answers) * 100) : 0 })))))
@@ -588,7 +360,11 @@ export function newPilotScreen(preview: (fur: string) => void, done: (name: stri
   draw();
   const go = (): void => done(input.value.trim() || t('nameDefault'), fur);
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') go();
+    if (e.key === 'Enter') {
+      // Otherwise the same press would turn the first page of the story, whose button gets the focus.
+      e.preventDefault();
+      go();
+    }
     e.stopPropagation();
   });
   return h(
@@ -610,7 +386,8 @@ export function newPilotScreen(preview: (fur: string) => void, done: (name: stri
 
 // ----------------------------------------------------------------------------------- pause
 
-export function pauseScreen(actions: { resume(): void; restart(): void; settings(): void; home(): void }): HTMLElement {
+/** `kept`: the flight can go on later from here. */
+export function pauseScreen(kept: boolean, actions: { resume(): void; restart(): void; settings(): void; home(): void }): HTMLElement {
   return h(
     'div',
     { class: 'screen center shade' },
@@ -622,31 +399,22 @@ export function pauseScreen(actions: { resume(): void; restart(): void; settings
       h('button', { class: 'btn', onclick: actions.restart }, icon('again'), t('restart')),
       h('button', { class: 'btn', onclick: actions.settings }, icon('gear'), t('settings')),
       h('button', { class: 'btn ghost', onclick: actions.home }, icon('home'), t('quit')),
+      kept ? h('p', { class: 'kept' }, t('kept')) : null,
     ),
   );
 }
 
-export function restScreen(face: string, words: Text, rest: () => void, more: () => void): HTMLElement {
+export function restScreen(words: Text, rest: () => void, more: () => void): HTMLElement {
   return h(
     'div',
     { class: 'screen center shade' },
     h(
       'div',
       { class: 'panel dialog' },
-      h('div', { class: 'speech on', style: { position: 'static', maxWidth: 'none' } }, h('div', { class: 'face', style: { backgroundImage: `url("${face}")` } }), h('div', { class: 'words panel' }, tr(words))),
+      h('div', { class: 'speech on', style: { position: 'static', maxWidth: 'none' } }, face('echo'), h('div', { class: 'words panel' }, tr(words))),
       h('div', { class: 'go' }, h('button', { class: 'btn ghost', onclick: more }, t('restMore')), h('button', { class: 'btn gold', 'data-first': true, onclick: rest }, t('restGo'))),
     ),
   );
-}
-
-/** Covers the picture on upright screens, which are too narrow for a flight (see the style sheet). */
-export function uprightNote(): HTMLElement {
-  return h('div', { class: 'upright' }, h('i'), t('upright'));
-}
-
-/** When something could not be loaded. Nothing is lost: progress is saved, and the page starts anew. */
-export function loadAgain(): HTMLElement {
-  return h('div', { class: 'failed' }, t('loadError'), h('button', { class: 'btn gold', 'data-first': true, onclick: () => location.reload() }, icon('again'), t('loadAgain')));
 }
 
 // ----------------------------------------------------------------------------------- story
@@ -677,8 +445,8 @@ export function storyScreen(pages: readonly StoryPage[], names: (who: string) =>
     }
     const page = pages[index] as StoryPage;
     if (index > 0) sound('page');
-    const node = h('div', { class: 'page', style: { backgroundImage: `url("${picture(page.picture)}")` } });
-    stage.append(node);
+    // Several people may speak in front of the same picture.
+    if (pages[index - 1]?.picture !== page.picture) stage.append(h('div', { class: 'page', style: { backgroundImage: `url("${picture(page.picture)}")` } }));
     while (stage.children.length > 2) stage.firstElementChild?.remove();
     words.replaceChildren(h('b', {}, names(page.who)), tr(page.text));
     const mine = index;

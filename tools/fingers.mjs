@@ -1,25 +1,21 @@
 /**
- * Solves every task of the cave with nothing but fingers, from the first screen to the result, while the
- * test bot flies the stretches in between: real touches on a
- * tablet and a small phone. No keyboard or mouse may be mentioned on the way, and nothing may be cut
- * off. A screen held upright asks to be turned.
+ * Solves every task of the first flight with nothing but fingers, from the first screen to the result and
+ * on through map and briefing, while the test bot flies the stretches in between: real touches on a tablet
+ * and a small phone. No keyboard or mouse may be mentioned on the way, and nothing may be cut off. A screen
+ * held upright asks to be turned.
  *   node tools/fingers.mjs [prefix] [--sizes 1180x820,844x390,740x340]
  * Needs the same preview server as tools/tour.mjs.
  */
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { chromium } from 'playwright-core';
+import { address, openBrowser, option } from './common.mjs';
 
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
 const prefix = args[0]?.startsWith('--') || !args[0] ? 'fingers' : args[0];
 const sizes = option('sizes', '1180x820,844x390,740x340').split(',');
 mkdirSync('.captures', { recursive: true });
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+const browser = await openBrowser();
 let problems = 0;
 const FOREIGN = /myš|klik|mezern|Shift|Enter|kláves|[←↑→↓]/i;
 
@@ -52,18 +48,19 @@ for (const size of sizes) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     return there;
   };
-  /** Flies to task number `n` without drawing. */
-  const skipTo = (n) =>
-    page.evaluate(async (id) => {
+  /** Flies on to the next task without drawing. Returns how it is answered, or null at the end. */
+  const toNext = () =>
+    page.evaluate(async () => {
       const { game, Bot } = window;
       const { run } = game;
       const bot = new Bot(run.flight, { think: 0.1 });
-      while (!run.flight.finished && run.flight.challenge?.id !== id) {
+      while (!run.flight.finished && !run.flight.challenge) {
         run.flight.step(bot.next(1 / 60));
         for (const e of run.flight.events.splice(0)) game.event(run, e);
       }
       await new Promise((r) => setTimeout(r, 1500));
-    }, n);
+      return run.flight.challenge?.task.mechanic ?? null;
+    });
   const lesson = async () => {
     for (let i = 0; i < 6 && (await page.locator('.lesson .btn.gold').count()); i++) {
       if (i === 0) await shot('lesson');
@@ -103,12 +100,14 @@ for (const size of sizes) {
       [...document.querySelectorAll('#ui .panel, #ui button, #ui h2')]
         .filter((n) => n.checkVisibility({ opacityProperty: true }) && !n.closest('.sheet, .items, .choices'))
         .map((n) => ({ n, r: n.getBoundingClientRect() }))
+        // The other chapters of the map wait beside the picture.
+        .filter(({ n, r }) => !n.closest('.trek') || (r.right > 1 && r.left < innerWidth - 1))
         .filter(({ r }) => r.width > 0 && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1))
         .map(({ n }) => `${n.tagName.toLowerCase()}.${n.className}`),
     );
     expect(`${where} fits on the screen`, list.length === 0, list.slice(0, 4).join(', '));
   };
-  await page.goto(option('base', 'http://127.0.0.1:4342/?debug'), { timeout: 120000 });
+  await page.goto(address(), { timeout: 120000 });
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
   await page.waitForTimeout(1200);
   await tap('input[type=text]');
@@ -139,56 +138,47 @@ for (const size of sizes) {
     await foreign(`the tip for ${tip}`);
     if (tip === 'echo') await shot('tip');
   }
-  await skipTo(1);
-  await lesson();
-  await foreign('the first task');
-  await shot('pick');
-  await solve('a row of lanterns');
-  await skipTo(2);
-  await lesson();
-  await solve('the second row of lanterns');
-  await skipTo(3);
-  await lesson();
-  await foreign('the swarm');
-  await tap('.ability:first-child');
-  await page.waitForTimeout(900);
-  expect('the echo button lifts the fog', await page.evaluate(() => window.game.run.flight.challenge.revealed));
-  await shot('hunt');
-  await solve('the swarm');
-  await skipTo(4);
-  await lesson();
-  await shot('chain');
-  await solve('the sequence');
-  await skipTo(5);
-  await lesson();
-  await foreign('the tunnels');
-  await shot('tunnel');
-  await solve('a tunnel');
-  await skipTo(6);
-  await lesson();
-  await foreign('the number lock');
-  const number = await page.evaluate(() => String(window.game.run.flight.challenge.task.answer));
-  for (const digit of number) await tap(`.pad .keys button[aria-label="${digit}"]`);
-  await shot('lock');
-  await cut('the number lock');
-  await page.locator('.pad .keys button').nth(11).tap();
-  await page.waitForTimeout(1600);
-  expect('the number lock is opened by taps', await page.evaluate(() => window.game.run.flight.challenge === null));
-  await page.evaluate(() => {
-    const { game, Bot } = window;
-    const { run } = game;
-    const bot = new Bot(run.flight, { think: 0.1 });
-    while (!run.flight.finished) {
-      run.flight.step(bot.next(1 / 60));
-      for (const e of run.flight.events.splice(0)) game.event(run, e);
+  const NAMES = { pick: 'a row of lanterns', hunt: 'the swarm', chain: 'the sequence', tunnel: 'a tunnel', gates: 'the gates', lock: 'the number lock' };
+  const seen = new Set();
+  for (let mechanic = await toNext(); mechanic; mechanic = await toNext()) {
+    await lesson();
+    const first = !seen.has(mechanic);
+    seen.add(mechanic);
+    if (first) await foreign(NAMES[mechanic]);
+    if (mechanic === 'hunt') {
+      await tap('.ability:first-child');
+      await page.waitForTimeout(900);
+      expect('the echo button lifts the fog', await page.evaluate(() => window.game.run.flight.challenge.revealed));
     }
-  });
+    if (mechanic !== 'lock') {
+      if (first) await shot(mechanic);
+      await solve(NAMES[mechanic]);
+      continue;
+    }
+    const number = await page.evaluate(() => String(window.game.run.flight.challenge.task.answer));
+    for (const digit of number) await tap(`.pad .keys button[aria-label="${digit}"]`);
+    await shot('lock');
+    await cut('the number lock');
+    await page.locator('.pad .keys button').nth(11).tap();
+    await page.waitForTimeout(1600);
+    expect('the number lock is opened by taps', await page.evaluate(() => window.game.run.flight.challenge === null));
+  }
   await page.waitForSelector('.results', { timeout: 30000 });
-  await page.waitForTimeout(2800);
+  await page.waitForTimeout(1500);
+  await cut('the result');
+  for (let i = 0; i < 20 && (await page.locator('.results [data-more]').count()); i++) {
+    await page.waitForTimeout(500);
+    if (await page.locator('.card-of').count()) {
+      if (i < 4) await shot('news');
+      await cut('a card of good news');
+    }
+    await tap('.results [data-more]');
+  }
+  await page.waitForTimeout(500);
   await shot('results');
   await cut('the result');
   await tap('.results .btn.gold');
-  expect('the next level starts with a tap', await page.waitForFunction(() => window.game.run?.id === 'pond' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
+  expect('the next flight starts with a tap', await page.waitForFunction(() => window.game.run?.id === 'grove' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
   // Held upright in the middle of a flight, then turned back.
   await page.waitForTimeout(2500);
   await page.setViewportSize({ width: height, height: width });
@@ -208,6 +198,26 @@ for (const size of sizes) {
   await page.waitForSelector('.screen.home', { timeout: 20000 });
   await page.waitForTimeout(900);
   await cut('the title');
+  // Every corner by touch, and from the map into a flight.
+  for (const corner of await page.evaluate(() => [...document.querySelectorAll('.home [data-corner]')].map((b) => b.getAttribute('data-corner')))) {
+    await tap(`.home [data-corner="${corner}"]`);
+    await page.waitForTimeout(900);
+    await shot(corner);
+    await cut(`the corner "${corner}"`);
+    await tap('[data-back]');
+    await page.waitForTimeout(400);
+  }
+  await tap('.home [data-corner="map"]');
+  await page.waitForTimeout(900);
+  await tap('#stop-cave');
+  await page.waitForTimeout(700);
+  await shot('briefing');
+  await cut('the briefing');
+  await tap('.start .big');
+  expect('a flight can be chosen on the map by taps', await page.waitForFunction(() => window.game.run?.id === 'cave' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
+  await page.evaluate(() => window.game.goHome());
+  await page.waitForSelector('.screen.home', { timeout: 20000 });
+  await page.waitForTimeout(600);
   await tap('.home .foot .round');
   await page.waitForTimeout(700);
   await shot('settings');

@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 
 import { type FurLook, FURS, type HeroLook, WINGS } from '../game/looks';
+import type { HeroId } from '../game/types';
+import { type Build, BUILDS } from './bats';
 import { G, GLSL_ATMOSPHERE, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
 import { gearMaterial } from './gear';
-import { wingGeometry, wingMaterial } from './wing';
+import { wingGeometry, wingMaterial, wingReach } from './wing';
 
 /**
- * The hero (and Babička Echo, who is the same bat with grey fur and glasses): real shell fur, thin
- * ears and wings that glow against the moon, eyes that look around, and procedural animation.
- * Model space: +Z is forward, +Y up.
+ * The hero, the other bats of the patrol (and Babička Echo, who is the same bat with grey fur and
+ * glasses): real shell fur, thin ears and wings that glow against the moon, eyes that look around, and
+ * procedural animation. Model space: +Z is forward, +Y up.
  */
 
 export interface HeroPose {
@@ -30,13 +32,16 @@ export interface HeroPose {
   calm: number;
   /** Where to look, in model space. */
   gaze?: THREE.Vector3;
+  /** Turns the head, in radians: over the shoulder (positive = to his left), and down. */
+  turn?: number;
+  nod?: number;
 }
 
 export const IDLE_POSE: HeroPose = { speed: 1, steerX: 0, steerY: 0, dash: 0, turbo: 0, hurt: 0, joy: 0, shout: 0, calm: 0 };
 
 const FUR_VERTEX = /* glsl */ `
 attribute vec3 color;
-uniform float uTime, uShells, uLength, uWorn;
+uniform float uTime, uShells, uLength, uWorn, uHat;
 uniform vec3 uComb, uBend;
 varying vec3 vBase, vN, vLocalN, vW, vMask;
 varying float vH;
@@ -50,6 +55,7 @@ void main() {
   // Clothes press the hair flat: around the neck and on the chest it is short under them.
   float pressed = uWorn * smoothstep(-0.02, -0.16, position.y) * smoothstep(0.05, 0.22, position.z) * smoothstep(0.92, 0.7, position.z);
   len *= 1.0 - 0.72 * pressed;
+  len *= 1.0 - uHat * smoothstep(0.34, 0.43, position.y);
   vec3 comb = uComb + tuft * 1.5;
   comb -= n * dot(comb, n);
   vec3 dir = normalize(n + comb * (0.25 + 1.15 * h));
@@ -72,8 +78,8 @@ varying float vH;
 ${GLSL_SHARED}
 ${GLSL_NOISE}
 ${GLSL_ATMOSPHERE}
-uniform vec3 uFur, uBelly, uDark, uTint;
-uniform float uDensity, uShells, uGhost;
+uniform vec3 uFur, uBelly, uDark, uTint, uSheen;
+uniform float uDensity, uShells, uGhost, uShine, uMarks, uCrescent;
 
 // The hairs stand on two interleaved lattices, turned against the axes and jittered, so that
 // no rows show. x = distance to the nearest hair, yzw = its random numbers.
@@ -108,6 +114,23 @@ void main() {
   float patches = noise3(vBase * 7.0);
   vec3 color = mix(uFur, uBelly, smoothstep(0.12, 0.7, vMask.r + (patches - 0.5) * 0.22));
   color = mix(color, uDark, clamp(vMask.g * 1.1, 0.0, 1.0));
+  if (uMarks > 1.5) {
+    // Spots: small rings and dots.
+    vec3 b = abs(vLocalN);
+    vec2 q = b.x > max(b.y, b.z) ? vBase.yz : b.y > b.z ? vBase.xz : vBase.xy;
+    float cell = texture2D(uNoise, q * 0.72).b;
+    color = mix(color, uDark, 0.9 * smoothstep(0.5, 0.38, cell) * (1.0 - 0.6 * smoothstep(0.22, 0.1, cell)));
+  } else if (uMarks > 0.5) {
+    // Stripes across the body; they get thinner towards the belly.
+    float wave = sin(vBase.z * 25.0 + abs(vBase.x) * 7.0 + noise3(vBase * vec3(7.0, 5.0, 7.0)) * 5.0);
+    color = mix(color, uDark, 0.92 * smoothstep(0.2, 0.55, wave - 0.95 * vMask.r));
+  }
+  float moon = 0.0;
+  if (uCrescent > 0.5 && vBase.z > 0.42) {
+    vec2 q = vBase.xy - vec2(-0.008, 0.352);
+    moon = smoothstep(0.01, -0.01, max(length(q) - 0.1, 0.086 - length(q - vec2(0.05, 0.022))));
+    color = mix(color, uDark * 0.32, moon);
+  }
   // Every hair has its own shade; light tips over a darker undercoat.
   color *= mix(0.8 + 0.4 * near.z, 0.9 + 0.2 * noise3(vBase * vec3(16.0, 16.0, 5.0)), far);
   color = mix(color * color * 0.7, color * 1.12, mix(smoothstep(0.0, 0.7, vH + 0.16), 0.86, far));
@@ -128,7 +151,8 @@ void main() {
   lit += (uMoonColor * 0.42 + color * 0.75 + uAmbientTop * 0.5) * rim * (0.35 + 1.1 * back) * mix(smoothstep(0.1, 1.0, vH), 0.7, far);
   vec3 T = normalize(N + vec3(0.0, -0.25, 0.0) + (near.yzw - 0.5) * 0.3);
   float sine = sqrt(max(1.0 - pow(dot(T, normalize(L + V)), 2.0), 0.0));
-  lit += uMoonColor * color * pow(sine, 26.0) * 0.28 * vH;
+  lit += uMoonColor * color * pow(sine, 26.0) * 0.28 * vH * uShine;
+  lit += uSheen * (0.3 * pow(1.0 - max(dot(N, V), 0.0), 1.6) * (0.4 + 0.6 * vH) + 0.02 + moon * 0.3);
   gl_FragColor = vec4(atmosphere(lit, vW, N) * uGhost, alpha);
 }`;
 const SKIN_VERTEX = /* glsl */ `
@@ -241,6 +265,33 @@ function eyeMaterial(look: FurLook) {
   return { material, uniforms };
 }
 
+/** A soft light around the one from the legend. */
+function haloMaterial(color: THREE.ColorRepresentation): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uPower: { value: 1 } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `varying vec2 vP; void main() { vP = position.xy; vec4 m = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); m.xy += position.xy * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * m; }`,
+    fragmentShader: /* glsl */ `varying vec2 vP; uniform vec3 uColor; uniform float uPower; void main() { float r = length(vP); gl_FragColor = vec4(uColor * pow(max(1.0 - r, 0.0), 2.4) * uPower, 1.0); }`,
+  });
+}
+
+/** Whose part is it? Those of the first bat have plain names, the others start with the name of the bat. */
+function ownerOf(part: string): string {
+  const start = part.slice(0, part.indexOf('_'));
+  return start in BUILDS ? start : 'usak';
+}
+
+const GEAR = /^(hat|neck|face)_/;
+const ON_HEAD = /^(head|hair|ear_|eye_|lid_|brow_|whiskers|nose|mouth_|fangs|hat_|face_)/;
+/** Around these places hats and things for the neck grow and shrink. */
+const CROWN = new THREE.Vector3(0, 0.5, 0.31);
+const THROAT = new THREE.Vector3(0, 0.06, 0.42);
+const MARKS = { stripes: 1, spots: 2 } as const;
+/** How flat a hat presses the hair on top of the head; most of them cover it completely. */
+const PRESSED: Record<string, number> = { bow: 0, goggles: 0, headphones: 0.3, wreath: 0.55, crown: 0.4 };
+
 interface Spring {
   value: number;
   velocity: number;
@@ -254,6 +305,8 @@ const spring = (s: Spring, target: number, stiffness: number, damping: number, d
 
 export interface HeroOptions {
   look: HeroLook;
+  /** Which bat of the patrol; the player's own if left out. */
+  bat?: HeroId;
   /** Fur layers; fewer on weaker devices. */
   shells?: number;
   /** Hairs per unit: coarse for the small hero in flight, fine for portraits. */
@@ -269,12 +322,18 @@ export class Hero {
   readonly body = new THREE.Group();
   private readonly headPivot = new THREE.Group();
   private readonly parts = new Map<string, THREE.Object3D>();
+  private readonly build: Build;
   private readonly furUniforms;
-  private readonly furMaterials: THREE.ShaderMaterial[] = [];
+  /** Made for this bat alone. */
+  private readonly own: THREE.Material[] = [];
   private readonly furry: THREE.InstancedBufferGeometry[] = [];
   private readonly wings: { mesh: THREE.Mesh; uniforms: ReturnType<typeof wingMaterial>['uniforms'] }[] = [];
   private readonly eyes: ReturnType<typeof eyeMaterial>;
   private readonly lids: THREE.Object3D[] = [];
+  private readonly brows: THREE.Object3D[] = [];
+  /** The propeller of a cap. */
+  private turning: THREE.Object3D | null = null;
+  private readonly halo: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null;
   private readonly ears: { node: THREE.Object3D; base: THREE.Euler; side: number; back: Spring; out: Spring }[] = [];
   private readonly rollSpring: Spring = { value: 0, velocity: 0 };
   private readonly pitchSpring: Spring = { value: 0, velocity: 0 };
@@ -284,6 +343,9 @@ export class Hero {
   private phase = 0;
   private flap = 1;
   private fold = 0;
+  private cloak = 0;
+  /** Size of the open mouth. */
+  private readonly gape: number;
   private spin = 0;
   private blink = 2;
   private blinkValue = 0;
@@ -296,8 +358,12 @@ export class Hero {
 
   constructor(model: THREE.Object3D, options: HeroOptions) {
     const look = options.look;
+    const bat = options.bat ?? 'usak';
+    const build = BUILDS[bat];
     const fur = options.fur ?? (FURS[look.fur] as FurLook);
     const shells = options.shells ?? 32;
+    this.build = build;
+    this.body.scale.setScalar(build.size);
     this.root.add(this.body);
     this.root.name = 'hero';
 
@@ -307,13 +373,18 @@ export class Hero {
       uBelly: { value: new THREE.Color(fur.belly) },
       uDark: { value: new THREE.Color(fur.dark) },
       uTint: { value: new THREE.Vector3(1, 1, 1) },
+      uSheen: { value: new THREE.Color(fur.sheen ?? 0) },
+      uShine: { value: build.shine },
+      uMarks: { value: fur.marks ? MARKS[fur.marks] : 0 },
+      uCrescent: { value: build.halo },
       uShells: { value: shells },
-      uLength: { value: 0.125 },
+      uLength: { value: 0.125 * build.hair },
       uDensity: { value: options.density ?? 64 },
       uComb: { value: new THREE.Vector3(0, -0.32, -0.85) },
       uBend: { value: this.bend },
       uGhost: { value: 1 },
       uWorn: { value: look.neck ? 1 : 0 },
+      uHat: { value: look.hat ? (PRESSED[look.hat] ?? 0.85) : 0 },
     };
     const furMaterial = new THREE.ShaderMaterial({
       uniforms: this.furUniforms,
@@ -321,57 +392,82 @@ export class Hero {
       fragmentShader: FUR_FRAGMENT,
       alphaToCoverage: true,
     });
-    this.furMaterials.push(furMaterial);
     const ear = earMaterial(fur);
     this.eyes = eyeMaterial(fur);
+    this.own.push(furMaterial, ear, this.eyes.material);
 
     model.updateMatrixWorld(true);
     const neck = (model.getObjectByName('head') as THREE.Object3D).position.clone();
     this.headPivot.position.copy(neck);
     this.body.add(this.headPivot);
-    const wanted = new Set([look.hat ? `hat_${look.hat}` : '', look.neck ? `neck_${look.neck}` : '', options.glasses ? 'face_glasses' : '']);
+    const wanted = new Set([look.hat ? `hat_${look.hat}` : '', look.hat ? `hat_${look.hat}_turns` : '', look.neck ? `neck_${look.neck}` : '', options.glasses ? 'face_glasses' : '']);
     for (const source of model.children) {
-      const name = source.name;
-      const gear = /^(hat|neck|face)_/.test(name);
-      if (gear && !wanted.has(name)) continue;
+      const gear = GEAR.test(source.name);
+      if (gear ? !wanted.has(source.name) : ownerOf(source.name) !== bat) continue;
+      const name = gear || bat === 'usak' ? source.name : source.name.slice(bat.length + 1);
       const node = new THREE.Group();
       node.name = name;
       node.position.copy(source.position);
-      source.traverse((child) => {
+      node.quaternion.copy(source.quaternion);
+      node.scale.copy(source.scale);
+      const add = (from: THREE.Object3D): void => from.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
         const type = (child.material as THREE.Material).name.replace(/\.\d+$/, '');
         node.add(this.mesh(child.geometry as THREE.BufferGeometry, type, furMaterial, ear, shells, name));
       });
-      const onHead = /^(head|hair|ear_|eye_|lid_|nose|mouth_|fangs|hat_|face_)/.test(name);
-      if (onHead) {
+      add(source);
+      // Eyes and open mouths are the same for all; the others only say where they are and how large.
+      if (node.children.length === 0) add(model.getObjectByName(name) as THREE.Object3D);
+      if (ON_HEAD.test(name)) {
         node.position.sub(neck);
         this.headPivot.add(node);
       } else {
         this.body.add(node);
       }
+      if (gear) {
+        const [up, forward, size] = name.startsWith('neck_') ? build.neck : build.hat;
+        node.position.multiplyScalar(size).addScaledVector(name.startsWith('neck_') ? THROAT : CROWN, 1 - size);
+        node.position.y += up;
+        node.position.z += forward;
+        node.scale.setScalar(size);
+      }
       this.parts.set(name, node);
       if (name.startsWith('lid_')) this.lids.push(node);
+      if (name.startsWith('brow_')) this.brows.push(node);
+      if (name.endsWith('_turns')) this.turning = node;
       if (name.startsWith('ear_')) {
         this.ears.push({ node, base: node.rotation.clone(), side: name.endsWith('l') ? 1 : -1, back: { value: 0, velocity: 0 }, out: { value: 0, velocity: 0 } });
       }
     }
     this.show('mouth_open', false);
+    this.gape = this.parts.get('mouth_open')?.scale.x ?? 1;
 
-    const geometry = wingGeometry();
+    const geometry = wingGeometry(build.wing);
     for (const side of [1, -1]) {
       const { material, uniforms } = wingMaterial(WINGS[look.wings] as (typeof WINGS)[string], fur.dark);
       const mesh = new THREE.Mesh(geometry, material);
-      mesh.position.set(side * 0.2, 0.1, 0.2);
-      mesh.scale.set(side, 1, 1);
+      mesh.position.set(side * build.shoulder, 0.1, 0.2);
+      mesh.scale.set(side * build.span, 1, build.depth);
       mesh.frustumCulled = false;
       this.body.add(mesh);
       this.wings.push({ mesh, uniforms });
+      this.own.push(material);
     }
     // Skin between the legs.
     const tail = new THREE.Mesh(tailGeometry(), wingMaterial({ ...(WINGS[look.wings] as (typeof WINGS)[string]), pattern: 0 }, fur.dark).material);
     tail.position.set(0, -0.06, -0.42);
     tail.frustumCulled = false;
     this.body.add(tail);
+    this.own.push(tail.material);
+    if (build.halo > 0) {
+      this.halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), haloMaterial('#7f9cff'));
+      this.halo.scale.setScalar(2.1);
+      this.halo.position.z = 0.1;
+      this.halo.renderOrder = 37;
+      this.halo.frustumCulled = false;
+      this.body.add(this.halo);
+      this.own.push(this.halo.material);
+    }
   }
 
   private mesh(geometry: THREE.BufferGeometry, type: string, fur: THREE.Material, ear: THREE.Material, shells: number, part: string): THREE.Mesh {
@@ -408,7 +504,7 @@ export class Hero {
   wingTip(index: number, out: THREE.Vector3): THREE.Vector3 {
     const wing = this.wings[index] as (typeof this.wings)[number];
     const u = wing.uniforms;
-    const r = 2.6 * (1 - 0.65 * u.uFold.value);
+    const r = wingReach(this.build.wing) * (1 - 0.65 * u.uFold.value);
     const b = u.uCurl.value / 2.6;
     const a = u.uLift.value;
     const x = Math.abs(b) < 0.02 ? Math.cos(a) * r : (Math.sin(a + b * r) - Math.sin(a)) / b;
@@ -429,7 +525,7 @@ export class Hero {
     const effort = THREE.MathUtils.clamp(0.62 + 0.5 * climb + 0.35 * (1 - Math.min(pose.speed, 1)), 0.16, 1.15);
     this.flap += (effort - this.flap) * Math.min(1, step * 5);
     const rate = 9.5 + 5 * Math.max(0, climb) + 3.5 * (1 - Math.min(pose.speed, 1)) + pose.turbo * 6;
-    this.phase += rate * step;
+    this.phase += rate * this.build.beat * step;
     const beat = Math.sin(this.phase);
     this.stroke = this.lastFlap <= 0.985 && beat > 0.985;
     this.lastFlap = beat;
@@ -441,12 +537,14 @@ export class Hero {
     const amplitude = 0.62 * this.flap * (1 - this.fold * 0.75) * (1 - 0.45 * pose.calm);
     const lift = 0.16 + beat * amplitude - pose.turbo * 0.1 - pose.calm * 0.08;
     const curl = Math.sin(this.phase - 1.05) * 0.95 * this.flap * (1 - this.fold) - 0.18;
+    const hug = this.build.cloak * THREE.MathUtils.smoothstep(0.55 - pose.speed, 0, 0.35) * (1 - pose.joy);
+    this.cloak += (hug - this.cloak) * Math.min(1, step * 4);
     this.wings.forEach(({ uniforms }, i) => {
       const side = i === 0 ? 1 : -1;
       const inner = side * pose.steerX * lively;
-      uniforms.uLift.value = lift + inner * 0.16;
-      uniforms.uCurl.value = curl + inner * 0.2;
-      uniforms.uFold.value = THREE.MathUtils.clamp(this.fold + upFold * 0.7, 0, 1);
+      uniforms.uLift.value = THREE.MathUtils.lerp(lift, -0.55 + 0.1 * beat, this.cloak) + inner * 0.16;
+      uniforms.uCurl.value = THREE.MathUtils.lerp(curl, -1.75 + 0.12 * down, this.cloak) + inner * 0.2;
+      uniforms.uFold.value = THREE.MathUtils.clamp(this.fold + upFold * 0.7 + 0.12 * this.cloak, 0, 1);
       uniforms.uBillow.value = -Math.cos(this.phase) * 0.7 * this.flap + 0.55;
       uniforms.uTwist.value = -Math.cos(this.phase) * 0.12 * this.flap;
       uniforms.uFlare.value = Math.max(pose.turbo, pose.joy * 0.8, pose.dash);
@@ -464,16 +562,18 @@ export class Hero {
     // The head leads the turn and stays calm.
     const lookX = spring(this.headYaw, -pose.steerX * 0.42, 40, 9, step);
     const lookY = spring(this.headPitch, -pose.steerY * 0.35 - pitch * 0.55, 40, 9, step);
-    this.headPivot.rotation.set(lookY + 0.05 * down * this.flap - pose.shout * 0.12, lookX, -roll * 0.35, 'YXZ');
+    this.headPivot.rotation.set(lookY + 0.05 * down * this.flap - pose.shout * 0.12 + (pose.nod ?? 0), lookX + (pose.turn ?? 0), -roll * 0.35, 'YXZ');
     this.headPivot.position.y = 0.1 + beat * 0.018 * this.flap;
 
     // Ears lag behind and stream back with speed.
     for (const ear of this.ears) {
       const wind = 0.12 + 0.3 * Math.min(pose.speed, 2) * 0.7 + pose.dash * 0.6 + pose.turbo * 0.25 - pose.shout * 0.45;
-      const back = spring(ear.back, -(wind + 0.1 * down * this.flap) * 0.9, 90, 9, step);
+      const back = spring(ear.back, -(wind + 0.1 * down * this.flap) * 0.9, 90, 9, step) * this.build.ears;
       const out = spring(ear.out, ear.side * (0.05 + 0.16 * pose.joy * Math.sin(G.uTime.value * 14)) + pose.steerX * 0.14, 90, 9, step);
       ear.node.rotation.set(ear.base.x + back, ear.base.y, ear.base.z - out, 'XYZ');
     }
+    this.turning?.rotateY(step * (5 + 13 * Math.min(pose.speed, 2) + 25 * pose.dash));
+    for (const brow of this.brows) brow.position.y = 0.035 * pose.joy + 0.02 * pose.shout - (pose.dash > 0.02 ? 0.025 : 0);
 
     // Eyes: blink, look where the bat steers, wide open when excited.
     this.blink -= step;
@@ -484,17 +584,19 @@ export class Hero {
     this.blinkValue = Math.max(0, this.blinkValue - step * 6.5);
     const closed = Math.sin(Math.min(1, this.blinkValue) * Math.PI);
     const squint = pose.dash > 0.02 ? 0.35 : pose.hurt * 0.65;
-    for (const lid of this.lids) lid.rotation.x = -1.02 + 0.2 * (1 - pose.joy) + Math.max(closed, squint) * 1.85;
+    const tired = this.build.lids * (1 - pose.joy) * (1 - Math.max(closed, squint));
+    for (const lid of this.lids) lid.rotation.x = -1.02 + 0.2 * (1 - pose.joy) + tired + Math.max(closed, squint) * 1.85;
     const gaze = pose.gaze ?? this.gaze.set(-pose.steerX * 0.42, pose.steerY * 0.32, 1);
     this.eyes.uniforms.uGaze.value.lerp(gaze, Math.min(1, step * 10)).normalize();
-    this.eyes.uniforms.uPupil.value = 0.64 + 0.06 * Math.sin(G.uTime.value * 0.7) + pose.joy * 0.1 - pose.turbo * 0.12;
+    this.eyes.uniforms.uPupil.value = 0.64 + this.build.pupil + 0.06 * Math.sin(G.uTime.value * 0.7) + pose.joy * 0.1 - pose.turbo * 0.12;
 
     const open = pose.joy > 0.12 || pose.shout > 0.05 || pose.hurt > 0.3 || pose.dash > 0.1;
     this.show('mouth_open', open);
     this.show('mouth_smile', !open);
     this.show('fangs', !open);
     const mouth = this.parts.get('mouth_open');
-    if (mouth) mouth.scale.setScalar(0.8 + 0.45 * Math.max(pose.joy * 0.8, pose.shout));
+    if (mouth) mouth.scale.setScalar((0.8 + 0.45 * Math.max(pose.joy * 0.8, pose.shout)) * this.gape);
+    if (this.halo) (this.halo.material.uniforms.uPower as THREE.IUniform).value = (0.2 + 0.03 * Math.sin(G.uTime.value * 1.3) + 0.3 * pose.joy + 0.3 * pose.turbo) * (1 - 0.55 * pose.calm);
 
     // Fur streams against the movement.
     this.root.getWorldPosition(this.last);
@@ -505,6 +607,15 @@ export class Hero {
   setGhost(value: number): void {
     this.furUniforms.uGhost.value = value;
     for (const wing of this.wings) wing.uniforms.uGhost.value = value;
+  }
+
+  /** Frees what was made for this bat; the models stay. */
+  dispose(): void {
+    this.root.removeFromParent();
+    this.root.traverse((node) => {
+      if (node instanceof THREE.Mesh && !(node.geometry as THREE.BufferGeometry).userData.shared) (node.geometry as THREE.BufferGeometry).dispose();
+    });
+    for (const material of this.own) material.dispose();
   }
 }
 

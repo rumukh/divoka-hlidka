@@ -11,6 +11,54 @@ export const sceneryFor = (level: LevelDef): Promise<Maker> => patiently(() => o
 /** Flights with a scenery of their own get a case here. */
 async function own(id: LevelId): Promise<Maker> {
   switch (id) {
+    case 'grove': {
+      const { GroveScenery } = await import('./grove');
+      return (context) => new GroveScenery(context);
+    }
+    case 'rapids': {
+      const { RapidsScenery } = await import('./rapids');
+      return (context) => new RapidsScenery(context);
+    }
+    case 'mine': {
+      const { MineScenery } = await import('./mine');
+      return (context) => new MineScenery(context);
+    }
+    case 'isles': {
+      const { IslesScenery } = await import('./isles');
+      return (context) => new IslesScenery(context);
+    }
+    case 'thunder': {
+      const { ThunderScenery } = await import('./thunder');
+      return (context) => new ThunderScenery(context);
+    }
+    case 'fleet': {
+      const { FleetScenery } = await import('./fleet');
+      return (context) => new FleetScenery(context);
+    }
+    case 'reeds': {
+      const { ReedScenery } = await import('./reeds');
+      return (context) => new ReedScenery(context);
+    }
+    case 'mill': {
+      const { MillScenery } = await import('./mill');
+      return (context) => new MillScenery(context);
+    }
+    case 'deep': {
+      const { DeepScenery } = await import('./deep');
+      return (context) => new DeepScenery(context);
+    }
+    case 'market': {
+      const { MarketScenery } = await import('./market');
+      return (context) => new MarketScenery(context);
+    }
+    case 'clock': {
+      const { ClockScenery } = await import('./clock');
+      return (context) => new ClockScenery(context);
+    }
+    case 'castle': {
+      const { CastleScenery } = await import('./castle');
+      return (context) => new CastleScenery(context);
+    }
     default:
       return load(chapterOf(id));
   }
@@ -47,5 +95,23 @@ const MODELS: Record<ChapterId, readonly ModelGroup[]> = {
   storm: ['storm', 'cave'],
 };
 
+/** What single flights need besides. */
+const MORE: Partial<Record<LevelId, readonly ModelGroup[]>> = {
+  deep: ['town'],
+  isles: ['trees', 'isles'],
+  thunder: ['trees', 'isles'],
+  fleet: ['fleet', 'isles', 'bosses'],
+  storm: ['court', 'trees', 'isles'],
+  town: ['pond'],
+  castle: ['pond', 'storm'],
+};
+
 /** All groups of models that have to be loaded before a level starts. */
-export const modelsOf = (level: LevelDef): readonly ModelGroup[] => [...MODELS[level.chapter]];
+export const modelsOf = (level: LevelDef): readonly ModelGroup[] => [
+  ...MODELS[level.chapter],
+  'hazards',
+  // The night patrol borrows the scenery of a flight, and needs its models.
+  ...(MORE[level.scenery ?? (level.id as LevelId)] ?? []),
+  // The big captains; Komárula is with the other insects.
+  ...(level.sections.some((s) => s.foe && s.foe.who !== 'komarula') ? (['bosses'] as const) : []),
+];

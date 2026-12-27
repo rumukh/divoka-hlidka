@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { FlightPath } from '../core/path';
 import type { HeroLook } from '../game/looks';
 import { TRAILS } from '../game/looks';
-import type { LevelDef } from '../game/types';
+import type { HeroId, LevelDef } from '../game/types';
 import { Flash, motes, Sparks } from './effects';
 import { G } from './globals';
 import { Hero, type HeroPose, IDLE_POSE } from './hero';
@@ -15,7 +15,7 @@ import type { Stage } from './stage';
 
 /** The picture behind the menus: the hero hovering above Moon Valley, the moon behind it. */
 
-export type HomeView = 'title' | 'wardrobe' | 'far';
+export type HomeView = 'title' | 'wardrobe' | 'crew' | 'far';
 
 const LEVEL: LevelDef = {
   id: 'cave',
@@ -55,6 +55,7 @@ export class Home {
   constructor(
     private readonly stage: Stage,
     look: HeroLook,
+    bat: HeroId = 'usak',
   ) {
     stage.shadow.clear();
     stage.lamps.clear();
@@ -78,7 +79,7 @@ export class Home {
       0,
     );
     this.scene.add(this.valley.group);
-    this.hero = this.build(look);
+    this.hero = this.build(look, bat);
     this.scene.add(this.hero.root);
     this.jiskra = new Jiskra(stage.assets);
     this.scene.add(this.jiskra.root, this.sparks.mesh, this.flash.mesh, motes(260, '#dfe6ff'));
@@ -87,8 +88,8 @@ export class Home {
     stage.sky.mesh.visible = true;
   }
 
-  private build(look: HeroLook): Hero {
-    const hero = new Hero(this.stage.assets.scene('hero'), { look, shells: this.shells, density: 52 });
+  private build(look: HeroLook, bat: HeroId): Hero {
+    const hero = new Hero(this.stage.assets.scene('hero'), { look, bat, shells: this.shells, density: 52 });
     hero.root.position.set(0, 0, -24);
     return hero;
   }
@@ -99,9 +100,12 @@ export class Home {
     return shells < 12 ? 14 : shells + 6;
   }
 
-  setLook(look: HeroLook, celebrate = true): void {
-    this.scene.remove(this.hero.root);
-    this.hero = this.build(look);
+  /** Another look, or another bat. */
+  setLook(look: HeroLook, bat: HeroId, celebrate = true): void {
+    const { visible } = this.hero.root;
+    this.hero.dispose();
+    this.hero = this.build(look, bat);
+    this.hero.root.visible = visible;
     this.scene.add(this.hero.root);
     if (celebrate) {
       const trail = TRAILS[look.trail];
@@ -109,6 +113,11 @@ export class Home {
       this.spin = 1;
       this.sparks.burst({ position: this.hero.root.position, count: 50, colors: trail?.colors ?? ['#ffe08a'], spread: 6, size: 0.24, life: 1.1, shape: trail?.shape ?? 1, power: 1.1 }, G.uTime.value);
     }
+  }
+
+  /** Leaves the place in the picture empty, for a bat that is not here yet. */
+  hide(hidden: boolean): void {
+    this.hero.root.visible = !hidden;
   }
 
   /** Turns the hero: 0 = face, 1 = back (for the wings). */
@@ -140,6 +149,10 @@ export class Home {
     if (this.view === 'wardrobe') {
       this.wantEye.set(1.6 * wide, 0.4, -18.1);
       this.wantTarget.set(1.55 * wide, 0.12, -24);
+    } else if (this.view === 'crew') {
+      // The same place, higher in the picture: all the others sit in a row below.
+      this.wantEye.set(1.6 * wide, 0.15, -17.7);
+      this.wantTarget.set(1.55 * wide, -0.55, -24);
     } else if (this.view === 'far') {
       // Behind lists and maps: the sky above the valley, without the bat.
       this.wantEye.set(0, 5, -20);
@@ -173,8 +186,9 @@ export class Home {
     this.hero.setShells(this.shells);
     this.hero.update(dt, this.pose);
     G.uHeroPos.value.copy(this.hero.root.position);
-    // Always beside the bat and inside the picture: above his wing, in the wardrobe below it.
+    // Always beside the bat and inside the picture: above the wing, and below it where words stand above.
     if (this.view === 'wardrobe') spot.set(-1.3 * wide, -0.95, 0.3);
+    else if (this.view === 'crew') spot.set(-1.35 * wide, -0.45, 0.3);
     else spot.set(-1.6 * wide, 1.15, 0.1);
     this.jiskra.update(dt, this.hero.root.position, side, 0, camera, spot);
     this.flash.update(dt);

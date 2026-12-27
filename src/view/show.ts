@@ -3,14 +3,21 @@ import * as THREE from 'three';
 import { emptyFrame } from '../core/path';
 import { Flight, HOVER, STEP } from '../game/flight';
 import { type HeroLook, TRAILS, type TrailLook, WINGS } from '../game/looks';
-import type { Challenge, FlightEvent, LevelDef } from '../game/types';
+import type { Challenge, Entity, FlightEvent, HeroId, LevelDef } from '../game/types';
 import type { Lang } from '../learn/types';
 import { cardEdge, sideCard, sideShift } from '../ui/layout';
 import { Actors, place } from './actors';
-import { Flash, motes, Ribbon, Sparks } from './effects';
+import { Aura } from './aura';
+import { Burrow, burrowObstacle, Iris } from './burrow';
+import { Chase } from './chase';
+import { Dark } from './dark';
+import { Debris, Flash, motes, Ribbon, Sparks } from './effects';
+import { Foes } from './foes';
 import { G } from './globals';
+import type { HazardHooks } from './hazards';
 import { Hero, type HeroPose, IDLE_POSE } from './hero';
 import { Jiskra } from './jiskra';
+import { RivalBat } from './rival';
 import type { Scenery, SceneryContext } from './scenery';
 import type { Stage } from './stage';
 
@@ -22,6 +29,10 @@ export interface ShowOptions {
   scenery: (context: SceneryContext) => Scenery;
   /** Calm camera and fewer flashes. */
   gentle: boolean;
+  /** The moon hides: only lamps, glowing things and the echo show the way. */
+  dark?: boolean;
+  /** Who flies. */
+  bat?: HeroId;
   sound?: SceneryContext['sound'];
 }
 
@@ -47,9 +58,19 @@ export class Show {
   readonly jiskra: Jiskra;
   readonly actors: Actors;
   readonly sparks = new Sparks();
+  private readonly debris = new Debris();
   private readonly flash = new Flash();
   private readonly flash2 = new Flash();
+  /** The boss, and another bat in a race. */
+  readonly foes: Foes;
+  private readonly rival: RivalBat;
   private readonly scenery: Scenery;
+  private readonly aura: Aura;
+  private readonly chase: Chase;
+  private readonly dark: Dark | null;
+  private readonly iris: Iris;
+  /** The secret passages of this level. */
+  private readonly burrows: Burrow[];
   private readonly tips: Ribbon[] = [];
   private readonly comet: Ribbon[] = [];
   private readonly trail: TrailLook;
@@ -82,8 +103,12 @@ export class Show {
   private flashLight = 0;
   private trailClock = 0;
   private first = true;
+  /** The hero is suddenly somewhere else: the camera goes there with him. */
+  private snap = false;
   /** 0 to 1 while the opening shot runs. */
   private intro = 1;
+  /** The way that is shown: 0 = the level, then its secret passages. */
+  private way = 0;
   ending = 0;
 
   constructor(
@@ -113,17 +138,33 @@ export class Show {
       quality: { mirror: stage.quality.mirror, density: stage.quality.density, shadows: stage.quality.shadows },
     });
     this.scene.add(this.scenery.group);
-    this.hero = new Hero(assets.scene('hero'), { look: options.look, shells: stage.quality.shells, density: 40 });
+    this.hero = new Hero(assets.scene('hero'), { look: options.look, bat: options.bat ?? 'usak', shells: stage.quality.shells, density: 40 });
     this.scene.add(this.hero.root);
     this.jiskra = new Jiskra(assets);
     this.scene.add(this.jiskra.root);
+    this.burrows = (level.secrets ?? []).map(({ theme }, i) => {
+      const { path, sections } = flight.ways[i + 1] as (typeof flight.ways)[number];
+      return new Burrow({ assets, path, sections, theme, lamps: stage.lamps, post: stage.post, sky: stage.sky, background: this.background, quality: stage.quality });
+    });
     this.actors = new Actors(assets, flight, {
-      obstacle: (e) => this.scenery.obstacle(e),
+      obstacle: (e) => this.obstacle(e),
+      scenery: this.scenery as Scenery & HazardHooks,
       sparks: this.sparks,
+      debris: this.debris,
       flash: this.flash,
+      gentle: options.gentle,
       lang: options.lang,
     });
-    this.scene.add(this.actors.group, this.sparks.mesh, this.flash.mesh, this.flash2.mesh, motes(stage.quality.motes, '#cfd8ff'));
+    this.aura = new Aura(flight, this.sparks, options.gentle, Math.max(0.5, Math.min(1.2, stage.quality.density)));
+    this.chase = new Chase(flight, this.sparks, options.gentle);
+    this.iris = new Iris(options.gentle);
+    this.foes = new Foes(assets, this.sparks, this.flash, level.sections.find((s) => s.foe)?.foe?.who);
+    this.rival = new RivalBat(assets, this.sparks, flight, Math.min(16, stage.quality.shells));
+    this.scene.add(this.foes.group, this.rival.group);
+    this.dark = options.dark ? new Dark(stage.sky, this.background, stage.lamps) : null;
+    this.scene.add(this.actors.group, this.aura.group, this.chase.group, this.iris.mesh, this.sparks.mesh, this.debris.mesh, this.flash.mesh, this.flash2.mesh, motes(stage.quality.motes, '#cfd8ff'));
+    for (const burrow of this.burrows) this.scene.add(burrow.group);
+    if (this.dark) this.scene.add(this.dark.mesh);
     const wings = WINGS[options.look.wings] as (typeof WINGS)[string];
     this.trail = TRAILS[options.look.trail] as TrailLook;
     for (let i = 0; i < 2; i++) {
@@ -141,13 +182,40 @@ export class Show {
     }
   }
 
+  /** Model of an obstacle: in a passage in its own stones, otherwise as the level wants it. */
+  private obstacle(e: Entity): THREE.Object3D | null {
+    const { ways } = this.flight;
+    const way = ways.findIndex((w) => w.entities.includes(e));
+    const burrow = this.burrows[way - 1];
+    const own = burrow ? burrowObstacle(e, (ways[way] as (typeof ways)[number]).path.frame(e.s), burrow.theme, this.stage.assets) : null;
+    return own ?? this.scenery.obstacle(e);
+  }
+
   handle(event: FlightEvent): void {
-    this.actors.handle(event);
-    this.scenery.event?.(event, this.flight);
     const { flight } = this;
+    this.actors.handle(event);
+    this.chase.handle(event);
+    this.foes.handle(event, flight);
+    this.rival.handle(event, flight);
+    // What happens in a passage does not concern the level, which stands still meanwhile.
+    if (flight.way === 0 || event.type === 'door') this.scenery.event?.(event, flight);
     this.hero.root.getWorldPosition(this.v);
+    this.aura.handle(event, this.v, (id) => this.actors.entity(id));
     switch (event.type) {
+      case 'door':
+        this.change(event.secret);
+        break;
+      case 'chase':
+        if (event.phase === 'caught') this.shake = 1;
+        break;
+      case 'foe':
+        if (event.phase === 'parried' || event.phase === 'hit' || event.phase === 'down') this.shake = Math.max(this.shake, 0.6);
+        break;
+      case 'shield':
+        if (event.lost) this.shake = Math.max(this.shake, 0.5);
+        break;
       case 'echo':
+        this.dark?.call();
         G.uEcho.value.set(this.v.x, this.v.y, this.v.z, 0);
         G.uEchoPower.value = 1;
         this.shout = 1;
@@ -184,7 +252,7 @@ export class Show {
         if (event.landed) this.shake = Math.max(this.shake, 0.5);
         break;
       case 'cue':
-        this.scenery.cue(event.cue, flight);
+        if (flight.way === 0) this.scenery.cue(event.cue, flight);
         break;
       case 'learn':
         this.sparks.burst({ position: this.v, count: 24, colors: ['#ffe27a', '#ffffff'], spread: 7, size: 0.6, life: 1.2, shape: 1 }, G.uTime.value);
@@ -194,9 +262,41 @@ export class Show {
     }
   }
 
+  /** From the level into a passage or back: behind a curtain of light everything changes at once. */
+  private change(secret: number): void {
+    const { flight, iris } = this;
+    if (flight.way === this.way) return;
+    this.dark?.lift();
+    this.burrows[this.way - 1]?.leave();
+    this.way = flight.way;
+    const burrow = this.burrows[this.way - 1];
+    burrow?.enter();
+    this.scenery.group.visible = !burrow;
+    iris.fire((burrow ?? (this.burrows[secret] as Burrow)).theme);
+    // The camera goes on as if nothing had happened, and nothing leaves a trail from world to world.
+    this.snap = true;
+    G.uEchoPower.value = 0;
+  }
+
+  /** The passage behind a door that comes nearer is built bit by bit. */
+  private prepare(): void {
+    const { flight } = this;
+    if (this.way > 0 || this.burrows.length === 0) return;
+    const { entities } = flight;
+    for (let i = flight.first; i < entities.length; i++) {
+      const e = entities[i] as Entity;
+      if (e.s > flight.s + 330) return;
+      if (e.kind === 'door' && e.alive) {
+        this.burrows[e.secret]?.build();
+        return;
+      }
+    }
+  }
+
   /** `alpha` is the part of a simulation step that has passed since the last one. */
   update(dt: number, alpha: number): void {
     const { flight, stage, frame } = this;
+    this.prepare();
     const c = flight.challenge;
     const gentle = this.options.gentle ? 0.35 : 1;
     const sx = flight.x + flight.vx * STEP * alpha;
@@ -223,6 +323,7 @@ export class Show {
     G.uHeroPos.value.copy(this.v);
 
     // Trails.
+    if (this.snap) for (const r of [...this.tips, ...this.comet]) r.reset();
     for (let i = 0; i < 2; i++) {
       this.hero.wingTip(i, this.w);
       const tip = this.tips[i] as Ribbon;
@@ -299,8 +400,9 @@ export class Show {
     want.lookY -= sink;
     const quick = 1 - Math.exp(-dt * (6 - 3.6 * this.ease));
     const slow = 1 - Math.exp(-dt * 3.4);
-    for (const key of ['x', 'y', 'lookX', 'lookY'] as const) rig[key] += (want[key] - rig[key]) * (this.first ? 1 : quick);
+    for (const key of ['x', 'y', 'lookX', 'lookY'] as const) rig[key] += (want[key] - rig[key]) * (this.first || this.snap ? 1 : quick);
     for (const key of ['back', 'reach', 'fov', 'shift'] as const) rig[key] += (want[key] - rig[key]) * (this.first ? 1 : slow);
+    this.snap = false;
     this.roll = THREE.MathUtils.damp(this.roll, -flight.steerX * 0.09 * gentle, 4, dt);
     this.intro = Math.max(0, this.intro - dt / 3.4);
     const k = this.intro * this.intro * (3 - 2 * this.intro);
@@ -313,7 +415,8 @@ export class Show {
     const ly = rig.lookY;
     this.look.set(frame.px + frame.rx * lx + frame.ux * ly, frame.py + frame.ry * lx + frame.uy * ly, frame.pz + frame.rz * lx + frame.uz * ly);
     this.shake = Math.max(0, this.shake - dt * 2.3);
-    const j = this.shake * this.shake * 0.35 * gentle;
+    // What follows close behind makes everything tremble a little.
+    const j = (this.shake * this.shake * 0.35 + this.chase.power * 0.045) * gentle;
     const t = G.uTime.value;
     const camera = stage.camera;
     camera.position.copy(this.position).add(this.w.set(Math.sin(t * 47) * j, Math.sin(t * 53 + 1) * j, Math.sin(t * 41 + 2) * j));
@@ -336,10 +439,20 @@ export class Show {
       G.uEchoPower.value = 0.85;
     }
 
-    this.actors.update(dt, camera);
+    this.actors.update(dt, alpha, camera);
+    this.aura.update(dt, this.hero.root, camera);
+    this.chase.update(dt, this.v, camera);
+    this.foes.update(dt, flight, camera, c !== null && (this.aside || sideCard(c.task, camera.aspect)), alpha);
+    this.rival.update(dt, flight, alpha);
+    this.debris.update(t);
     this.flash.update(dt);
     this.flash2.update(dt);
-    this.scenery.update(dt, flight, camera);
+    this.iris.update(dt, camera, this.v);
+    this.dark?.lift();
+    const burrow = this.burrows[this.way - 1];
+    if (burrow) burrow.update(dt, flight, camera);
+    else this.scenery.update(dt, flight, camera);
+    this.dark?.lower(dt, flight, this.v, this.focus);
     stage.lamps.update(this.v);
 
     // Picture.
@@ -383,7 +496,11 @@ export class Show {
     const { stage } = this;
     this.scene.updateMatrixWorld();
     stage.renderer.setClearColor(this.background, 1);
-    if (stage.quality.shadows) {
+    if (this.way > 0) {
+      stage.post.render(this.scene, stage.camera);
+      return;
+    }
+    if (stage.quality.shadows && !this.options.dark) {
       this.v.copy(G.uHeroPos.value);
       flightAhead.set(0, 0, 0);
       stage.camera.getWorldDirection(flightAhead);
@@ -394,8 +511,16 @@ export class Show {
   }
 
   dispose(): void {
+    this.dark?.dispose();
+    for (const burrow of this.burrows) burrow.dispose();
     this.scenery.dispose();
     this.actors.dispose();
+    this.aura.dispose();
+    this.chase.dispose();
+    this.foes.dispose();
+    this.rival.dispose();
+    this.iris.dispose();
+    this.debris.dispose();
     freeGeometry(this.scene);
     this.stage.shadow.clear();
     this.stage.lamps.clear();

@@ -4,7 +4,9 @@
 
 tracks.json says for each track which take to `use` and roughly where the loop lies (`loop`:
 start and end in seconds, at bars that sound alike; see analyse.py). `then` continues with another
-take from a common chord on. This script
+take from a common chord on. `tune` plays a take so many semitones higher or lower, like a tape that
+runs faster or slower: for a key that goes better with the effects. `entrances` is for a take that
+never repeats itself: start and end are two entrances after a breath. This script
 
 1. aligns both places to the exact sample by comparing their rhythm and waveform,
 2. blends the last moments before the end into the music that leads to the start, and repeats the
@@ -22,10 +24,11 @@ from pathlib import Path
 
 import librosa
 import numpy as np
+import soxr
 from scipy import signal
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from analyse import tempo_of  # noqa: E402
+from analyse import beats_in_bar, tempo_of  # noqa: E402
 from synth import integrated, level_to, true_peak  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -37,12 +40,13 @@ LOUDNESS, CEILING = -18.0, -1.5
 BLEND, TAIL = 0.45, 1.2
 
 
-def load(path: Path) -> np.ndarray:
+def load(path: Path, speed: float = 1.0) -> np.ndarray:
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "2", "-ar", str(RATE), "pipe:1"],
         capture_output=True, check=True,
     ).stdout
-    return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+    x = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+    return x if speed == 1 else soxr.resample(x, RATE * speed, RATE, "VHQ")
 
 
 def pulse(onset: np.ndarray, begin: int, beats: int, period: float) -> float:
@@ -141,16 +145,20 @@ def seam_quality(y: np.ndarray, start: float, end: float) -> dict:
 
 
 def finish_track(track: dict) -> dict:
-    x = load(TAKES / f"dh-{track['id']}-{track['use']}.flac")
+    speed = 2 ** (track.get("tune", 0) / 12)
+    x = load(TAKES / f"dh-{track['id']}-{track['use']}.flac", speed)
     if "then" in track:
         then = track["then"]
         x = join(x, load(TAKES / f"dh-{track['id']}-{then['use']}.flac"), then["at"], then["from"], then["gain"])
-    begin = int(track.get("begin", 0) * RATE)
-    tempo = tempo_of(x.mean(axis=1), track["bpm"])
+    begin = int(track.get("begin", 0) / speed * RATE)
+    tempo = tempo_of(x.mean(axis=1), track["bpm"] * speed)
     report: dict = {"take": track["use"]}
     if "loop" in track:
-        start, end = track["loop"]
-        first, last, report["match"] = align(x, to_attack(x, start), end, tempo)
+        start, end = (seconds / speed for seconds in track["loop"])
+        if track.get("entrances"):
+            first, last = (int(to_attack(x, seconds) * RATE) for seconds in (start, end))
+        else:
+            first, last, report["match"] = align(x, to_attack(x, start), end, tempo)
         y = seamless(x, first, last)[begin:]
         first, last = first - begin, last - begin
         body = y[first:last]
@@ -175,11 +183,12 @@ def finish_track(track: dict) -> dict:
     )
     z = load(target)
     start, end = first / RATE, last / RATE
-    bars = round((end - start) * tempo / 240) if last else 0
+    beats = beats_in_bar(track)
+    bars = round((end - start) * tempo / 60 / beats) if last else 0
     report |= {
         "loopStart": round(start, 4), "loopEnd": round(end, 4), "duration": round(len(z) / RATE, 3),
         # The performance is a little off the tempo that was asked for; the loop knows the real one.
-        "bpm": round(240 * bars / (end - start), 2) if last else round(tempo, 2), "bars": bars,
+        "bpm": round(60 * beats * bars / (end - start), 2) if last else round(tempo, 2), "bars": bars,
         "lufs": round(integrated(z[first:last] if last else z, RATE), 2), "peak_dbtp": round(true_peak(z), 2),
         "bytes": target.stat().st_size, "kbps": round(target.stat().st_size * 8 / (len(z) / RATE) / 1000),
         "offset_samples": len(z) - len(y),
@@ -198,7 +207,7 @@ def main() -> None:
             continue
         finished[track["id"]] = finish_track(track)
         print(track["id"], json.dumps(finished[track["id"]]), flush=True)
-        store.write_text(json.dumps(finished, indent=2) + "\n", encoding="utf-8")
+        store.write_text(json.dumps(finished, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"music: {sum(item['bytes'] for item in finished.values()) / 1e6:.2f} MB")
 
 

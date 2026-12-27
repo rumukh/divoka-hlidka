@@ -1,44 +1,48 @@
 /**
- * Plays the whole world in real time through the real controls: a new pilot, the story, four levels
- * with four devices (keyboard, mouse, gamepad, touch), lessons, number pads, results, the finale, the
- * wardrobe and a reload. Some answers are wrong on purpose. Reports errors, frame times and memory and
- * saves pictures on the way.
- *   node tools/play.mjs [prefix] [--quality high] [--size 1920x1080] [--every 12] [--levels cave,pond]
- * Takes about a quarter of an hour. Needs the same preview server as tools/tour.mjs.
+ * Plays the world in real time through the real controls: a new pilot, the story, flights with four
+ * devices in turn (keyboard, mouse, gamepad, touch), lessons, number pads, results with all their good
+ * news, the ends of chapters, the finale, the wardrobe and a reload. Some answers are wrong on purpose.
+ * Reports errors, frame times and memory and saves pictures on the way.
+ *   node tools/play.mjs [prefix] [--quality high] [--size 1920x1080] [--every 12] [--levels cave,pond|all]
+ * A flight takes about six minutes, so all of them take an hour and a half; without `--levels` it is one of
+ * each chapter. tools/journey.mjs goes the same way in a few minutes, without the controls. Needs the same
+ * preview server as tools/tour.mjs.
  */
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { chromium } from 'playwright-core';
+import { address, LEVELS, levelsOf, openBrowser, option, pastNews, ready as started } from './common.mjs';
 
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
 const [width, height] = option('size', '1920x1080').split('x').map(Number);
 const prefix = args[0]?.startsWith('--') || !args[0] ? 'play' : args[0];
 const quality = option('quality', 'high');
 const every = Number(option('every', '12')) * 1000;
-const levels = option('levels', 'cave,pond,town,storm').split(',');
-const DEVICES = { cave: 'keyboard', pond: 'mouse', town: 'gamepad', storm: 'touch' };
+const levels = levelsOf('cave,mine,mill,castle,storm');
+/** Every flight has its device, and every chapter begins with another one. */
+const deviceOf = (id) => {
+  const i = LEVELS.indexOf(id);
+  return ['keyboard', 'mouse', 'gamepad', 'touch'][(i + Math.floor(i / 4)) % 4];
+};
 mkdirSync('.captures', { recursive: true });
 
-const browser = await chromium.launch({
-  channel: 'msedge',
-  headless: true,
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--enable-precise-memory-info'],
-});
+const browser = await openBrowser('--enable-precise-memory-info');
 const page = await browser.newPage({ viewport: { width, height } });
 let problems = 0;
 const problem = (text) => {
   problems++;
   console.log('PROBLEM', text);
 };
-page.on('console', (m) => m.type() === 'error' && problem(`console: ${m.text().slice(0, 500)}`));
-page.on('response', (r) => r.status() >= 400 && problem(`HTTP ${r.status()} ${r.url()}`));
+/** Pictures that are still being painted have a stand-in. */
+const missing = new Set();
+page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && problem(`console: ${m.text().slice(0, 500)}`));
+page.on('response', (r) => {
+  if (r.status() < 400) return;
+  if (/\/img\/[\w-]+\.webp$/.test(r.url())) missing.add(r.url().match(/([\w-]+)\.webp$/)[1]);
+  else problem(`HTTP ${r.status()} ${r.url()}`);
+});
 page.on('pageerror', (e) => problem(String(e.stack ?? e).slice(0, 900)));
-const ready = () => page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
+const ready = () => started(page);
 const wait = (ms) => page.waitForTimeout(ms);
 let picture = 0;
 const shot = async (name) => {
@@ -47,7 +51,6 @@ const shot = async (name) => {
   });
   await page.screenshot({ path: resolve('.captures', `${prefix}-${String(++picture).padStart(2, '0')}-${name}.png`) });
 };
-
 /** Runs in the page: turns the plans of the test bot into events of a real device. */
 function install() {
   const { game, Bot } = window;
@@ -261,7 +264,7 @@ function install() {
     }
     if (d.run !== run) {
       d.run = run;
-      d.bot = new Bot(run.flight);
+      d.bot = new Bot(run.flight, { explore: true });
       d.deltas = [];
       d.tasks = [];
       d.seen = null;
@@ -280,31 +283,60 @@ function install() {
   requestAnimationFrame(frame);
 }
 
-const page_ = () =>
-  page.evaluate(() => {
-    const last = document.querySelector('.story .page:last-child');
-    return last ? last.style.backgroundImage.match(/story-[a-z]+-\d/)?.[0] : null;
-  });
+const words = () => page.evaluate(() => document.querySelector('.screen.story .words')?.textContent ?? null);
+const page_ = () => page.evaluate(() => document.querySelector('.story .page:last-child')?.style.backgroundImage.match(/story-[\w-]+/)?.[0] ?? null);
 /** Turns the pages of a story with one press each and checks that every press turns one page. */
-const story = async (name, turn) => {
+const story = async (pictures, turn) => {
   await page.waitForSelector('.screen.story', { timeout: 60000 });
   await wait(900);
-  for (let i = 1; i <= 4; i++) {
+  for (const [i, wanted] of pictures.entries()) {
     const now = await page_();
-    if (now !== `story-${name}-${i}`) problem(`${name}: page ${i} expected, ${now} shown`);
-    await shot(`story-${name}-${i}`);
+    if (now !== wanted) problem(`story: ${wanted} expected on page ${i + 1}, ${now} shown`);
+    await shot(`${wanted}${pictures.indexOf(wanted) === i ? '' : '-more'}`);
+    const before = await words();
     await turn();
     await wait(600);
+    if (before !== null && (await words()) === before) problem(`story: page ${i + 1} (${wanted}) was not turned`);
   }
-  if ((await page_()) !== null) problem(`${name}: still open after the last page`);
+  if ((await words()) !== null) problem(`story: still open after ${pictures.at(-1)}`);
 };
 const lessonStep = () =>
   page.evaluate(() => {
     const lesson = document.querySelector('.lesson');
     return lesson && window.game.run?.lesson ? { step: lesson.querySelectorAll('.dots .on').length, all: lesson.querySelectorAll('.dots i').length } : null;
   });
+/** Presses the chosen button with the device in use, as a player would. */
+const go = async (device) => {
+  if (device === 'keyboard') await page.keyboard.press('Enter');
+  else if (device === 'gamepad') await page.evaluate(() => window.driver.button(0));
+  else {
+    const at = await page.evaluate(() => {
+      const button = document.querySelector('.screen.story .ctl:not(.top) button') ?? document.querySelector('.results .go .gold') ?? document.querySelector('.results .go [data-more]') ?? document.querySelector('.screen .btn.gold');
+      const r = button?.getBoundingClientRect();
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    });
+    if (at) await page.mouse.click(at.x, at.y);
+  }
+};
+/** Through the results and all good news. With `gold` the last press goes on to what comes next. */
+const hear = async (device) => {
+  const cards = [];
+  for (let i = 0; i < 40 && (await page.locator('.results [data-more]').count()); i++) {
+    await wait(i === 0 ? 2600 : 900);
+    const card = await page.evaluate(() => document.querySelector('.card-of')?.className.replace(/panel|card-of/g, '').trim() ?? null);
+    if (card) {
+      if (!cards.includes(card)) await shot(`news-${card}`);
+      cards.push(card);
+    }
+    // The gold button of a card does something else than going on.
+    if (device === 'mouse' || device === 'touch') await page.locator('.results [data-more]').click();
+    else await go(device);
+  }
+  await wait(500);
+  return cards;
+};
 
-await page.goto(option('base', 'http://127.0.0.1:4342/?debug'), { timeout: 180000 });
+await page.goto(address(), { timeout: 180000 });
 await ready();
 await wait(1500);
 await page.evaluate(install);
@@ -313,30 +345,30 @@ await page.fill('input[type=text]', 'Blesk');
 await page.locator('.furs button').nth(1).click();
 await wait(700);
 await page.locator('.screen .btn.gold').first().click();
-await story('intro', () => page.keyboard.press('Space'));
+await story([1, 2, 3, 4].map((n) => `story-intro-${n}`), () => page.keyboard.press('Space'));
 await page.evaluate((q) => {
   const { game } = window;
   game.saves.pilot.settings.quality = q;
   game.saves.save();
 }, quality);
 
-const started = Date.now();
+const began_ = Date.now();
+let last = null;
 for (const level of levels) {
-  const device = DEVICES[level];
+  const device = deviceOf(level);
   const clicked = Date.now();
-  if (level !== levels[0] || level !== 'cave') {
-    // The next level is started from the results; anything else through the map.
-    const next = page.locator('.results .btn.gold');
-    if (await next.count()) await next.click();
-    else {
-      // The story has opened the cave by itself.
-      await page.waitForFunction(() => window.game.run && !window.game.busy, null, { timeout: 180000 });
-      await page.evaluate((id) => {
+  const follows = last ? LEVELS.indexOf(level) === LEVELS.indexOf(last) + 1 : level === 'cave';
+  if (!follows) {
+    // Not the next flight of the journey: straight there, as if everything before it had been flown.
+    await page.waitForFunction(() => !window.game.busy, null, { timeout: 180000 });
+    await page.evaluate(
+      ({ id, before }) => {
         const { game } = window;
-        for (const before of ['cave', 'pond', 'town']) if (before !== id) game.saves.pilot.levels[before] ??= { plays: 1, best: 1, medal: 1, gems: 0 };
+        for (const other of before) game.saves.pilot.levels[other] ??= { plays: 1, best: 1, medal: 1, gems: 0, badges: [], secret: false, modes: [], air: 0 };
         game.launch(id);
-      }, level);
-    }
+      },
+      { id: level, before: LEVELS.slice(0, LEVELS.indexOf(level)) },
+    );
   }
   await page.waitForFunction((id) => window.game.run?.id === id && !window.game.busy && !window.game.run.booked, level, { timeout: 180000 });
   const loading = Date.now() - clicked;
@@ -347,11 +379,12 @@ for (const level of levels) {
   let lessons = 0;
   const tips = new Set();
   const blanks = new Set();
+  const bars = new Set();
   let paused = false;
   const began = Date.now();
   for (;;) {
     await wait(250);
-    const state = await page.evaluate(() => ({ story: !!document.querySelector('.screen.story'), results: !!document.querySelector('.results'), s: window.game.run?.flight.s, challenge: !!window.game.run?.flight.challenge, tip: document.querySelector('.tip')?.textContent, blank: [...document.querySelectorAll('.hud .key')].find((k) => !k.textContent.trim())?.parentElement.textContent, problems: window.driver.problems.splice(0) }));
+    const state = await page.evaluate(() => ({ story: !!document.querySelector('.screen.story'), results: !!document.querySelector('.results'), s: window.game.run?.flight.s, challenge: !!window.game.run?.flight.challenge, tip: document.querySelector('.tip')?.textContent, bar: document.querySelector('.gauge-of')?.className.replace('gauge-of', '').trim().split(' ')[0] ?? null, blank: [...document.querySelectorAll('.hud .key')].find((k) => !k.textContent.trim())?.parentElement.textContent, problems: window.driver.problems.splice(0) }));
     for (const p of state.problems) problem(`${level}: ${p}`);
     if (state.tip !== undefined && !tips.has(state.tip)) {
       tips.add(state.tip);
@@ -360,6 +393,11 @@ for (const level of levels) {
     if (state.blank !== undefined && !blanks.has(state.blank)) {
       blanks.add(state.blank);
       problem(`${level}: an empty key next to "${state.blank}" (${device})`);
+    }
+    if (state.bar && !bars.has(state.bar) && !state.challenge) {
+      bars.add(state.bar);
+      await wait(1200);
+      await shot(`${level}-${state.bar}`);
     }
     if (state.story || state.results) break;
     const before = await lessonStep();
@@ -392,57 +430,76 @@ for (const level of levels) {
       lastShot = Date.now();
       await shot(level);
     }
-    if (Date.now() - began > 600000) {
-      problem(`${level} was not finished in 10 minutes`);
+    if (Date.now() - began > 900000) {
+      problem(`${level} was not finished in 15 minutes`);
       break;
     }
   }
   const seconds = Math.round((Date.now() - began) / 1000);
-  if (level === 'storm' && (await page.locator('.screen.story').count())) {
-    await page.evaluate(() => {
-      window.driver.device = 'gamepad';
-    });
-    await story('outro', () => page.evaluate(() => window.driver.button(0)));
-  }
-  await page.waitForSelector('.results', { timeout: 60000 });
-  await wait(2800);
-  await shot(`${level}-results`);
   const report = await page.evaluate(() => {
     const { game, driver } = window;
     const list = [...driver.deltas].sort((a, b) => a - b);
     const at = (share) => list[Math.min(list.length - 1, Math.floor(list.length * share))]?.toFixed(1);
     const { info } = game.stage.renderer;
-    const result = game.run.flight.result();
+    const { flight } = game.run;
+    const result = flight.result();
     return {
       frames: `${list.length} frames, median ${at(0.5)} ms, 95 % under ${at(0.95)} ms, 99 % under ${at(0.99)} ms, longest ${at(1)} ms, over 25 ms: ${((100 * list.filter((v) => v > 25).length) / list.length).toFixed(1)} %`,
       picture: `${game.stage.renderer.domElement.width}x${game.stage.renderer.domElement.height}`,
       memory: `${Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576)} MB heap, ${info.memory.geometries} geometries, ${info.memory.textures} textures, ${info.programs.length} programs`,
       tasks: driver.tasks.map((t) => `${t.mechanic}:${t.skill}${t.c.wrong ? ` (${t.c.wrong} wrong${t.c.solved ? ', solved together' : ''})` : ''}`),
-      result: { points: result.points, share: (result.points / result.par).toFixed(2), medal: result.medal, firstTry: `${result.firstTry}/${result.answers}`, bugs: `${result.bugs}/${result.bugsTotal}`, crashes: result.crashes, dust: game.saves.pilot.dust },
+      result: { points: result.points, share: (result.points / result.par).toFixed(2), medal: result.medal, firstTry: `${result.firstTry}/${result.answers}`, bugs: `${result.bugs}/${result.bugsTotal}`, crashes: result.crashes, stings: result.stings, gems: result.gems, secret: result.secrets.length, air: Math.round(result.air), dust: game.saves.pilot.dust },
     };
   });
+  if (level === 'storm' && (await page.locator('.screen.story').count())) {
+    await page.evaluate(() => {
+      window.driver.device = 'gamepad';
+    });
+    await story([1, 2, 3, 4].map((n) => `story-outro-${n}`), () => page.evaluate(() => window.driver.button(0)));
+    await page.evaluate((name) => {
+      window.driver.device = name;
+    }, device);
+  }
+  await page.waitForSelector('.results', { timeout: 60000 });
+  const cards = await hear(device);
+  await shot(`${level}-results`);
   console.log(`\n${level} with ${device}: loaded in ${(loading / 1000).toFixed(1)} s, played ${seconds} s, ${lessons} lessons`);
   console.log(`  ${report.frames} (${report.picture})`);
   console.log(`  ${report.memory}`);
   console.log(`  ${JSON.stringify(report.result)}`);
   console.log(`  ${report.tasks.join(', ')}`);
+  console.log(`  good news: ${cards.join(', ') || 'none'}${bars.size ? `; instruments: ${[...bars].join(', ')}` : ''}`);
   if (tips.size) console.log(`  tips: ${[...tips].join(' | ')}`);
   else if (level === 'cave') problem('cave: nobody was told how to steer');
+  last = level;
+  if (level === levels.at(-1)) break;
+  // On through the gold button; the last flight of a chapter ends with a page of the story.
+  await go(device);
+  await wait(500);
+  const chapter = { mine: 'cave', deep: 'pond', castle: 'town' }[level];
+  if (chapter) await story([`story-chapter-${chapter}`, `story-chapter-${chapter}`], () => go(device));
 }
 
 // Home, wardrobe, star map; then a reload.
-await page.locator('.results .btn.ghost').first().click();
+await page.locator('.results .go .btn').first().click();
+await wait(700);
+if (await page.locator('.screen.story').count()) await page.locator('.story .ctl.top button').click();
 await wait(2500);
+await pastNews(page);
 await shot('home');
-const before = await page.evaluate(() => {
-  const { game } = window;
-  return { dust: game.saves.pilot.dust, stars: game.starCount(), geometries: game.stage.renderer.info.memory.geometries, textures: game.stage.renderer.info.memory.textures };
-});
-await page.getByRole('button', { name: /Hvězdná mapa/ }).click();
+const count = () =>
+  page.evaluate(() => {
+    const { game } = window;
+    const { pilot } = game.saves;
+    const stars = Object.values(pilot.learn?.skills ?? {}).reduce((sum, s) => sum + s.stars[1] + s.stars[2] + s.stars[3], 0);
+    return { dust: pilot.dust, neck: pilot.look.neck, stars, levels: pilot.levels, pilots: game.saves.data.pilots.length, geometries: game.stage.renderer.info.memory.geometries, textures: game.stage.renderer.info.memory.textures };
+  });
+const before = await count();
+await page.locator('.home [data-corner="stars"]').click();
 await wait(900);
 await shot('stars');
 await page.click('[data-back]');
-await page.getByRole('button', { name: /Šatna/ }).click();
+await page.locator('.home [data-corner="wardrobe"]').click();
 await wait(700);
 await page.getByRole('button', { name: /^Na krk$/ }).click();
 await wait(300);
@@ -455,15 +512,16 @@ await wait(1400);
 await shot('bought');
 await page.click('[data-back]');
 await wait(400);
-const saved = await page.evaluate(() => ({ dust: window.game.saves.pilot.dust, neck: window.game.saves.pilot.look.neck }));
+const saved = await count();
 await page.reload({ timeout: 180000 });
 await ready();
 await wait(1500);
-const again = await page.evaluate(() => ({ dust: window.game.saves.pilot.dust, neck: window.game.saves.pilot.look.neck, stars: window.game.starCount(), levels: window.game.saves.pilot.levels, pilots: window.game.saves.data.pilots.length }));
+const again = await count();
 if (again.dust !== saved.dust || again.neck !== saved.neck || again.stars !== before.stars) problem(`progress changed by a reload: ${JSON.stringify({ before, saved, again })}`);
 await shot('after-reload');
-console.log(`\nafter ${Math.round((Date.now() - started) / 60000)} minutes: ${before.stars} stars, ${before.dust} stardust; bought ${saved.neck}; ${before.geometries} geometries and ${before.textures} textures on the title screen`);
+console.log(`\nafter ${Math.round((Date.now() - began_) / 60000)} minutes: ${before.stars} stars, ${before.dust} stardust; bought ${saved.neck}; ${before.geometries} geometries and ${before.textures} textures on the title screen`);
 console.log(`levels ${JSON.stringify(again.levels)}`);
+if (missing.size) console.log(`pictures that are not there yet: ${[...missing].join(', ')}`);
 console.log(`problems: ${problems}`);
 await browser.close();
 process.exitCode = problems > 0 ? 1 : 0;

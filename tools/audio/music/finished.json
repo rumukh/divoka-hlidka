@@ -149,5 +149,299 @@
     "bytes": 471302,
     "kbps": 158,
     "offset_samples": 0
+  },
+  "grove": {
+    "take": 3101,
+    "match": {
+      "rhythm": 0.52,
+      "waveform": 0.728,
+      "moved_ms": -76.7
+    },
+    "loopStart": 11.4391,
+    "loopEnd": 126.6633,
+    "duration": 127.863,
+    "bpm": 124.97,
+    "bars": 80,
+    "lufs": -17.98,
+    "peak_dbtp": -6.43,
+    "bytes": 1759495,
+    "kbps": 110,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.64,
+      "step_ratio": 0.18,
+      "tail_match": 0.9991
+    }
+  },
+  "mine": {
+    "take": 3301,
+    "match": {
+      "rhythm": 0.886,
+      "waveform": 0.473,
+      "moved_ms": -21.2
+    },
+    "loopStart": 8.5406,
+    "loopEnd": 119.9688,
+    "duration": 121.169,
+    "bpm": 112.0,
+    "bars": 52,
+    "lufs": -17.95,
+    "peak_dbtp": -3.08,
+    "bytes": 1894587,
+    "kbps": 125,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.98,
+      "step_ratio": 0.12,
+      "tail_match": 0.9908
+    }
+  },
+  "market": {
+    "take": 3601,
+    "match": {
+      "rhythm": 0.398,
+      "waveform": 0.537,
+      "moved_ms": -61.6
+    },
+    "loopStart": 11.3798,
+    "loopEnd": 114.5784,
+    "duration": 115.778,
+    "bpm": 167.44,
+    "bars": 72,
+    "lufs": -17.95,
+    "peak_dbtp": -4.62,
+    "bytes": 1587161,
+    "kbps": 110,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.79,
+      "step_ratio": 0.34,
+      "tail_match": 0.9718
+    }
+  },
+  "duel": {
+    "take": 4101,
+    "match": {
+      "rhythm": 0.431,
+      "waveform": 0.195,
+      "moved_ms": -70.9
+    },
+    "loopStart": 36.3189,
+    "loopEnd": 130.2291,
+    "duration": 131.429,
+    "bpm": 138.0,
+    "bars": 54,
+    "lufs": -17.97,
+    "peak_dbtp": -4.84,
+    "bytes": 1941584,
+    "kbps": 118,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.98,
+      "step_ratio": 0.27,
+      "tail_match": 0.9882
+    }
+  },
+  "chase": {
+    "take": 4201,
+    "match": {
+      "rhythm": 0.762,
+      "waveform": 0.373,
+      "moved_ms": -26.7
+    },
+    "loopStart": 9.8061,
+    "loopEnd": 127.0233,
+    "duration": 128.223,
+    "bpm": 171.99,
+    "bars": 84,
+    "lufs": -17.95,
+    "peak_dbtp": -2.05,
+    "bytes": 1774463,
+    "kbps": 111,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.93,
+      "step_ratio": 0.24,
+      "tail_match": 0.9868
+    }
+  },
+  "patrol": {
+    "take": 4301,
+    "match": {
+      "rhythm": 0.47,
+      "waveform": 0.269,
+      "moved_ms": -15.9
+    },
+    "loopStart": 7.8515,
+    "loopEnd": 117.9141,
+    "duration": 119.114,
+    "bpm": 122.11,
+    "bars": 56,
+    "lufs": -17.96,
+    "peak_dbtp": -2.87,
+    "bytes": 1612510,
+    "kbps": 108,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.98,
+      "step_ratio": 0.39,
+      "tail_match": 0.995
+    }
+  },
+  "river": {
+    "take": 3212,
+    "match": {
+      "rhythm": 0.646,
+      "waveform": 0.258,
+      "moved_ms": -77.9
+    },
+    "loopStart": 6.7792,
+    "loopEnd": 116.4921,
+    "duration": 117.692,
+    "bpm": 140.0,
+    "bars": 64,
+    "lufs": -17.96,
+    "peak_dbtp": -4.14,
+    "bytes": 1671453,
+    "kbps": 114,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.99,
+      "step_ratio": 0.48,
+      "tail_match": 0.9905
+    }
+  },
+  "reeds": {
+    "take": 3411,
+    "match": {
+      "rhythm": 0.639,
+      "waveform": 0.54,
+      "moved_ms": -24.4
+    },
+    "loopStart": 10.9656,
+    "loopEnd": 126.1656,
+    "duration": 127.366,
+    "bpm": 100.0,
+    "bars": 48,
+    "lufs": -17.96,
+    "peak_dbtp": -6.29,
+    "bytes": 1699721,
+    "kbps": 107,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.95,
+      "step_ratio": 0.26,
+      "tail_match": 0.9948
+    }
+  },
+  "clock": {
+    "take": 3711,
+    "match": {
+      "rhythm": 0.342,
+      "waveform": 0.456,
+      "moved_ms": -90.0
+    },
+    "loopStart": 11.1195,
+    "loopEnd": 145.37,
+    "duration": 146.57,
+    "bpm": 117.99,
+    "bars": 66,
+    "lufs": -17.98,
+    "peak_dbtp": -4.46,
+    "bytes": 2123395,
+    "kbps": 116,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.56,
+      "step_ratio": 0.74,
+      "tail_match": 0.991
+    }
+  },
+  "castle": {
+    "take": 3811,
+    "match": {
+      "rhythm": 0.609,
+      "waveform": 0.502,
+      "moved_ms": -99.8
+    },
+    "loopStart": 42.9192,
+    "loopEnd": 138.1502,
+    "duration": 139.35,
+    "bpm": 126.01,
+    "bars": 50,
+    "lufs": -17.94,
+    "peak_dbtp": -5.38,
+    "bytes": 1727882,
+    "kbps": 99,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.97,
+      "step_ratio": 0.37,
+      "tail_match": 0.9775
+    }
+  },
+  "isles": {
+    "take": 3911,
+    "match": {
+      "rhythm": 0.191,
+      "waveform": 0.44,
+      "moved_ms": 65.1
+    },
+    "loopStart": 17.4597,
+    "loopEnd": 121.3051,
+    "duration": 122.505,
+    "bpm": 104.0,
+    "bars": 45,
+    "lufs": -17.98,
+    "peak_dbtp": -4.37,
+    "bytes": 1673948,
+    "kbps": 109,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.99,
+      "step_ratio": 1.03,
+      "tail_match": 0.9983
+    }
+  },
+  "mill": {
+    "take": 3521,
+    "match": {
+      "rhythm": 0.807,
+      "waveform": 0.439,
+      "moved_ms": -22.1
+    },
+    "loopStart": 8.0462,
+    "loopEnd": 121.0534,
+    "duration": 122.254,
+    "bpm": 118.93,
+    "bars": 56,
+    "lufs": -17.98,
+    "peak_dbtp": -1.8,
+    "bytes": 1614828,
+    "kbps": 106,
+    "offset_samples": 33,
+    "seam": {
+      "flux_rank": 0.97,
+      "step_ratio": 0.11,
+      "tail_match": 0.9928
+    }
+  },
+  "thunder": {
+    "take": 4031,
+    "loopStart": 12.9958,
+    "loopEnd": 129.1001,
+    "duration": 130.3,
+    "bpm": 150.9,
+    "bars": 73,
+    "lufs": -17.97,
+    "peak_dbtp": -2.04,
+    "bytes": 2042078,
+    "kbps": 125,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.92,
+      "step_ratio": 0.25,
+      "tail_match": 0.9965
+    }
   }
 }

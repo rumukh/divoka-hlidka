@@ -10,12 +10,14 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright-core';
 
+import { impatient, openAll, pastNews } from './common.mjs';
+
 const args = process.argv.slice(2);
 const prefix = args[0]?.startsWith('--') || !args[0] ? 'trouble' : args[0];
 const base = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'http://127.0.0.1:4342/?debug';
 mkdirSync('.captures', { recursive: true });
 // Unlike in a real browser, pages are normally not kept for the back button here.
-const browser = await chromium.launch({ channel: 'msedge', headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'], args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+const browser = impatient(await chromium.launch({ channel: 'msedge', headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'], args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] }));
 let problems = 0;
 const expect = (what, fine, more = '') => {
   if (!fine) problems++;
@@ -37,14 +39,7 @@ const enter = async (page) => {
   await page.fill('input[type=text]', 'Blesk');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(500);
-  await page.evaluate(() => {
-    const { game } = window;
-    const p = game.saves.pilot;
-    p.seen.push('intro');
-    const done = { plays: 1, best: 1, medal: 1, gems: 0 };
-    p.levels = { cave: { ...done }, pond: { ...done }, town: { ...done } };
-    game.saves.save();
-  });
+  await openAll(page);
   await page.reload();
   await ready(page);
 };
@@ -167,6 +162,7 @@ const flying = (page, ms = 30000) => page.waitForFunction(() => window.game.run 
   await ready(other);
   await page.evaluate(() => window.game.launch('cave'));
   await flying(page);
+  const dust = await other.evaluate(() => window.game.saves.pilot.dust);
   const hide = (value) =>
     page.evaluate((hidden) => {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
@@ -176,33 +172,37 @@ const flying = (page, ms = 30000) => page.waitForFunction(() => window.game.run 
   await other.evaluate(() => {
     const { game } = window;
     game.saves.pilot.dust += 500;
-    game.saves.pilot.levels.pond = { plays: 3, best: 4000, medal: 3, gems: 2 };
+    Object.assign(game.saves.pilot.levels.pond, { plays: 3, best: 4000, medal: 3, gems: 2 });
     game.saves.save();
   });
   await page.waitForTimeout(600);
   expect('a hidden tab stays as it is while another one is played', await page.evaluate(() => window.game.run !== null));
   await hide(false);
+  await page.waitForSelector('.screen.home, .screen.results', { timeout: 15000 }).catch(() => undefined);
+  await pastNews(page);
   const home = await page.waitForSelector('.screen.home', { timeout: 15000 }).then(() => true, () => false);
-  const purse = home ? await page.locator('.purse').first().innerText() : '';
-  expect('seen again, it shows what was earned in the other one', /500/.test(purse), purse.trim());
+  const shown = async (p) => Number((await p.locator('.purse').first().innerText()).replace(/\D/g, ''));
+  const purse = home ? await shown(page) : 0;
+  expect('seen again, it shows what was earned in the other one', purse >= dust + 500, `${dust}, then ${purse}`);
   await page.evaluate(() => {
     const { game } = window;
     game.saves.pilot.settings.gentle = true;
     game.saves.save();
   });
   await other.waitForTimeout(600);
-  const kept = await other.evaluate(() => {
+  const kept = await other.evaluate((least) => {
     const p = window.game.saves.pilot;
-    return p.dust === 500 && p.levels.pond.medal === 3 && p.settings.gentle && localStorage.getItem('divoka-hlidka/v1').includes('4000');
-  });
+    return p.dust >= least && p.levels.pond.medal === 3 && p.settings.gentle && localStorage.getItem('divoka-hlidka/v1').includes('4000');
+  }, dust + 500);
   expect('and neither tab wipes out what the other one has saved', kept);
   await page.goto(new URL('img/keyart.webp', base).href);
-  await other.evaluate(() => {
+  const more = await other.evaluate(() => {
     window.game.saves.pilot.dust += 40;
     window.game.saves.save();
+    return window.game.saves.pilot.dust;
   });
   await page.goBack();
-  const back = await page.waitForFunction(() => /540/.test(document.querySelector('.purse')?.textContent ?? ''), null, { timeout: 60000 }).then(() => true, () => false);
+  const back = await page.waitForFunction((n) => Number(document.querySelector('.purse')?.textContent.replace(/\D/g, '')) === n, more, { timeout: 60000 }).then(() => true, () => false);
   expect('the back button brings the newest state, too', back);
   await other.evaluate(() => window.game.saves.remove(window.game.saves.pilot.id));
   expect('when all players are removed in one tab, the other one welcomes a newcomer', await page.waitForSelector('input[type=text]', { timeout: 15000 }).then(() => true, () => false));

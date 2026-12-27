@@ -1,74 +1,73 @@
 import * as THREE from 'three';
 
-import { pentatonic, semitones, Sound } from '../audio/sound';
-import { Flight, STEP } from '../game/flight';
+import { Sound } from '../audio/sound';
+import { Random } from '../core/rng';
+import { Flight, type Snapshot, STEP } from '../game/flight';
 import { LEVELS } from '../game/levels';
-import type { HeroLook } from '../game/looks';
-import { LOOK_ITEMS } from '../game/looks';
-import type { FlightEvent, FlightInput, LevelDef, LevelId } from '../game/types';
-import { LEVEL_IDS } from '../game/types';
+import { CALM, type ModeId, MODES, type Setup, setUp } from '../game/modes';
+import type { Patrol } from '../game/patrol';
+import { measure } from '../game/progress';
+import { chapterOf, CHAPTERS, type FlightEvent, type FlightInput, type HeroId, type LevelId } from '../game/types';
 import { emptyLearnState, Learner, SKILL_INFO, SKILLS, toSpeech } from '../learn';
 import type { LearnEvent, SkillId, Task, Text } from '../learn/types';
-import { Random } from '../core/rng';
-import { bookFlight, levelOpen, moonlight, newPilot, type Pilot, SaveStore, today } from '../save/save';
-import { url } from '../view/assets';
+import { bookFlight, bookPatrol, learn, levelOpen, lookOf, moonlight, newPilot, type News, nextLevel, patrolOpen, perksOf, type Pilot, SaveStore, settle, today } from '../save/save';
+import { albumScreen } from '../ui/album';
+import { briefingScreen, OMEN_SIGNS, patrolScreen } from '../ui/briefing';
+import { head, NAMES } from '../ui/cast';
+import { loadAgain, uprightNote } from '../ui/cover';
+import { crewScreen } from '../ui/crew';
+import { choosable, h, icon, moveFocus } from '../ui/dom';
+import { modeIcon } from '../ui/drawings';
+import { featsScreen } from '../ui/feats';
+import { Hud } from '../ui/hud';
+import { mapScreen } from '../ui/map';
+import { type CardHooks, newsScreen, resultsScreen } from '../ui/results';
+import { schoolScreen } from '../ui/school';
+import { loadPictures, newPilotScreen, parentGate, parentsScreen, pauseScreen, pilotsScreen, restScreen, settingsScreen, type SkillView, starMapScreen, type StoryPage, storyScreen, titleScreen } from '../ui/screens';
+import { lang, setLang, t, tr } from '../ui/strings';
+import { wardrobeScreen } from '../ui/wardrobe';
 import { Home } from '../view/home';
-import { modelsOf, sceneryOf } from '../view/scenes';
+import { modelsOf, sceneryFor } from '../view/scenes';
 import { Show } from '../view/show';
 import { type QualityLevel, Stage } from '../view/stage';
-import { choosable, h, moveFocus } from '../ui/dom';
-import { Hud } from '../ui/hud';
-import {
-  learnNews,
-  levelsScreen,
-  loadAgain,
-  loadPictures,
-  newPilotScreen,
-  parentGate,
-  parentsScreen,
-  pauseScreen,
-  pilotsScreen,
-  resultsScreen,
-  restScreen,
-  settingsScreen,
-  type SkillView,
-  starMapScreen,
-  storyScreen,
-  titleScreen,
-  uprightNote,
-  wardrobeScreen,
-} from '../ui/screens';
-import { lang, setLang, t, tr } from '../ui/strings';
 import { cardLevel, cardName, recalledGear, rememberGear } from './card';
 import { type Action, type Device, Input } from './input';
+import { addNews, breakOff, cards, type Corner, corners, goodsKey, isNew, looked, modeOpen, newGoods, noNews, onward, patrolFor, type Standing, standing, starsLooked, waiting } from './journey';
 import { firstGear, type Gear, GEARS, Pace } from './pace';
+import { Soundtrack } from './soundtrack';
 import { LINES, Speaker } from './speaker';
 
-/** Everything between the browser and the parts of the game: screens, flights, sounds, saving. */
+/** Everything between the browser and the parts of the game: screens, flights, saving. */
 
-const face = (who: string): string => url(`img/face-${who}.webp`);
-const NAMES: Record<string, Text> = {
-  echo: { cs: 'Babička Echo', en: 'Grandma Echo' },
-  jiskra: { cs: 'Jiskra', en: 'Jiskra' },
-  komarula: { cs: 'Hraběnka Komárula', en: 'Countess Komárula' },
-  kapitan: { cs: 'Kapitán', en: 'Captain' },
-};
+/** What is about to be flown: a flight of the map or the patrol of a night. */
+interface Plan extends Setup {
+  id: LevelId | 'patrol';
+  mode: ModeId;
+  patrol: Patrol | null;
+  /** Where it goes on, if it was broken off. */
+  from: Snapshot | null;
+}
 
-interface Run {
-  id: LevelId;
-  level: LevelDef;
+interface Run extends Plan {
   flight: Flight;
   show: Show;
   hud: Hud;
+  track: Soundtrack;
   learner: Learner;
-  news: LearnEvent[];
+  /** The night in which it began. */
+  night: number;
+  /** What the learning core had to say, what has been won on the way, and how things stood before. */
+  learned: LearnEvent[];
+  news: News;
+  before: Standing;
+  /** Most tasks in a row solved at the first try. */
+  streak: number;
   lesson: { next(): void } | null;
   /** Seconds since the end of the flight. */
   over: number;
   /** The result has been counted. */
   booked: boolean;
   clock: number;
-  lastTarget: number;
 }
 
 export class Game {
@@ -89,18 +88,19 @@ export class Game {
   private readonly card = cardName();
   private readonly pace = new Pace(recalledGear(this.card) ?? firstGear(cardLevel(this.card)));
   private storyNext: (() => void) | null = null;
-  /** From this moment on a story covers the whole picture, and nothing behind it has to be drawn. */
+  /** From this moment on a page covers the whole picture, and nothing behind it has to be drawn. */
   private covered = Infinity;
   /** Another tab has saved, and this one does not show it yet. */
   private stale = false;
   private busy = false;
+  /** Won, but not told yet: by a flight that was left early, or by an old save. */
+  private untold = noNews();
 
   constructor(root: HTMLElement) {
     const canvas = h('canvas', { id: 'view' });
     this.ui = h('div', { id: 'ui' });
     root.append(canvas, this.ui);
-    const pilot = this.saves.pilot;
-    setLang(pilot?.settings.lang ?? (navigator.language.startsWith('cs') || navigator.language.startsWith('sk') ? 'cs' : 'cs'));
+    setLang(this.saves.pilot?.settings.lang ?? 'cs');
     root.append(uprightNote());
     this.stage = new Stage(canvas, this.chosen ?? (GEARS[this.pace.gear] as Gear).level);
     this.adjust();
@@ -206,9 +206,7 @@ export class Game {
     };
     const { assets } = this.stage;
     await Promise.all([this.stage.loadCore(), assets.group('trees'), assets.group('town'), this.fonts()]);
-    this.home = new Home(this.stage, this.saves.pilot?.look ?? newPilot('').look);
-    this.home.wantPhase = moonlight(this.saves.pilot);
-    this.home.update(0.016);
+    this.home = this.settleIn();
     await this.compile(this.home.scene);
     this.home.render();
     if (bar) bar.style.width = '100%';
@@ -223,9 +221,32 @@ export class Game {
     loading.classList.add('gone');
     setTimeout(() => loading.remove(), 800);
     if (this.saves.data.pilots.length === 0) this.openNewPilot(true);
-    else this.openTitle(true);
-    const intro = this.saves.pilot?.seen.includes('intro') ? [] : this.pages('intro').map((p) => p.picture);
-    loadPictures([...intro, ...LEVEL_IDS.map((id) => `level-${id}.webp`), ...['echo', 'jiskra', 'kapitan', 'komarula'].map((who) => `face-${who}.webp`)]);
+    else {
+      this.adopt();
+      this.openTitle(true);
+    }
+    this.lookAhead();
+  }
+
+  /** The scene behind the menus, with the bat that flies now. */
+  private settleIn(): Home {
+    const { pilot } = this.saves;
+    const home = pilot ? new Home(this.stage, lookOf(pilot), pilot.bat) : new Home(this.stage, newPilot('').look);
+    home.wantPhase = moonlight(pilot);
+    home.update(0.016);
+    return home;
+  }
+
+  /** Only what will be seen next is loaded ahead: the story, the faces, the landscape of the present chapter. */
+  private lookAhead(): void {
+    const { pilot } = this.saves;
+    const next = pilot && measure(pilot, 'levels') > 0 ? (nextLevel(pilot) ?? 'storm') : null;
+    const chapter = CHAPTERS.find((c) => next && c.levels.includes(next));
+    loadPictures([
+      ...(pilot?.seen.includes('intro') ? [] : this.pages('intro').map((p) => p.picture)),
+      ...['echo', 'jiskra', 'kapitan', 'komarula'].map((who) => `face-${who}`),
+      ...(chapter ? [`chapter-${chapter.id}`, ...chapter.levels.map((id) => `level-${id}`)] : []),
+    ]);
   }
 
   private async fonts(): Promise<void> {
@@ -275,7 +296,7 @@ export class Game {
   };
 
   private fly(run: Run, dt: number, now: number): void {
-    const { flight, show, hud } = run;
+    const { flight, show, hud, track } = run;
     const open = run.lesson !== null;
     run.clock += dt;
     let first = true;
@@ -305,7 +326,7 @@ export class Game {
       hud.hushSpeech();
       this.sound.play('ui_open');
       this.input.flying = false;
-      run.lesson = hud.openLesson(lesson, face('echo'), () => {
+      run.lesson = hud.openLesson(lesson, () => {
         run.lesson = null;
         this.input.flying = true;
         this.input.clear();
@@ -318,6 +339,7 @@ export class Game {
     show.aside = hud.aside;
     show.update(dt, run.clock / STEP);
     hud.update(now);
+    track.update();
     if (show.hero.stroke && !c) this.sound.play('flap', { gain: 0.16, rate: 0.94 + Math.random() * 0.12 });
     if (flight.finished) {
       run.over += dt;
@@ -325,166 +347,34 @@ export class Game {
     }
   }
 
-  // ----------------------------------------------------------------------------- events
-
   private event(run: Run, event: FlightEvent): void {
-    const { flight, show, hud } = run;
-    const { sound, speaker } = this;
-    show.handle(event);
-    hud.handle(event);
-    const pan = THREE.MathUtils.clamp(flight.x / 12, -0.6, 0.6);
+    const { pilot } = this;
+    run.show.handle(event);
+    run.hud.handle(event);
+    run.track.event(event);
     switch (event.type) {
-      case 'say':
-        speaker.say(event.line);
-        break;
-      case 'section':
-        // The waterfall is heard before it is seen.
-        if (run.id === 'cave') void sound.loop('waterfall', event.zone === 'gate' ? 0.5 : event.zone === 'exit' ? 1.4 : 0, 1.2);
-        break;
-      case 'dust':
-        sound.play('dust', { rate: pentatonic(Math.min(event.run - 1, 19)) * 0.75, gain: 0.5, pan });
-        break;
-      case 'catch':
-        sound.play(['catch_a', 'catch_b', 'catch_c'][event.id % 3] as string, { rate: 0.94 + Math.min(10, event.combo) * 0.025, gain: 0.8, pan });
-        break;
-      case 'combo':
-        sound.play('echo_found', { rate: semitones(event.level * 2 - 4), gain: 0.6 });
-        if (event.level >= 3) speaker.chat('combo.', 0.7, 14);
-        break;
-      case 'sting':
-        sound.play('sting');
-        speaker.chat('crash.', 0.4, 12);
-        break;
-      case 'crash':
-        sound.play(event.id % 2 ? 'bonk_a' : 'bonk_b');
-        speaker.chat('crash.', 0.7, 9);
-        break;
-      case 'smash':
-        sound.play('crystal_break', { gain: 0.8 });
-        break;
-      case 'ring':
-        sound.play('ring', { gain: 0.9 });
-        break;
-      case 'gem':
-        sound.play('gem');
-        speaker.chat('gem.', 1, 3);
-        break;
-      case 'reveal':
-        sound.play('echo_found');
-        break;
-      case 'stun':
-        sound.play('stun', { gain: 0.5 });
-        break;
-      case 'dash':
-        sound.play('dash', { gain: 0.8 });
-        break;
-      case 'echo':
-        sound.play('echo', { gain: 0.9 });
-        break;
-      case 'turbo':
-        sound.play(event.on ? 'turbo_on' : 'turbo_off');
-        void sound.loop('turbo_loop', event.on ? 0.5 : 0, 0.3);
-        if (event.on) speaker.chat('turbo.', 0.8, 8);
-        break;
-      case 'charged':
-        sound.play('hint', { rate: semitones(5), gain: 0.7 });
-        break;
-      case 'fall':
-        sound.play(event.landed ? 'crystal_break' : 'crystal_fall', { gain: event.landed ? 0.9 : 0.55, pan });
-        break;
-      case 'challenge': {
-        const mechanic = flight.challenge?.task.mechanic;
-        if (event.phase === 'start') {
-          sound.play('slowmo_in', { gain: 0.8 });
-          sound.setCalm(1);
-          this.hum(run);
-          if (mechanic === 'pick') {
-            sound.play('captain_in', { delay: 0.35, gain: 0.8 });
-            if (!speaker.busy) speaker.chat('cap.in', 0.5, 16);
-          } else if (mechanic === 'hunt') sound.play('swarm_in', { delay: 0.2 });
-          if (this.pilot.settings.autoRead && !flight.challenge?.lesson) setTimeout(() => this.readTask(), 1400);
-        } else if (event.phase === 'end') {
-          sound.play('slowmo_out', { gain: 0.8 });
-          sound.setCalm(0);
-          this.hum(run);
-          this.input.take('dash');
-        } else sound.play('ui_move');
-        break;
-      }
-      case 'target':
-        if (run.lastTarget !== event.index) sound.play('target', { gain: 0.35, rate: semitones(event.index * 2) });
-        run.lastTarget = event.index;
+      case 'challenge':
+        if (event.phase === 'start' && pilot.settings.autoRead && !run.flight.challenge?.lesson) setTimeout(() => this.readTask(), 1400);
+        // The last strike must not become a dash.
+        if (event.phase === 'end') this.input.take('dash');
         break;
       case 'answer':
-        this.answered(run, event);
-        break;
-      case 'hint':
-        sound.play('hint');
-        break;
-      case 'solution':
-        speaker.stop();
-        speaker.say('show.1');
+        run.streak = Math.max(run.streak, event.streak);
         break;
       case 'learn':
-        run.news.push(event.event);
-        if (event.event.type === 'star') sound.play('star', { delay: 0.5 });
-        if (event.event.type === 'tierUp') sound.play('unlock', { delay: 0.6 });
-        this.pilot.learn = run.learner.state;
+        run.learned.push(event.event);
+        pilot.learn = run.learner.state;
+        run.news = addNews(run.news, settle(pilot));
         this.saves.save();
-        break;
-      case 'cue':
-        if (event.cue === 'quake') {
-          sound.play('thunder_a', { rate: 0.7, gain: 0.8 });
-          sound.play('thunder_b', { rate: 0.6, gain: 0.6, delay: 1.2 });
-        } else if (event.cue === 'splash') sound.play('splash_l');
-        else if (event.cue === 'bells') for (let i = 0; i < 4; i++) sound.play('bell', { delay: i * 0.9, gain: 0.8, rate: i % 2 ? semitones(-5) : 1 });
-        else if (event.cue === 'frogs') for (let i = 0; i < 5; i++) sound.play(i % 2 ? 'frog_a' : 'frog_b', { delay: i * 0.24, pan: i / 2.5 - 1, rate: 0.9 + Math.random() * 0.3 });
-        else if (event.cue === 'thunder') sound.play('lightning');
-        break;
-      case 'finish':
-        sound.playMusic('victory', 0.6);
-        void sound.loop('turbo_loop', 0);
         break;
       default:
         break;
     }
-  }
-
-  private answered(run: Run, event: Extract<FlightEvent, { type: 'answer' }>): void {
-    const { sound, speaker } = this;
-    const c = run.flight.challenge;
-    const mechanic = c?.task.mechanic;
-    // Nobody says "a fake lantern" where there is none.
-    const unfit = mechanic === 'gates' ? ['wrong.1', 'wrong.2'] : mechanic === 'tunnel' || mechanic === 'lock' ? ['wrong.1', 'wrong.2', 'praise.6'] : [];
-    if (event.correct) {
-      if (!event.last) {
-        sound.play('correct', { gain: 0.7, rate: semitones(Math.min(12, (c?.caught ?? 1) * 2 - 2)) });
-        return;
-      }
-      sound.play('correct_big');
-      sound.play('light', { delay: 0.25, gain: 0.8 });
-      if (mechanic === 'lock') {
-        sound.play('lock_ok');
-        sound.play('gate_open', { delay: 0.3 });
-      } else if (mechanic === 'gates' || mechanic === 'tunnel') sound.play('ring', { gain: 0.7 });
-      else if (mechanic === 'pick') sound.play('captain_out', { delay: 0.1, gain: 0.7 });
-      speaker.stop();
-      if (c?.spec.boss) return;
-      if ([3, 5, 8].includes(event.streak)) speaker.chat(`streak.${event.streak}`, 1, 0);
-      else if (mechanic === 'pick' && Math.random() < 0.35) speaker.chat('cap.ouch', 1, 0);
-      else speaker.chat('praise.', 0.9, 0, unfit);
-    } else {
-      sound.play('wrong');
-      if (mechanic === 'lock') sound.play('lock_no');
-      speaker.stop();
-      if (mechanic === 'pick' && Math.random() < 0.4) speaker.chat('cap.ha', 1, 0);
-      else speaker.chat('wrong.', 0.9, 0, unfit);
+    const at = run.patrol ? null : breakOff(run.flight, event);
+    if (at) {
+      pilot.pause = { level: run.id as LevelId, mode: run.mode, at };
+      this.saves.save();
     }
-  }
-
-  /** The swarm in the fog hums until it is caught. */
-  private hum(run: Run): void {
-    void this.sound.loop('buzz', !this.paused && run.flight.challenge?.task.mechanic === 'hunt' ? 0.35 : 0, 0.6);
   }
 
   private spoken(task: Task): Text {
@@ -500,8 +390,14 @@ export class Game {
     this.sound.read(tr(this.spoken(c.task)), lang(), this.pilot.settings.onlineVoice);
   }
 
-  private readText(text: Text): void {
+  private readonly readText = (text: Text): void => {
+    this.speaker.stop();
     this.sound.read(toSpeech(tr(text), lang()), lang(), this.pilot.settings.onlineVoice);
+  };
+
+  /** Menus offer to read aloud only where the browser has a voice for it. */
+  private get reader(): ((text: Text) => void) | null {
+    return Sound.readingVoice(lang(), this.pilot.settings.onlineVoice) ? this.readText : null;
   }
 
   // ------------------------------------------------------------------------------ input
@@ -613,16 +509,22 @@ export class Game {
 
   // ---------------------------------------------------------------------------- screens
 
-  private open(screen: HTMLElement | null, back: (() => void) | null = null): void {
+  /** `covers`: the screen has a picture of its own, and nothing behind it can be seen. */
+  private open(screen: HTMLElement | null, back: (() => void) | null = null, covers = false): void {
     this.screen?.remove();
     this.screen = screen;
     this.back = back;
     this.input.flying = false;
+    this.covered = covers ? performance.now() + 700 : Infinity;
     if (!screen) return;
     this.ui.append(screen);
     screen.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('button')) this.sound.play((e.target as HTMLElement).closest('[data-back]') ? 'ui_back' : 'ui_ok', { gain: 0.8 });
+      const button = (e.target as HTMLElement).closest('button');
+      if (!button) return;
+      if (button.getAttribute('aria-disabled') === 'true') this.sound.play('lock_no', { gain: 0.5 });
+      else this.sound.play(button.hasAttribute('data-back') ? 'ui_back' : 'ui_ok', { gain: 0.8 });
     });
+    screen.dispatchEvent(new Event('open'));
     const { device } = this.input;
     // With a gamepad there is no pointer: something has to be chosen from the start.
     const first = screen.querySelector<HTMLElement>('[data-first]') ?? (device === 'gamepad' ? choosable(screen)[0] : null);
@@ -630,48 +532,135 @@ export class Game {
     this.input.clear();
   }
 
-  private skillName = (id: SkillId): string => tr(SKILL_INFO[id].name);
+  private readonly skillName = (id: SkillId): string => tr(SKILL_INFO[id].name);
+
+  /** Everything around the title leads back to it. */
+  private readonly toTitle = (): void => this.openTitle();
 
   openTitle(greet = false): void {
     if (this.stale) this.adopt();
+    if (this.tell(this.toTitle)) return;
+    const { pilot } = this;
     this.home?.show('title');
-    if (this.home) this.home.wantPhase = moonlight(this.saves.pilot);
+    this.home?.hide(false);
+    if (this.home) this.home.wantPhase = moonlight(pilot);
+    const next = onward(pilot);
+    const nameOf = (id: LevelId): string => tr(LEVELS[id].name);
+    const view = {
+      label: t(next.to === 'pause' ? 'goOn' : 'fly'),
+      where: next.to === 'pause' ? nameOf(next.pause.level) : next.to === 'flight' ? nameOf(next.level) : t('levels'),
+      corners: corners(pilot, today()),
+    };
     this.open(
-      titleScreen(this.pilot, {
-        fly: () => this.openLevels(),
-        wardrobe: () => this.openWardrobe(),
-        stars: () => this.openStars(),
-        settings: () => this.openSettings(() => this.openTitle()),
-        parents: () => this.open(parentGate(() => this.openParents(), () => this.openTitle()), () => this.openTitle()),
+      titleScreen(pilot, view, {
+        go: () => {
+          if (next.to === 'pause') void this.launch(next.pause.level, { mode: next.pause.mode, resume: true });
+          else if (next.to === 'flight') void this.launch(next.level);
+          else this.openMap();
+        },
+        to: (corner) => this.visit(corner),
+        settings: () => this.openSettings(this.toTitle),
+        parents: () => this.open(parentGate(() => this.openParents(), this.toTitle), this.toTitle),
         pilots: () => this.openPilots(),
       }),
     );
-    if (greet && this.pilot.days.length > 0) {
+    if (greet && pilot.days.length > 0) {
       // The browser lets the voice out after the first click.
       addEventListener('pointerdown', () => setTimeout(() => !this.run && this.speaker.chat('hello.', 1, 0), 500), { once: true });
     }
   }
 
+  private visit(corner: Corner): void {
+    switch (corner) {
+      case 'map':
+        this.openMap();
+        break;
+      case 'patrol':
+        this.openPatrol(this.toTitle);
+        break;
+      case 'crew':
+        this.openCrew();
+        break;
+      case 'school':
+        this.openSchool();
+        break;
+      case 'wardrobe':
+        this.openWardrobe();
+        break;
+      case 'album':
+        this.openAlbum();
+        break;
+      case 'feats':
+        this.openFeats();
+        break;
+      case 'stars':
+        this.openStars();
+        break;
+    }
+  }
+
+  /** Good news that nobody has heard yet. Returns false when there is none. */
+  private tell(then: () => void): boolean {
+    const { pilot, untold } = this;
+    this.untold = noNews();
+    const list = cards(pilot, untold, standing(pilot), []);
+    if (list.length === 0) return false;
+    this.home?.show('far');
+    const screen = newsScreen(list, this.cardHooks(), then);
+    this.open(screen, () => screen.querySelector<HTMLElement>('[data-more]')?.click());
+    return true;
+  }
+
+  private cardHooks(): CardHooks {
+    return {
+      pilot: this.pilot,
+      skillName: this.skillName,
+      sound: (id: string, options?: { gain?: number; rate?: number }) => this.sound.play(id, options),
+      say: (id: string) => {
+        this.speaker.stop();
+        this.speaker.say(id);
+      },
+      chat: (prefix: string) => this.speaker.chat(prefix, 1, 0),
+      read: this.reader,
+      pick: (bat: HeroId) => this.pick(bat),
+      school: () => this.openSchool(),
+    };
+  }
+
+  /** This bat flies from now on. */
+  private pick(bat: HeroId): void {
+    const { pilot } = this;
+    if (pilot.bat === bat || !pilot.crew.includes(bat)) return;
+    pilot.bat = bat;
+    this.saves.save();
+    this.home?.setLook(lookOf(pilot), bat);
+  }
+
   private openPilots(): void {
-    const back = (): void => this.openTitle();
     this.open(
       pilotsScreen(this.saves.data.pilots, this.saves.data.current, (id) => {
         this.saves.select(id);
         this.adopt();
         this.openTitle();
-      }, () => this.openNewPilot(false), back),
-      back,
+      }, () => this.openNewPilot(false), this.toTitle),
+      this.toTitle,
     );
   }
 
   /** Settings and looks of the chosen pilot take effect. */
   private adopt(): void {
+    const { pilot } = this;
     this.stale = false;
-    setLang(this.pilot.settings.lang);
+    setLang(pilot.settings.lang);
     this.applyVolumes();
     this.adjust();
-    this.home?.setLook(this.pilot.look, false);
-    if (this.home) this.home.wantPhase = moonlight(this.pilot);
+    this.home?.setLook(lookOf(pilot), pilot.bat, false);
+    if (this.home) this.home.wantPhase = moonlight(pilot);
+    // An older save may have earned more than was known in its time.
+    const news = settle(pilot);
+    if (news.bats.length + news.feats.length + news.creatures.length === 0) return;
+    this.untold = addNews(this.untold, news);
+    this.saves.save();
   }
 
   /** Back to the title, with what another tab has saved. */
@@ -689,20 +678,24 @@ export class Game {
   private openNewPilot(first: boolean): void {
     const base = newPilot('').look;
     this.home?.show('title');
-    this.home?.setLook(base, false);
+    this.home?.setLook(base, 'usak', false);
     const back = first ? null : (): void => {
       this.adopt();
       this.openPilots();
     };
     this.open(
       newPilotScreen(
-        (fur) => this.home?.setLook({ ...base, fur }),
+        (fur) => this.home?.setLook({ ...base, fur }, 'usak'),
         (name, fur) => {
           const pilot = newPilot(name, lang());
           pilot.look.fur = fur;
           this.saves.add(pilot);
           this.adopt();
-          void this.story('intro', () => this.launch('cave'));
+          this.story(this.pages('intro'), () => {
+            pilot.seen.push('intro');
+            this.saves.save();
+            void this.launch('cave');
+          });
         },
         back,
       ),
@@ -712,33 +705,166 @@ export class Game {
     this.home?.show('wardrobe');
   }
 
-  private openLevels(): void {
+  /** `at`: the flight to stand at, for those who come back from it. */
+  private openMap(at?: LevelId): void {
+    const { pilot } = this;
+    const night = today();
     this.home?.show('far');
-    const back = (): void => this.openTitle();
-    this.open(levelsScreen(this.pilot, this.skillName, (id) => void this.launch(id), back), back);
+    this.open(
+      mapScreen(pilot, { patrol: patrolOpen(pilot) ? patrolFor(pilot, night) : null, fresh: pilot.patrol.day !== night, waits: waiting(pilot)?.level ?? null, at }, {
+        open: (id) => this.openBriefing(id),
+        patrol: () => this.openPatrol(() => this.openMap()),
+        back: this.toTitle,
+      }),
+      this.toTitle,
+      true,
+    );
   }
 
-  private openWardrobe(): void {
+  private openBriefing(id: LevelId): void {
+    const { pilot } = this;
+    const back = (): void => this.openMap(id);
+    const pause = waiting(pilot);
+    this.open(
+      briefingScreen(pilot, id, pause?.level === id ? pause : null, this.skillName, {
+        fly: (mode, resume) => void this.launch(id, { mode, resume }),
+        pick: (bat) => this.pick(bat),
+        sound: (s) => this.sound.play(s),
+        back,
+      }),
+      back,
+      true,
+    );
+  }
+
+  private openPatrol(back: () => void): void {
+    const { pilot } = this;
+    const night = today();
+    this.home?.show('far');
+    this.open(
+      patrolScreen(pilot, patrolFor(pilot, night), night, {
+        fly: () => void this.guard(),
+        pick: (bat) => this.pick(bat),
+        sound: (s) => this.sound.play(s),
+        back,
+      }),
+      back,
+      true,
+    );
+  }
+
+  private openCrew(at?: HeroId): void {
+    const { pilot } = this;
     const back = (): void => {
-      this.home?.setLook(this.pilot.look, false);
-      this.saves.save();
+      this.home?.setLook(lookOf(pilot), pilot.bat, false);
       this.openTitle();
     };
-    this.home?.show('wardrobe');
+    looked(pilot, 'place', 'crew');
+    this.home?.show('crew');
     this.open(
-      wardrobeScreen(this.pilot, {
-        preview: (look: HeroLook, turned) => {
-          this.home?.setLook(look);
+      crewScreen(
+        pilot,
+        {
+          show: (bat) => {
+            this.home?.hide(bat === null);
+            if (bat) this.home?.setLook(lookOf(pilot, bat), bat, false);
+          },
+          pick: (bat) => {
+            this.pick(bat);
+            this.sound.play('equip');
+            this.home?.cheer();
+          },
+          dress: (bat) => this.openWardrobe(bat, () => this.openCrew(bat)),
+          isNew: (bat) => bat !== 'usak' && isNew(pilot, 'bat', bat),
+          looked: (bat) => looked(pilot, 'bat', bat),
+          read: this.reader,
+          back,
+        },
+        at,
+      ),
+      back,
+    );
+    this.saves.save();
+  }
+
+  private openSchool(back: () => void = this.toTitle): void {
+    const { pilot } = this;
+    this.home?.show('far');
+    this.open(
+      schoolScreen(pilot, {
+        learn: (id) => {
+          if (!learn(pilot, id)) return false;
+          this.saves.save();
+          this.sound.play('learn');
+          this.speaker.stop();
+          this.speaker.say('school.2');
+          return true;
+        },
+        read: this.reader,
+        sound: (s) => this.sound.play(s),
+        back,
+      }),
+      back,
+    );
+    if (!isNew(pilot, 'place', 'school')) return;
+    looked(pilot, 'place', 'school');
+    this.saves.save();
+    this.speaker.stop();
+    this.speaker.say('school.1');
+  }
+
+  private openWardrobe(bat: HeroId = this.pilot.bat, then: () => void = this.toTitle): void {
+    const { pilot } = this;
+    const back = (): void => {
+      this.home?.setLook(lookOf(pilot), pilot.bat, false);
+      this.saves.save();
+      then();
+    };
+    const fresh = newGoods(pilot).map(goodsKey);
+    looked(pilot, 'item', ...fresh);
+    this.home?.show('wardrobe');
+    this.home?.hide(false);
+    this.home?.setLook(lookOf(pilot, bat), bat, false);
+    this.open(
+      wardrobeScreen(pilot, bat, {
+        preview: (look, who, turned) => {
+          this.home?.setLook(look, who);
           this.home?.face(turned);
         },
         save: () => this.saves.save(),
         sound: (id) => this.sound.play(id),
         bought: () => this.speaker.chat('shop.wear', 0.8, 2),
-        starCount: () => this.starCount(),
+        fresh: new Set(fresh),
         back,
       }),
       back,
     );
+    this.saves.save();
+  }
+
+  private openAlbum(): void {
+    const { pilot } = this;
+    this.home?.show('far');
+    this.open(
+      albumScreen(pilot, {
+        isNew: (id) => isNew(pilot, 'animal', id),
+        looked: (id) => {
+          looked(pilot, 'animal', id);
+          this.saves.save();
+        },
+        read: this.reader,
+        back: this.toTitle,
+      }),
+      this.toTitle,
+    );
+  }
+
+  private openFeats(): void {
+    const { pilot } = this;
+    this.home?.show('far');
+    this.open(featsScreen(pilot, (id) => isNew(pilot, 'feat', id), this.toTitle), this.toTitle);
+    looked(pilot, 'feat', ...pilot.feats);
+    this.saves.save();
   }
 
   private views(): SkillView[] {
@@ -760,14 +886,11 @@ export class Game {
     });
   }
 
-  private starCount(): number {
-    return this.views().reduce((sum, s) => sum + s.stars[1] + s.stars[2] + s.stars[3], 0);
-  }
-
   private openStars(): void {
     this.home?.show('far');
-    const back = (): void => this.openTitle();
-    this.open(starMapScreen(this.views(), back), back);
+    this.open(starMapScreen(this.views(), this.toTitle), this.toTitle);
+    starsLooked(this.pilot);
+    this.saves.save();
   }
 
   private openSettings(back: () => void): void {
@@ -795,7 +918,6 @@ export class Game {
 
   private openParents(): void {
     this.home?.show('far');
-    const back = (): void => this.openTitle();
     const skills = this.views().map((v) => ({ ...v, goal: SKILL_INFO[v.id].goals[v.tier], exam: SKILL_INFO[v.id].exam, grade: SKILL_INFO[v.id].grade[v.tier] }));
     this.open(
       parentsScreen(this.pilot, this.saves.persistent, {
@@ -815,28 +937,26 @@ export class Game {
             this.openTitle();
           }
         },
-        back,
+        back: this.toTitle,
       }),
-      back,
+      this.toTitle,
     );
   }
 
   // ------------------------------------------------------------------------------ story
 
-  private pages(name: 'intro' | 'outro'): { picture: string; who: string; text: { cs: string; en: string }; id: string }[] {
-    return [...LINES.values()].filter((l) => l.id.startsWith(`${name}.`)).map((l) => ({ picture: `story-${l.id.replace('.', '-')}.webp`, who: l.who, text: { cs: l.cs, en: l.en }, id: l.id }));
+  /** All lines that begin like this, each with its own picture or all with the same one. */
+  private pages(name: string, picture?: string): (StoryPage & { id: string })[] {
+    return [...LINES.values()].filter((l) => l.id.startsWith(`${name}.`)).map((l) => ({ picture: picture ?? `story-${l.id.replace('.', '-')}`, who: l.who, text: { cs: l.cs, en: l.en }, id: l.id }));
   }
 
-  private story(name: 'intro' | 'outro', done: () => void): void {
-    const pages = this.pages(name);
+  private story(pages: readonly (StoryPage & { id: string })[], done: () => void): void {
     this.sound.playMusic('story');
     this.sound.stopLoops();
     this.speaker.stop();
     const finish = (): void => {
       this.storyNext = null;
-      this.covered = Infinity;
       this.sound.hush();
-      if (!this.pilot.seen.includes(name)) this.pilot.seen.push(name);
       this.saves.save();
       this.open(null);
       done();
@@ -850,9 +970,8 @@ export class Game {
       (id) => this.sound.play(id),
       finish,
     );
-    this.open(story.root, finish);
+    this.open(story.root, finish, true);
     this.storyNext = story.next;
-    this.covered = performance.now() + 1000;
   }
 
   // ----------------------------------------------------------------------------- flight
@@ -862,25 +981,49 @@ export class Game {
     return new Learner(pilot.learn ?? emptyLearnState(), { disabled, maxTier }, new Random(`${pilot.id}-${Date.now()}`), today());
   }
 
-  private async launch(id: LevelId): Promise<void> {
-    if (this.busy || !levelOpen(this.pilot, id)) return;
+  /** Starts a flight of the map. `resume`: goes on where it was broken off, if that still fits. */
+  async launch(id: LevelId, { mode = 'normal', resume = false }: { mode?: ModeId; resume?: boolean } = {}): Promise<void> {
+    if (this.busy || !levelOpen(this.pilot, id) || !modeOpen(this.pilot, id, mode)) return;
+    const { pilot } = this;
+    const pause = resume ? waiting(pilot) : null;
+    const from = pause?.level === id && pause.mode === mode ? pause.at : null;
+    // Whoever starts anew does not want to go on later from the old place.
+    if (!from && pilot.pause?.level === id) pilot.pause = null;
+    await this.depart({ id, mode, patrol: null, from, ...setUp(LEVELS[id], mode, pilot.settings.calm) });
+  }
+
+  /** Starts the patrol of this night. */
+  async guard(): Promise<void> {
+    const { pilot } = this;
+    if (this.busy || !patrolOpen(pilot)) return;
+    const patrol = patrolFor(pilot, today());
+    await this.depart({ id: 'patrol', mode: 'normal', patrol, from: null, level: patrol.level, pace: patrol.pace * (pilot.settings.calm ? CALM : 1), dark: patrol.dark });
+  }
+
+  private async depart(plan: Plan): Promise<void> {
+    const { level, mode } = plan;
     this.busy = true;
     this.equip();
-    const level = LEVELS[id] as LevelDef;
     this.speaker.stop();
     this.sound.stopLoops();
     this.sound.playMusic(null, 0.8);
     this.sound.preloadMusic(level.music);
+    const trial = MODES.find((m) => m.id === mode);
     const cover = h(
       'div',
       { class: 'screen loading' },
-      h('div', { style: { textAlign: 'center' } }, h('h2', { style: { fontSize: '3.2rem', color: 'var(--gold)' } }, tr(level.name)), h('p', { style: { fontSize: '1.4rem', marginTop: '0.8rem' } }, tr(level.motto))),
+      h(
+        'div',
+        { style: { textAlign: 'center' } },
+        h('h2', { style: { fontSize: '3.2rem', color: 'var(--gold)' } }, tr(level.name)),
+        h('p', { style: { fontSize: '1.4rem', marginTop: '0.8rem' } }, plan.patrol ? `${tr(plan.patrol.omen.name)}. ${tr(level.motto)}` : trial ? `${tr(trial.name)}. ${tr(trial.text)}` : tr(level.motto)),
+      ),
       h('div', { class: 'bar' }, h('i')),
     );
     this.open(null);
     this.ui.append(cover);
     try {
-      await this.prepare(id, level, cover);
+      await this.prepare(plan, cover);
     } catch (error) {
       console.error(error);
       cover.querySelector('.bar')?.replaceWith(loadAgain());
@@ -889,38 +1032,44 @@ export class Game {
   }
 
   /** Loads and builds a level behind its cover, then lets the flight begin. */
-  private async prepare(id: LevelId, level: LevelDef, cover: HTMLElement): Promise<void> {
+  private async prepare(plan: Plan, cover: HTMLElement): Promise<void> {
+    const { id, level, pace, dark, from, patrol } = plan;
     const bar = cover.querySelector<HTMLElement>('i') as HTMLElement;
-    if (id === 'storm') loadPictures(this.pages('outro').map((p) => p.picture));
     const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
     await pause(60);
     bar.style.width = '18%';
     const began = performance.now();
-    const [scenery] = await Promise.all([sceneryOf(level.chapter), ...modelsOf(level).map((g) => this.stage.assets.group(g))]);
+    const [scenery] = await Promise.all([sceneryFor(level), ...modelsOf(level).map((g) => this.stage.assets.group(g))]);
     bar.style.width = '55%';
     await pause(30);
     this.disposeRun();
     this.home?.dispose();
     this.home = null;
     if (this.stale) this.adopt();
-    const pilot = this.pilot;
+    const { pilot } = this;
+    const night = today();
     const learner = this.learner(pilot);
-    const flight = new Flight(level, learner, `${pilot.id}-${id}-${pilot.levels[id]?.plays ?? 0}-${today()}`);
-    const show = new Show(this.stage, flight, level, { look: pilot.look, lang, scenery, gentle: pilot.settings.gentle, sound: (s, options) => this.sound.play(s, options) });
+    const plays = id === 'patrol' ? pilot.patrol.day : (pilot.levels[id]?.plays ?? 0);
+    const flight = new Flight(level, learner, `${pilot.id}-${id}-${plan.mode}-${plays}-${night}`, { perks: perksOf(pilot), pace, from });
+    const options = { look: lookOf(pilot), bat: pilot.bat, dark, lang, scenery, gentle: pilot.settings.gentle, sound: (s: string, more?: { gain?: number; rate?: number }) => this.sound.play(s, more) };
+    const show = new Show(this.stage, flight, level, options);
     this.stage.sky.phase = moonlight(pilot);
+    const trial = MODES.find((m) => m.id === plan.mode);
     const hud = new Hud(
       flight,
       {
         input: this.input,
         readTask: () => this.readTask(),
-        readText: (text) => this.readText(text),
-        canRead: () => Sound.readingVoice(lang(), this.pilot.settings.onlineVoice) !== null,
+        readText: this.readText,
+        canRead: () => this.reader !== null,
         skillName: this.skillName,
         sound: (s) => this.sound.play(s),
-        face,
+        head: (who) => head(pilot, who === 'hero' ? pilot.bat : (flight.rival?.who ?? 'rezek')),
+        sign: patrol ? { icon: icon(OMEN_SIGNS[patrol.omen.id]), name: tr(patrol.omen.name) } : trial ? { icon: modeIcon(trial.id), name: tr(trial.name) } : null,
       },
       () => this.pause(),
     );
+    const track = new Soundtrack(this.sound, this.speaker, flight, level);
     bar.style.width = '75%';
     show.update(0.016, 0);
     await this.compile(show.scene);
@@ -928,7 +1077,7 @@ export class Game {
     show.render();
     bar.style.width = '100%';
     await pause(Math.max(250, 1300 - (performance.now() - began)));
-    const run: Run = { id, level, flight, show, hud, learner, news: [], lesson: null, over: 0, booked: false, clock: 0, lastTarget: -1 };
+    const run: Run = { ...plan, flight, show, hud, track, learner, night, learned: [], news: noNews(), before: standing(pilot), streak: flight.streak, lesson: null, over: 0, booked: false, clock: 0 };
     this.run = run;
     this.paused = false;
     this.busy = false;
@@ -936,13 +1085,31 @@ export class Game {
     this.input.clear();
     this.input.flying = true;
     (document.activeElement as HTMLElement | null)?.blur();
-    this.sound.playMusic(level.music);
+    track.start();
     void this.sound.loop(level.ambience, 1.5, 1.5);
     this.sound.setCalm(0);
     this.last = performance.now();
     cover.classList.add('gone');
     setTimeout(() => cover.remove(), 750);
+    this.welcome(run);
     if (this.stale && !document.hidden) this.refresh();
+    // What comes after the last flight of a chapter should be there in time.
+    if (id === 'storm') loadPictures(this.pages('outro').map((p) => p.picture));
+    else if (id !== 'patrol' && CHAPTERS.some((c) => c.levels.at(-1) === id)) loadPictures([`story-chapter-${chapterOf(id)}`]);
+  }
+
+  /** The first words of a flight that is not flown as usual. */
+  private welcome({ patrol, from, mode }: Run): void {
+    if (patrol) {
+      this.speaker.say('patrol.1');
+      this.speaker.say('patrol.2');
+    } else if (from) {
+      this.sound.play('resume');
+      this.speaker.say('resume.1');
+    } else if (mode !== 'normal') {
+      this.sound.play('mode');
+      this.speaker.say(`mode.${mode}`);
+    }
   }
 
   private disposeRun(): void {
@@ -957,8 +1124,7 @@ export class Game {
     if (!run || this.paused || run.lesson) return;
     this.paused = true;
     this.speaker.stop();
-    void this.sound.loop('turbo_loop', 0);
-    this.hum(run);
+    run.track.hush();
     this.sound.play('ui_open');
     const resume = (): void => {
       this.open(null);
@@ -966,16 +1132,16 @@ export class Game {
       this.input.flying = true;
       this.input.clear();
       this.last = performance.now();
-      if (run.flight.turbo > 0) void this.sound.loop('turbo_loop', 0.5);
-      this.hum(run);
+      run.track.start();
     };
+    const kept = !run.patrol && this.pilot.pause?.level === run.id;
     const show = (): void =>
       this.open(
-        pauseScreen({
+        pauseScreen(kept, {
           resume,
           restart: () => {
             this.paused = false;
-            void this.launch(run.id);
+            void (run.patrol ? this.guard() : this.launch(run.id as LevelId, { mode: run.mode }));
           },
           settings: () => this.openSettings(show),
           home: () => this.goHome(),
@@ -985,7 +1151,10 @@ export class Game {
     show();
   }
 
-  private goHome(): void {
+  /** Out of a flight, to the title or to `where`. */
+  private goHome(where: () => void = this.toTitle): void {
+    // Whoever leaves early has still won what was won on the way.
+    if (this.run && !this.run.booked) this.untold = addNews(this.untold, this.run.news);
     this.open(null);
     this.speaker.stop();
     this.disposeRun();
@@ -994,67 +1163,75 @@ export class Game {
     this.sound.stopLoops();
     this.sound.setCalm(0);
     this.equip();
-    this.home = new Home(this.stage, this.pilot.look);
-    this.home.update(0.016);
+    this.home = this.settleIn();
     this.sound.playMusic('title');
     void this.sound.loop('amb_night', 1.5);
-    this.openTitle();
+    where();
   }
 
   private finish(run: Run): void {
     run.booked = true;
     const { pilot } = this;
-    const before = new Set(LOOK_ITEMS.filter((i) => i.needs && this.available(i.needs)).map((i) => i.id));
-    const result = run.flight.result();
-    const booked = bookFlight(pilot, run.level, result);
+    const { flight, patrol, level, mode } = run;
+    const result = flight.result();
     pilot.learn = run.learner.state;
+    const night = patrol ? bookPatrol(pilot, run.night, result, run.streak) : null;
+    const booked = patrol ? null : bookFlight(pilot, level, result, mode, run.streak);
+    const news = addNews(run.news, settle(pilot));
     this.saves.save();
     this.speaker.stop();
     this.sound.stopLoops();
     this.sound.setCalm(0);
     run.hud.hushSpeech();
-    const news = learnNews(run.news, this.skillName);
-    if (booked.firstTime) news.unshift(t(run.id === 'storm' ? 'moonFull' : 'moonGrows'));
-    for (const item of LOOK_ITEMS) if (item.needs && !before.has(item.id) && this.available(item.needs)) news.push(`${t('wardrobe')}: ${tr(item.name)}`);
-    const index = LEVEL_IDS.indexOf(run.id);
-    const nextId = LEVEL_IDS[index + 1];
-    const canNext = nextId !== undefined && LEVELS[nextId] !== undefined;
-    const leave = (go: () => void) => (): void => this.maybeRest(go);
-    const show = (): void => {
-      this.open(
-        resultsScreen(
-          run.level.name,
-          result,
-          booked.dust,
-          booked.record && !booked.firstTime,
-          news,
-          {
-            next: canNext ? leave(() => void this.launch(nextId)) : null,
-            again: leave(() => void this.launch(run.id)),
-            home: () => this.goHome(),
-          },
-          () => this.sound.play('count', { gain: 0.35 }),
-        ),
-        () => this.goHome(),
-      );
-      run.hud.root.style.opacity = '0';
-      setTimeout(() => {
-        this.sound.play(`medal_${result.medal}`);
-        this.speaker.say(`medal.${['bronze', 'silver', 'gold', 'platinum'][result.medal - 1]}`);
-      }, 750);
+    const next = nextLevel(pilot);
+    const chapter = booked?.chapter && run.id !== 'storm' ? chapterOf(run.id as LevelId) : null;
+    let told = false;
+    /** The end of a chapter is told once, whatever comes next. */
+    const leave = (go: () => void) => (): void => {
+      if (!chapter || told) {
+        go();
+        return;
+      }
+      told = true;
+      this.story(this.pages(`chapter.${chapter}`, `story-chapter-${chapter}`), go);
     };
-    if (run.id === 'storm' && booked.firstTime) {
+    const home = leave(() => this.goHome());
+    const show = (seen = false): void => {
+      const screen = resultsScreen(
+        {
+          name: level.name,
+          result,
+          dust: booked?.dust ?? night?.dust ?? 0,
+          record: booked ? booked.record && !booked.firstTime : (night?.record ?? false),
+          cards: cards(pilot, news, run.before, run.learned),
+          moon: booked?.firstTime ? t(run.id === 'storm' ? 'moonFull' : 'moonGrows') : null,
+          ...(booked ? { flight: { mode, badges: booked.badges, newBadges: booked.newBadges, trial: booked.trial !== null, secret: booked.secret, stones: result.gems } } : {}),
+          ...(patrol && night ? { night: { omen: patrol.omen.name, sign: OMEN_SIGNS[patrol.omen.id], row: night.row } } : {}),
+        },
+        {
+          ...this.cardHooks(),
+          school: () => this.openSchool(() => show(true)),
+          next: next ? leave(() => this.maybeRest(() => void this.launch(next))) : null,
+          map: leave(() => this.goHome(() => this.openMap())),
+          again: leave(() => this.maybeRest(() => void (patrol ? this.guard() : this.launch(run.id as LevelId, { mode })))),
+          home,
+        },
+        seen,
+      );
+      this.open(screen, () => {
+        const more = screen.querySelector<HTMLElement>('[data-more]');
+        if (more) more.click();
+        else home();
+      });
       run.hud.root.style.opacity = '0';
-      this.story('outro', () => {
+    };
+    if (run.id === 'storm' && booked?.firstTime) {
+      run.hud.root.style.opacity = '0';
+      this.story(this.pages('outro'), () => {
         this.sound.playMusic('victory');
         show();
       });
     } else show();
-  }
-
-  private available(needs: NonNullable<(typeof LOOK_ITEMS)[number]['needs']>): boolean {
-    if ('stars' in needs) return this.starCount() >= needs.stars;
-    return (this.pilot.levels[needs.level as LevelId]?.medal ?? 0) >= (needs.medal ?? 1);
   }
 
   /** After a while Babička Echo suggests a rest. */
@@ -1068,7 +1245,7 @@ export class Game {
     const line = LINES.get('rest.1') as { cs: string; en: string };
     this.speaker.stop();
     void this.sound.say('rest.1');
-    this.open(restScreen(face('echo'), { cs: line.cs, en: line.en }, () => this.goHome(), go), go);
+    this.open(restScreen({ cs: line.cs, en: line.en }, () => this.goHome(), go), go);
   }
 }
 const point = new THREE.Vector3();
