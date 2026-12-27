@@ -47,6 +47,7 @@ function install() {
     }
     show.edge = hud.edge;
     show.aside = hud.aside;
+    show.cover = hud.cover;
     show.update(STEP, 0);
     hud.update(performance.now());
   };

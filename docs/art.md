@@ -85,5 +85,7 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/slow.mjs` | plays with the graphics drawn by the processor, about as slow as an old laptop, and reports how smooth it is and which quality the game chooses; `--real` uses the real card |
 | `node tools/profile.mjs pond:70` | shows what a frame costs, part by part |
 
-With `npm run dev`, `studio.html?show=hero` shows the hero alone and
-`fly.html?level=cave&s=600` any place of a level.
+With `npm run dev` there are two more pages. `studio.html?show=hero` shows the hero alone, `?show=crew`
+all eight bats, `?show=hats` and the like the wardrobe. `fly.html?level=cave&s=600` shows any place of a
+level, and `fly.html?level=gallery&show=wall.web&far=45` one kind of obstacle on its own, with `&dark=1` as
+in a dark flight. All looks are listed in `src/dev/gallery.ts`.

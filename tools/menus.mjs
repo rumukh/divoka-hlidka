@@ -216,6 +216,10 @@ for (const size of sizes) {
           document.getAnimations().forEach((a) => a.effect?.getComputedTiming().iterations !== Infinity && a.finish());
           for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
         });
+        // A medal that flies in is three times as big on its way.
+        await page.evaluate(() => {
+          for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+        });
         for (const text of await page.evaluate(measure)) problem(`${size} ${language} ${state} ${screen}: ${text}`);
         if (shots) await page.screenshot({ path: resolve('.captures', `${prefix}-${screen}-${state}-${size}-${language}.png`) });
       }

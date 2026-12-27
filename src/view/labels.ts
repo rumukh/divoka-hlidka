@@ -30,15 +30,18 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
   c.roundRect(x, y, w, h, r);
 }
 
-/** A label is drawn once and kept; long texts get a paper plate that is wide enough. */
+/** Frees everything that was written. What is still on the screen is simply loaded again. */
+export function clearLabels(): void {
+  for (const { texture } of cache.values()) texture.dispose();
+  cache.clear();
+}
+
+/** A label is drawn once and kept until the flight is over; long texts get a paper plate that is wide enough. */
 export function label(text: string, style: LabelStyle): Label {
   const key = `${style}|${text}`;
   const found = cache.get(key);
   if (found) return found;
-  if (cache.size > 160) {
-    for (const old of cache.values()) old.texture.dispose();
-    cache.clear();
-  }
+  if (cache.size > 160) clearLabels();
   const height = 256;
   const [probe, pc] = canvasOf(8, 8);
   void probe;

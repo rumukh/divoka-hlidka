@@ -39,11 +39,14 @@ The star map, the parents' page and the planning of repetitions pick it up by th
    stardust that shows the safe way. `rapids.ts` is a good example. Add the id to `LevelId` and
    `CHAPTERS` in `src/game/types.ts` and the script to `levels/index.ts`.
 2. **Scenery** in `src/view/scenes`: a class that extends `LevelScenery`, places models along the
-   path and turns the `look` of posts, beams, balls and falling things into models. Walls, rings, wheels
-   and jets are drawn by `src/view/hazards.ts`. Register it and its model groups in `scenes/index.ts`.
+   path and turns the `look` of posts, beams, balls and falling things into models (`obstacle`). Walls,
+   rings, wheels and jets are drawn by `src/view/hazards.ts`; a scenery may overrule that for its own
+   place with `hazard` (its own model), `wallStyle` (material and size of walls) and `floorAt` (where
+   geysers and smoke rise from). Register it and its model groups in `scenes/index.ts`.
    Zones may come in any order and more than once, because the night patrol shuffles the parts of a
    flight. Decorations stay out of the way of the hero and of the view to the answers: `inTheWay`
-   measures one, and `node tools/clear.mjs` checks the finished flight.
+   measures one, and `node tools/clear.mjs` checks the finished flight. `node tools/fair.mjs --levels <id>`
+   compares what one sees of every obstacle with what hits: no invisible walls, no harmless solid things.
 3. **Sounds**: name music, ambience and voice lines; the lines live in `content/voice-lines.json` and,
    for the chapters, in `content/voice-lines-<chapter>.json`.
 4. **Numbers**: `node tools/world.mjs <id>` flies it with the test bot, prints how long and how hard it

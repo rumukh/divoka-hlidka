@@ -7,7 +7,7 @@ import { face, NAMES, VILLAINS } from './cast';
 import { figureNode, h, icon, moveFocus, taskText } from './dom';
 import { figureSvg } from './figure';
 import { Gauges } from './gauges';
-import { sideCard } from './layout';
+import { type Cover, sideCard } from './layout';
 import { lang, number, t, tr } from './strings';
 
 /** Everything drawn over the picture during a flight. */
@@ -82,6 +82,8 @@ export class Hud {
   edge: number | null = null;
   /** An explanation covers the left side of the picture (phones), so the flight has to move aside. */
   aside = false;
+  /** What an explanation covers on larger screens; the flight moves aside as far as an answer needs it. */
+  cover: Cover | null = null;
 
   constructor(
     private readonly flight: Flight,
@@ -410,6 +412,8 @@ export class Hud {
   private measure(): void {
     const card = this.task?.querySelector<HTMLElement>('.card');
     this.edge = this.task && card && !this.side ? 1 - (2 * (this.task.offsetTop + card.offsetTop + card.offsetHeight)) / innerHeight - 0.02 : null;
+    const { help } = this;
+    this.cover = help && !this.side && !this.aside ? { right: (2 * (help.offsetLeft + help.offsetWidth)) / innerWidth - 1, top: 1 - (2 * help.offsetTop) / innerHeight } : null;
   }
 
   private fillChain(box: HTMLElement, c: Challenge): void {
@@ -469,6 +473,7 @@ export class Hud {
     this.help = null;
     this.root.classList.remove('helped');
     this.aside = false;
+    this.cover = null;
   }
 
   private closeTask(): void {

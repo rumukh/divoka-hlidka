@@ -5,6 +5,12 @@ import type { Task } from '../learn/types';
  * actors out from under it).
  */
 
+/** What an explanation covers in the lower left corner: its right and its upper edge in screen coordinates (-1 to 1). */
+export interface Cover {
+  right: number;
+  top: number;
+}
+
 /** Pictures get a card on the left side; the action moves to the right. */
 export function sideCard(task: Task, aspect: number): boolean {
   return aspect > 1.25 && !!task.figure && (task.mechanic === 'pick' || task.mechanic === 'tunnel' || task.mechanic === 'lock');

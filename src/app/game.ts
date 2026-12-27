@@ -27,6 +27,7 @@ import { loadPictures, newPilotScreen, parentGate, parentsScreen, pauseScreen, p
 import { lang, setLang, t, tr } from '../ui/strings';
 import { wardrobeScreen } from '../ui/wardrobe';
 import { Home } from '../view/home';
+import { clearLabels } from '../view/labels';
 import { modelsOf, sceneryFor } from '../view/scenes';
 import { Show } from '../view/show';
 import { type QualityLevel, Stage } from '../view/stage';
@@ -337,6 +338,7 @@ export class Game {
     }
     show.edge = hud.edge;
     show.aside = hud.aside;
+    show.cover = hud.cover;
     show.update(dt, run.clock / STEP);
     hud.update(now);
     track.update();
@@ -1117,6 +1119,7 @@ export class Game {
     if (!this.run) return;
     this.run.hud.dispose();
     this.run.show.dispose();
+    clearLabels();
     this.run = null;
   }
 

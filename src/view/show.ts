@@ -5,8 +5,8 @@ import { Flight, HOVER, STEP } from '../game/flight';
 import { type HeroLook, TRAILS, type TrailLook, WINGS } from '../game/looks';
 import { placeAt, type Spot } from '../game/obstacles';
 import type { Challenge, Entity, FlightEvent, HeroId, Hole, LevelDef } from '../game/types';
-import type { Lang } from '../learn/types';
-import { cardEdge, sideCard, sideShift } from '../ui/layout';
+import type { Lang, Mechanic } from '../learn/types';
+import { cardEdge, type Cover, sideCard, sideShift } from '../ui/layout';
 import { Actors, place } from './actors';
 import { Aura } from './aura';
 import { Burrow, burrowObstacle, Iris } from './burrow';
@@ -42,6 +42,8 @@ export interface ShowOptions {
 
 /** Room under the answers for the ears and wings of the hero, as a part of half the picture. */
 const CLEAR = 0.38;
+/** Half the width of an answer. */
+const HALF: Readonly<Record<Mechanic, number>> = { pick: 2.2, gates: 3.4, tunnel: 4.2, chain: 1.4, hunt: 1.4, lock: 0 };
 
 /**
  * The camera has to fit through the openings of walls: it begins to move there `before` the wall, is inside
@@ -103,6 +105,8 @@ export class Show {
   edge: number | null = null;
   /** The left side of the picture is covered, although the card is not there. */
   aside = false;
+  /** An explanation in the lower left corner. */
+  cover: Cover | null = null;
   /** 1 right after the camera has changed its job, falling to 0. */
   private ease = 0;
   private wasThinking = false;
@@ -400,6 +404,7 @@ export class Show {
       want.y = THREE.MathUtils.clamp(y, 1 - height, height + 1.6);
       want.lookY = top - edge * slope * far;
       if (sideCard(c.task, aspect) || (this.aside && c.task.mechanic !== 'lock')) want.shift = sideShift(c.task);
+      else if (this.cover && (bottom - want.lookY) / (far * slope) < this.cover.top) want.shift = this.stepAside(c, this.cover, far * slope * aspect, want.back * slope * aspect);
     } else {
       want.fov = 60 + pose.turbo * 17 * gentle + (flight.boost > 0 ? 9 * gentle : 0) + flight.dash * 5 * gentle;
       want.back = 6.6 + pose.turbo * 1.6 + (flight.boost > 0 ? 0.7 : 0);
@@ -555,6 +560,27 @@ export class Show {
       case 'lock':
         return { top: 8.4, bottom: 0 };
     }
+  }
+
+  /**
+   * How far the picture moves to the right so that an explanation covers no answer, as a part of its
+   * width. `far` and `near` are half the width of the picture at the answers and at the hero.
+   */
+  private stepAside(c: Challenge, cover: Cover, far: number, near: number): number {
+    const wide = HALF[c.task.mechanic];
+    let left = Infinity;
+    let right = -Infinity;
+    for (const o of c.options) {
+      if (o.gone) continue;
+      left = Math.min(left, o.x);
+      right = Math.max(right, o.x);
+    }
+    if (left > right) return 0;
+    const { x, lookX, back, reach } = this.wanted;
+    const hero = (this.flight.x - x - ((lookX - x) * back) / (back + reach)) / near;
+    const needed = cover.right + 0.03 - (left - wide - lookX) / far;
+    const room = Math.min(0.97 - (right + wide - lookX) / far, 0.8 - hero, 0.24);
+    return Math.max(0, Math.min(needed, room)) / 2;
   }
 
   render(): void {
