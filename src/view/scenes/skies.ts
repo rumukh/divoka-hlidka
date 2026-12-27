@@ -123,8 +123,8 @@ export class Flashes {
   private next = 0;
 
   /**
-   * `near`: keeps lightning close to the camera from filling the picture. With 9, each place lights up about
-   * ten degrees around itself, no matter how close it is; 0 = no limit.
+   * `near`: the closer lightning strikes, the smaller the place that it lights up, or else it would fill the
+   * picture. With 3, at most about a tenth of the picture gets clearly brighter at once; 0 = no limit.
    */
   constructor(near = 0) {
     this.uniforms = {

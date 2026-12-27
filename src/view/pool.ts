@@ -60,7 +60,7 @@ export function poolMaterial(): THREE.ShaderMaterial {
         vec3 down = refract(-V, N, 0.75);
         vec2 foot = vW.xz + down.xz / max(-down.y, 0.35) * deep;
         float stones = texture2D(uNoise, foot * 0.075).r * 0.65 + texture2D(uNoise, foot * 0.23).g * 0.35;
-        vec3 c = mix(vec3(0.13, 0.62, 0.62), vec3(0.006, 0.085, 0.2), smoothstep(0.1, 2.5, deep)) * (0.45 + 0.95 * stones);
+        vec3 c = mix(vec3(0.05, 0.36, 0.42), vec3(0.006, 0.085, 0.2), smoothstep(0.08, 1.9, deep)) * (0.45 + 0.95 * stones);
         c += vec3(0.12, 0.95, 0.9) * smoothstep(0.42, 1.25, net(foot * 0.12)) * exp(-deep * 0.42) * 0.62;
         c *= 0.55 + 1.1 * length(uAmbientTop);
         // The walls in the waves, as far as they are lit.
@@ -76,9 +76,10 @@ export function poolMaterial(): THREE.ShaderMaterial {
           c += uLampColor[i] * (pow(shine, 90.0) * 0.9 + pow(shine, 700.0) * 4.0) * clamp(1.6 - d / uLampPos[i].w, 0.0, 1.0);
         }
         c += uSparkColor * uSparkPower * pow(max(dot(R, normalize(uSparkPos - vW)), 0.0), 160.0) * 0.7;
-        // A bright seam where it laps at the stones, and on the rings of falling drops.
-        float seam = smoothstep(0.75, 0.0, vDepth - 0.55 + (n1.x + n2.y) * 0.35 + 0.16 * sin(uTime * 1.4 + (vW.x + vW.z) * 0.4));
-        c = mix(c, vec3(0.62, 1.0, 0.95) * (0.3 + 0.8 * length(uAmbientTop)), clamp(seam * 0.5 + crest * 0.55, 0.0, 0.8));
+        // A thin bright seam where it laps at the stones, here and there, and on the rings of falling drops.
+        float lap = vDepth + (n1.x + n2.y) * 0.3 + 0.18 * sin(uTime * 1.4 + (vW.x + vW.z) * 0.7);
+        float seam = smoothstep(0.55, 0.05, lap) * smoothstep(0.3, 0.62, texture2D(uNoise, vW.xz * 0.07 + uTime * 0.01).r);
+        c = mix(c, vec3(0.62, 1.0, 0.95) * (0.3 + 0.8 * length(uAmbientTop)), clamp(seam * 0.42 + crest * 0.55, 0.0, 0.8));
         gl_FragColor = vec4(atmosphere(c, vW, N), 1.0);
       }`,
   });

@@ -78,7 +78,7 @@ const v = new THREE.Vector3();
 const w = new THREE.Vector3();
 
 export class IslesScenery extends LevelScenery {
-  private readonly flashes = new Flashes(9);
+  private readonly flashes = new Flashes(3);
   private readonly ocean: CloudSea;
   private readonly clouds: Clouds;
   private readonly thunderhead: Thunderhead;

@@ -13,10 +13,13 @@ blender --background --factory-startup --python tools/blender/cave.py
 
 | Script | Writes | Contains |
 | --- | --- | --- |
-| `hero.py` | `hero.glb` | the bat, her hats, scarves and glasses |
+| `hero.py`, `crew.py` | `hero.glb` | the eight bats, their hats, scarves and glasses |
 | `bugs.py` | `bugs.glb` | mosquitoes, captains, Komárula, Jiskra |
+| `bosses.py` | `bosses.glb` | the captains Bodec, Šplouch and Kudla |
 | `props.py` | `props.glb` | stars, rings, lanterns, gates, the number lock |
-| `cave.py`, `pond.py`, `storm.py`, `town.py` | same names | scenery of the levels |
+| `hazards.py` | `hazards.glb` | everything that turns, rolls, falls, snaps or flies at the bat, and the airships |
+| `cave.py`, `pond.py`, `storm.py`, `town.py` | same names | scenery of the chapters |
+| `isles.py`, `fleet.py`, `court.py` | same names | flying isles, the ships from inside, Komárula's palace |
 | `trees.py`, `leaves.py` | `trees.glb`, `leaves.webp` | trees, bushes, the leaf atlas |
 
 Shared rules, in `lib.py`: one unit is about one metre for a bat, the front looks along -Y in Blender,
@@ -43,9 +46,9 @@ them. The portraits of the eight bats (`bat-<id>.webp`) are renders from `studio
 
 | Part | Made by |
 | --- | --- |
-| Effects and ambiences | `tools/audio/sfx.py`, `loops.py`: synthesised from nothing |
+| Effects and ambiences | `tools/audio/sfx.py`, `sfx_air.py`, `sfx_duel.py`, `loops.py`: synthesised from nothing |
 | Music | ACE-Step 1.5 run locally, then `tools/audio/music/master.py` for loudness and loop points |
-| Voices | Azure Speech, `tools/audio/voices.py`, lines in `content/voice-lines.json` |
+| Voices | Azure Speech, `tools/audio/voices.py`, lines in `content/voice-lines.json` and `voice-lines-<chapter>.json` |
 
 `tools/audio/manifest.py` collects everything in `src/audio/manifest.json`. More in [audio.md](audio.md).
 
@@ -61,7 +64,11 @@ npx vite preview --outDir .captures/dist --port 4342
 
 | Tool | What it does |
 | --- | --- |
-| `node tools/tour.mjs name --levels pond` | flies through levels and photographs every section, with frame times |
+| `node tools/world.mjs [ids]` | flies all flights with the test bot, without pictures and without a server: length, time in the air, how hard for slow hands, fitting `par` and `swift`, and how long one run takes |
+| `node tools/journey.mjs` | the whole journey in a few minutes through the real menus: story, 16 flights, everything told between them, a broken-off flight, other ways to fly, the night patrol, an old save |
+| `node tools/menus.mjs` | opens every screen as a newcomer, in the middle and after everything, in four sizes and both languages, takes pictures and reports what is cut off or overlaps |
+| `node tools/hud.mjs` | shows every instrument of a flight at once (shields, captain, race, chase, banners) and measures whether they get in each other's way |
+| `node tools/tour.mjs name --levels pond` | flies through flights and photographs every section, with frame times |
 | `node tools/walk.mjs name --steps title,cave` | clicks through the screens and opens tasks |
 | `node tools/layout.mjs` | opens tasks of all skills with all hints in several window sizes and reports whatever overlaps or is cut off |
 | `node tools/framing.mjs` | steers the hero to all sides during every kind of task and reports what leaves the picture or hides behind a panel |

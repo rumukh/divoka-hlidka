@@ -24,10 +24,10 @@ export const MINE: LevelDef = {
   chapter: 'cave',
   name: { cs: 'Starý důl', en: 'The Old Mine' },
   motto: { cs: 'Kdo tu ťuká, když mají všichni spát?', en: 'Who is knocking when everybody should be asleep?' },
-  music: 'cave',
+  music: 'mine',
   par: 13200,
   swift: 227,
-  ambience: 'amb_cave',
+  ambience: 'amb_mine',
   skills: ['pattern.figure', 'geometry.cubes', 'compare.more', 'pattern.sequence', 'unknown.box', 'unknown.think'],
   sections: [
     action(

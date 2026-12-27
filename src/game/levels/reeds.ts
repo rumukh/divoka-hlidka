@@ -26,7 +26,7 @@ export const REEDS: LevelDef = {
   chapter: 'pond',
   name: { cs: 'Rákosový labyrint', en: 'The Reed Maze' },
   motto: { cs: 'Sto cest dovnitř a jen jedna ven.', en: 'A hundred ways in, and only one way out.' },
-  music: 'pond',
+  music: 'reeds',
   par: 18400,
   swift: 231,
   ambience: 'amb_pond',

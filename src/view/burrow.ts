@@ -667,24 +667,42 @@ export class Burrow {
     }
   }
 
+  /** Where the rock comes out of the water on one side (-1 = left), across the way; `y`: height of the surface. */
+  private shore(s: number, side: number, y: number): number {
+    let [low, high] = [-Math.PI / 2, 0];
+    for (let i = 0; i < 12; i++) {
+      const middle = (low + high) / 2;
+      const r = this.wall(s, side > 0 ? middle : Math.PI - middle);
+      if (r * Math.sin(middle) < y) low = middle;
+      else high = middle;
+    }
+    return side * this.wall(s, side > 0 ? high : Math.PI - high) * Math.cos(high);
+  }
+
   private *pool(): Generator<void> {
     const { rng, c } = this;
     const { path } = c;
-    const cols = 8;
+    // Closer together at the shores, whose line follows the rock.
+    const across = [0, 0.04, 0.1, 0.22, 0.5, 0.78, 0.9, 0.96, 1];
+    const cols = across.length - 1;
     const position: number[] = [];
     const depth: number[] = [];
     const index: number[] = [];
-    const rows = Math.ceil((this.length + 30) / 5);
+    const rows = Math.ceil((this.length + 30) / STEP);
     const p = new THREE.Vector3();
     for (let j = 0; j <= rows; j++) {
-      const s = -8 + j * 5;
+      if (j % 40 === 39) yield;
+      const s = -8 + j * STEP;
       const f = path.frame(s, this.frame);
-      const floor = f.py - (f.height + 1.0) * f.uy;
+      const y = -(f.height + 1);
+      const floor = f.py + y * f.uy;
+      const [left, right] = [this.shore(s, -1, y), this.shore(s, 1, y)];
       for (let i = 0; i <= cols; i++) {
-        const x = (i / cols - 0.5) * 2 * (f.width + 6);
+        // A little into the rock, so that no gap opens between them.
+        const x = left - 0.5 + (right - left + 1) * (across[i] as number);
         path.point(s, x, 0, p);
         position.push(p.x, floor, p.z);
-        depth.push(Math.max(0, (f.width + 4.2 - Math.abs(x)) * 0.9));
+        depth.push(Math.max(0, Math.min(x - left, right - x) * 2));
         if (i < cols && j < rows) {
           const q = j * (cols + 1) + i;
           index.push(q, q + 1, q + cols + 1, q + 1, q + cols + 2, q + cols + 1);
@@ -705,8 +723,10 @@ export class Burrow {
       const angle = Math.PI / 2 + rng.range(-1, 1);
       const long = Math.min(rng.range(1.2, 3), this.room(s, angle) + 0.2);
       if (long > 0.8) {
-        const { p: at } = this.onWall(s, angle, 0.4);
-        this.scatter.add('stalactite_a', s, transform(at.x, at.y, at.z, rng.range(0, 6.3), [long / 4.6, long / 6.5, long / 4.6]));
+        // Where the ceiling slants its broad top has to go deeper into the rock.
+        const sink = 0.45 + 0.4 * long * Math.abs(angle - Math.PI / 2);
+        const { p: at } = this.onWall(s, angle, sink);
+        this.scatter.add('stalactite_a', s, transform(at.x, at.y, at.z, rng.range(0, 6.3), [long / 4.6, (long + sink * Math.sin(angle)) / 6.5, long / 4.6]));
       }
       const low = -Math.PI / 2 + rng.pick([-1, 1]) * rng.range(0.75, 1.35);
       if (rng.chance(0.5)) this.grow(rng.pick(['mushroom_a', 'mushroom_b', 'mushroom_c']), 5, s, low, rng.range(0.3, 0.7), (rng.pick(colors) as Tone).clone(), 0.6);

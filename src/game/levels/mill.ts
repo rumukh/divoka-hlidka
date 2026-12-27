@@ -24,10 +24,10 @@ export const MILL: LevelDef = {
   chapter: 'pond',
   name: { cs: 'Starý mlýn', en: 'The Old Mill' },
   motto: { cs: 'Kolo se točí, kámen se valí a mouka lítá.', en: 'The wheel turns, the stone rolls and the flour flies.' },
-  music: 'pond',
+  music: 'mill',
   par: 16350,
   swift: 230,
-  ambience: 'amb_pond',
+  ambience: 'amb_mill',
   skills: ['story.steps', 'parts.of', 'compare.times', 'parts.picture', 'data.chart', 'story.share'],
   start: { x: 0, y: 5.6, z: 0 },
   sections: [

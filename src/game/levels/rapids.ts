@@ -7,7 +7,7 @@ export const RAPIDS: LevelDef = {
   chapter: 'cave',
   name: { cs: 'Podzemní řeka', en: 'The Underground River' },
   motto: { cs: 'Voda má dnes hodně naspěch.', en: 'The water is in a great hurry today.' },
-  music: 'cave',
+  music: 'river',
   par: 13100,
   swift: 205,
   ambience: 'amb_cave',

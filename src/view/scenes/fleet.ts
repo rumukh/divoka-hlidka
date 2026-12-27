@@ -70,7 +70,7 @@ const v = new THREE.Vector3();
 const w = new THREE.Vector3();
 
 export class FleetScenery extends LevelScenery {
-  private readonly flashes = new Flashes(9);
+  private readonly flashes = new Flashes(3);
   private readonly clouds: Clouds;
   private readonly sea: CloudSea;
   private readonly light: FirstLight;

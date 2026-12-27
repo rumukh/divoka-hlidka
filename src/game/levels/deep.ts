@@ -14,7 +14,7 @@ export const DEEP: LevelDef = {
   chapter: 'pond',
   name: { cs: 'Vousáčova hlubina', en: "Old Whiskers' Deep" },
   motto: { cs: 'Tady je rybník hluboký jako noc.', en: 'Here the pond is as deep as the night.' },
-  music: 'boss',
+  music: 'reeds',
   par: 14500,
   swift: 225,
   ambience: 'amb_pond',

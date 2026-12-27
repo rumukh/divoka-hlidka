@@ -7,7 +7,7 @@ export const GROVE: LevelDef = {
   chapter: 'cave',
   name: { cs: 'Houbový háj', en: 'The Mushroom Grove' },
   motto: { cs: 'Tady svítí i klobouky.', en: 'Here even the hats glow.' },
-  music: 'cave',
+  music: 'grove',
   par: 16900,
   swift: 213,
   ambience: 'amb_cave',
