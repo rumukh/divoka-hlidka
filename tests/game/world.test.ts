@@ -11,7 +11,8 @@ import { CRUMBLY, OBSTACLES } from '../../src/game/obstacles';
 import { ALL_LEVELS, type ChapterId, type LevelDef, LEVEL_IDS, type LevelId, LIBRARY, PLACES, type Section } from '../../src/game/types';
 import type { FlightResult } from '../../src/game/types';
 import { GENERATORS, SKILL_INFO } from '../../src/learn';
-import { TIERS } from '../../src/learn/curriculum';
+import { subjectOf, TIERS } from '../../src/learn/curriculum';
+import { SKILLS } from '../../src/learn/types';
 
 /**
  * What every finished flight of the world has to be: long enough, hard enough for its chapter but
@@ -171,8 +172,9 @@ describe('the world', () => {
       expect(tasks, id).toHaveLength(1);
       // Three lanterns with the longest words. It is already as wide as this when they come into sight.
       for (const section of tasks) for (const near of [section, sections[sections.indexOf(section) - 1]]) expect(near?.width, id).toBeGreaterThanOrEqual(9.8);
-      for (const { skills, mechanic, maxTier = 3 } of tasks.flatMap((s) => s.challenges ?? [])) {
-        for (const skill of skills) {
+      for (const { mechanic, maxTier = 3 } of tasks.flatMap((s) => s.challenges ?? [])) {
+        // Any topic can come here, because another one takes the place of one that is switched off.
+        for (const skill of SKILLS.filter((id) => subjectOf(id) === 'czech')) {
           for (const tier of TIERS.filter((t) => t <= maxTier && SKILL_INFO[skill].mechanics[t].includes(mechanic))) {
             for (let i = 0; i < 40; i++) {
               const task = GENERATORS[skill](tier, mechanic, new Random(`room ${i}`));

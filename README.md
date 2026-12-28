@@ -20,8 +20,8 @@ mosquito in the world.
   Geysers, wheels, lightning, wind, chases, a race, three captains and a countess to beat.
 - The Night Library: four more flights for Czech, through a canyon of bookshelves, down a river of ink and into a
   forest that unfolds like a pop-up book, to a captain who drinks letters and has a secret.
-- 23 mathematical skills and 8 of Czech (spelling, words, reading) in three tiers each, chosen for the child as she plays, repeated after 1, 3,
-  7 and 16 days. Every task has hints for exactly that task and a worked solution.
+- 23 mathematical skills and 8 of Czech (spelling, words, reading) in three tiers each, chosen for the child as she
+  plays, repeated after 1, 3, 7 and 16 days. Every task has hints for exactly that task and a worked solution.
 - No time limit for thinking, no lives, no game over.
 - Reasons to come back: seven more bats with talents of their own, a flight school, secret passages,
   badges, an album of 28 night animals, a book of 24 pages to read, wild, dark and mirrored flights, and a night patrol that is

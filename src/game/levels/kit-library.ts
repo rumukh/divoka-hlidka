@@ -63,11 +63,14 @@ export const LIBRARY_TASKS: Readonly<Record<'books' | 'ink' | 'paper' | 'blot', 
   ],
 };
 
-/** The golden lantern in the secret passage of each flight. */
+/**
+ * The golden lantern in the secret passage of each flight. In their third tier some topics ask with four words side by
+ * side, and a passage has room for three. That goes for all of them: when parents have switched a topic off, another
+ * one takes its place.
+ */
 export const LIBRARY_SECRETS: Readonly<Record<'books' | 'ink' | 'paper' | 'blot', ChallengeSpec>> = {
-  // Some topics ask with four words side by side in their third tier. In a passage there is room for three.
   books: ask('pick', 'words.meaning', { gold: true, maxTier: 2 }),
-  ink: ask('pick', 'spell.first', { gold: true }),
+  ink: ask('pick', 'spell.first', { gold: true, maxTier: 2 }),
   paper: ask('pick', 'grammar.kinds', { gold: true, maxTier: 2 }),
-  blot: ask('pick', 'spell.first', { gold: true }),
+  blot: ask('pick', 'spell.first', { gold: true, maxTier: 2 }),
 };
