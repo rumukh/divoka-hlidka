@@ -59,6 +59,14 @@ const HOMES: Record<Home, readonly Exhibit[]> = {
   town: [
     wall('facade', [hole(-4.6, 1, 2.6, 2.4), hole(4.4, -1, 2.7, 2.5)]), wall('laundry'), wall('brass', [hole(-4, 1, 2.6, 2.6, true), hole(4.4, -1, 2.5, 2.5, true)]), wall('gate'), hoop('cog'), hoop('lampions'), rotor('hand', 2), rotor('halberd', 3), jet('sparks'), jet('smoke'), jet('steam', 'right', 1.5),
     post('chimney', { top: 1.5 }), post('pendulum'), post('chain', { bottom: -1 }), beam('bridge'), beam('rope'), ball('lampion', 1.5), crossing('cart', 2), ball('rocket', 1.2, { rush: 22 }), ball('kite', 1.7, { move: { x: 3, y: 1.5, period: 5 } }), ball('chandelier', 2), ball('cannonball', 1.2, { rush: 20 }), ball('crate', 1.6), drop('sack'), drop('crate'),
+    // Of paper, from the third flight of the library.
+    wall('cut_moon', [hole(-3.1, 0, 2.1, 2.5, true)]), wall('cut_star', [hole(0, 0, 2.9, 2.7, true)]), wall('cut_leaf', [hole(0, 0, 2.5, 4.2, true)]), wall('cut_bat', [hole(0, 0, 2.7, 2, true)]), hoop('dragon'), rotor('pinwheel'),
+    post('papertree'), post('bloom', { top: 2.8 }), post('mound', { top: -0.8 }), post('cloudlet', { bottom: 0.8 }), post('scissors', { top: -1 }), post('scarecrow', { top: 2.2 }), post('stork', { top: 2.2 }), post('hedge'), post('stick', { top: 0 }), post('horse', { bottom: -2.4 }), post('blackpine', { top: 3 }),
+    // From the den of Captain Kaňka.
+    wall('pigeonholes', [hole(-3.4, 0.2, 3.3, 3), hole(5.2, -1, 2.8, 2.5)]), wall('waxfall', [hole(-2.8, 0.2, 3.4, 3)]), wall('inkfall', [hole(-2.6, 0, 3.8, 3.3)]), hoop('coil'), jet('inkjet'), jet('wax'), jet('tap', 'roof'),
+    post('press', { bottom: 0.5 }), post('piston', { top: -0.2 }), post('candle', { top: 3 }), post('ham', { bottom: -2.3 }), post('pile', { top: 2.4 }), beam('belt'), beam('waxstick'), beam('sausages'), drop('stamp'), drop('waxdrop'), drop('quill'),
+    crossing('parcel', 1.8), crossing('jar', 1.9), crossing('cork', 1.3, 9), ball('seal', 2.6), ball('ladle', 2), ball('blotlet', 1.8, { rush: 8 }), ball('paperball', 1.9, { rush: 9 }),
+    beam('bough'), beam('garland'), beam('washing'), beam('wolf'), ball('plane', 1.4, { rush: 15 }), crossing('crane', 2), ball('serpent', 1.5), crossing('rabbit', 2.4, 7), ball('loose', 1.8), drop('knife'),
   ],
   storm: [
     wall('cloud', [hole(-4.4, 0.8, 2.8, 2.6, true), hole(4.4, -0.8, 2.8, 2.6, true)]), wall('hull', [hole(-4.4, 1, 2.6, 2.4), hole(4.4, -1, 2.5, 2.5, true)]), wall('crystal'), hoop('storm'), hoop('thorns'), rotor('propeller', 3, { speed: 0.5 }), jet('bolt', 'roof'), jet('gust', 'left', 1.8),
@@ -82,7 +90,7 @@ for (const [home, list] of Object.entries(HOMES) as [Home, readonly Exhibit[]][]
   start += length;
 }
 // Wind, and everything that comes from behind.
-for (const [zone, look] of [['cave', 'flood'], ['storm', 'hurricane'], ['pond', 'catfish'], ['pond', 'swarm']] as const) {
+for (const [zone, look] of [['cave', 'flood'], ['storm', 'hurricane'], ['pond', 'catfish'], ['pond', 'swarm'], ['storm', 'avalanche']] as const) {
   sections.push(action(zone, 160, { chase: { look, gap: 30, pace: 1 } }), action(zone, 60, {}));
   PLACES.push({ name: `chase.${look}`, s: start + 60 });
   start += 220;

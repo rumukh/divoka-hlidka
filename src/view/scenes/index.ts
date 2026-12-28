@@ -112,9 +112,9 @@ const MORE: Partial<Record<LevelId, readonly ModelGroup[]>> = {
   town: ['pond'],
   castle: ['pond', 'storm'],
   books: ['books', 'trees'],
-  ink: ['town', 'trees', 'pond'],
-  paper: ['town', 'trees', 'pond'],
-  blot: ['town', 'trees', 'pond'],
+  ink: ['ink', 'kanka'],
+  paper: [],
+  blot: ['den', 'town'],
 };
 
 /** All groups of models that have to be loaded before a level starts. */
