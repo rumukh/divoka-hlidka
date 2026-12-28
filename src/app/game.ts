@@ -339,7 +339,9 @@ export class Game {
         run.lesson = null;
         this.input.flying = true;
         this.input.clear();
-        this.sound.hush();
+        // She has read it, so nobody has to tell her to take her time any more.
+        this.speaker.stop();
+        hud.hushSpeech();
         if (lesson) flight.lessonSeen();
         else flight.pageRead();
         this.sound.play(lesson ? 'ui_ok' : 'leaf');
