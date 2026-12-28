@@ -18,13 +18,15 @@ export interface Lie {
   ground: readonly [THREE.Color, THREE.Color];
 }
 
-export interface LandOptions {
+interface LandOptions {
   from: number;
   to: number;
   /** World height of the ink. */
   level(s: number): number;
   bank(s: number, side: -1 | 1): number;
   lie(s: number): Lie;
+  /** Last changes to the height above the ink at a place, for beaches and squares. */
+  shape(s: number, x: number, height: number): number;
 }
 
 export interface LandPart {
@@ -34,7 +36,7 @@ export interface LandPart {
 }
 
 /** The surface of paper land: `aAbove` is the height above the ink. */
-export function paperLand(): THREE.ShaderMaterial {
+function paperLand(): THREE.ShaderMaterial {
   const material = surface('plaster', 'ink-land');
   if (material.userData.paper) return material;
   material.userData.paper = true;
@@ -65,7 +67,7 @@ export function paperLand(): THREE.ShaderMaterial {
 }
 
 const STEP = 5;
-const CHUNK = 60;
+const CHUNK = 120;
 /** Distances from the bank, from the ink outwards. */
 const OUT = [-0.8, 0.5, 1.8, 3.8, 6.5, 10, 15, 23, 35, 53, 80, 118, 170, 250] as const;
 
@@ -80,7 +82,7 @@ export function rise(s: number, side: -1 | 1, d: number, { slope, high, hills }:
 
 /** Banks on both sides, from the ink outwards. */
 export function land(path: FlightPath, options: LandOptions): LandPart[] {
-  const { from, to, level, bank, lie } = options;
+  const { from, to, level, bank, lie, shape } = options;
   const material = paperLand();
   const parts: LandPart[] = [];
   const frame = emptyFrame();
@@ -94,7 +96,7 @@ export function land(path: FlightPath, options: LandOptions): LandPart[] {
       const s = from + (j - 1) * STEP;
       const { px, pz, rx, rz } = path.frame(s, frame);
       const [y0, edge, here] = [level(s), bank(s, side), lie(s)];
-      return { s, here, y0, points: OUT.map((far) => { const x = side * (edge + far); return new THREE.Vector3(px + rx * x, y0 + rise(s, side, far, here), pz + rz * x); }) };
+      return { s, here, y0, points: OUT.map((far) => { const x = side * (edge + far); return new THREE.Vector3(px + rx * x, y0 + shape(s, x, rise(s, side, far, here)), pz + rz * x); }) };
     });
     const at = (j: number, i: number): THREE.Vector3 => (rows[j + 1] as (typeof rows)[number]).points[Math.min(n - 1, Math.max(0, i))] as THREE.Vector3;
     for (let first = 0; first < all; first += CHUNK / STEP) {
@@ -141,4 +143,49 @@ export function land(path: FlightPath, options: LandOptions): LandPart[] {
     }
   }
   return parts;
+}
+
+/** The dry bed of the river, before the first ink comes. */
+export function bed(path: FlightPath, from: number, to: number, level: (s: number) => number, bank: (s: number, side: -1 | 1) => number): THREE.Mesh {
+  const rows = Math.ceil((to - from) / STEP);
+  const columns = 10;
+  const position: number[] = [];
+  const normal: number[] = [];
+  const color: number[] = [];
+  const uv: number[] = [];
+  const above: number[] = [];
+  const index: number[] = [];
+  const frame = emptyFrame();
+  for (let j = 0; j <= rows; j++) {
+    const s = from + ((to - from) * j) / rows;
+    const { px, pz, rx, rz } = path.frame(s, frame);
+    for (let i = 0; i <= columns; i++) {
+      const t = (i / columns) * 2 - 1;
+      const x = t * bank(s, t < 0 ? -1 : 1);
+      const [wx, wz] = [px + rx * x, pz + rz * x];
+      const deep = -1.35 + 0.5 * noise3(wx * 0.07, 1, wz * 0.07);
+      position.push(wx, level(s) + deep, wz);
+      normal.push(0, 1, 0);
+      uv.push(wx, wz);
+      // As if it lay high above the ink: it is still dry.
+      above.push(4 + deep);
+      const k = 0.8 + 0.25 * noise3(wx * 0.05, 2, wz * 0.05);
+      color.push(0.78 * k, 0.66 * k, 0.5 * k);
+      if (i < columns && j < rows) {
+        const q = j * (columns + 1) + i;
+        index.push(q, q + 1, q + columns + 1, q + 1, q + columns + 2, q + columns + 1);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aAbove', new THREE.Float32BufferAttribute(above, 1));
+  g.setIndex(index);
+  g.computeBoundingSphere();
+  const mesh = new THREE.Mesh(g, paperLand());
+  mesh.userData.own = true;
+  return mesh;
 }

@@ -18,12 +18,12 @@ import { Water } from '../water';
 const FLOW = 5;
 const COLUMNS = 34;
 const STEP = 3;
-const CHUNK = 60;
+const CHUNK = 120;
 /** Slow rings on the surface, and circles of light that somebody draws on it. */
 const RINGS = 6;
 const CIRCLES = 6;
 
-export interface InkOptions {
+interface InkOptions {
   /** The river; from `sea` on there is ink as far as one can see. */
   from: number;
   sea: number;
@@ -155,6 +155,21 @@ export class Ink {
         };
       });
     }
+  }
+
+  /** Ink that comes from elsewhere: along the points of `line`, half as wide as `half` says, as if it lay at `s` of the way. */
+  branch(line: readonly { p: THREE.Vector3; half: number; s: number }[], swell: number, dye: readonly [number, number, number, number]): void {
+    const rows = line.length - 1;
+    const first = line[0] as { s: number };
+    const last = line[rows] as { s: number };
+    this.add(rows, 12, first.s, last.s, (j, i) => {
+      const { p, half, s } = line[j] as { p: THREE.Vector3; half: number; s: number };
+      const [a, b] = [(line[Math.max(0, j - 1)] as { p: THREE.Vector3 }).p, (line[Math.min(rows, j + 1)] as { p: THREE.Vector3 }).p];
+      const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const [rx, rz] = [-(b.z - a.z) / l, (b.x - a.x) / l];
+      const x = ((i / 12) * 2 - 1) * half;
+      return { p: [p.x + rx * x, p.y - 0.5 * (x / half) ** 4, p.z + rz * x], place: [x, s, half - Math.abs(x), s], state: [swell, (b.y - a.y) / l, rx, rz], dye };
+    });
   }
 
   /** A level surface in front of the mouth of the river, finer where the hero flies. */
@@ -392,7 +407,8 @@ void main() {
 
   vec4 ink = marble(p, vDye);
   // Combs draw the colours out, a wave stretches them, and far away they melt into one another.
-  float shown = ink.a * smoothstep(0.0, 2.5, vPlace.z) * smoothstep(2.0, 12.0, lead) * (1.0 - 0.75 * taken) * mix(1.0, 0.45, smoothstep(60.0, 260.0, dist));
+  // Nothing swims on the calm sea: there the mirror has to be perfect.
+  float shown = ink.a * (1.0 - glass) * smoothstep(0.0, 2.5, vPlace.z) * smoothstep(2.0, 12.0, lead) * (1.0 - 0.75 * taken) * mix(1.0, 0.45, smoothstep(60.0, 260.0, dist));
   vec3 paint = ink.rgb * (light * 0.85 + 0.1);
   vec3 c = mix(body, paint, shown);
   c = mix(c, mirror, mix(fresnel * 0.92, 0.3 + 0.7 * pow(1.0 - facing, 2.0), glass));
