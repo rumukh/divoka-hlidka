@@ -59,6 +59,8 @@ export interface Group {
   members: string[];
   /** Words that only seem to belong. */
   near: string[];
+  /** Words of other groups that belong here as well: a cherry is a fruit and a tree. */
+  also?: string[];
 }
 
 export type Kind = 'noun' | 'adj' | 'pron' | 'num' | 'verb' | 'adv' | 'prep' | 'conj' | 'interj';
@@ -74,6 +76,8 @@ interface Words {
   groups: Group[];
   /** Words with the same root, by their class. */
   roots: Partial<Record<Kind, string>>[];
+  /** Those of them that are asked only beside their relatives, because alone they can be of another class. */
+  together: string[];
   kinds: Record<Kind, string[]>;
   /** Sentences with one marked word, and its class there. */
   marked: { s: string; kind: Kind }[];

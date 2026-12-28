@@ -182,7 +182,7 @@
     "stars_on": {"file": "sfx/stars_on.flac", "gain": 0.52, "duration": 2.8, "only": "library"},
     "tip_over": {"file": "sfx/tip_over.flac", "gain": 0.61, "duration": 2.0, "only": "library"},
     "hik": {"file": "sfx/hik.flac", "gain": 0.34, "duration": 0.9, "only": "library"},
-    "whale": {"file": "sfx/whale.flac", "gain": 0.55, "duration": 3.447, "only": "library"},
+    "whale": {"file": "sfx/whale.flac", "gain": 0.42, "duration": 4.377, "only": "library"},
     "clasp": {"file": "sfx/clasp.flac", "gain": 0.6, "duration": 1.169, "only": "library"},
     "letters_free": {"file": "sfx/letters_free.flac", "gain": 0.62, "duration": 4.777, "only": "library"},
     "drawer": {"file": "sfx/drawer.flac", "gain": 0.57, "duration": 0.71, "vary": 0.06, "only": "library"},

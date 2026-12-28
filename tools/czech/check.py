@@ -90,7 +90,7 @@ for part in ("opposites", "same"):
             if not first & {tag[0] for _, tag in tags(word)}:
                 notes.append(f'{part}: "{word}" is of another class than "{entry["word"]}"')
 for group in data["groups"]:
-    for word in [group["name"], *group["members"], *group["near"]]:
+    for word in [group["name"], *group["members"], *group["near"], *group.get("also", [])]:
         if not known(word):
             faults.append(f'"{word}" of the group {group["name"]} is unknown')
 
@@ -112,8 +112,8 @@ for kind, words in data["kinds"].items():
 for root in data["roots"]:
     for kind, word in root.items():
         more = classes(word, kind)
-        if more:
-            notes.append(f'"{word}" ({kind}) of the roots can also be {more}')
+        if more and word not in data["together"]:
+            faults.append(f'"{word}" ({kind}) of the roots can also be {more}: it belongs into TOGETHER')
 for entry in data["marked"]:
     text = entry["s"].replace("*", "")
     for word in words_of(text):

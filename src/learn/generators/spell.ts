@@ -386,7 +386,8 @@ function swarm(pool: Pool, tier: Tier, rng: Rng, wish?: Wish): HuntTask {
   const words = pool.words(tier);
   const back = wished(pool, wish).filter((gap) => !gap.s && !gap.loose && fits(gap.w)).slice(0, 3);
   let { key, what, good, bad } = sort(rng, words, 4, 4);
-  const mine = sorts([...words, ...back]).filter((each) => each.good.length >= 4 && each.bad.length >= 4 && back.some((gap) => each.good.includes(gap) || each.bad.includes(gap)));
+  // Only a word that has to be caught is really asked for.
+  const mine = sorts([...words, ...back]).filter((each) => each.good.length >= 4 && each.bad.length >= 4 && back.some((gap) => each.good.includes(gap)));
   if (mine.length > 0) ({ key, what, good, bad } = rng.pick(mine));
   const first = (gaps: readonly Gap[], howMany: number): Gap[] => [...back.filter((gap) => gaps.includes(gap)), ...rng.shuffle(gaps.filter((gap) => !back.includes(gap)))].slice(0, howMany);
   const goodOnes = first(good, 5);
@@ -397,6 +398,7 @@ function swarm(pool: Pool, tier: Tier, rng: Rng, wish?: Wish): HuntTask {
     prompt: t(`Chytej slova, do kterých patří ${what.cs}.`, `Catch the words that need ${what.en}.`),
     good: goodOnes.map(({ w }) => w),
     bad: badOnes.map(({ w }) => w),
+    must: back.map(({ w }) => w),
     hints: (caught) => {
       const one = by.get(caught[0] as string) as Gap;
       const more = join(belongs(one), t('Hledej další taková.', 'Look for more like it.'));

@@ -83,7 +83,7 @@ export const BLOT: LevelDef = {
     action(
       'stamps',
       860,
-      { width: 11, height: 6.2, rise: 0, turn: 44, speed: 1.02, say: 'blot.stamps', lines: [{ at: 372, line: 'blot.stamps2' }] },
+      { width: 11, height: 6.2, rise: 0, turn: 44, speed: 1.02, say: 'blot.stamps', lines: [{ at: 372, line: 'blot.stamps2' }, { at: 676, line: 'blot.page' }] },
       bugs('vee', 40, 7, 0, 0.6, 2.2),
       // Bum. Bum. Bum. One in a second, left and right and in the middle.
       [[80, -3.8], [112, 3.8], [144, -3.8], [176, 3.8], [208, -3.8]].map(([at, x]) => stamp(at as number, x as number)),
@@ -122,7 +122,7 @@ export const BLOT: LevelDef = {
       bugs('line', 814, 3, -1.6, 0, 2),
     ),
     // His bedroom, and what he hides under the pillow.
-    task('bed', [TASKS[1], TASKS[2]], { say: 'blot.page' }),
+    task('bed', [TASKS[1], TASKS[2]]),
 
     // Where the seals are made. The hottest place under the whole library.
     action(

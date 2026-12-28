@@ -87,7 +87,7 @@ export class Learner {
 
   next(request: TaskRequest): Task {
     const { mechanic, candidates } = this.candidates(request);
-    const skill = this.choose(candidates, request.review === true);
+    const skill = this.choose(candidates, request, mechanic);
     const tier = this.tierFor(skill, mechanic, request) as Tier;
     const task = strandOf(skill) === 'read' ? this.question(skill, tier, mechanic, request) : this.freshTask(skill, tier, mechanic);
     this.current = { ...this.current, history: lately([...this.current.history, task.key], subjectOf(skill)) };
@@ -118,9 +118,14 @@ export class Learner {
       last: this.day,
       ...this.planReview(before, firstTry),
     });
-    // A task from a lower tier, asked for by the level, is practice: it moves no stars. A harder one comes
-    // when a page is too hard for the second question on it: it can only help.
-    if (task.tier < before.tier || (task.tier > before.tier && !firstTry)) return [];
+    // A task from a lower tier, asked for by the level, is practice: it moves no stars.
+    if (task.tier < before.tier) return [];
+    if (task.tier > before.tier && !firstTry) {
+      // A harder one comes when a page is too hard for the second question on it. That is no step down, but
+      // it ends the run: without that, two lucky guesses with any number of wrong answers between were enough.
+      this.update(id, { recent: [...before.recent, false].slice(-RECENT) });
+      return [];
+    }
     return firstTry ? this.succeed(id) : this.stumble(id, wrong > 0);
   }
 
@@ -179,14 +184,18 @@ export class Learner {
     throw new Error(`no skill can be played as "${request.mechanic}"`);
   }
 
-  private choose(candidates: readonly SkillId[], review: boolean): SkillId {
+  private choose(candidates: readonly SkillId[], request: TaskRequest, mechanic: Mechanic): SkillId {
     const previous = this.lastSeen(1);
     const others = candidates.filter((skill) => skill !== previous);
     const pool = this.rng.shuffle(others.length > 0 ? others : candidates);
 
-    if (review) {
-      const due = pool.filter((skill) => this.isDue(skill));
-      if (due.length > 0) return first(due, (skill) => Math.min(this.skill(skill).due, this.dueWords(skill)[0]?.due ?? Infinity));
+    if (request.review) {
+      const due = pool.flatMap((skill) => {
+        const { attempts, due: own } = this.skill(skill);
+        const word = this.dueWords(skill, mechanic, this.tierFor(skill, mechanic, request) as Tier)[0];
+        return attempts > 0 && (own <= this.day || word) ? [{ skill, day: Math.min(own, word?.due ?? Infinity) }] : [];
+      });
+      if (due.length > 0) return first(due, ({ day }) => day).skill;
     }
     const met = pool.filter((skill) => this.skill(skill).attempts > 0);
     const unseen = pool.filter((skill) => this.skill(skill).attempts === 0);
@@ -211,7 +220,7 @@ export class Learner {
   }
 
   private freshTask(skill: SkillId, tier: Tier, mechanic: Mechanic): Task {
-    const items = this.dueWords(skill).map(({ word }) => word);
+    const items = this.dueWords(skill, mechanic, tier).map(({ word }) => word);
     const wish: Wish | undefined = items.length > 0 ? { items } : undefined;
     let best: Task | undefined;
     let bestAge = Infinity;
@@ -238,17 +247,20 @@ export class Learner {
   }
 
   /**
-   * The next page: one that was broken off, then an unread one of the right tier, then an easier one. When
-   * she knows them all, the oldest one comes back with its other questions before anything harder is opened.
+   * The next page: one that was broken off, also an easier one from before the last step up, then an unread one
+   * of the right tier, then an easier one. When she knows them all, the oldest one comes back with its other
+   * questions before anything harder is opened.
    */
   private choosePage(tier: Tier, highest: number, left: (page: Page) => boolean, not?: Page): Page {
     const pages = PAGES.filter((page) => page !== not);
     const read = (page: Page): number => this.page(page.id).asked.length;
     const unread = (of: number): Page | undefined => pages.find((page) => page.tier === of && read(page) === 0);
     const fits = pages.filter((page) => page.tier === tier);
+    const broken = (page: Page): boolean => read(page) > 0 && read(page) < PAGE_READ && left(page);
     const oldest = (some: readonly Page[]): Page | undefined => (some.length > 0 ? first(some, (page) => this.page(page.id).day) : undefined);
     return (
-      fits.find((page) => read(page) > 0 && read(page) < PAGE_READ && left(page)) ??
+      fits.find(broken) ??
+      pages.find((page) => page.tier < tier && broken(page)) ??
       unread(tier) ??
       unread(tier - 1) ??
       unread(tier - 2) ??
@@ -265,10 +277,16 @@ export class Learner {
   // Single words
   // -------------------------------------------------------------------------------------------
 
-  /** Words of this skill that should come back today, the most urgent ones first. */
-  private dueWords(skill: SkillId): { word: string; due: number }[] {
+  /**
+   * Words of this skill that should come back today, the most urgent ones first; for a certain way of asking
+   * only those that can be asked like that. An opposite does not fit into a swarm, and as long as it waits for
+   * another way it must not call for its skill again and again.
+   */
+  private dueWords(skill: SkillId, mechanic?: Mechanic, tier: Tier = 1): { word: string; due: number }[] {
     if (!SKILL_INFO[skill].words) return [];
-    return this.comingBack().filter((item) => item.skill === skill && item.due <= this.day);
+    const due = this.comingBack().filter((item) => item.skill === skill && item.due <= this.day);
+    // The generator takes a word that has to come back whenever it can, so it is asked whether it can.
+    return mechanic ? due.filter(({ word }) => wordsIn(GENERATORS[skill](tier, mechanic, this.rng, { items: [word] })).includes(word)) : due;
   }
 
   /** Keeps what went wrong, and lets go of what has been right often enough. */

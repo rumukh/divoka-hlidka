@@ -6,7 +6,7 @@
 
 import type { Explanation, Generator, HuntTask, Mechanic, Option, PickTask, Rng, SkillId, Task, Text, Tier, TunnelTask, Wish } from '../types';
 import { WORDS, fits } from '../words';
-import type { Family, Triple } from '../words';
+import type { Family, Group, Triple } from '../words';
 import { capital, chance, hunt, keyOf, say, shuffleOptions, t, unsupported, verdict, weighted } from './kit';
 import { paper } from './spell';
 
@@ -162,13 +162,16 @@ function pairTask(tier: Tier, mechanic: Mechanic, rng: Rng, list: readonly Tripl
   });
 }
 
+/** A cherry is a fruit, and a tree. */
+const belongs = (word: string, group: Group): boolean => group.members.includes(word) || group.also?.includes(word) === true;
+
 const listOf = (words: readonly string[]): { cs: string; en: string } => ({ cs: `${words.slice(0, -1).join(', ')} a ${words.at(-1) as string}`, en: `${words.slice(0, -1).join(', ')} and ${words.at(-1) as string}` });
 
 function groupHunt(tier: Tier, rng: Rng, wish?: Wish): HuntTask {
   const group = pickOne(rng, WORDS.groups, ({ name }) => name, wish);
   const near = group.near.filter(fits);
   const others = WORDS.groups.filter((each) => each !== group && !each.loose);
-  const strangers = rng.shuffle(others).slice(0, 4).map((each) => rng.pick(each.members.filter((word) => fits(word) && !group.members.includes(word))));
+  const strangers = rng.shuffle(others).slice(0, 4).map((each) => rng.pick(each.members.filter((word) => fits(word) && !belongs(word, group))));
   const task = hunt('words.meaning', tier, rng, {
     key: `hunt|${group.name}`,
     prompt: t(`Chytej ${group.catch}.`, `Catch: ${group.en}.`),
@@ -190,8 +193,10 @@ const GENERAL = WORDS.groups.filter((group) => !group.loose);
 
 function groupTask(tier: Tier, mechanic: Mechanic, rng: Rng, wish?: Wish): Task {
   const skill = 'words.meaning';
-  const odd = mechanic === 'pick' && chance(rng, 0.5);
-  const group = pickOne(rng, odd ? WORDS.groups : GENERAL, ({ name }) => name, wish);
+  // Words about the weather have no general word above them: that one cannot be asked.
+  const loose = WORDS.groups.some((each) => each.loose && wish?.items?.includes(each.name));
+  const odd = mechanic === 'pick' && (loose || chance(rng, 0.5));
+  const group = pickOne(rng, odd || (loose && mechanic === 'tunnel') ? WORDS.groups : GENERAL, ({ name }) => name, wish);
   const members = rng.shuffle(group.members.filter(fits));
   const base = { skill, tier, item: group.name } as const;
   const together = say('Co mají ta slova společného?', 'What do these words have in common?');
@@ -228,7 +233,7 @@ function groupTask(tier: Tier, mechanic: Mechanic, rng: Rng, wish?: Wish): Task 
     });
   }
   const three = members.slice(0, 3);
-  const wrong = rng.shuffle(GENERAL.filter((each) => each !== group && fits(each.name) && !three.some((word) => each.members.includes(word)))).slice(0, 2);
+  const wrong = rng.shuffle(GENERAL.filter((each) => each !== group && fits(each.name) && !three.some((word) => belongs(word, each)))).slice(0, 2);
   return choice(rng, mechanic, {
     ...base,
     key: `over|${group.name}|${three[0] as string}`,
@@ -242,15 +247,18 @@ function groupTask(tier: Tier, mechanic: Mechanic, rng: Rng, wish?: Wish): Task 
 
 const meaningTask = (tier: Tier, mechanic: Mechanic, rng: Rng, wish?: Wish): Task => {
   if (mechanic === 'hunt') return groupHunt(tier, rng, wish);
-  if (tier === 1) return pairTask(tier, mechanic, rng, WORDS.opposites, true, wish);
-  if (tier === 2) return pairTask(tier, mechanic, rng, WORDS.same, false, wish);
-  // A word that comes back may be of any kind.
-  const back = wish?.items?.[0];
-  if (back !== undefined && !WORDS.groups.some(({ name }) => name === back)) {
-    const opposite = WORDS.opposites.some(({ word }) => word === back);
-    return pairTask(tier, mechanic, rng, opposite ? WORDS.opposites : WORDS.same, opposite, wish);
+  const opposite = (more?: Wish): Task => pairTask(tier, mechanic, rng, WORDS.opposites, true, more);
+  const same = (more?: Wish): Task => pairTask(tier, mechanic, rng, WORDS.same, false, more);
+  const group = (more?: Wish): Task => groupTask(tier, mechanic, rng, more);
+  // A word that has to come back does so in a question of its own kind, whatever is new at this tier.
+  for (const back of wish?.items ?? []) {
+    const pairs = [{ list: WORDS.opposites, ask: opposite }, { list: WORDS.same, ask: same }].find(({ list }) => list.some(({ word }) => word === back));
+    if (pairs) return pairs.ask({ items: [back] });
+    if (WORDS.groups.some(({ name, loose }) => name === back && !(loose && mechanic === 'gates'))) return group({ items: [back] });
   }
-  return weighted(rng, [[() => groupTask(tier, mechanic, rng, wish), 4], [() => pairTask(tier, mechanic, rng, WORDS.same, false), back === undefined ? 1 : 0]] as const)();
+  if (tier === 1) return opposite();
+  if (tier === 2) return same();
+  return weighted(rng, [[() => group(), 4], [() => same(), 1]] as const)();
 };
 
 export const family: Generator = familyTask;

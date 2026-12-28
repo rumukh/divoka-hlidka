@@ -129,6 +129,16 @@ describe('single words', () => {
     expect(learner.state.items?.['spell.first|kobyla']).toEqual({ box: 0, due: 6 });
   });
 
+  it('call for their topic only where they can be asked', () => {
+    const met = { tier: 2, stars: { 1: 3, 2: 0, 3: 0 }, recent: [], misses: 0, attempts: 5, firstTry: 5, pace: 0, last: 0, due: 9, box: 0, taught: [] } as const;
+    const skills = { 'words.meaning': { ...met }, 'words.family': { ...met, due: 5 }, 'grammar.kinds': { ...met } } as unknown as LearnState['skills'];
+    const state: LearnState = { version: 1, skills, history: [], items: { 'words.meaning|měkký': { box: 0, due: 3 } } };
+    const ask = (mechanic: Mechanic): Task => learnerOn(5, state, FREE, mechanic).next({ skills: ['words.meaning', 'words.family', 'grammar.kinds'], mechanic, review: true });
+    // An opposite comes back at any tier, but it does not fit into a swarm: there the topic that is due has its turn.
+    for (const mechanic of ['pick', 'gates', 'tunnel'] as Mechanic[]) expect(ask(mechanic)).toMatchObject({ skill: 'words.meaning', item: 'měkký', tier: 2 });
+    expect(ask('hunt').skill).toBe('words.family');
+  });
+
   it('do not pile up without end', () => {
     const learner = learnerOn(1);
     for (let i = 0; i < 80; i++) answer(learner, learner.next(pick('spell.second')), false, [`slovo${i}`]);
@@ -193,6 +203,21 @@ describe('pages', () => {
     expect(learnerOn(2, learner.state).next(FACT).page?.id).toBe(task.page?.id);
   });
 
+  it('that were broken off are not lost when the first answer lifts her to the next tier', () => {
+    const learner = learnerOn(1);
+    answer(learner, learner.next(FACT), true);
+    read(learner);
+    const page = learnerOn(2, learner.state, { disabled: [], maxTier: 1 });
+    const task = page.next(FACT);
+    const up = learnerOn(3, { ...page.state, skills: { ...page.state.skills, 'read.facts': { ...page.state.skills['read.facts'], tier: 2 } } } as LearnState);
+    const back = up.next(FACT);
+    expect(back.page?.id).toBe(task.page?.id);
+    expect(back.page?.ask).not.toBe(task.page?.ask);
+    expect(up.readPages().map(({ id }) => id)).toContain(task.page?.id);
+    // Then the harder ones follow.
+    expect(learnerOn(4, up.state).next(FACT).tier).toBe(2);
+  });
+
   it('are opened anew when there is nothing left to ask', () => {
     const only: LearnSettings = { disabled: CZECH.filter((id) => id !== 'read.whole'), maxTier: 3 };
     const learner = learnerOn(1, undefined, only);
@@ -217,9 +242,21 @@ describe('pages', () => {
     const hard = learner.next({ ...WHOLE, page });
     expect(hard.tier).toBe(2);
     expect(answer(learner, hard, false)).toEqual([]);
-    expect(learner.state.skills['read.whole']).toMatchObject({ tier: 1, misses: 0, recent: [] });
-    expect(answer(learner, learner.next({ ...WHOLE, page }), true)).not.toEqual(undefined);
-    expect(learner.state.skills['read.whole']?.recent).toEqual([true]);
+    expect(learner.state.skills['read.whole']).toMatchObject({ tier: 1, misses: 0, recent: [false] });
+    answer(learner, learner.next({ ...WHOLE, page }), true);
+    expect(learner.state.skills['read.whole']).toMatchObject({ tier: 1, recent: [false, true] });
+  });
+
+  it('that are too hard are not passed by two lucky guesses', () => {
+    const skill = (tier: Tier) => ({ tier, stars: { 1: 0, 2: 0, 3: 0 }, recent: [], misses: 0, attempts: 0, firstTry: 0, pace: 0, last: 0, due: 9, box: 0, taught: [] });
+    let state: LearnState = { version: 1, skills: { 'read.facts': skill(2), 'read.whole': skill(1) }, history: [] };
+    [true, false, false, false, false, false, true].forEach((right, i) => {
+      const learner = learnerOn(100 + 4 * i, state);
+      const page = learner.next(FACT).page?.id as string;
+      answer(learner, learner.next({ ...WHOLE, page }), right);
+      ({ state } = learner);
+    });
+    expect(state.skills['read.whole']?.tier).toBe(1);
   });
 });
 

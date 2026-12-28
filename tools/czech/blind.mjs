@@ -60,7 +60,9 @@ function wordQuestions() {
   const listed = words.spelled.filter((gap) => gap.rule === 'listed' && gap.head && gap.w.replace('_', gap.l).toLowerCase() !== gap.head).map((gap) => ({ id: `listed/${gap.w.replace('_', gap.l)}`, word: gap.w.replace('_', gap.l), choose: words.rows[gap.after].map((word) => word.replace(/ (?:se|si)$/, '')), right: gap.head }));
   const families = words.families.map((f) => ({ id: `family/${f.word}`, word: f.word, choose: mix([...f.kin.map(plain), ...f.like, ...f.far], f.word), right: f.kin.map(plain) }));
   const triples = (list, kind) => list.map((x) => ({ id: `${kind}/${x.word}`, word: x.word, choose: mix([x.right, ...x.wrong], x.word), right: x.right }));
-  const groups = words.groups.map((g) => ({ id: `group/${g.name}`, question: `Co patří mezi ${g.catch}?`, choose: mix([...g.members, ...g.near], g.name), right: g.members }));
+  // With every word that a swarm can bring from the other groups: some of them may belong here as well.
+  const common = words.groups.filter((g) => !g.loose).flatMap((g) => g.members);
+  const groups = words.groups.map((g) => ({ id: `group/${g.name}`, question: `Co patří mezi ${g.catch}?`, choose: mix([...new Set([...g.members, ...g.near, ...common])], g.name), right: g.members, either: g.also ?? [] }));
   const kinds = [
     ...Object.entries(words.kinds).flatMap(([kind, list]) => list.map((word) => ({ id: `kind/${word}`, word, right: kind }))),
     ...words.roots.flatMap((root) => Object.entries(root).map(([kind, word]) => ({ id: `kind/${word}`, word, right: kind }))),
@@ -77,7 +79,7 @@ function version(page) {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-const without = ({ right: _right, ...question }) => question;
+const without = ({ right: _right, either: _either, ...question }) => question;
 
 if (what === 'sheets') {
   writeFileSync(join(folder, 'pages.json'), JSON.stringify(pageQuestions().map((page) => ({ ...page, questions: page.questions.map(without) })), null, 1));
@@ -88,11 +90,11 @@ if (what === 'sheets') {
   const same = (a, b) => (Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x) => b.includes(x)) : a === b);
   let missing = 0;
   let different = 0;
-  for (const { id, right, ...rest } of all) {
+  for (const { id, right, either = [], ...rest } of all) {
     if (!(id in answers)) {
       missing++;
       console.log(`no answer   ${id}`);
-    } else if (!same(right, answers[id])) {
+    } else if (!same(right, either.length > 0 ? answers[id].filter((word) => !either.includes(word)) : answers[id])) {
       different++;
       console.log(`different   ${id}\n            ours:   ${JSON.stringify(right)}\n            theirs: ${JSON.stringify(answers[id])}\n            ${JSON.stringify(rest)}`);
     }

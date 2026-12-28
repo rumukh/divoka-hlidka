@@ -152,7 +152,7 @@ export const INK: LevelDef = {
     action(
       'harbour',
       774,
-      { width: 11.2, height: 6.4, rise: 0, turn: -50, speed: 1.02, say: 'ink.boats' },
+      { width: 11.2, height: 6.4, rise: 0, turn: -50, speed: 1.02, say: 'ink.boats', lines: [{ at: 616, line: 'ink.page' }] },
       rings([[44, 0, 1]]),
       bugs('vee', 66, 7, 0, 1.2, 2.2),
       crossing(108, 4, 42, { look: 'boat', radius: 3.3, y: -2.7, wide: 19, time: 5, ahead: 62 }),
@@ -181,7 +181,7 @@ export const INK: LevelDef = {
       bugs('vee', 734, 7, 0, 0.6, 2.2),
     ),
     // The page has a raft to itself.
-    task('raft', [TASKS[3], TASKS[4]], { say: 'ink.page' }),
+    task('raft', [TASKS[3], TASKS[4]]),
 
     // Compasses walk through the river like giraffes, and draw while they walk.
     action(

@@ -252,14 +252,15 @@ def hik(rng):
 
 @effect(-19, only="library")
 def whale(rng):
-    """A letter as large as a whale sings, leaps, and falls back into the sea."""
-    seconds = 1.7
+    """A letter as large as a whale breaks through the surface and sings while it sails over the bat. Its dive comes from the scenery."""
+    seconds = 3.6
     t = ticks(seconds)
-    path = curve(seconds, (0, 118), (0.7, 236), (1.2, 205), (seconds, 150), shape="exp") * (1 + 0.012 * np.sin(TAU * 4.6 * t))
+    # Up with the leap, a long look around at the top, and a sigh on the way down.
+    path = curve(seconds, (0, 112), (0.9, 224), (1.5, 250), (2.1, 236), (seconds, 126), shape="exp") * (1 + 0.013 * np.sin(TAU * 4.4 * t))
     song = sum(share * sine(k * path, seconds, rng.random()) for k, share in ((1, 1.0), (2, 0.42), (3, 0.2), (5, 0.07)))
-    song *= curve(seconds, (0, 0), (0.35, 1), (1.2, 0.75), (seconds, 0))
-    layers = [(0, unit(song), 0.6), (0.35, unit(low(splash(rng, 0.9, 1.6, 10, 0.2, 0.5), 3200)), 0.4), (1.75, unit(low(splash(rng, 1.5, 2.6, 22, 0.25, 1.0), 3000)), 0.95), (1.75, boom(78, 34, 0.9, 0.24), 0.8)]
-    return fit(reverb(mix(*layers), 1.5, 0.28, damping=0.55, seed=138), 4.0)
+    song *= curve(seconds, (0, 0), (0.45, 0.9), (1.4, 1), (1.75, 0.62), (2.2, 0.9), (seconds, 0))
+    layers = [(0, unit(low(splash(rng, 1.3, 2.2, 18, 0.22, 0.8), 3200)), 0.85), (0, boom(84, 38, 0.7, 0.2), 0.5), (0.2, unit(song), 0.62)]
+    return fit(reverb(mix(*layers), 1.5, 0.28, damping=0.55, seed=138), 4.6)
 
 
 @effect(-20, only="library")

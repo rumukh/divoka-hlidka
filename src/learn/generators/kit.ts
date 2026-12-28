@@ -360,6 +360,8 @@ export interface HuntPlan {
   /** Labels that fit the prompt; 3 to 5 of them are used. */
   good: readonly string[];
   bad: readonly string[];
+  /** Those of the good ones that have to be in the swarm: words that come back. */
+  must?: readonly string[];
   /** Hints and the solution get the labels that made it into the swarm. */
   hints: (good: string[], bad: string[]) => Explanation[];
   solution: (good: string[]) => Explanation;
@@ -374,7 +376,8 @@ export function hunt(skill: SkillId, tier: Tier, rng: Rng, plan: HuntPlan): Hunt
     size - badLabels.length,
     Math.min(rng.int(3, 5), goodLabels.length),
   );
-  const good = rng.shuffle(goodLabels).slice(0, wanted);
+  const must = goodLabels.filter((label) => plan.must?.includes(label));
+  const good = [...must, ...rng.shuffle(goodLabels.filter((label) => !must.includes(label)))].slice(0, wanted);
   const bad = rng.shuffle(badLabels).slice(0, size - good.length);
   if (good.length < 3 || good.length > 5 || good.length + bad.length < 8) {
     throw new Error(`the swarm "${plan.key}" has ${good.length} good and ${bad.length} bad items`);

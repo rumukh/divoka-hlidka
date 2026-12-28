@@ -4,6 +4,7 @@ import { Sound } from '../audio/sound';
 import { Random } from '../core/rng';
 import { Flight, type Snapshot, STEP } from '../game/flight';
 import { LEVELS } from '../game/levels';
+import { heard } from '../game/library';
 import { CALM, type ModeId, MODES, type Setup, setUp } from '../game/modes';
 import type { Patrol } from '../game/patrol';
 import { measure } from '../game/progress';
@@ -324,8 +325,11 @@ export class Game {
     const c = flight.challenge;
     if (c && (c.lesson || c.reading) && !run.lesson && c.t > 0.5) {
       const { lesson, reading } = c;
-      this.speaker.stop();
-      hud.hushSpeech();
+      // What is said about the page itself may be finished; whoever flies fast is here before its end.
+      if (lesson || !this.speaker.line?.endsWith('.page')) {
+        this.speaker.stop();
+        hud.hushSpeech();
+      }
       this.sound.play(lesson ? 'ui_open' : 'book_open');
       this.input.flying = false;
       const done = (): void => {
@@ -358,6 +362,7 @@ export class Game {
 
   private event(run: Run, event: FlightEvent): void {
     const { pilot } = this;
+    if (event.type === 'say' && !heard(event.line, pilot.settings.disabled)) return;
     run.show.handle(event);
     run.hud.handle(event);
     run.track.event(event);
@@ -369,6 +374,7 @@ export class Game {
           this.input.take('dash');
           // Words that went wrong and pages that were read are kept, even if she leaves now.
           pilot.learn = run.learner.state;
+          this.saves.save();
         }
         break;
       case 'answer':

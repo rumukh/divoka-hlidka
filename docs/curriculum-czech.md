@@ -75,10 +75,10 @@ One run is a beginning, the patrols do the rest. A simulation of 60 children for
 
 | Right at the first try | After the four flights: tier 1, 2, 3 finished (of 8 skills) | After 20 night patrols more | Pages read by then |
 | --- | --- | --- | --- |
-| 95 % | 6.5, 2.2, 0.8 | 8, 7.3, 3.6 | 14 |
-| 90, 85 and 80 % at tier 1, 2 and 3 | 5.7, 1.9, 0.3 | 8, 6.2, 1.9 | 14 |
-| 80 % | 4.5, 1.1, 0.1 | 7.5, 4.7, 1.4 | 14 |
-| 65 % | 1.7, 0.2, 0.1 | 3.7, 0.9, 0.2 | 12 |
+| 95 % | 6.4, 2.2, 0.8 | 8, 7.3, 3.7 | 14 |
+| 90, 85 and 80 % at tier 1, 2 and 3 | 5.7, 1.9, 0.3 | 7.9, 6.0, 1.9 | 14 |
+| 80 % | 4.4, 1.1, 0.1 | 7.5, 4.3, 1.3 | 14 |
+| 65 % | 1.7, 0.2, 0.1 | 3.6, 0.8, 0.2 | 12 |
 
 ## 3. The material
 
@@ -108,6 +108,8 @@ the exercise.
 
 - Exactly one answer is right, also for a child who knows more than expected. Words that share a root or a meaning
   are never wrong answers of each other (*být*, *bydlit*, *obyvatel*).
+- A word that belongs to two groups is never a wrong answer in the other one: *třešeň* is a fruit and a tree, and a
+  horse in the gym is *nářadí*.
 - Words that sound alike are asked only in a sentence that decides (*výr*, *vír*).
 - No gap where dictionaries allow both spellings, and none in the length of a vowel alone.
 - **The game never shows a misspelled word.** There is a gap, and letters to choose from. In a task about its
@@ -135,9 +137,11 @@ Four things are different:
 - **Czech has its own strength.** A child who is quick at sums must not be rushed through Czech, so shaky skills and
   the last 40 tasks are counted for each subject. A maths flight never falls back to Czech, or the other way round.
 - **Single words are remembered.** One who can spell *kobyla* need not know *netopýr*. A word that went wrong comes
-  back after 1, 3 and 7 days, and a tier of a spelling skill is finished only when several **different** words were right.
+  back after 1, 3 and 7 days, at any tier, and a tier of a spelling skill is finished only when several **different**
+  words were right. It calls for its topic only where it can be asked: an opposite does not fit into a swarm.
 - **A page lies open.** Tasks that follow each other can ask about the same page, and a page that comes back asks
-  other questions. The clock for quick answers starts only after the page has been read.
+  other questions. The clock for quick answers starts only after the page has been read. When a page is too hard for
+  one of its questions, a wrong answer is no step down, but it ends the run of right ones.
 - **In English** the questions, hints and lessons are English, words and pages stay Czech, and the night patrol asks
   only maths.
 

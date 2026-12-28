@@ -3,7 +3,7 @@ import { LEVELS } from '../game/levels';
 import { measure } from '../game/progress';
 import type { HeroId, LevelId } from '../game/types';
 import { goodsKey, onSale } from '../app/journey';
-import { dress, give, lookOf, owns, type Pilot } from '../save/save';
+import { dress, give, hasCzech, lookOf, owns, type Pilot } from '../save/save';
 import { batName, portrait } from './cast';
 import { h, icon } from './dom';
 import { dust, itemArt } from './drawings';
@@ -43,9 +43,10 @@ function condition(item: LookItem, pilot: Pilot): string | null {
 
 type Ware = LookItem | null;
 
-/** The shelf of a slot: first what the bat has by nature, then what is owned, then the rest. */
-function shelf(pilot: Pilot, bat: HeroId, slot: LookSlot): Ware[] {
-  const all = LOOK_ITEMS.filter((i) => i.slot === slot);
+/** The shelf of a slot: first what the bat has by nature, then what is owned, then the rest. Without Czech nobody can find golden letters. */
+export function shelf(pilot: Pilot, bat: HeroId, slot: LookSlot): Ware[] {
+  const reachable = ({ id, needs }: LookItem): boolean => hasCzech(pilot) || owns(pilot, slot, id) || !(needs && 'what' in needs && needs.what === 'letters');
+  const all = LOOK_ITEMS.filter((i) => i.slot === slot && reachable(i));
   const have = (i: LookItem): number => (owns(pilot, slot, i.id) ? 0 : 1);
   const list: Ware[] = [...all].sort((a, b) => have(a) - have(b));
   if (slot === 'hat' || slot === 'neck') list.unshift(null);

@@ -31,6 +31,12 @@ export class Speaker {
 
   constructor(private readonly sound: Sound) {}
 
+  /** What is being said at this moment. */
+  get line(): string | null {
+    return this.playing ? this.saying : null;
+  }
+  private saying: string | null = null;
+
   get busy(): boolean {
     return this.playing || this.queue.length > 0;
   }
@@ -62,6 +68,7 @@ export class Speaker {
       const id = this.queue.shift() as string;
       const line = LINES.get(id) as Line;
       const token = (this.token = {});
+      this.saying = id;
       const voiced = this.sound.hasVoice(id);
       const seconds = Math.max(voiced ? this.sound.voiceDuration(id) + 0.5 : 0, reading(line.cs) * (voiced ? 0.8 : 1));
       this.onLine?.(line.who, { cs: line.cs, en: line.en }, seconds);

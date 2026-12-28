@@ -857,16 +857,16 @@
  "groups": [
   {"name":"hmyz","catch":"hmyz","en":"insects","members":["komár","včela","mravenec","motýl","brouk","moucha","čmelák"],"near":["pavouk","žížala"]},
   {"name":"pták","catch":"ptáky","en":"birds","members":["sova","čáp","vrabec","kos","sýkora","vlaštovka","datel"],"near":["netopýr","motýl"]},
-  {"name":"strom","catch":"stromy","en":"trees","members":["dub","lípa","buk","smrk","borovice","bříza","javor"],"near":["keř","tráva"]},
+  {"name":"strom","catch":"stromy","en":"trees","members":["dub","lípa","buk","smrk","borovice","bříza","javor"],"near":["keř","tráva"],"also":["hruška","švestka","třešeň"]},
   {"name":"ovoce","catch":"ovoce","en":"fruit","members":["jablko","hruška","švestka","jahoda","třešeň","malina"],"near":["mrkev","cibule"]},
   {"name":"zelenina","catch":"zeleninu","en":"vegetables","members":["mrkev","okurka","květák","cibule","zelí","kedlubna"],"near":["jahoda","houba"]},
-  {"name":"nářadí","catch":"nářadí","en":"tools","members":["kladivo","pila","kleště","sekera","pilník","lopata"],"near":["hřebík","dřevo"]},
+  {"name":"nářadí","catch":"nářadí","en":"tools","members":["kladivo","pila","kleště","sekera","šroubovák","lopata"],"near":["hřebík","dřevo"],"also":["kůň"]},
   {"name":"nábytek","catch":"nábytek","en":"furniture","members":["stůl","židle","skříň","postel","lavice","křeslo"],"near":["dveře","okno"]},
   {"name":"oblečení","catch":"oblečení","en":"clothes","members":["kabát","sukně","svetr","kalhoty","košile","bunda"],"near":["deštník","skříň"]},
   {"name":"nádobí","catch":"nádobí","en":"dishes","members":["talíř","hrnek","hrnec","miska","konvice","sklenice"],"near":["stůl","polévka"]},
   {"name":"savec","catch":"savce","en":"mammals","members":["netopýr","ježek","vydra","myš","liška","kůň","krtek"],"near":["sova","žába"]},
   {"name":"květina","catch":"květiny","en":"flowers","members":["růže","tulipán","sněženka","kopretina","fialka","narcis"],"near":["dub","mech"]},
-  {"name":"počasí","loose":true,"catch":"slova o počasí","en":"words about the weather","members":["déšť","bouřka","mlha","sníh","vítr","mráz"],"near":["kámen","lampa"]},
+  {"name":"počasí","loose":true,"catch":"slova o počasí","en":"words about the weather","members":["déšť","bouřka","mlha","sníh","vítr","mráz"],"near":["kámen","lampa"],"also":["září"]},
   {"name":"rodina","loose":true,"catch":"členy rodiny","en":"family members","members":["teta","strýc","babička","bratr","sestra","dědeček"],"near":["soused","učitel"]},
   {"name":"tělo","loose":true,"catch":"části těla","en":"parts of the body","members":["ruka","koleno","ucho","nos","hlava","loket"],"near":["čepice","bota"]},
   {"name":"měsíc","catch":"měsíce v roce","en":"months","members":["leden","březen","květen","červenec","září","listopad"],"near":["středa","podzim"]},
@@ -896,6 +896,7 @@
   {"noun":"vtip","adj":"vtipný","verb":"vtipkovat","adv":"vtipně"},
   {"noun":"barva","adj":"barevný","verb":"obarvit","adv":"barevně"}
  ],
+ "together": ["ticho","zima"],
  "kinds": {
   "noun": ["netopýr","lucerna","kniha","měsíc","okno","sova","odvaha","křídlo","spánek","déšť","písmeno","smích","plavec","zpěvák","radost","skok","zpěv","krása","rychlost","myšlenka","hlava","strom","ježek"],
   "adj": ["tichý","velký","modrý","veselý","noční","starý","rychlý","měkký","lesní","chytrý","kulatý","hladový","ostrý","líný","tmavý","sladký","zvědavý","hluboký","statečný","mokrý","dřevěný","tajný"],

@@ -226,7 +226,7 @@ export const PAPER: LevelDef = {
     action(
       'garden',
       590,
-      { width: 10.6, height: 6.2, rise: 0, turn: 46, speed: 1.02 },
+      { width: 10.6, height: 6.2, rise: 0, turn: 46, speed: 1.02, lines: [{ at: 426, line: 'paper.page' }] },
       bugs('vee', 40, 7, 0, 0.6, 2.2),
       slider(72, 'scarecrow', 4.4, 0),
       slider(114, 'stork', -4.4, 0.3),
@@ -253,7 +253,7 @@ export const PAPER: LevelDef = {
       bugs('circle', 566, 6, 0, 0.2, 2.2),
     ),
     // Between two trees hangs a page of the Book of Nights.
-    task('garden', [TASKS[3], TASKS[4]], { say: 'paper.page' }),
+    task('garden', [TASKS[3], TASKS[4]]),
 
     // Over a sea of paper clouds. Squadrons of planes, cranes, and a dragon that turns in the wind.
     action(

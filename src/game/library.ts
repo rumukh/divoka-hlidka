@@ -1,5 +1,6 @@
 import { PAGE_READ } from '../learn/learner';
 import { PAGES } from '../learn/pages';
+import type { SkillId } from '../learn/types';
 import type { Pilot } from '../save/save';
 import type { LevelId } from './types';
 
@@ -13,6 +14,13 @@ export const LETTERS: Partial<Record<LevelId, readonly string[]>> = {
   blot: ['D', 'K', 'A'],
 };
 export const ALL_LETTERS = Object.values(LETTERS).reduce((n, list) => n + list.length, 0);
+
+/** Does this line of the story make sense? Where the parents have switched reading off, no page comes that it could speak of. */
+export function heard(line: string, disabled: readonly SkillId[]): boolean {
+  if (line.endsWith('.page')) return !disabled.includes('read.facts');
+  if (line.endsWith('.whole')) return !disabled.includes('read.facts') && !disabled.includes('read.whole');
+  return true;
+}
 
 /** Letters found so far. */
 export const letters = (pilot: Pilot): number => Object.keys(LETTERS).reduce((n, id) => n + (pilot.levels[id as LevelId]?.gems ?? 0), 0);

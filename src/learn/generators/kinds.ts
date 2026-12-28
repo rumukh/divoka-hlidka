@@ -47,7 +47,15 @@ const kindFor = (rng: Rng, tier: Tier): Kind => {
 };
 
 const wordOf = (kind: Kind): string[] => WORDS.kinds[kind].filter(fits);
-const kindOf = (word: string): Kind | undefined => (Object.keys(WORDS.kinds) as Kind[]).find((kind) => WORDS.kinds[kind].includes(word));
+/** The class that a word has among its relatives. */
+const kindIn = (root: Partial<Record<Kind, string>>, word: string): Kind | undefined => (Object.entries(root) as [Kind, string][]).find(([, each]) => each === word)?.[0];
+const rootOf = (word: string): Partial<Record<Kind, string>> | undefined => WORDS.roots.find((root) => kindIn(root, word));
+/** The class of a word that can be asked alone. */
+function kindOf(word: string): Kind | undefined {
+  const listed = (Object.keys(WORDS.kinds) as Kind[]).find((kind) => WORDS.kinds[kind].includes(word));
+  const root = listed || WORDS.together.includes(word) ? undefined : rootOf(word);
+  return listed ?? (root && kindIn(root, word));
+}
 
 /** Nouns and verbs are never mixed up with prepositions; the wrong names should be worth a thought. */
 const NEAR: Record<Kind, readonly Kind[]> = {
@@ -89,9 +97,11 @@ const eachWord = (kind: Kind): Explanation => ({ text: t(`Zeptej se u každého 
 
 /** Which of the words is a verb? Often all of them have the same root, so that only the ending helps. */
 function find(tier: Tier, rng: Rng, back?: string): Task {
-  const kind = (back === undefined ? undefined : kindOf(back)) ?? kindFor(rng, tier);
+  // A word that was asked beside its relatives comes back beside them.
+  const home = back === undefined || Object.values(WORDS.kinds).some((list) => list.includes(back)) ? undefined : rootOf(back);
+  const kind = (back === undefined ? undefined : home ? kindIn(home, back) : kindOf(back)) ?? kindFor(rng, tier);
   const roots = WORDS.roots.filter((root) => root[kind] && Object.values(root).every(fits) && Object.keys(root).length >= 3);
-  const kin = back === undefined && tier > 1 && roots.length > 0 && chance(rng, 0.5) ? rng.pick(roots) : undefined;
+  const kin = home ?? (back === undefined && tier > 1 && roots.length > 0 && chance(rng, 0.5) ? rng.pick(roots) : undefined);
   const right = kin ? (kin[kind] as string) : (back ?? rng.pick(wordOf(kind)));
   const wrong = kin
     ? rng.shuffle((Object.entries(kin) as [Kind, string][]).filter(([each]) => each !== kind)).slice(0, 2)
@@ -115,12 +125,13 @@ interface Asked {
   kind: Kind;
   sentence?: string;
 }
-function about(tier: Tier, rng: Rng, back?: string): Asked {
-  const known = back === undefined ? undefined : kindOf(back);
-  if (known) return { word: back as string, kind: known };
+function about(tier: Tier, rng: Rng, items: readonly string[]): Asked {
   const sentences = WORDS.marked.map(({ s, kind }): Asked => ({ word: (/\*(.+?)\*/.exec(s)?.[1] as string).toLowerCase(), kind, sentence: s }));
-  const again = sentences.find(({ word }) => word === back);
-  if (again) return again;
+  for (const back of items) {
+    const kind = kindOf(back);
+    const again = kind ? { word: back, kind } : sentences.find(({ word }) => word === back);
+    if (again) return again;
+  }
   if (tier === 3 && chance(rng, 0.8)) return rng.pick(sentences);
   const kind = kindFor(rng, tier);
   return { word: rng.pick(wordOf(kind)), kind };
@@ -168,8 +179,9 @@ function claim(tier: Tier, rng: Rng, asked: Asked): Task {
 }
 
 function swarm(tier: Tier, rng: Rng, back: readonly string[]): Task {
-  const kind = (back.length > 0 ? kindOf(back[0] as string) : undefined) ?? kindFor(rng, tier);
-  const mine = back.filter((word) => kindOf(word) === kind && fits(word)).slice(0, 3);
+  const known = back.filter((word) => kindOf(word) && fits(word));
+  const kind = (known.length > 0 ? kindOf(known[0] as string) : undefined) ?? kindFor(rng, tier);
+  const mine = known.filter((word) => kindOf(word) === kind).slice(0, 3);
   const good = [...mine, ...rng.shuffle(wordOf(kind).filter((word) => !mine.includes(word)))].slice(0, 5);
   const bad = others(rng, kind, tier, 3).flatMap((each) => rng.shuffle(wordOf(each)).slice(0, 2));
   const { many } = KINDS[kind];
@@ -178,6 +190,7 @@ function swarm(tier: Tier, rng: Rng, back: readonly string[]): Task {
     prompt: t(`Chytej ${many.cs}.`, `Catch the ${many.en}.`),
     good,
     bad,
+    must: mine,
     hints: () => [eachWord(kind), exampleOf(kind)],
     solution: (caught) => say(`${capital(many.cs)}: ${caught.join(', ')}.`, `${capital(many.en)}: ${caught.join(', ')}.`),
   });
@@ -188,11 +201,11 @@ export const kinds: Generator = (tier, mechanic: Mechanic, rng, wish?: Wish) => 
   const back = wish?.items ?? [];
   switch (mechanic) {
     case 'pick':
-      return find(tier, rng, back.find((word) => kindOf(word) && fits(word)));
+      return find(tier, rng, back.find((word) => (kindOf(word) || rootOf(word)) && fits(word)));
     case 'gates':
-      return name(tier, rng, about(tier, rng, back[0]));
+      return name(tier, rng, about(tier, rng, back));
     case 'tunnel':
-      return claim(tier, rng, about(tier, rng, back[0]));
+      return claim(tier, rng, about(tier, rng, back));
     case 'hunt':
       return swarm(tier, rng, back);
     default:

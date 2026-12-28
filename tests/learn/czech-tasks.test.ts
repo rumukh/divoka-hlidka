@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Random } from '../../src/core/rng';
+import { SKILL_INFO, TIERS } from '../../src/learn/curriculum';
 import { GENERATORS } from '../../src/learn/generators';
 import { PAGES, pageOf } from '../../src/learn/pages';
 import type { PickTask, Task, Text } from '../../src/learn/types';
@@ -174,6 +175,44 @@ describe.each(CZECH.map((combination) => [name(combination), combination] as con
       });
     });
   }
+});
+
+describe('words that went wrong', () => {
+  /** All words of a task that can go wrong, and those that a right answer has shown. */
+  const words = (task: Task): string[] => [task.item, ...('options' in task ? task.options.map(({ item }) => item) : []), ...(task.mechanic === 'hunt' ? task.items.map(({ item }) => item) : [])].filter((word) => word !== undefined);
+  const asked = (task: Task): string[] => [task.item, ...('options' in task ? [task.options[task.correct]?.item] : []), ...(task.mechanic === 'hunt' ? task.items.filter(({ good }) => good).map(({ item }) => item) : [])].filter((word) => word !== undefined);
+
+  it.each([...new Set(CZECH.map(({ skill }) => skill))].filter((skill) => SKILL_INFO[skill].words))('%s: every one of them can come back at every tier, and the second reader agrees', (skill) => {
+    const ways = CZECH.filter((way) => way.skill === skill);
+    for (const word of new Set(ways.flatMap((way) => draw(way, SEEDS)).flatMap(words))) {
+      for (const tier of TIERS) {
+        const back = ways.filter((way) => way.tier === tier).flatMap(({ mechanic }) => {
+          const task = GENERATORS[skill](tier, mechanic, new Random(`${word} ${tier} ${mechanic}`), { items: ['unknown', word] });
+          return asked(task).includes(word) ? [task] : [];
+        });
+        // A word out of a sentence needs its sentence, which does not fit on a lantern. All others can be asked with lanterns.
+        must(back.some(({ mechanic, figure }) => mechanic === 'pick' || (skill === 'grammar.kinds' && figure !== undefined)), `"${word}" cannot come back at tier ${tier}`);
+        each(back, (task) => {
+          const { fits, truth } = judge(task);
+          if (task.mechanic === 'tunnel') must(task.truth === truth, 'the second reader says something else');
+          else if (task.mechanic === 'hunt') must(task.items.every(({ label, good }) => fits!(label) === good), 'the second reader says something else');
+          else if ('options' in task) must(task.options.every(({ label }, i) => fits!(label) === (i === task.correct)), 'the second reader says something else');
+        });
+      }
+    }
+  });
+
+  it('are never wrong answers where they fit: a cherry is a fruit and a tree', () => {
+    for (const group of WORDS.groups.filter(({ also }) => also)) {
+      for (let i = 0; i < 400; i++) {
+        const task = GENERATORS['words.meaning'](2, 'hunt', new Random(`${group.name}${i}`), { items: [group.name] });
+        if (task.mechanic === 'hunt') must(!task.items.some(({ label }) => group.also?.includes(label)), `${task.prompt.cs} ${JSON.stringify(task.items)}`);
+      }
+    }
+    const three = Array.from({ length: 3000 }, (_, i) => GENERATORS['words.meaning'](3, 'gates', new Random(`over${i}`), { items: ['ovoce'] })).filter((task) => /třešeň|švestka|hruška/.test(task.prompt.cs));
+    expect(three.length).toBeGreaterThan(100);
+    each(three, (task) => must('options' in task && !task.options.some(({ label }) => label === 'strom'), 'a tree would be right, too'));
+  });
 });
 
 describe('the pages', () => {

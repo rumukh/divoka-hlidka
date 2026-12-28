@@ -491,20 +491,22 @@ export const SAME = `
 /**
  * A general word, what is caught in a swarm ("Chytej ptáky"), the same in English, what belongs under it,
  * and what only seems to. A star: these are parts or members, so the first word is not a general word.
+ * At the end: words of other groups that belong here as well, or could be meant like that (a horse in the gym is
+ * „nářadí“, the sun „září“). They are never a wrong answer in this group.
  */
 export const GROUPS = `
   hmyz | hmyz | insects | komár včela mravenec motýl brouk moucha čmelák | pavouk žížala
   pták | ptáky | birds | sova čáp vrabec kos sýkora vlaštovka datel | netopýr motýl
-  strom | stromy | trees | dub lípa buk smrk borovice bříza javor | keř tráva
+  strom | stromy | trees | dub lípa buk smrk borovice bříza javor | keř tráva | hruška švestka třešeň
   ovoce | ovoce | fruit | jablko hruška švestka jahoda třešeň malina | mrkev cibule
   zelenina | zeleninu | vegetables | mrkev okurka květák cibule zelí kedlubna | jahoda houba
-  nářadí | nářadí | tools | kladivo pila kleště sekera pilník lopata | hřebík dřevo
+  nářadí | nářadí | tools | kladivo pila kleště sekera šroubovák lopata | hřebík dřevo | kůň
   nábytek | nábytek | furniture | stůl židle skříň postel lavice křeslo | dveře okno
   oblečení | oblečení | clothes | kabát sukně svetr kalhoty košile bunda | deštník skříň
   nádobí | nádobí | dishes | talíř hrnek hrnec miska konvice sklenice | stůl polévka
   savec | savce | mammals | netopýr ježek vydra myš liška kůň krtek | sova žába
   květina | květiny | flowers | růže tulipán sněženka kopretina fialka narcis | dub mech
-  *počasí | slova o počasí | words about the weather | déšť bouřka mlha sníh vítr mráz | kámen lampa
+  *počasí | slova o počasí | words about the weather | déšť bouřka mlha sníh vítr mráz | kámen lampa | září
   *rodina | členy rodiny | family members | teta strýc babička bratr sestra dědeček | soused učitel
   *tělo | části těla | parts of the body | ruka koleno ucho nos hlava loket | čepice bota
   měsíc | měsíce v roce | months | leden březen květen červenec září listopad | středa podzim
@@ -536,6 +538,8 @@ export const ROOTS = `
   vtip vtipný vtipkovat vtipně
   barva barevný obarvit barevně
 `;
+/** Words of these roots that are asked only beside their relatives: alone they can be adverbs, too („je ticho“, „je mi zima“). */
+export const TOGETHER = 'ticho zima';
 
 /** Words by their class, in the basic form or in one that can be nothing else. */
 export const KINDS = {
@@ -613,4 +617,4 @@ export const RARE = `
 `;
 
 /** Words whose class is plain at school, although the dictionary knows a rare word that is written the same. */
-export const PLAIN = 'starý lesní tajný tři rychle doma vesele venku daleko tiše na mezi při ale aby';
+export const PLAIN = 'starý lesní tajný tři rychle doma vesele venku daleko tiše na mezi při ale aby smutně krásně barevně';

@@ -173,8 +173,8 @@ const triples = (text) =>
     return { word, right, wrong: words(wrong) };
   });
 const groups = lines(source.GROUPS).map((line) => {
-  const [name, catch_, en, members, near] = cells(line);
-  return { name: name.replace('*', ''), ...(name.startsWith('*') ? { loose: true } : {}), catch: catch_, en, members: words(members), near: words(near) };
+  const [name, catch_, en, members, near, also] = cells(line);
+  return { name: name.replace('*', ''), ...(name.startsWith('*') ? { loose: true } : {}), catch: catch_, en, members: words(members), near: words(near), ...(also ? { also: words(also) } : {}) };
 });
 const roots = lines(source.ROOTS).map((line) => {
   const [noun, adj, verb, adv] = words(line);
@@ -196,8 +196,9 @@ const list = [...spelled.values()].map((entry) => (twins.has(entry.w) ? { ...ent
 for (const each of loose) if (!spelled.has(each)) console.warn(`"${each}" is marked as loose but is not in the list`);
 for (const twin of twins) if (!spelled.has(twin)) console.warn(`"${twin}" is marked as a twin but is not in the list`);
 
-const out = { rows, spelled: list, sentences, families, opposites: triples(source.OPPOSITES), same: triples(source.SAME), groups, roots, kinds, marked };
+const out = { rows, spelled: list, sentences, families, opposites: triples(source.OPPOSITES), same: triples(source.SAME), groups, roots, together: words(source.TOGETHER), kinds, marked };
 const body = Object.entries(out).map(([key, value]) => {
+  if (typeof value[0] === 'string') return ` ${JSON.stringify(key)}: ${JSON.stringify(value)}`;
   if (Array.isArray(value)) return ` ${JSON.stringify(key)}: [\n${value.map((item) => `  ${JSON.stringify(item)}`).join(',\n')}\n ]`;
   return ` ${JSON.stringify(key)}: {\n${Object.entries(value).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n }`;
 });

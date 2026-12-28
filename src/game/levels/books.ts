@@ -181,7 +181,7 @@ export const BOOKS: LevelDef = {
     action(
       'drawers',
       420,
-      { width: 9.8, height: 5.9, rise: 0, turn: -26, speed: 1.02, say: 'books.drawers' },
+      { width: 9.8, height: 5.9, rise: 0, turn: -26, speed: 1.02, say: 'books.drawers', lines: [{ at: 160, line: 'books.page' }] },
       rings([[20, 0, 0]]),
       [58, 96, 134, 172].flatMap((at, i) => [...drawer(at, i % 2 ? 1 : -1, 2.6, i * 0.25), ...drawer(at, i % 2 ? -1 : 1, -2.6, i * 0.25 + 0.5)]),
       trail([[26, 0, 0], ...[58, 96, 134, 172].map((at, i): Place => [at, i % 2 ? -3.4 : 3.4, 2.4]), [204, 0, 0]]),
@@ -198,7 +198,7 @@ export const BOOKS: LevelDef = {
       bugs('snake', 372, 8, 0, 0.4, 3.6),
     ),
     // The page has a desk to itself. In the end the way leads over it, close enough to read and too high to touch.
-    task('desk', [TASKS[3], TASKS[4]], { say: 'books.page', rise: 15 }),
+    task('desk', [TASKS[3], TASKS[4]], { rise: 15 }),
 
     // The map room: worlds on stands, worlds on rails, and maps that one can fly through.
     action(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import manifest from '../../src/audio/manifest.json';
 import { FlightPath } from '../../src/core/path';
 import { FixedTasks } from '../../src/dev/fixed-tasks';
 import { Bot, type BotOptions, CHILD } from '../../src/game/bot';
@@ -130,6 +131,26 @@ describe('the world', () => {
     }
     for (const [skill, n] of count) expect(n, skill).toBeGreaterThanOrEqual(4);
     expect([...count.keys()].sort()).toEqual(['grammar.kinds', 'read.facts', 'read.whole', 'spell.first', 'spell.letters', 'spell.second', 'words.family', 'words.meaning']);
+  });
+
+  it('leaves the child in peace with a page: what is said about it has been said before it opens', () => {
+    for (const id of LIBRARY.levels) {
+      const flight = new Flight(LEVELS[id], new FixedTasks(), 'page');
+      const bot = new Bot(flight, {});
+      let [time, free, opens] = [0, 0, 0];
+      while (opens === 0) {
+        flight.step(bot.next(STEP));
+        time += STEP;
+        for (const event of flight.events.splice(0)) {
+          // Lines wait for each other.
+          if (event.type === 'say') free = Math.max(free, time) + manifest.voice[event.line as 'books.page'].duration + 0.35;
+          // Half a second after the task has begun the page lies there.
+          if (event.type === 'challenge' && event.phase === 'start' && flight.challenge?.spec.skills[0] === 'read.facts') opens = time + 0.5;
+        }
+      }
+      expect(free, id).toBeLessThan(opens + 0.4);
+      expect(free, id).toBeGreaterThan(opens - 4);
+    }
   });
 
   it('lets those who have learned the strong dash burst something in every flight of the library', () => {
