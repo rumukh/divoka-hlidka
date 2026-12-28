@@ -4,21 +4,21 @@
  * news, the ends of chapters, the finale, the wardrobe and a reload. Some answers are wrong on purpose.
  * Reports errors, frame times and memory and saves pictures on the way.
  *   node tools/play.mjs [prefix] [--quality high] [--size 1920x1080] [--every 12] [--levels cave,pond|all]
- * A flight takes about six minutes, so all of them take an hour and a half; without `--levels` it is one of
- * each chapter. tools/journey.mjs goes the same way in a few minutes, without the controls. Needs the same
+ * A flight takes about six minutes, so all of them take two hours; without `--levels` it is one of each
+ * chapter. tools/journey.mjs goes the same way in a few minutes, without the controls. Needs the same
  * preview server as tools/tour.mjs.
  */
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { address, LEVELS, levelsOf, openBrowser, option, pastNews, ready as started } from './common.mjs';
+import { address, JOURNEY, LEVELS, levelsOf, openBrowser, option, pastNews, ready as started } from './common.mjs';
 
 const args = process.argv.slice(2);
 const [width, height] = option('size', '1920x1080').split('x').map(Number);
 const prefix = args[0]?.startsWith('--') || !args[0] ? 'play' : args[0];
 const quality = option('quality', 'high');
 const every = Number(option('every', '12')) * 1000;
-const levels = levelsOf('cave,mine,mill,castle,storm');
+const levels = levelsOf('cave,books,mine,mill,castle,storm', JOURNEY);
 /** Every flight has its device, and every chapter begins with another one. */
 const deviceOf = (id) => {
   const i = LEVELS.indexOf(id);
@@ -357,7 +357,7 @@ let last = null;
 for (const level of levels) {
   const device = deviceOf(level);
   const clicked = Date.now();
-  const follows = last ? LEVELS.indexOf(level) === LEVELS.indexOf(last) + 1 : level === 'cave';
+  const follows = last ? JOURNEY.indexOf(level) === JOURNEY.indexOf(last) + 1 : level === 'cave';
   if (!follows) {
     // Not the next flight of the journey: straight there, as if everything before it had been flown.
     await page.waitForFunction(() => !window.game.busy, null, { timeout: 180000 });
@@ -365,9 +365,10 @@ for (const level of levels) {
       ({ id, before }) => {
         const { game } = window;
         for (const other of before) game.saves.pilot.levels[other] ??= { plays: 1, best: 1, medal: 1, gems: 0, badges: [], secret: false, modes: [], air: 0 };
+        if (!game.saves.pilot.seen.includes('library')) game.saves.pilot.seen.push('library');
         game.launch(id);
       },
-      { id: level, before: LEVELS.slice(0, LEVELS.indexOf(level)) },
+      { id: level, before: JOURNEY.slice(0, JOURNEY.indexOf(level)) },
     );
   }
   await page.waitForFunction((id) => window.game.run?.id === id && !window.game.busy && !window.game.run.booked, level, { timeout: 180000 });
@@ -476,8 +477,10 @@ for (const level of levels) {
   // On through the gold button; the last flight of a chapter ends with a page of the story.
   await go(device);
   await wait(500);
-  const chapter = { mine: 'cave', deep: 'pond', castle: 'town' }[level];
-  if (chapter) await story([`story-chapter-${chapter}`, `story-chapter-${chapter}`], () => go(device));
+  const chapter = { mine: 'cave', deep: 'pond', castle: 'town', blot: 'library' }[level];
+  if (chapter) await story(Array(chapter === 'library' ? 3 : 2).fill(`story-chapter-${chapter}`), () => go(device));
+  // After the very first flight the game leads into the library.
+  if (level === 'cave') await story([1, 2, 3, 4].map((n) => `story-library-${n}`), () => go(device));
 }
 
 // Home, wardrobe, star map; then a reload.

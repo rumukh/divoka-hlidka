@@ -1,7 +1,7 @@
 /**
- * Solves every task of the first flight with nothing but fingers, from the first screen to the result and
- * on through map and briefing, while the test bot flies the stretches in between: real touches on a tablet
- * and a small phone. No keyboard or mouse may be mentioned on the way, and nothing may be cut off. A screen
+ * Solves every task of the first two flights (one of maths, one of Czech) with nothing but fingers, from the
+ * first screen to the results and on through map and briefing, while the test bot flies the stretches in
+ * between: real touches on a tablet and a small phone. No keyboard or mouse may be mentioned on the way, and nothing may be cut off. A screen
  * held upright asks to be turned.
  *   node tools/fingers.mjs [prefix] [--sizes 1180x820,844x390,740x340]
  * Needs the same preview server as tools/tour.mjs.
@@ -61,9 +61,20 @@ for (const size of sizes) {
       await new Promise((r) => setTimeout(r, 1500));
       return run.flight.challenge?.task.mechanic ?? null;
     });
+  /** Lessons, and the page of a book that has to be read before the first question about it. */
   const lesson = async () => {
-    for (let i = 0; i < 6 && (await page.locator('.lesson .btn.gold').count()); i++) {
+    const thinking = () => page.evaluate(() => window.game.run.flight.challenge?.phase === 'think');
+    for (let i = 0; i < 30 && !(await thinking()); i++) {
+      // The page opens a moment after the lesson has closed.
+      if (!(await page.locator('.lesson .btn.gold').count())) {
+        await page.waitForTimeout(350);
+        continue;
+      }
       if (i === 0) await shot('lesson');
+      if (await page.locator('.reading').count()) {
+        await shot('page');
+        await cut('a page of the book');
+      }
       await tap('.lesson .btn.gold');
       await page.waitForTimeout(350);
     }
@@ -139,31 +150,35 @@ for (const size of sizes) {
     if (tip === 'echo') await shot('tip');
   }
   const NAMES = { pick: 'a row of lanterns', hunt: 'the swarm', chain: 'the sequence', tunnel: 'a tunnel', gates: 'the gates', lock: 'the number lock' };
-  const seen = new Set();
-  for (let mechanic = await toNext(); mechanic; mechanic = await toNext()) {
-    await lesson();
-    const first = !seen.has(mechanic);
-    seen.add(mechanic);
-    if (first) await foreign(NAMES[mechanic]);
-    if (mechanic === 'hunt') {
-      await tap('.ability:first-child');
-      await page.waitForTimeout(900);
-      expect('the echo button lifts the fog', await page.evaluate(() => window.game.run.flight.challenge.revealed));
+  /** Solves every task until the end of the flight. */
+  const all = async () => {
+    const seen = new Set();
+    for (let mechanic = await toNext(); mechanic; mechanic = await toNext()) {
+      await lesson();
+      const first = !seen.has(mechanic);
+      seen.add(mechanic);
+      if (first) await foreign(NAMES[mechanic]);
+      if (mechanic === 'hunt') {
+        await tap('.ability:first-child');
+        await page.waitForTimeout(900);
+        expect('the echo button lifts the fog', await page.evaluate(() => window.game.run.flight.challenge.revealed));
+      }
+      if (mechanic !== 'lock') {
+        if (first) await shot(mechanic);
+        await solve(NAMES[mechanic]);
+        continue;
+      }
+      const number = await page.evaluate(() => String(window.game.run.flight.challenge.task.answer));
+      for (const digit of number) await tap(`.pad .keys button[aria-label="${digit}"]`);
+      await shot('lock');
+      await cut('the number lock');
+      await page.locator('.pad .keys button').nth(11).tap();
+      await page.waitForTimeout(1600);
+      expect('the number lock is opened by taps', await page.evaluate(() => window.game.run.flight.challenge === null));
     }
-    if (mechanic !== 'lock') {
-      if (first) await shot(mechanic);
-      await solve(NAMES[mechanic]);
-      continue;
-    }
-    const number = await page.evaluate(() => String(window.game.run.flight.challenge.task.answer));
-    for (const digit of number) await tap(`.pad .keys button[aria-label="${digit}"]`);
-    await shot('lock');
-    await cut('the number lock');
-    await page.locator('.pad .keys button').nth(11).tap();
-    await page.waitForTimeout(1600);
-    expect('the number lock is opened by taps', await page.evaluate(() => window.game.run.flight.challenge === null));
-  }
-  await page.waitForSelector('.results', { timeout: 30000 });
+    await page.waitForSelector('.results', { timeout: 30000 });
+  };
+  await all();
   await page.waitForTimeout(1500);
   await cut('the result');
   for (let i = 0; i < 20 && (await page.locator('.results [data-more]').count()); i++) {
@@ -178,7 +193,15 @@ for (const size of sizes) {
   await shot('results');
   await cut('the result');
   await tap('.results .btn.gold');
-  expect('the next flight starts with a tap', await page.waitForFunction(() => window.game.run?.id === 'grove' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
+  // It is the first one of the library, which begins with a story.
+  await page.waitForSelector('.screen.story', { timeout: 30000 });
+  for (let i = 0; i < 6 && (await page.locator('.screen.story').count()); i++) {
+    await page.waitForTimeout(700);
+    await cut('the story of the library');
+    await tap('.story .ctl:not(.top) button');
+    await page.waitForTimeout(300);
+  }
+  expect('the next flight starts with a tap', await page.waitForFunction(() => window.game.run?.id === 'books' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
   // Held upright in the middle of a flight, then turned back.
   await page.waitForTimeout(2500);
   await page.setViewportSize({ width: height, height: width });
@@ -194,7 +217,10 @@ for (const size of sizes) {
   await tap('.screen .btn.gold');
   await page.waitForTimeout(1000);
   expect('and goes on after that', await page.evaluate((s) => !document.querySelector('.upright').checkVisibility() && window.game.run.flight.s > s, at));
+  await all();
   await page.evaluate(() => window.game.goHome());
+  await page.waitForTimeout(600);
+  for (let i = 0; i < 20 && (await page.locator('.results [data-more]').count()); i++) await tap('.results [data-more]');
   await page.waitForSelector('.screen.home', { timeout: 20000 });
   await page.waitForTimeout(900);
   await cut('the title');

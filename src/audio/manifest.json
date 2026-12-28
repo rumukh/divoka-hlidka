@@ -19,7 +19,11 @@
     "thunder": {"file": "music/thunder.mp3", "loopStart": 12.9958, "loopEnd": 129.1001, "bpm": 150.9, "bars": 73, "gain": 0.72, "duration": 130.3},
     "duel": {"file": "music/duel.mp3", "loopStart": 36.3189, "loopEnd": 130.2291, "bpm": 138.0, "bars": 54, "gain": 0.75, "duration": 131.429, "fresh": true},
     "chase": {"file": "music/chase.mp3", "loopStart": 9.8061, "loopEnd": 127.0233, "bpm": 171.99, "bars": 84, "gain": 0.75, "duration": 128.223, "fresh": true},
-    "patrol": {"file": "music/patrol.mp3", "loopStart": 7.8515, "loopEnd": 117.9141, "bpm": 122.11, "bars": 56, "gain": 0.7, "duration": 119.114}
+    "patrol": {"file": "music/patrol.mp3", "loopStart": 7.8515, "loopEnd": 117.9141, "bpm": 122.11, "bars": 56, "gain": 0.7, "duration": 119.114},
+    "library": {"file": "music/library.mp3", "loopStart": 28.9292, "loopEnd": 128.2424, "bpm": 116.0, "bars": 48, "gain": 0.7, "duration": 129.442},
+    "ink": {"file": "music/ink.mp3", "loopStart": 15.5995, "loopEnd": 140.0394, "bpm": 108.0, "bars": 56, "gain": 0.7, "duration": 141.239},
+    "paper": {"file": "music/paper.mp3", "loopStart": 10.777, "loopEnd": 111.0785, "bpm": 134.0, "bars": 56, "gain": 0.7, "duration": 112.278},
+    "den": {"file": "music/den.mp3", "loopStart": 13.0046, "loopEnd": 141.0032, "bpm": 120.0, "bars": 64, "gain": 0.7, "duration": 142.203}
   },
   "loops": {
     "amb_cave": {"file": "loops/amb_cave.mp3", "loopStart": 0.25, "loopEnd": 20.25, "gain": 0.221},

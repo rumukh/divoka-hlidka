@@ -16,10 +16,12 @@ blender --background --factory-startup --python tools/blender/cave.py
 | `hero.py`, `crew.py` | `hero.glb` | the eight bats, their hats, scarves and glasses |
 | `bugs.py` | `bugs.glb` | mosquitoes, captains, Komárula, Jiskra |
 | `bosses.py` | `bosses.glb` | the captains Bodec, Šplouch and Kudla |
+| `kanka.py` | `kanka.glb` | Captain Kaňka |
 | `props.py` | `props.glb` | stars, rings, lanterns, gates, the number lock |
 | `hazards.py` | `hazards.glb` | everything that turns, rolls, falls, snaps or flies at the bat, and the airships |
 | `cave.py`, `pond.py`, `storm.py`, `town.py` | same names | scenery of the chapters |
 | `isles.py`, `fleet.py`, `court.py` | same names | flying isles, the ships from inside, Komárula's palace |
+| `books.py`, `ink.py`, `paper.py`, `den.py` | same names | the four flights of the Night Library |
 | `trees.py`, `leaves.py` | `trees.glb`, `leaves.webp` | trees, bushes, the leaf atlas |
 
 Shared rules, in `lib.py`: one unit is about one metre for a bat, the front looks along -Y in Blender,
@@ -46,7 +48,7 @@ them. The portraits of the eight bats (`bat-<id>.webp`) are renders from `studio
 
 | Part | Made by |
 | --- | --- |
-| Effects and ambiences | `tools/audio/sfx.py`, `sfx_air.py`, `sfx_duel.py`, `loops.py`: synthesised from nothing |
+| Effects and ambiences | `tools/audio/sfx.py`, `sfx_air.py`, `sfx_duel.py`, `sfx_library.py`, `loops.py`: synthesised from nothing |
 | Music | ACE-Step 1.5 run locally, then `tools/audio/music/master.py` for loudness and loop points |
 | Voices | Azure Speech, `tools/audio/voices.py`, lines in `content/voice-lines.json` and `voice-lines-<chapter>.json` |
 
@@ -65,7 +67,7 @@ npx vite preview --outDir .captures/dist --port 4342
 | Tool | What it does |
 | --- | --- |
 | `node tools/world.mjs [ids]` | flies all flights with the test bot, without pictures and without a server: length, time in the air, how hard for slow hands, fitting `par` and `swift`, and how long one run takes |
-| `node tools/journey.mjs` | the whole journey in a few minutes through the real menus: story, 16 flights, everything told between them, a broken-off flight, other ways to fly, the night patrol, an old save |
+| `node tools/journey.mjs` | the whole journey in a few minutes through the real menus: story, 20 flights, everything told between them, a broken-off flight, other ways to fly, the night patrol, an old save |
 | `node tools/menus.mjs` | opens every screen as a newcomer, in the middle and after everything, in four sizes and both languages, takes pictures and reports what is cut off or overlaps |
 | `node tools/hud.mjs` | shows every instrument of a flight at once (shields, captain, race, chase, banners) and measures whether they get in each other's way |
 | `node tools/tour.mjs name --levels pond` | flies through flights and photographs every section, with frame times |
@@ -75,7 +77,7 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/visible.mjs` | lets the hero wander during every task of the levels and reports answers that he, Jiskra or the scenery cover; `--seed 2` brings other tasks, `--size 844x390` another screen |
 | `node tools/clear.mjs` | reports decorations that reach into the way of the hero or into the view of the answers |
 | `node tools/calm.mjs` | plays the levels and reports every frame in which the camera or the hero jumps |
-| `node tools/fingers.mjs` | solves every task of the cave with real touches on a tablet and two phones (the bot flies in between), turns the screen upright and back, and reports texts about keys and anything cut off |
+| `node tools/fingers.mjs` | solves every task of the cave and of the first flight of the library with real touches on a tablet and two phones (the bot flies in between), turns the screen upright and back, and reports texts about keys and anything cut off |
 | `node tools/pad.mjs` | presses every key of the number pad with a real mouse and finger, types on an English and a Czech keyboard, and answers again right after a mistake |
 | `node tools/gamepad.mjs` | starts the game for the first time and uses nothing but a gamepad: story, flight, pause in the middle of a task, settings, wardrobe, every menu |
 | `node tools/fair.mjs` | compares the visible shape of every obstacle with the shape the bat collides with |

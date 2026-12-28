@@ -88,11 +88,11 @@ Many of the listed words and their relatives come from the word bank of *Perlov�
 
 ### Pages
 
-24 short texts of four to nine sentences, eight for each tier: true facts about night animals, small stories from
+24 short texts of four to seven sentences, eight for each tier: true facts about night animals, small stories from
 the valley, a notice, a letter, a diary. Each has three statements, one question about a word and two about the
 whole. Every question knows the sentences that decide it, or that the text does not say; hints and solution show
-these sentences. Four pages belong to the flights, the others come on night patrols, and all of them are collected in
-the *Kniha nocí*, where they can be read again. A page is never read aloud before it has been answered: reading it is
+these sentences. Each flight of the library brings one page, the others come on night patrols, and all that have been
+read are collected in the *Kniha nocí*, where they can be read again. A page is never read aloud before it has been answered: reading it is
 the exercise.
 
 ### Rules for fair tasks

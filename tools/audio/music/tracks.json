@@ -405,8 +405,17 @@
       "seconds": 150,
       "takes": [
         5101,
-        5102
+        5102,
+        5103,
+        5104,
+        5105
       ],
+      "use": 5103,
+      "loop": [
+        29.01,
+        128.33
+      ],
+      "quality": 6,
       "caption": "Curious night-time flight between towering bookshelves in an enchanted old library, animated adventure film score, live orchestra. A tiptoeing, catchy theme on bassoon and pizzicato strings is answered by celesta and glockenspiel like whispered secrets, harp runs flutter like turning pages, a ticking woodblock and soft brushes keep a light steady groove over plucked double bass. A warm clarinet and French horns lift the second theme into wide, wondering strings, then a quicker, mischievous middle section with staccato strings and xylophone tumbles along like falling books, and the main theme returns brighter and fuller. Mysterious, witty, cosy and adventurous, clear polished cinematic mix, constant tempo from start to finish, purely instrumental, no vocals."
     },
     {
@@ -419,6 +428,12 @@
         5201,
         5202
       ],
+      "use": 5202,
+      "loop": [
+        15.63,
+        140.06
+      ],
+      "quality": 6,
       "caption": "Gliding journey down a dark, shining river of ink under the stars, animated film score with a touch of night jazz. A silky, memorable melody on bass clarinet and alto flute floats over rolling marimba and vibraphone arpeggios, upright bass and brushed drums give a smooth flowing groove, kalimba notes fall like drops. Lush strings swell and sink like waves, a muted trumpet answers from far away, harp glissandi ripple across the water. The middle section grows faster and more exciting with tremolo strings and toms, then the river calms down and the melody returns, wide and glittering. Cool, elegant, mysterious and playful, deep warm cinematic sound, constant tempo from start to finish, purely instrumental, no vocals."
     },
     {
@@ -429,8 +444,16 @@
       "seconds": 150,
       "takes": [
         5301,
-        5302
+        5302,
+        5303,
+        5304
       ],
+      "use": 5304,
+      "loop": [
+        10.81,
+        111.11
+      ],
+      "quality": 6,
       "caption": "Light-footed, whimsical adventure through a forest folded out of paper, handmade animated film score. A bright, skipping tune on toy piano, recorder and pizzicato strings bounces over ukulele, plucked double bass and crisp little percussion of woodblock, shaker, finger snaps and rustling paper sounds. Glockenspiel and flute flutter like paper birds, clarinet adds cheeky answers. The full small orchestra unfolds in the second theme with soaring strings and French horn like a pop-up book opening, a delicate moonlit break for music box and harp follows, then the tune returns with even more joy. Playful, airy, charming and energetic, clear close acoustic recording, constant tempo from start to finish, purely instrumental, no vocals."
     },
     {
@@ -443,6 +466,12 @@
         5401,
         5402
       ],
+      "use": 5401,
+      "loop": [
+        13.03,
+        141.05
+      ],
+      "quality": 6,
       "caption": "Sneaky, wobbling comedy march for the den of a very round, hiccuping mosquito captain, animated film score. Tuba, contrabassoon and bass clarinet waddle through a silly, catchy villain tune, accordion and pizzicato strings play off-beat chords, heavy stamping percussion lands on the beat like rubber stamps, xylophone and slide whistle hiccup in between. Muted trombones laugh, a mischievous clarinet runs away, bubbling marimba patterns drip like ink. A darker, more dramatic middle section with low strings, timpani and organ swells up, then the fat march returns even bigger and funnier. Mischievous, pompous, clumsy and energetic, funny rather than frightening, polished cinematic mix, constant tempo from start to finish, purely instrumental, no vocals."
     }
   ]

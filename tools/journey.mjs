@@ -1,5 +1,5 @@
 /**
- * The whole journey in a few minutes: a new pilot, the story, all sixteen flights one after another through
+ * The whole journey in a few minutes: a new pilot, the story, all twenty flights one after another through
  * the buttons of the game, with everything that is told between them. The test bot flies without drawing;
  * all the rest is real. On the way a flight is broken off and goes on after a reload, the other ways to
  * fly and the night patrol are tried, and an old save from the time of four flights is opened.
@@ -9,11 +9,11 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { flying, flyOn, hearResults, levelsOf, LEVELS, openBrowser, option, ready } from './common.mjs';
+import { flying, flyOn, hearResults, JOURNEY, levelsOf, LEVELS, openBrowser, option, ready } from './common.mjs';
 
 const prefix = process.argv[2]?.startsWith('--') || !process.argv[2] ? 'journey' : process.argv[2];
 const base = option('base', 'http://127.0.0.1:4342/?debug');
-const levels = levelsOf('all');
+const levels = levelsOf('all', JOURNEY);
 const shots = option('shots', '0') !== '0';
 mkdirSync('.captures', { recursive: true });
 const browser = await openBrowser('--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info');
@@ -79,6 +79,10 @@ await flying(page, 'cave');
 
 const began = Date.now();
 for (const [n, id] of levels.entries()) {
+  if (id === 'books') {
+    const pages = await story();
+    expect('the library begins with a story of four pages', pages.length === 4, pages.join(' | '));
+  }
   await flying(page, id);
   await wait(300);
   if (n === 1) {
@@ -126,6 +130,10 @@ for (const [n, id] of levels.entries()) {
   if (['mine', 'deep', 'castle'].includes(id)) {
     const pages = await story();
     expect(`the chapter that ends with ${id} is told on two pages`, pages.length === 2, pages.join(' | '));
+  }
+  if (id === 'blot') {
+    const pages = await story();
+    expect('the library ends with a story of three pages', pages.length === 3, pages.join(' | '));
   }
   if (last && id === 'storm') {
     await page.waitForSelector('.screen.map, .trek', { timeout: 60000 });
@@ -204,7 +212,7 @@ const kept = await late.evaluate(() => {
   const p = window.game.saves.pilot;
   return { main: document.querySelector('.home .big')?.innerText.replace(/\s+/g, ' ').trim() ?? null, corners: [...document.querySelectorAll('.home [data-corner]')].map((b) => b.getAttribute('data-corner')).join(' '), dust: p.dust, look: p.look, crew: p.crew, levels: Object.keys(p.levels).join(' ') };
 });
-expect('an old save goes on with everything it had', kept.dust >= 777 && kept.look.neck === 'scarf' && /Houbový háj/.test(kept.main ?? ''), JSON.stringify(kept));
+expect('an old save goes on with everything it had', kept.dust >= 777 && kept.look.neck === 'scarf' && /Regálový kaňon/.test(kept.main ?? ''), JSON.stringify(kept));
 console.log(`old save: ${JSON.stringify(kept)} | news: ${news.join(', ')}`);
 console.log(`problems: ${problems}`);
 await browser.close();

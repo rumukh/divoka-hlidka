@@ -215,7 +215,12 @@ expect('and then stands on the button that goes on', now.seen && /Další let/.t
 await shot('results');
 await press(A);
 await page.waitForTimeout(400);
-expect('it starts the second flight', await page.waitForFunction(() => window.game.run?.id === 'grove' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
+// The second flight is the first one of the library, which begins with a story.
+for (let i = 0; i < 6 && (await page.evaluate(() => window.game.storyNext !== null)); i++) {
+  await press(A);
+  await page.waitForTimeout(400);
+}
+expect('it starts the second flight', await page.waitForFunction(() => window.game.run?.id === 'books' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
 await page.evaluate(() => window.game.goHome());
 await page.waitForTimeout(500);
 
@@ -264,13 +269,13 @@ expect('everything on the night patrol can be reached', (await lost()).length ==
 // Two presses from the map into the next flight.
 await page.evaluate(() => window.game.openMap());
 await page.waitForTimeout(700);
-expect('the next flight is chosen on the map', /Starý mlýn/.test((await focus()).name), (await focus()).name);
+expect('the next flight is chosen on the map', /Regálový kaňon/.test((await focus()).name), (await focus()).name);
 await press(A);
 await page.waitForTimeout(500);
 await shot('briefing');
 expect('A opens its briefing, with the big button chosen', /Letíme/.test((await focus()).name), (await focus()).name);
 await press(A);
-expect('A twice from the map starts it', await page.waitForFunction(() => window.game.run?.id === 'mill' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
+expect('A twice from the map starts it', await page.waitForFunction(() => window.game.run?.id === 'books' && !window.game.busy, null, { timeout: 60000 }).then(() => true, () => false));
 await page.evaluate(() => window.game.goHome());
 await page.waitForTimeout(500);
 

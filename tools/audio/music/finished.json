@@ -443,5 +443,97 @@
       "step_ratio": 0.25,
       "tail_match": 0.9965
     }
+  },
+  "ink": {
+    "take": 5202,
+    "match": {
+      "rhythm": 0.573,
+      "waveform": 0.74,
+      "moved_ms": -20.6
+    },
+    "loopStart": 15.5995,
+    "loopEnd": 140.0394,
+    "duration": 141.239,
+    "bpm": 108.0,
+    "bars": 56,
+    "lufs": -17.98,
+    "peak_dbtp": -4.63,
+    "bytes": 2076105,
+    "kbps": 118,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.98,
+      "step_ratio": 0.17,
+      "tail_match": 0.9951
+    }
+  },
+  "den": {
+    "take": 5401,
+    "match": {
+      "rhythm": 0.508,
+      "waveform": 0.181,
+      "moved_ms": -46.8
+    },
+    "loopStart": 13.0046,
+    "loopEnd": 141.0032,
+    "duration": 142.203,
+    "bpm": 120.0,
+    "bars": 64,
+    "lufs": -17.98,
+    "peak_dbtp": -1.43,
+    "bytes": 1977745,
+    "kbps": 111,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.99,
+      "step_ratio": 0.19,
+      "tail_match": 0.9901
+    }
+  },
+  "library": {
+    "take": 5103,
+    "match": {
+      "rhythm": 0.614,
+      "waveform": 0.24,
+      "moved_ms": -87.6
+    },
+    "loopStart": 28.9292,
+    "loopEnd": 128.2424,
+    "duration": 129.442,
+    "bpm": 116.0,
+    "bars": 48,
+    "lufs": -17.98,
+    "peak_dbtp": -4.15,
+    "bytes": 1714272,
+    "kbps": 106,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.84,
+      "step_ratio": 0.04,
+      "tail_match": 0.9958
+    }
+  },
+  "paper": {
+    "take": 5304,
+    "match": {
+      "rhythm": 0.358,
+      "waveform": 0.494,
+      "moved_ms": -31.5
+    },
+    "loopStart": 10.777,
+    "loopEnd": 111.0785,
+    "duration": 112.278,
+    "bpm": 134.0,
+    "bars": 56,
+    "lufs": -17.99,
+    "peak_dbtp": -3.8,
+    "bytes": 1473666,
+    "kbps": 105,
+    "offset_samples": 0,
+    "seam": {
+      "flux_rank": 0.98,
+      "step_ratio": 0.18,
+      "tail_match": 0.999
+    }
   }
 }

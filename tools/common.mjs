@@ -2,8 +2,14 @@ import { chromium } from 'playwright-core';
 
 /** What the tools that drive the game have in common. */
 
-/** All flights: those of world 1 in the order of the journey, then those of the Night Library. */
-export const LEVELS = ['cave', 'grove', 'rapids', 'mine', 'pond', 'reeds', 'mill', 'deep', 'town', 'market', 'clock', 'castle', 'isles', 'thunder', 'fleet', 'storm', 'books', 'ink', 'paper', 'blot'];
+const WORLD = ['cave', 'grove', 'rapids', 'mine', 'pond', 'reeds', 'mill', 'deep', 'town', 'market', 'clock', 'castle', 'isles', 'thunder', 'fleet', 'storm'];
+const LIBRARY = ['books', 'ink', 'paper', 'blot'];
+
+/** All flights: those of world 1, then those of the Night Library. */
+export const LEVELS = [...WORLD, ...LIBRARY];
+
+/** The same flights in the order in which the big button leads through them: maths and Czech take turns. */
+export const JOURNEY = WORLD.flatMap((id, i) => (i < LIBRARY.length ? [id, LIBRARY[i]] : [id]));
 
 /** `--name value` from the command line. */
 export function option(name, fallback) {
@@ -12,9 +18,9 @@ export function option(name, fallback) {
 }
 
 /** `--levels cave,pond`; `all` = all of them. */
-export function levelsOf(fallback) {
+export function levelsOf(fallback, all = LEVELS) {
   const wanted = option('levels', fallback);
-  return wanted === 'all' ? [...LEVELS] : wanted.split(',');
+  return wanted === 'all' ? [...all] : wanted.split(',');
 }
 
 /**

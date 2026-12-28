@@ -7,10 +7,10 @@ listening demos) are in `.captures/audio` and are not part of the repository.
 
 | Part | Files | Size | Made with |
 | --- | --- | --- | --- |
-| `music/` | 20 MP3, stereo, 99 to 164 kbit/s | 37.0 MB | ACE-Step 1.5 XL-SFT on the local GPU |
-| `voice/` | 421 MP3, mono, 24 kHz, about 50 kbit/s | 12.3 MB | Azure Speech and own shaping |
-| `sfx/` | 114 FLAC, mono, 44.1 kHz, 16 bit | 5.4 MB | `sfx.py`, synthesised from nothing |
-| `loops/` | 13 MP3 and 1 WAV | 2.3 MB | `loops.py`, synthesised from nothing |
+| `music/` | 24 MP3, stereo, 99 to 164 kbit/s | 44.2 MB | ACE-Step 1.5 XL-SFT on the local GPU |
+| `voice/` | 521 MP3, mono, 24 kHz, about 50 kbit/s | 15.3 MB | Azure Speech and own shaping |
+| `sfx/` | 126 FLAC, mono, 44.1 kHz, 16 bit | 6.1 MB | `sfx.py`, synthesised from nothing |
+| `loops/` | 17 MP3 and 1 WAV | 3.1 MB | `loops.py`, synthesised from nothing |
 
 Effects are loaded at the start of the game, four at a time. Music, voices and loops are loaded when
 they are needed. Decoded sound is big (two minutes of music fill 50 MB), so `Sound` keeps only the last
@@ -41,8 +41,8 @@ they are needed. Decoded sound is big (two minutes of music fill 50 MB), so `Sou
 - **`bpm`** is the measured tempo, not the one that was ordered; beats fall on `loopStart` + 12 ms.
 - **`loops`** never start with a seam either. MP3 loops have a quarter of a second of run-in before
   `loopStart`, so always use the loop points. `Sound.loop(id, gain, fade)` starts, changes and (with 0)
-  ends one. `Sound.setLoopGain(id, value)` is for `wind_loop` and `flood_loop`, whose volume follows the
-  flight: call it in every picture; at 0 the loop goes on silently.
+  ends one. `Sound.setLoopGain(id, value)` is for `wind_loop`, `flood_loop` and `avalanche_loop`, whose volume
+  follows the flight: call it in every picture; at 0 the loop goes on silently.
 - **Pitched effects** are in C major pentatonic. `dust` is a C6; climb the scale with `playbackRate`
   `2 ** (n / 12)` for n = 0, 2, 4, 7, 9, 12, 14, 16, ... The bell is an A with C and E in it.
 - **`foe_charge`** fits the fight: the engine revs up for 0.85 s, and he passes the hero 0.85 s later.
@@ -66,6 +66,10 @@ they are needed. Decoded sound is big (two minutes of music fill 50 MB), so `Sou
 | `isles` | 3911 | 104 | D major, B minor | 45 bars, 104 s | Flute high above strings; quiet and wide in turn |
 | `thunder` | 4031 | 151 | A minor | 73 bars, 116 s | Violins race through the storm; 13 s intro |
 | `boss` | 2502 | 142 | A minor, E major | 64 bars, 108 s | Harpsichord and organ; 17 s intro |
+| `library` | 5103 | 116 | A minor | 48 bars, 99 s | Woodwinds tiptoe over plucked strings; 29 s until the loop begins |
+| `ink` | 5202 | 108 | B minor, D major | 56 bars, 124 s | A dark, gliding night piece over marimba and bass |
+| `paper` | 5304 | 134 | G / C major | 56 bars, 100 s | Light-footed, with ukulele, toy piano and small percussion |
+| `den` | 5401 | 120 | A major | 64 bars, 128 s | A fat, waddling comedy march for Captain Kaňka's den |
 | `duel` | 4101 | 138 | A major, A minor | 54 bars, 94 s | Comic march for trombones and trumpet; 36 s until the loop begins |
 | `chase` | 4201 | 172 | D major, D minor | 84 bars, 117 s | Breathless gallop, always from the first note |
 | `patrol` | 4301 | 122 | D minor | 56 bars, 110 s | Night jazz: walking bass, saxophone, vibraphone |
@@ -86,7 +90,8 @@ they are needed. Decoded sound is big (two minutes of music fill 50 MB), so `Sou
 Takes were chosen by measurement: no dropouts, steady tempo, right instruments and right style according
 to an AudioSet classifier and a model that compares music with descriptions, no words, few notes that rub
 against the pentatonic effects (C#, D#, G#), and good marks from a model that predicts how listeners rate
-music (the new tracks get 7.3 to 7.9 of 10 for enjoyment, the older ones 7.3 to 8.0). Alternatives are
+music (the tracks of the longer flights get 7.3 to 7.9 of 10 for enjoyment, the older ones 7.3 to 8.0, those of the
+Night Library 7.6 to 7.7). Alternatives are
 kept: to use another take, change `use` and `loop` and run `master.py`.
 
 ## Voices
@@ -101,6 +106,7 @@ kept: to use another take, change `use` and `loop` and run `master.py`.
 | Kapitán Šplouch | `en-US-Brian:DragonHDOmniLatestNeural` | round and lively, higher and 9 % faster, brass helmet, trembling voice with bubbles |
 | Kapitán Kudla | `en-US-Andrew:DragonHDOmniV2Neural` | higher, wide melody, long pauses, nose and visor |
 | Rezek | `en-US-Goldenspark:DragonHDOmniLatestNeural` | half a boy, half a teenager: lower, bigger mouth, wider melody, 10 % faster |
+| Kapitán Kaňka | `en-US-Adam:DragonHDOmniLatestNeural` | a much bigger mouth (12 %), warm at the bottom and dull at the top, long pauses; the voice wobbles a little, like his belly |
 
 `audition.py` finds voices: 39 of them read the same difficult Czech lines, and with `--part bodec` the
 candidates for one character read lines of his own. The multilingual voices above speak Czech as
@@ -136,8 +142,9 @@ python tools\audio\voices.py --force ID   another reading of a line that does no
   (`--shape` works offline from there).
 
 Every finished file was checked by a recogniser that did not know the text. Of the 330 lines that
-came with the longer flights it understood 319 word for word (or the same sounds); in the others a
-single word sounded a little different to it. Their pronunciation was rated 98.3 of 100. The choice
+came with the longer flights it understood 319 word for word (or the same sounds), of the 100 lines of the
+Night Library 97; in the others a single word sounded a little different to it. Their pronunciation was rated
+98.3 and 98.2 of 100. The choice
 was made by these measurements, not by ear.
 
 ## Effects and loops
@@ -146,7 +153,7 @@ was made by these measurements, not by ear.
 There are no samples. The same script always gives the same files. The number in `@effect(...)` is
 how loud an effect should feel in the game; change it there and run `manifest.py`. Ingredients that
 several effects share are in `parts.py`; `sfx_air.py` holds the effects of the longer flights,
-`sfx_duel.py` those of fights, races and rewards.
+`sfx_duel.py` those of fights, races and rewards, `sfx_library.py` those of paper, ink and falling books.
 
 Loops are computed on a circle, so there is nothing to hide at the seam.
 
@@ -156,15 +163,17 @@ Loops are computed on a circle, so there is nothing to hide at the seam.
 | `gold_start`, `gold_won`, `gold_lost` | the golden mosquito |
 | `shot`, `parry`, `parry_back` | a drop is spat, knocked away, sent back |
 | `shield_lost`, `shield_back`, `warn` | the shield took a blow, came back; something starts to move |
-| `jet_geyser`, `_steam`, `_spores`, `_bubbles`, `_sparks`, `_smoke`, `_bolt`, `_gust` | jets, by their look |
-| `smash_wood`, `_rock`, `_web`, `_glass` | things that break |
+| `jet_geyser`, `_steam`, `_spores`, `_bubbles`, `_sparks`, `_smoke`, `_bolt`, `_gust`, `_ink` | jets, by their look |
+| `smash_wood`, `_rock`, `_web`, `_glass`, `_paper` | things that break |
 | `door_open`, `door_enter`, `door_leave` | secret passages |
 | `moo` | the cow Stračena, who turns up in every flight of the storm |
 | `foe_enter`, `_shoot`, `_charge`, `_parried`, `_hit`, `_down` | the big captains |
 | `race_start`, `_won`, `_lost`; `chase_start`, `_caught`, `_escaped` | race and chase |
 | `badge`, `feat`, `join`, `album`, `learn`, `resume`, `mode` | rewards and menus |
-| `wind_loop`, `flood_loop` | wind and water whose volume follows the flight |
-| `amb_mine`, `amb_mill`, `amb_market`, `amb_clock` | places |
+| `leaf`, `book_open` | a page of the Kniha nocí is turned; the book opens before a page is read |
+| `topple`, `gush`, `page_big`, `unfold`, `snip`, `stamp` | the Night Library: a bookcase falls, an inkwell pours out, a page as large as a house is turned, a pop-up picture snaps open, scissors, a rubber stamp |
+| `wind_loop`, `flood_loop`, `avalanche_loop` | wind, water and falling bookcases whose volume follows the flight |
+| `amb_mine`, `amb_mill`, `amb_market`, `amb_clock`, `amb_library`, `amb_ink`, `amb_paper` | places |
 
 ## Building it again
 
