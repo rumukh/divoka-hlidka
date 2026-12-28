@@ -64,7 +64,7 @@
           "at": [2, 3],
           "answers": [
             ["Aby je chránil před mrazem.", "To protect them from the frost."],
-            ["Aby ho nerušily tiché zvuky.", "So that quiet sounds do not disturb it.", "To v textu není. Přečti si poslední větu.", "The text does not say that. Read the last sentence."],
+            ["Aby líp slyšel motýly.", "To hear moths better.", "Schované uši slyší hůř. Přečti si poslední větu.", "Hidden ears hear less well. Read the last sentence."],
             ["Aby ho nikdo nepoznal.", "So that nobody recognises it.", "To v textu není. Přečti si poslední větu.", "The text does not say that. Read the last sentence."]
           ],
           "why": { "cs": "Píše se to v poslední větě: tak je chrání před mrazem.", "en": "The last sentence says it: this is how it protects them from the frost." }
