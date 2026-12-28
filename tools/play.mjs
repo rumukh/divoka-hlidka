@@ -337,6 +337,8 @@ const hear = async (device) => {
   const cards = [];
   for (let i = 0; i < 40 && (await page.locator('.results [data-more]').count()); i++) {
     await wait(i === 0 ? 2600 : 900);
+    // A button of the gamepad counts a moment later: that may have been the last card already.
+    if (!(await page.locator('.results [data-more]').count())) break;
     const card = await page.evaluate(() => document.querySelector('.card-of')?.className.replace(/panel|card-of/g, '').trim() ?? null);
     if (card) {
       if (!cards.includes(card)) await shot(`news-${card}`);
