@@ -326,7 +326,7 @@ export class Game {
     if (c && (c.lesson || c.reading) && !run.lesson && c.t > 0.5) {
       const { lesson, reading } = c;
       // What is said about the page itself may be finished; whoever flies fast is here before its end.
-      if (lesson || !this.speaker.line?.endsWith('.page')) {
+      if (lesson || !/\.(page|whole)$/.test(this.speaker.line ?? '')) {
         this.speaker.stop();
         hud.hushSpeech();
       }

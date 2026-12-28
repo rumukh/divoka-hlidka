@@ -133,23 +133,31 @@ describe('the world', () => {
     expect([...count.keys()].sort()).toEqual(['grammar.kinds', 'read.facts', 'read.whole', 'spell.first', 'spell.letters', 'spell.second', 'words.family', 'words.meaning']);
   });
 
-  it('leaves the child in peace with a page: what is said about it has been said before it opens', () => {
+  it('lets everybody in the library finish: nothing is still being said when a task begins', () => {
+    // Half a second later a lesson or a page may open, and then every voice is cut off.
     for (const id of LIBRARY.levels) {
       const flight = new Flight(LEVELS[id], new FixedTasks(), 'page');
       const bot = new Bot(flight, {});
-      let [time, free, opens] = [0, 0, 0];
-      while (opens === 0) {
+      let [time, free, last, pages] = [0, 0, '', 0];
+      while (!flight.finished) {
         flight.step(bot.next(STEP));
         time += STEP;
         for (const event of flight.events.splice(0)) {
-          // Lines wait for each other.
-          if (event.type === 'say') free = Math.max(free, time) + manifest.voice[event.line as 'books.page'].duration + 0.35;
-          // Half a second after the task has begun the page lies there.
-          if (event.type === 'challenge' && event.phase === 'start' && flight.challenge?.spec.skills[0] === 'read.facts') opens = time + 0.5;
+          if (event.type === 'say') {
+            // Lines wait for each other.
+            free = Math.max(free, time) + manifest.voice[event.line as 'books.page'].duration + 0.35;
+            last = event.line;
+          } else if (event.type === 'challenge' && event.phase === 'start') {
+            const { foe, challenges } = LEVELS[id].sections[flight.path.section(flight.s)] as Section;
+            // In a duel the captain may talk into the question. Nothing new is asked there.
+            if (foe) continue;
+            expect(free, `${last} before "${flight.challenge?.task.prompt.cs}"`).toBeLessThan(time + 0.9);
+            // What is said about a page comes shortly before it.
+            if (challenges?.some((c) => c.skills[0]?.startsWith('read.')) && /\.(page|whole)$/.test(last)) pages++;
+          }
         }
       }
-      expect(free, id).toBeLessThan(opens + 0.4);
-      expect(free, id).toBeGreaterThan(opens - 4);
+      expect(pages, id).toBeGreaterThanOrEqual(2);
     }
   });
 

@@ -34,14 +34,18 @@ export function storyOf({ sections }: LevelDef, path: FlightPath): Story {
     const found = sections[i]?.cues?.find((c) => c.cue === cue);
     return found ? (path.starts[i] as number) + found.at + more : null;
   };
-  const says = (line: string): number | null => start(sections.findIndex((q) => q.say === line));
+  /** The part behind the one in which somebody says this. */
+  const after = (line: string): number | null => {
+    const i = sections.findIndex((q) => q.lines?.some((l) => l.line === line));
+    return i < 0 ? null : start(i + 1);
+  };
   const narrow = sections.findIndex((q) => q.spawn?.some((w) => w.kind === 'wall' && w.look === 'bottleneck'));
   const wall = sections[narrow]?.spawn?.find((w) => w.kind === 'wall' && w.look === 'bottleneck');
   return {
     gush: at('gush'),
     drink: at('hik', HEARD),
-    page: says('ink.page'),
-    whole: says('ink.whole'),
+    page: after('ink.page'),
+    whole: after('ink.whole'),
     leap: at('leap'),
     tube: at('tube'),
     dam: wall ? (path.starts[narrow] as number) + wall.at : null,

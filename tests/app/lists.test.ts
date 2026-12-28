@@ -36,6 +36,12 @@ describe('with Czech switched off', () => {
     expect(albumOf(pilot).length).toBeLessThan(albumOf(newPilot('Vlnka')).length);
     give(pilot, 'wings', 'ink');
     expect(wares()).toEqual(['ink']);
+    // Whoever has found enough letters before can still buy.
+    const found = newPilot('Fousek');
+    found.settings.disabled = [...pilot.settings.disabled];
+    for (const id of ['books', 'ink'] as const) found.levels[id] = { ...(found.levels[id] as object), plays: 1, best: 1, medal: 1, gems: 3, badges: [], secret: false, modes: [], air: 1 } as never;
+    expect(shelf(found, 'usak', 'trail').map((ware) => ware?.id)).toContain('ink');
+    expect(shelf(found, 'usak', 'fur').map((ware) => ware?.id)).not.toContain('blotted');
   });
 
   it('nobody talks about a page that does not come', () => {

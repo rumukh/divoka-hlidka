@@ -45,7 +45,8 @@ type Ware = LookItem | null;
 
 /** The shelf of a slot: first what the bat has by nature, then what is owned, then the rest. Without Czech nobody can find golden letters. */
 export function shelf(pilot: Pilot, bat: HeroId, slot: LookSlot): Ware[] {
-  const reachable = ({ id, needs }: LookItem): boolean => hasCzech(pilot) || owns(pilot, slot, id) || !(needs && 'what' in needs && needs.what === 'letters');
+  const asksForLetters = ({ needs }: LookItem): boolean => needs !== undefined && 'what' in needs && needs.what === 'letters';
+  const reachable = (item: LookItem): boolean => hasCzech(pilot) || !asksForLetters(item) || owns(pilot, slot, item.id) || onSale(pilot, item);
   const all = LOOK_ITEMS.filter((i) => i.slot === slot && reachable(i));
   const have = (i: LookItem): number => (owns(pilot, slot, i.id) ? 0 : 1);
   const list: Ware[] = [...all].sort((a, b) => have(a) - have(b));

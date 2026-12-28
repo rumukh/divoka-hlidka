@@ -171,7 +171,7 @@ export const BLOT: LevelDef = {
     action(
       'larder',
       890,
-      { width: 11, height: 6.2, rise: 0, turn: 48, speed: 1.02, say: 'blot.larder', lines: [{ at: 176, line: 'blot.larder2' }] },
+      { width: 11, height: 6.2, rise: 0, turn: 48, speed: 1.02, say: 'blot.larder', lines: [{ at: 176, line: 'blot.larder2' }, { at: 716, line: 'blot.whole' }] },
       bugs('vee', 42, 7, 0, 0.6, 2.2),
       slalom(84, 4, 38, { look: 'ham', radius: 1.7, bottom: -2.3, x: 3, lane: 3.9, move: { x: 0.7, period: 4 } }),
       trail([[36, 0, 0], [84, -3.9, 0]]),
@@ -210,7 +210,7 @@ export const BLOT: LevelDef = {
       bugs('vee', 846, 5, 0, 0.4, 2.2),
     ),
     // One last quiet room. The door at its end is as round as its owner.
-    task('belly', TASKS[4], { say: 'blot.whole' }),
+    task('belly', TASKS[4]),
 
     // The hall. He is at home.
     action(

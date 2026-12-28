@@ -238,7 +238,7 @@ export const BOOKS: LevelDef = {
     action(
       'reading',
       640,
-      { width: 11.6, height: 6.6, rise: 0, turn: -38, speed: 0.94, say: 'books.quiet', lines: [{ at: 316, line: 'books.hush' }] },
+      { width: 11.6, height: 6.6, rise: 0, turn: -38, speed: 0.94, say: 'books.quiet', lines: [{ at: 316, line: 'books.hush' }, { at: 476, line: 'books.whole' }] },
       helix(38, 16, 3.6),
       [96, 142, 188].map((at, i) => chandelier(at, 0, 0.4, 4.8, i * 0.4)),
       trail([[84, 0, -1.6], [96, 0, -4], [188, 0, -4], [220, 0, 0]]),
@@ -260,7 +260,7 @@ export const BOOKS: LevelDef = {
       bugs('line', 549, 3, 0, -2, 2.4),
       bugs('vee', 604, 7, 0, 0.6, 2.2),
     ),
-    task('reading', TASKS[6], { say: 'books.whole' }),
+    task('reading', TASKS[6]),
 
     // One bookcase falls against the next.
     action(
@@ -325,7 +325,7 @@ export const BOOKS: LevelDef = {
     action(
       'dome',
       550,
-      { width: 11.2, height: 6.4, rise: 72, turn: -150, speed: 1.04 },
+      { width: 11.2, height: 6.4, rise: 72, turn: -150, speed: 1.04, lines: [{ at: 462, line: 'books.words' }] },
       crossing(40, 3, 40, { look: 'flyer', radius: 1.9, y: [-1, 1, 0], wide: 18, time: 4.4, high: 2, ahead: 62 }),
       trail([[2, 0, 0], ...aside(40, 3, 40, 3.9), [150, 0, 0]]),
       bugs('line', 60, 3, 0, 0, 2.3),
@@ -346,7 +346,7 @@ export const BOOKS: LevelDef = {
       helix(500, 14, 3.6),
       bugs('circle', 520, 7, 0, 0, 2.3),
     ),
-    task('dome', TASKS[8], { say: 'books.words', turn: -4 }),
+    task('dome', TASKS[8], { turn: -4 }),
 
     // The little round window, and the night. Something runs down the hill.
     action(

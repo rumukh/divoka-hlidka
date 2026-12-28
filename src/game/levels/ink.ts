@@ -239,7 +239,7 @@ export const INK: LevelDef = {
     action(
       'blotters',
       430,
-      { width: 11, height: 6.2, rise: 0, turn: -24, speed: 1.02, say: 'ink.blotter', lines: [{ at: 116, line: 'ink.blotter2' }] },
+      { width: 11, height: 6.2, rise: 0, turn: -24, speed: 1.02, say: 'ink.blotter', lines: [{ at: 116, line: 'ink.blotter2' }, { at: 270, line: 'ink.whole' }] },
       rings([[22, 0, 1]]),
       [70, 114, 158].map((at, i) => rocker(at, i % 2 ? -4 : 4, i * 0.3)),
       trail([[26, 0, 1], ...aside(70, 3, 44, 3.4, 0.6, -1), [190, 0, 1]]),
@@ -258,7 +258,7 @@ export const INK: LevelDef = {
       bugs('snake', 384, 8, 0, 0.8, 3.8),
     ),
     // The page swims along.
-    task('blotters', TASKS[6], { say: 'ink.whole' }),
+    task('blotters', TASKS[6]),
 
     // He has jumped into the river like a cannonball. Now it is in a hurry.
     action(

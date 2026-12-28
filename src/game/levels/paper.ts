@@ -307,7 +307,7 @@ export const PAPER: LevelDef = {
     action(
       'fair',
       560,
-      { width: 11.2, height: 6.4, rise: 0, turn: 46, speed: 1.03, lines: [{ at: 34, line: 'paper.mills' }] },
+      { width: 11.2, height: 6.4, rise: 0, turn: 46, speed: 1.03, lines: [{ at: 34, line: 'paper.mills' }, { at: 396, line: 'paper.whole' }] },
       rings([[24, 0, 0]]),
       pinwheel(70, -3.8, { phase: 0.05 }),
       pinwheel(114, 3.8, { speed: -0.18, phase: 0.2 }),
@@ -329,7 +329,7 @@ export const PAPER: LevelDef = {
       bugs('line', 465, 3, 0, -2, 2.4),
       bugs('snake', 500, 10, 0, 0.6, 4.4),
     ),
-    task('fair', TASKS[6], { say: 'paper.whole' }),
+    task('fair', TASKS[6]),
 
     // Black card, pricked with a pin. Shadows come out from behind the hills.
     action(
