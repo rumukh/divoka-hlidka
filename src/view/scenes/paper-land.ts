@@ -156,7 +156,7 @@ export class Land {
     this.glows.push({ glow: { position: this.spot(s, x, y), size, color: new THREE.Color(color).multiplyScalar(power) }, s });
   }
 
-  /** A line of the tale, cut out of paper, that stands up on the page below the way. */
+  /** A line of the tale, cut out of paper, that stands up on the page below the way. Nothing that comes later is put in front of it. */
   write(text: string, s: number, o: { x?: number; tall?: number; tone?: string; edge?: string; y?: number } = {}): void {
     const { x = 0, tall = 7, tone = '#d8503c', edge = '#fbf4e2', y = 0 } = o;
     const pen = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
@@ -182,6 +182,7 @@ export class Land {
     drawing.anisotropy = 8;
     const h = tall * (high / 200);
     const w = (h * wide) / high;
+    this.keepFree(s - 34, s + 2, x - w / 2 - 6, x + w / 2 + 6);
     const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0);
     const n = g.getAttribute('position').count;
     g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));

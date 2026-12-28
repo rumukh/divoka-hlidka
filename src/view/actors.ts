@@ -79,6 +79,11 @@ class Lantern {
     this.state = state;
   }
 
+  /** How wide the writing is, with its plate. */
+  get wide(): number {
+    return this.sign.scale.x;
+  }
+
   update(dt: number, camera: THREE.Camera, target: boolean): void {
     const wanted = { lit: target ? 1.16 : 0.92, free: 2.6, dead: 0.25, dark: 0.12 }[this.state];
     this.light = THREE.MathUtils.damp(this.light, wanted, 9, dt);
@@ -152,6 +157,8 @@ class Captain extends Target {
   private belly: THREE.Object3D | undefined;
   private readonly drift = new THREE.Vector3();
   private laugh = 0;
+  /** Smaller than 1 with a long word: swaying, two of them would touch. */
+  private sway = 1;
 
   constructor(assets: Assets) {
     super();
@@ -179,6 +186,7 @@ class Captain extends Target {
     this.belly = body.getObjectByName(`captain_${tag}_belly`);
     this.lantern.set(option, lang, false);
     this.lantern.group.visible = true;
+    this.sway = 1 - 0.75 * THREE.MathUtils.smoothstep(this.lantern.wide, 3, 4);
     this.gone = -1;
     this.laugh = 0;
     this.drift.set(0, 0, 0);
@@ -206,12 +214,12 @@ class Captain extends Target {
     const q = t + this.random;
     this.laugh = Math.max(0, this.laugh - dt * 0.8);
     const jolly = Math.sin(t * 24) * this.laugh;
-    this.holder.position.set(Math.sin(q * 1.3) * 0.22, 2.72 + Math.sin(q * 2.1) * 0.28 + Math.abs(jolly) * 0.2, 0);
-    this.holder.rotation.z = Math.sin(q * 1.1) * 0.07;
+    this.holder.position.set(Math.sin(q * 1.3) * 0.22 * this.sway, 2.72 + Math.sin(q * 2.1) * 0.28 + Math.abs(jolly) * 0.2, 0);
+    this.holder.rotation.z = Math.sin(q * 1.1) * 0.07 * this.sway;
     this.holder.rotation.x = 0.05 + (target ? 0.08 : 0);
     if (this.head) this.head.rotation.set(jolly * 0.16 - (target ? 0.1 : 0), Math.sin(q * 0.7) * 0.3, Math.sin(q * 0.9) * 0.08);
     if (this.belly) this.belly.rotation.x = Math.sin(q * 3.1) * 0.07 + jolly * 0.1;
-    this.lantern.group.rotation.set(Math.sin(q * 1.9) * 0.08, 0, Math.sin(q * 1.6) * 0.1);
+    this.lantern.group.rotation.set(Math.sin(q * 1.9) * 0.08, 0, Math.sin(q * 1.6) * 0.1 * this.sway);
     const grow = target ? 1.1 : 1;
     this.holder.scale.setScalar(THREE.MathUtils.damp(this.holder.scale.x, 1.42 * grow, 10, dt));
     this.lantern.update(dt, camera, target || solved);
@@ -414,6 +422,7 @@ export interface ActorHooks {
   scenery: HazardHooks;
   sparks: Sparks;
   debris: Debris;
+  blobs: Debris;
   flash: Flash;
   gentle: boolean;
   lang(): Lang;
@@ -454,12 +463,12 @@ export class Actors {
     private readonly flight: Flight,
     private readonly hooks: ActorHooks,
   ) {
-    const { sparks, debris, flash, gentle } = hooks;
+    const { sparks, debris, blobs, flash, gentle } = hooks;
     for (const way of flight.ways) for (const e of way.entities) this.entities.set(e.id, e);
     this.dust = new Dust(assets);
     this.flock = new Flock(assets, sparks);
     this.drops = new Drops(flight, sparks, flash);
-    this.hazards = new Hazards({ flight, assets, sparks, debris, flash, gentle, hooks: hooks.scenery, obstacle: (e) => hooks.obstacle(e) });
+    this.hazards = new Hazards({ flight, assets, sparks, debris, blobs, flash, gentle, hooks: hooks.scenery, obstacle: (e) => hooks.obstacle(e) });
     this.group.add(this.dust.group, this.flock.group, this.drops.group, this.hazards.group);
     for (let i = 0; i < 4; i++) this.captains.push(new Captain(assets));
     for (let i = 0; i < 9; i++) this.carriers.push(new Carrier(assets, true, 1.02));

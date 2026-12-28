@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { fbm } from '../../core/noise';
 import { FlightPath } from '../../core/path';
 import { Random } from '../../core/rng';
+import type { Flight } from '../../game/flight';
 import type { Section } from '../../game/types';
 import type { Assets } from '../assets';
-import { GLSL_ATMOSPHERE, GLSL_SHARED, shared } from '../globals';
+import { G, GLSL_ATMOSPHERE, GLSL_SHARED, shared } from '../globals';
 import type { Point } from '../mesher';
 import { standee } from './paper-craft';
 import { fold, GLSL_SEEN, LampMap, type Model, paper, pictured } from './paper-kit';
@@ -215,8 +216,8 @@ function eyes(list: readonly { at: THREE.Vector3; right: THREE.Vector3; seed: nu
   return mesh;
 }
 
-/** Snippets sink through the air around the hero, wherever he is. */
-function snow(): THREE.Mesh {
+/** Snippets sink through the air around the hero, wherever he is. `asked`: 1 while there are answers in the air. */
+function snow(asked: THREE.IUniform<number>): THREE.Mesh {
   const count = 460;
   const rng = new Random('snow');
   const g = new THREE.InstancedBufferGeometry();
@@ -227,10 +228,11 @@ function snow(): THREE.Mesh {
   g.setAttribute('aTone', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: count }, (_, i) => tone.set(pick(COLORS, i)).toArray()).flat()), 3));
   g.instanceCount = count;
   const material = new THREE.ShaderMaterial({
-    uniforms: shared(),
+    uniforms: { ...shared(), uAsked: asked },
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
       attribute vec4 aSeed; attribute vec3 aTone;
+      uniform float uAsked;
       ${GLSL_SHARED}
       ${GLSL_SEEN}
       varying vec3 vW, vN, vC;
@@ -246,6 +248,10 @@ function snow(): THREE.Mesh {
         vec3 axis = normalize(vec3(sin(aSeed.z * 40.0), 0.6, cos(aSeed.z * 40.0)));
         // Nothing lands in the eye of the camera, and nothing sinks through the ground.
         float size = (0.1 + 0.14 * aSeed.w) * smoothstep(2.5, 6.0, distance(p, cameraPosition)) * smoothstep(-6.4, -5.2, p.y - uHeroPos.y);
+        // While a question is open, none sails between the eye and the answers: it would cover a letter.
+        vec4 at = seen(p);
+        float beside = smoothstep(1.0, 1.2, length((at.xy / max(at.w, 0.1) - vec2(0.0, 0.1)) / vec2(0.95, 0.5)));
+        size *= mix(1.0, max(beside, smoothstep(24.0, 28.0, at.w)), uAsked);
         vW = p + spin(position * size, axis, a);
         vN = spin(vec3(sign(position.x + 1e-3) * -0.33, 0.0, 0.94), axis, a);
         vC = aTone;
@@ -275,6 +281,8 @@ export class Valley {
   private readonly map: LampMap;
   private readonly ground = confetti();
   private readonly notice = board();
+  private readonly asked = { value: 0 };
+  private flight: Flight | null = null;
 
   /** Built where the way begins at the origin; the passage itself lies somewhere else (see `enter`). */
   constructor(
@@ -290,7 +298,14 @@ export class Valley {
     this.slopes();
     this.litter();
     this.sleepers();
-    this.group.add(snow());
+    const snippets = snow(this.asked);
+    let before = 0;
+    snippets.onBeforeRender = () => {
+      const now = G.uTime.value;
+      this.asked.value = THREE.MathUtils.damp(this.asked.value, this.flight?.challenge ? 1 : 0, 4, now - before);
+      before = now;
+    };
+    this.group.add(snippets);
     this.map.build();
   }
 
@@ -447,8 +462,9 @@ export class Valley {
   }
 
   /** Somebody has come through the door: the valley is where his way is now. */
-  enter(scene: THREE.Object3D, path: FlightPath): void {
-    const [there, here] = [path.frame(0), this.path.frame(0)];
+  enter(scene: THREE.Object3D, flight: Flight): void {
+    this.flight = flight;
+    const [there, here] = [flight.path.frame(0), this.path.frame(0)];
     const { position } = this.group;
     position.set(there.px - here.px, there.py - here.py, there.pz - here.pz);
     scene.add(this.group);

@@ -1,7 +1,9 @@
 /**
- * Can every answer be read all the time? Opens every task of the levels, lets the hero wander around for
+ * Can every answer be read all the time? Opens every task of the levels, also those in secret passages, lets the hero wander around for
  * a while and counts which part of the writing on each answer is visible, and what hides the rest.
- *   node tools/visible.mjs [--levels cave,pond] [--limit 0.93] [--shots prefix] [--seed 1] [--size 844x390]
+ *   node tools/visible.mjs [--levels cave,pond] [--limit 0.93] [--shots prefix] [--seed 1] [--size 844x390] [--longest]
+ * `--longest` asks with the longest words that can come up in each place, and then with the most words side by side.
+ * Short ones say nothing about those.
  * Needs the same preview server as tools/tour.mjs.
  */
 import { mkdirSync } from 'node:fs';
@@ -13,6 +15,7 @@ const levels = levelsOf('all');
 const limit = Number(option('limit', '0.93'));
 const shots = option('shots', '');
 const seed = Number(option('seed', '1'));
+const rounds = process.argv.includes('--longest') ? ['longest', 'most'] : [''];
 mkdirSync('.captures', { recursive: true });
 
 const browser = await openBrowser();
@@ -23,7 +26,7 @@ await begin(page, { quality: 'high' });
 await page.addStyleTag({ content: '* { animation: none !important; transition: none !important; }' });
 
 /** Runs in the page once for each level. */
-function install() {
+function install(round) {
   const { game, Bot } = window;
   const { run, stage } = game;
   const { flight, show, hud } = run;
@@ -35,8 +38,25 @@ function install() {
   const target = new Target(W, H, { depthBuffer: true });
   const pixels = new Uint8Array(W * H * 4);
   const Scene = show.scene.constructor;
-  const bot = new Bot(flight, { think: 0.1 });
+  const bot = new Bot(flight, { think: 0.1, explore: true });
   flight.source.lessonDue = () => undefined;
+  if (round) {
+    const { GENERATORS, SKILL_INFO, Random } = window;
+    const { source } = flight;
+    const usual = source.next.bind(source);
+    // As wide as the plates are: every letter counts, a gap as well.
+    const size = (task) => {
+      const all = (task.options ?? task.items ?? []).map(({ label }) => label.length);
+      return (round === 'most' ? all.length * 10000 : 0) + Math.max(0, ...all) * 100 + all.reduce((a, b) => a + b, 0);
+    };
+    source.next = (request) => {
+      const task = usual(request);
+      // Pages have letters on their lanterns, and a tunnel says yes or no.
+      if (task.page || !(task.options ?? task.items)) return task;
+      const { skill, mechanic } = task;
+      return [1, 2, 3].filter((tier) => tier <= (request.maxTier ?? 3) && SKILL_INFO[skill].mechanics[tier]?.includes(mechanic)).flatMap((tier) => Array.from({ length: 160 }, (_, i) => GENERATORS[skill](tier, mechanic, new Random(`long ${tier} ${i}`)))).reduce((best, each) => (size(each) > size(best) ? each : best), task);
+    };
+  }
   const none = { x: 0, y: 0, dash: false, echo: false, turbo: false };
   const step = (input) => {
     flight.step(input);
@@ -125,9 +145,20 @@ function install() {
     else if (worst < 0.97) {
       const i = share.indexOf(worst);
       const gain = (hide) => draw(hide)[i] / full[i] - worst;
-      const parts = [['hero', [show.hero.root]], ['Jiskra', [show.jiskra.root]], ['scenery', [show.scenery.group]], ['trails', show.tips.concat(show.comet).map((r) => r.mesh)]];
+      const { actors } = show;
+      const parts = [
+        ['hero', [show.hero.root]],
+        ['Jiskra', [show.jiskra.root]],
+        ['scenery', [show.scenery.group]],
+        ['the passage', show.burrows.map((b) => b.group)],
+        ['trails', show.tips.concat(show.comet).map((r) => r.mesh)],
+        ['stars', [actors.dust.group]],
+        ['things on the way', [actors.flock.group, actors.drops.group, actors.hazards.group]],
+        ['pieces of something', [show.debris.mesh, show.blobs.mesh, show.sparks.mesh]],
+        ['another answer', actors.active.filter((t, j) => j !== i).map((t) => t.root)],
+      ];
       const found = parts.map(([name, hide]) => [name, gain(hide)]).sort((a, b) => b[1] - a[1])[0];
-      by = found[1] > 0.02 ? found[0] : 'itself';
+      by = found[1] > 0.02 ? found[0] : flight.way > 0 ? 'something in the passage' : 'itself';
     }
     list.forEach(({ mesh }, i) => (mesh.visible = seen[i]));
     renderer.autoClear = auto;
@@ -143,7 +174,12 @@ function install() {
       const c = flight.challenge;
       const before = c ? `${c.id}|${c.row}` : '';
       const now = () => (flight.challenge ? `${flight.challenge.id}|${flight.challenge.row}` : '');
-      for (let n = 0; n < 60 * 400 && !flight.finished && (now() === '' || now() === before || flight.challenge.phase !== 'think'); n++) step(bot.next(STEP));
+      for (let n = 0; n < 60 * 400 && !flight.finished && (now() === '' || now() === before || flight.challenge.phase !== 'think'); n++) {
+        // Through every hidden door, even if the wandering has led him past it.
+        const door = flight.way === 0 && flight.entities.find((e) => e.kind === 'door' && e.s > flight.s && e.s - flight.s < 3);
+        if (door) Object.assign(door, { hidden: false, needs: null }), Object.assign(flight, { x: door.x, y: door.y });
+        step(bot.next(STEP));
+      }
       if (flight.finished || !flight.challenge) return null;
       if (!flight.challenge.revealed) step({ ...none, echo: true });
       for (let n = 0; n < 60; n++) step(none);
@@ -168,7 +204,7 @@ function install() {
 }
 
 let hiddenTasks = 0;
-for (const level of levels) {
+for (const [level, round] of levels.flatMap((id) => rounds.map((r) => [id, r]))) {
   await page.evaluate(({ id, plays }) => {
     const { game } = window;
     game.saves.pilot.levels[id].plays = plays;
@@ -178,7 +214,7 @@ for (const level of levels) {
   await page.evaluate(() => {
     window.game.paused = true;
   });
-  await page.evaluate(install);
+  await page.evaluate(install, round);
   for (let k = 1; ; k++) {
     const task = await page.evaluate(() => window.probe.next());
     if (!task) break;
@@ -192,12 +228,12 @@ for (const level of levels) {
       if (now.worst < limit) bad++;
       if (now.worst < worst.worst) {
         worst = now;
-        if (shots && now.worst < limit) await page.screenshot({ path: resolve('.captures', `${shots}-${level}-${k}.png`) });
+        if (shots && now.worst < limit) await page.screenshot({ path: resolve('.captures', `${shots}-${level}-${k}${round && `-${round}`}.png`) });
       }
     }
     const fine = worst.worst >= limit;
     if (!fine) hiddenTasks++;
-    console.log(`${fine ? 'ok    ' : 'HIDDEN'} ${level.padEnd(5)} ${String(k).padStart(2)} ${task.mechanic.padEnd(6)} ${task.zone.padEnd(8)} worst ${(worst.worst * 100).toFixed(0).padStart(3)} % of "${worst.label}" visible at s=${worst.s}${worst.by ? `, hidden by ${worst.by}` : ''}${bad ? `, in ${bad} of ${looks} looks` : ''}`);
+    console.log(`${fine ? 'ok    ' : 'HIDDEN'} ${level.padEnd(5)} ${round && `${round.padEnd(7)} `}${String(k).padStart(2)} ${task.mechanic.padEnd(6)} ${task.zone.padEnd(8)} worst ${(worst.worst * 100).toFixed(0).padStart(3)} % of "${worst.label}" visible at s=${worst.s}${worst.by ? `, hidden by ${worst.by}` : ''}${bad ? `, in ${bad} of ${looks} looks` : ''}`);
   }
 }
 console.log(`\n${hiddenTasks} tasks with an answer less than ${limit * 100} % visible`);

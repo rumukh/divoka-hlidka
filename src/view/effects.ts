@@ -455,18 +455,20 @@ export class Debris {
   private next = 0;
   private until = 0;
 
-  constructor(private readonly capacity = 260) {
-    const solid = new THREE.IcosahedronGeometry(1, 0);
+  /** `round`: smooth, shining drops of something thick instead of broken pieces. */
+  constructor(private readonly capacity = 260, round = false) {
+    const solid = new THREE.IcosahedronGeometry(1, round ? 2 : 0);
     const g = new THREE.InstancedBufferGeometry();
     const place = solid.getAttribute('position') as THREE.BufferAttribute;
     // Uneven, so that nobody takes them for balls.
-    for (let i = 0; i < place.count; i++) {
+    for (let i = 0; i < place.count && !round; i++) {
       const k = 0.72 + 0.42 * Math.abs(Math.sin(place.getX(i) * 7.1 + place.getY(i) * 3.3 + place.getZ(i) * 5.7));
       place.setXYZ(i, place.getX(i) * k, place.getY(i) * k, place.getZ(i) * k * 0.7);
     }
-    solid.computeVertexNormals();
+    if (!round) solid.computeVertexNormals();
     g.setAttribute('position', place);
-    g.setAttribute('normal', solid.getAttribute('normal'));
+    // On a ball the way out from its middle is the normal.
+    g.setAttribute('normal', round ? place : solid.getAttribute('normal'));
     const attribute = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     this.from = attribute();
     this.fly = attribute();
@@ -515,7 +517,10 @@ export class Debris {
           void main() {
             vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
             vec3 light = uMoonColor * max(dot(N, uMoonDir), 0.0) * 1.2 + ambientLight(N) * 1.7 + sparkLight(vW, N) + lampLight(vW, N) * 0.7 + vec3(0.26, 0.25, 0.34) * (0.4 + 0.6 * max(dot(N, V), 0.0));
-            gl_FragColor = vec4(atmosphere(vC * light, vW, N), 1.0);
+            vec3 c = vC * light;${round ? `
+            // Wet: a window mirrored in it, and light around the edge.
+            c += vec3(0.9, 0.92, 1.0) * pow(max(dot(N, normalize(V + vec3(-0.35, 0.75, 0.1))), 0.0), 60.0) + (vC + 0.12) * pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.9;` : ''}
+            gl_FragColor = vec4(atmosphere(c, vW, N), 1.0);
           }`,
       }),
     );

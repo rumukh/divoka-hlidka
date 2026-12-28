@@ -50,6 +50,8 @@ export interface HazardContext {
   assets: Assets;
   sparks: Sparks;
   debris: Debris;
+  /** The same for ink and wax: round drops. */
+  blobs: Debris;
   flash: Flash;
   gentle: boolean;
   hooks: HazardHooks;
@@ -114,7 +116,7 @@ const PIECES: Readonly<Record<string, readonly [colors: readonly string[], long:
   mushroom: [['#ff8ad0', '#f0e0f0'], 1], chimney: [['#b88a74', '#8a6a78'], 1], lampion: [['#ff8a3c', '#ffc04a'], 1.2], thorns: [['#7a5a86', '#ff9ac8'], 2.4], ice: [['#cfeaff', '#ffffff'], 1.6],
   // In the library: paper tears into flat snippets, ink bursts into round lumps, glass into flakes, wood into splinters.
   map: [['#f2e6bc', '#dcc998', '#7fb0c0'], 0.06], tome: [['#f4ead0', '#e4d4b0', '#8c2a30'], 0.06], folio: [['#f4ead0', '#e4d4b0', '#2a5a50'], 0.06], pile: [['#f4ead0', '#e4d4b0', '#6a3a7a'], 0.06], flyer: [['#f4ead0', '#e4d4b0', '#8c2a30'], 0.06], tumbler: [['#f4ead0', '#e4d4b0', '#2a4a7c'], 0.06],
-  cabinet: [['#b98858', '#8a5c38', '#e0c080'], 2.4], case: [['#a8764c', '#8c2a30', '#2a4a7c'], 2], ladder: [['#a8764c', '#7a4e38'], 3], gangway: [['#a8764c', '#7a4e38'], 3], plank: [['#a8764c', '#7a4e38'], 3], stand: [['#a8764c', '#7a4e38'], 2.4], drawer: [['#b98858', '#8a5c38'], 2.4], drawer_box: [['#b98858', '#8a5c38'], 2.4],
+  cabinet: [['#b98858', '#8a5c38', '#e0c080'], 2.4], case: [['#a8764c', '#8a5c38', '#7a4e38'], 3], ladder: [['#a8764c', '#7a4e38'], 3], gangway: [['#a8764c', '#7a4e38'], 3], plank: [['#a8764c', '#7a4e38'], 3], stand: [['#a8764c', '#7a4e38'], 2.4], drawer: [['#b98858', '#8a5c38'], 2.4], drawer_box: [['#b98858', '#8a5c38'], 2.4],
   spruce: [['#3a6a4a', '#5a8a58', '#6a5040'], 2.4], globe: [['#7fb0c0', '#e0c080', '#c9963c'], 0.2], planet: [['#e0b45c', '#8fb0d8', '#d88a6a'], 0.2], swing: [['#a8764c', '#f0e6d0'], 2.4], unseen: [['#8a9aff', '#74f0a0'], 1], lampions: [['#ff8a3c', '#ffc04a'], 1.2],
   orrery: [['#c9963c', '#e0b45c'], 1.4], armilla: [['#c9963c', '#e0b45c'], 1.4], lens: [['#c9963c', '#cfeaff'], 1.4], glasses: [['#c9963c', '#cfeaff'], 1.4], chandelier: [['#c9963c', '#fff4d8'], 1.4], pendulum: [['#c9963c', '#e0b45c'], 1.4], coil: [['#c8ccd8', '#8a94b0'], 1.4], ladle: [['#d88a5c', '#b8683c'], 1.4],
   scissors: [['#c8ccd8', '#d8484a'], 1.6], knife: [['#c8ccd8', '#f0c030'], 1.6], waxdrop: [['#c8283a', '#ff5a34'], 0.9], ham: [['#ffd08a', '#e8a048', '#f0dcb0'], 0.9],
@@ -124,6 +126,8 @@ const PIECES: Readonly<Record<string, readonly [colors: readonly string[], long:
   stencil: [['#1ea45a', '#74f0a0'], 0.14], cork: [['#9fd0ff', '#ffb0d8', '#ffe0a0'], 0.2], bottle: [['#9fd0ff', '#ffb0d8', '#ffe0a0'], 0.2], bottleneck: [['#c8283a', '#8c1426'], 0.9], wax: [['#c8283a', '#8c1426'], 0.9],
   pencil: [['#e8b070', '#d8484a', '#f0c030'], 3], ruler: [['#e8c070', '#c89850'], 3], quill: [['#f4ead8', '#b09878'], 3.4], dart: [['#f4ead8', '#b09878'], 3.4], compass: [['#c8ccd8', '#d8a848'], 1.6], nib: [['#c8ccd8', '#d8a848'], 1.6], nib_up: [['#c8ccd8', '#d8a848'], 1.6], nib_down: [['#c8ccd8', '#d8a848'], 1.6], rocker: [['#9a5a38', '#f4b4b4'], 2],
 };
+/** What is thick and wet does not break: it bursts into drops. */
+const WET: ReadonlySet<string> = new Set(['inkfall', 'letter', 'blotlet', 'unseen', 'wax', 'waxfall', 'waxstick', 'waxdrop', 'bottleneck', 'seal', 'candle']);
 const PLAIN_PIECES = [['#a59ac8', '#c8b4a0'], 1.2] as const;
 /** Everything that is cut out of paper falls into snippets. */
 const SNIPPETS = [['#fbf2dc', '#ff8a6c', '#7cc8b4', '#ffd268'], 0.06] as const;
@@ -333,7 +337,7 @@ export class Hazards {
   // ----------------------------------------------------------------------------- events
 
   handle(event: FlightEvent): void {
-    const { flight, sparks, debris } = this.c;
+    const { flight, sparks } = this.c;
     if (event.type === 'smash') {
       const thing = this.things.get(event.id);
       if (!thing) return;
@@ -345,6 +349,7 @@ export class Hazards {
       // Forward with the hero, so that they stay in the picture for a while.
       this.v.set(this.frame.tx, this.frame.ty, this.frame.tz).multiplyScalar(Math.min(34, flight.speed * 0.9 + 12 * flight.dash));
       const large = e.kind === 'wall' ? 2.4 : Math.min(2.2, e.radius);
+      const debris = WET.has(e.look) ? this.c.blobs : this.c.debris;
       debris.burst({ position: this.p, count: e.kind === 'wall' ? 46 : 26, colors, velocity: this.v, spread: 11, radius: large, size: e.kind === 'wall' ? 0.34 : 0.3, long }, now);
       sparks.burst({ position: this.p, count: 34, colors: ['#ffffff', '#ffe2a0', ...colors], velocity: this.v, spread: 13, size: 0.3, life: 0.8, radius: large * 0.6 }, now);
       if (thing.wall) {
@@ -359,7 +364,10 @@ export class Hazards {
       const { e } = thing;
       flight.path.point(e.s, e.x, -flight.path.frame(e.s, this.frame).height, this.p);
       sparks.burst({ position: this.p, count: 40, colors: e.look === 'crystal' ? ['#bfa8ff', '#7fe8ff', '#ffffff'] : ['#d8c8b0', '#ffffff'], spread: 11, size: 0.34, life: 1, gravity: 9 }, G.uTime.value);
-      debris.burst({ position: this.p, count: 14, colors: (PIECES[e.look] ?? PLAIN_PIECES)[0], spread: 9, radius: 1, size: 0.22, long: 1.2 }, G.uTime.value);
+      const [colors, long] = PIECES[e.look] ?? PLAIN_PIECES;
+      const wet = WET.has(e.look);
+      // Paper stays flat also when it falls down.
+      (wet ? this.c.blobs : this.c.debris).burst({ position: this.p, count: 14, colors, spread: 9, radius: 1, size: 0.22, long: wet ? 1 : long < 0.5 ? long : 1.2 }, G.uTime.value);
     } else if (event.type === 'reveal') {
       const thing = this.things.get(event.id);
       if (thing) thing.age = 0;

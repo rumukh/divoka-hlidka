@@ -59,7 +59,7 @@ const TALE: Readonly<Record<string, readonly (readonly [text: string, at: number
   cut: [['Pak přišly nůžky.', 40, 0, 7.4]],
   garden: [['Zatáhni, a uvidíš!', 40, 0, 6.8]],
   clouds: [['A nahoře bylo moře.', 44, 0, 7]],
-  fair: [['Za stránkou hrála pouť.', 36, 0, 6.6]],
+  fair: [['Za stránkou', 30, -3, 6.4], ['hrála pouť.', 44, 4, 6.4]],
   night: [['Pak někdo zhasl.', 42, 0, 7]],
   blank: [['A potom', 292, 0, 8.4]],
 };
@@ -356,7 +356,7 @@ export class PaperScenery extends LevelScenery implements HazardHooks {
     this.page.handle(event, flight);
     if (event.type === 'door' && this.valley && this.group.parent) {
       // In the passage this scenery is hidden, so the valley moves out of it for as long as he is there.
-      if (event.phase === 'enter') this.valley.enter(this.group.parent, flight.path);
+      if (event.phase === 'enter') this.valley.enter(this.group.parent, flight);
       else {
         this.valley.leave(this.group);
         this.land.shine();

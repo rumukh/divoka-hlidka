@@ -370,14 +370,15 @@ export const BOOKS: LevelDef = {
       sections: [
         action(
           'secret',
-          320,
-          { width: 6.6, height: 4.8, turn: 58, say: 'books.secret' },
+          240,
+          { width: 6.6, height: 4.8, turn: 44, say: 'books.secret' },
           helix(36, 22, 2.7),
           bugs('snake', 58, 8, 0, 0, 3),
           hoops([[128, 0, 0], [164, -1.8, 0.5], [200, 1.8, -0.4]], { look: 'lens', radius: 3.3, thick: 0.55 }),
-          rings([[256, 0, 0], [292, 0, 0]]),
         ),
-        task('secret', LIBRARY_SECRETS.books, { width: 8, height: 5 }),
+        // It gets wider before the answers come: long words would stick in the walls.
+        action('secret', 80, { width: 9.8, height: 5.2, turn: 14 }, rings([[16, 0, 0], [52, 0, 0]])),
+        task('secret', LIBRARY_SECRETS.books, { width: 9.8, height: 5.2 }),
         action(
           'secret',
           190,

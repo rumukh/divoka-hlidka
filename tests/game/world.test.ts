@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import manifest from '../../src/audio/manifest.json';
 import { FlightPath } from '../../src/core/path';
+import { Random } from '../../src/core/rng';
 import { FixedTasks } from '../../src/dev/fixed-tasks';
 import { Bot, type BotOptions, CHILD } from '../../src/game/bot';
 import { Flight, STEP } from '../../src/game/flight';
@@ -9,6 +10,8 @@ import { LEVELS } from '../../src/game/levels';
 import { CRUMBLY, OBSTACLES } from '../../src/game/obstacles';
 import { ALL_LEVELS, type ChapterId, type LevelDef, LEVEL_IDS, type LevelId, LIBRARY, PLACES, type Section } from '../../src/game/types';
 import type { FlightResult } from '../../src/game/types';
+import { GENERATORS, SKILL_INFO } from '../../src/learn';
+import { TIERS } from '../../src/learn/curriculum';
 
 /**
  * What every finished flight of the world has to be: long enough, hard enough for its chapter but
@@ -158,6 +161,27 @@ describe('the world', () => {
         }
       }
       expect(pages, id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('has room for long words in the secret passages of the library, where walls stand right beside the way', () => {
+    for (const id of LIBRARY.levels) {
+      const sections = (LEVELS[id].secrets ?? []).flatMap((secret) => secret.sections);
+      const tasks = sections.filter(isTask);
+      expect(tasks, id).toHaveLength(1);
+      // Three lanterns with the longest words. It is already as wide as this when they come into sight.
+      for (const section of tasks) for (const near of [section, sections[sections.indexOf(section) - 1]]) expect(near?.width, id).toBeGreaterThanOrEqual(9.8);
+      for (const { skills, mechanic, maxTier = 3 } of tasks.flatMap((s) => s.challenges ?? [])) {
+        for (const skill of skills) {
+          for (const tier of TIERS.filter((t) => t <= maxTier && SKILL_INFO[skill].mechanics[t].includes(mechanic))) {
+            for (let i = 0; i < 40; i++) {
+              const task = GENERATORS[skill](tier, mechanic, new Random(`room ${i}`));
+              const words = 'options' in task ? task.options.filter(({ label }) => label.length > 3) : [];
+              expect(words.length, `${skill} ${tier}`).toBeLessThanOrEqual(3);
+            }
+          }
+        }
+      }
     }
   });
 

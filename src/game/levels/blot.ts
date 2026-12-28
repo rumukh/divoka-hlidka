@@ -392,17 +392,18 @@ export const BLOT: LevelDef = {
       sections: [
         action(
           'school',
-          340,
-          { width: 6.8, height: 4.8, turn: -56, say: 'blot.secret' },
+          262,
+          { width: 6.8, height: 4.8, turn: -42, say: 'blot.secret' },
           helix(36, 20, 2.7),
           bugs('snake', 58, 8, 0, 0, 3),
           trail([[100, 0, 0], [136, -2, 0.4], [178, 2, -0.2], [220, 0, 0]]),
           bugs('circle', 158, 6, 0, 0.2, 1.8),
           { kind: 'dust', pattern: 'ring', at: 226, count: 14, amp: 3 },
           bugs('line', 246, 4, 0, 0, 1.9),
-          rings([[284, 0, 0], [316, 0, 0]]),
         ),
-        task('school', LIBRARY_SECRETS.blot, { width: 8, height: 5 }),
+        // It gets wider before the answers come: long words would stick in the walls.
+        action('school', 78, { width: 9.8, height: 5.2, turn: -14 }, rings([[22, 0, 0], [54, 0, 0]])),
+        task('school', LIBRARY_SECRETS.blot, { width: 9.8, height: 5.2 }),
         action(
           'school',
           190,

@@ -255,6 +255,8 @@ p { margin: 0; text-wrap: pretty; }
 /* ------------------------------------------------------------------------------ speech */
 .speech { position: absolute; left: 1.2rem; bottom: 1.2rem; max-width: min(34rem, 46vw); display: flex; align-items: flex-end; gap: 0.7rem; opacity: 0; transform: translateY(0.8rem); transition: opacity 0.25s, transform 0.25s; }
 .speech.on { opacity: 1; transform: none; }
+/* A hint or a solution stands in the same corner. It has to be read, so nobody talks in front of it. */
+.helped .speech.on { opacity: 0; }
 .speech .face { width: 5.6rem; height: 5.6rem; box-shadow: var(--shadow); }
 .speech.villain .face { border-color: #ff5a78; }
 .speech .words { padding: 0.75rem 1.1rem; font-size: 1.12rem; line-height: 1.36; font-weight: 600; border-radius: 1.3rem 1.3rem 1.3rem 0.35rem; }

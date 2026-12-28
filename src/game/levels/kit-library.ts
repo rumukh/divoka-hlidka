@@ -65,8 +65,9 @@ export const LIBRARY_TASKS: Readonly<Record<'books' | 'ink' | 'paper' | 'blot', 
 
 /** The golden lantern in the secret passage of each flight. */
 export const LIBRARY_SECRETS: Readonly<Record<'books' | 'ink' | 'paper' | 'blot', ChallengeSpec>> = {
-  books: ask('pick', 'words.meaning', { gold: true }),
+  // Some topics ask with four words side by side in their third tier. In a passage there is room for three.
+  books: ask('pick', 'words.meaning', { gold: true, maxTier: 2 }),
   ink: ask('pick', 'spell.first', { gold: true }),
-  paper: ask('pick', 'grammar.kinds', { gold: true }),
+  paper: ask('pick', 'grammar.kinds', { gold: true, maxTier: 2 }),
   blot: ask('pick', 'spell.first', { gold: true }),
 };

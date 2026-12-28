@@ -48,6 +48,9 @@ page is not the one that was read. [curriculum-czech.md](curriculum-czech.md) ex
    blocks for the usual patterns (slalom, walls with openings, jaws, geysers…) which also lay the
    stardust that shows the safe way. `rapids.ts` is a good example. Add the id to `LevelId` and
    `CHAPTERS` in `src/game/types.ts` and the script to `levels/index.ts`.
+   In a secret passage the walls stand right beside the way, and a word needs much more room than a number: three
+   lanterns with words want a `width` of 9.8, already in the action before the task. `node tools/visible.mjs --longest`
+   asks with the longest words that can come up.
 2. **Scenery** in `src/view/scenes`: a class that extends `LevelScenery`, places models along the
    path and turns the `look` of posts, beams, balls and falling things into models (`obstacle`). Walls,
    rings, wheels and jets are drawn by `src/view/hazards.ts`; a scenery may overrule that for its own

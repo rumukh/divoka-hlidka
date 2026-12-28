@@ -418,14 +418,15 @@ export const PAPER: LevelDef = {
       sections: [
         action(
           'snippets',
-          320,
-          { width: 7, height: 4.8, turn: 56, say: 'paper.secret' },
+          240,
+          { width: 7, height: 4.8, turn: 42, say: 'paper.secret' },
           helix(36, 22, 2.7),
           bugs('snake', 60, 8, 0, 0, 3),
-          rings([[128, 0, 0], [172, -2, 0.6], [216, 2, -0.4], [260, 0, 0]]),
-          { kind: 'dust', pattern: 'ring', at: 288, count: 14, amp: 3 },
+          rings([[128, 0, 0], [172, -2, 0.6], [216, 2, -0.4]]),
         ),
-        task('snippets', LIBRARY_SECRETS.paper, { width: 8, height: 5 }),
+        // It gets wider before the answers come: long words would cover each other.
+        action('snippets', 80, { width: 9.8, height: 5.2, turn: 14 }, rings([[20, 0, 0]]), { kind: 'dust', pattern: 'ring', at: 48, count: 14, amp: 3 }),
+        task('snippets', LIBRARY_SECRETS.paper, { width: 9.8, height: 5.2 }),
         action(
           'snippets',
           190,

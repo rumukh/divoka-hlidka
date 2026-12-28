@@ -376,17 +376,18 @@ export const INK: LevelDef = {
       sections: [
         action(
           'store',
-          340,
-          { width: 6.8, height: 4.8, turn: 56, say: 'ink.secret', lines: [{ at: 150, line: 'ink.secret2' }] },
+          262,
+          { width: 6.8, height: 4.8, turn: 42, say: 'ink.secret', lines: [{ at: 150, line: 'ink.secret2' }] },
           helix(36, 20, 2.7),
           bugs('snake', 58, 8, 0, 0, 3),
           // The invisible ink: one sees it only from near by.
           hoops([[178, 0, 0], [214, -1.8, 0.5], [250, 1.8, -0.4]], { look: 'unseen', radius: 3.4, thick: 0.55 }),
           adrift(142, [[3.6, 1.4]], 0, { look: 'cork', radius: 1.2, move: { y: 0.6, period: 3.4 } }),
           trail([[96, 0, 0], [170, 0, 0]]),
-          rings([[290, 0, 0], [318, 0, 0]]),
         ),
-        task('store', LIBRARY_SECRETS.ink, { width: 8, height: 5 }),
+        // It gets wider before the answers come: long words would stick in the shelves.
+        action('store', 78, { width: 9.8, height: 5.2, turn: 14 }, rings([[28, 0, 0], [56, 0, 0]])),
+        task('store', LIBRARY_SECRETS.ink, { width: 9.8, height: 5.2 }),
         action(
           'store',
           190,

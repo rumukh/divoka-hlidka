@@ -72,6 +72,7 @@ export class Show {
   readonly actors: Actors;
   readonly sparks = new Sparks();
   private readonly debris = new Debris();
+  private readonly blobs = new Debris(120, true);
   private readonly flash = new Flash();
   private readonly flash2 = new Flash();
   /** The boss, and another bat in a race. */
@@ -171,6 +172,7 @@ export class Show {
       scenery: this.scenery as Scenery & HazardHooks,
       sparks: this.sparks,
       debris: this.debris,
+      blobs: this.blobs,
       flash: this.flash,
       gentle: options.gentle,
       lang: options.lang,
@@ -182,7 +184,7 @@ export class Show {
     this.rival = new RivalBat(assets, this.sparks, flight, Math.min(16, stage.quality.shells), options.own);
     this.scene.add(this.foes.group, this.rival.group);
     this.dark = options.dark ? new Dark(stage.sky, this.background, stage.lamps) : null;
-    this.scene.add(this.actors.group, this.aura.group, this.chase.group, this.iris.mesh, this.sparks.mesh, this.debris.mesh, this.flash.mesh, this.flash2.mesh, motes(stage.quality.motes, '#cfd8ff'));
+    this.scene.add(this.actors.group, this.aura.group, this.chase.group, this.iris.mesh, this.sparks.mesh, this.debris.mesh, this.blobs.mesh, this.flash.mesh, this.flash2.mesh, motes(stage.quality.motes, '#cfd8ff'));
     for (const burrow of this.burrows) this.scene.add(burrow.group);
     if (this.dark) this.scene.add(this.dark.mesh);
     const wings = WINGS[options.look.wings] as (typeof WINGS)[string];
@@ -472,6 +474,7 @@ export class Show {
     this.foes.update(dt, flight, camera, c !== null && (this.aside || sideCard(c.task, camera.aspect)), alpha);
     this.rival.update(dt, flight, alpha);
     this.debris.update(t);
+    this.blobs.update(t);
     this.flash.update(dt);
     this.flash2.update(dt);
     this.iris.update(dt, camera, this.v);
@@ -612,6 +615,7 @@ export class Show {
     this.rival.dispose();
     this.iris.dispose();
     this.debris.dispose();
+    this.blobs.dispose();
     freeGeometry(this.scene);
     this.stage.shadow.clear();
     this.stage.lamps.clear();
