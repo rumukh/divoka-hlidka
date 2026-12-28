@@ -1,6 +1,6 @@
 /**
  * Walks through the real game in the browser and saves a picture of every step: the first start, every
- * corner of the title (through its own button), and the tasks of a few flights with lesson and hint.
+ * corner of the title (through its own button), and the tasks of a few flights with lesson, page and hint.
  *   node tools/walk.mjs [prefix] [--steps title,map,...] [--levels cave,mine] [--size 1280x720] [--lang en]
  * Needs a server: `npx vite build` and `npx vite preview --port 4342`, or the dev server with
  * `--base http://127.0.0.1:4340/`. Uses `window.game`, exposed by `?debug`.
@@ -143,23 +143,27 @@ for (const level of levels) {
         flight.step(bot.next(1 / 60));
         for (const e of flight.events.splice(0)) game.event(run, e);
       }
+      // Nobody goes on about what has just been flown past; a lesson would wait for it.
+      game.speaker.stop();
       await new Promise((r) => setTimeout(r, 1500));
       const c = flight.challenge;
-      return c ? { mechanic: c.task.mechanic, skill: c.task.skill, lesson: c.lesson?.title?.cs ?? null } : null;
+      return c ? { mechanic: c.task.mechanic, skill: c.task.skill, lesson: c.lesson?.title?.cs ?? null, page: c.reading?.id ?? null } : null;
     });
     if (!state) break;
     console.log(level, n, JSON.stringify(state));
-    if (state.lesson) {
-      await page.waitForTimeout(500);
-      await shot(`${level}-${n}-lesson`);
-      for (let i = 0; i < 5; i++) {
-        const go = page.locator('.lesson .btn.gold');
-        if (!(await go.count())) break;
+    // First what is new about such a task, then the page that it asks about.
+    for (const [name, place] of [['lesson', '.lesson:not(.reading)'], ['page', '.reading']]) {
+      if (!state[name]) continue;
+      await page.waitForSelector(place, { timeout: 20000 });
+      await page.waitForTimeout(900);
+      await shot(`${level}-${n}-${name}`);
+      const go = page.locator(`${place} .btn.gold`);
+      for (let i = 0; i < 8 && (await go.count()); i++) {
         await go.click();
         await page.waitForTimeout(250);
       }
-      await page.waitForTimeout(1600);
     }
+    if (state.lesson || state.page) await page.waitForTimeout(1600);
     if (state.mechanic === 'hunt') {
       await page.keyboard.press('KeyE');
       await page.waitForTimeout(1200);
