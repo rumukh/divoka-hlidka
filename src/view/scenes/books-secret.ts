@@ -282,6 +282,7 @@ export class SecretShelf {
         for (const glow of list) glow.position.add(this.group.position);
         const field = glowField(list, sharp);
         field.frustumCulled = false;
+        field.userData.own = true;
         this.group.add(field);
       }
     }

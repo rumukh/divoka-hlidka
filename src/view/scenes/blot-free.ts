@@ -76,6 +76,7 @@ class Swarm {
     g.setAttribute('aGoal', new THREE.InstancedBufferAttribute(goal, 4));
     g.instanceCount = count;
     const way = ribbonOf(site, from, end + 160);
+    g.addEventListener('dispose', () => way.dispose());
     const f = site.path.frame(end, emptyFrame());
     // Far ahead of the end of the way, over the roofs.
     const middle = site.spot(end + 105, 0, 34);

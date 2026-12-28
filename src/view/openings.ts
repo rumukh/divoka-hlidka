@@ -394,6 +394,7 @@ export function rims(holes: readonly Hole[], color: THREE.ColorRepresentation, f
   g.computeBoundingSphere();
   const mesh = new THREE.Mesh(g, edgeMaterial());
   mesh.renderOrder = 21;
+  mesh.userData.own = true;
   return mesh;
 }
 

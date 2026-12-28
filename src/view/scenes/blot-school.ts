@@ -240,6 +240,7 @@ export class School {
       const field = glowField(this.glows);
       field.position.copy(this.group.position).negate();
       field.frustumCulled = false;
+      field.userData.own = true;
       this.group.add(field);
     }
     this.group.visible = true;

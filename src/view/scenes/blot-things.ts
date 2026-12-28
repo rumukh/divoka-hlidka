@@ -443,6 +443,14 @@ export class Things {
     }
   }
 
+  /** Takes something out of the scene for good, together with the shapes that only it has. */
+  private lose(object: THREE.Object3D): void {
+    this.group.remove(object);
+    object.traverse((node) => {
+      if (node instanceof THREE.Mesh && node.userData.own) (node.geometry as THREE.BufferGeometry).dispose();
+    });
+  }
+
   /** The old print on the floor and the shadow that grows on it, below whatever is about to fall. */
   private target(e: Entity, floor: number, size: number, mark: number): THREE.Group {
     const group = new THREE.Group();
@@ -461,7 +469,7 @@ export class Things {
       print.scale.setScalar(size * 1.12);
       (spot.material.uniforms.uDark as THREE.IUniform<number>).value = near * (e.fallen >= 1 ? 0.35 : 0.62);
       group.visible = ahead < 200;
-    }, () => this.group.remove(group));
+    }, () => this.lose(group));
     return group;
   }
 
@@ -495,7 +503,7 @@ export class Things {
       const k = THREE.MathUtils.smoothstep(SHAKE + 20 - ahead, 0, 20);
       twin.position.x = 0.09 * k * Math.sin(t * 41 + e.id);
       twin.position.y = floor + WAITING - 1.4 * k;
-    }, () => this.group.remove(waiting));
+    }, () => this.lose(waiting));
     return group;
   }
 

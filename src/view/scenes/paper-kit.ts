@@ -27,7 +27,8 @@ const TAU = Math.PI * 2;
 export class LampMap {
   private readonly wide: number;
   private readonly deep: number;
-  private readonly sum: Float32Array;
+  /** The light while it is being added up. */
+  private sum: Float32Array;
   readonly texture: THREE.DataTexture;
 
   constructor(
@@ -75,10 +76,13 @@ export class LampMap {
       data[i * 4 + 3] = one;
     }
     this.texture.needsUpdate = true;
+    // For a whole flight this is a lot of memory.
+    this.sum = new Float32Array(0);
   }
 
   dispose(): void {
     this.texture.dispose();
+    if (PAPER.uLamps.value === this.texture) PAPER.uLamps.value = null;
   }
 }
 
