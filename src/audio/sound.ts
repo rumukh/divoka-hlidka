@@ -420,15 +420,15 @@ export class Sound {
     return manifest.voice[id]?.duration ?? 0;
   }
 
-  /** Speaks a recorded line; resolves when it is over or was cut off. */
-  async say(id: string): Promise<void> {
+  /** Speaks a recorded line; resolves when it is over (true) or was cut off or could not be heard at all (false). */
+  async say(id: string): Promise<boolean> {
     const clip = manifest.voice[id];
     this.hush();
-    if (!clip || !this.context || this.volumes.voice <= 0) return;
+    if (!clip || !this.context || this.volumes.voice <= 0) return false;
     const c = this.context;
     const token = (this.voiceToken = {});
     const buffer = await this.load(clip.file);
-    if (!buffer || this.voiceToken !== token) return;
+    if (!buffer || this.voiceToken !== token) return false;
     const source = c.createBufferSource();
     source.buffer = buffer;
     source.connect(this.voiceBus);
@@ -438,12 +438,23 @@ export class Sound {
     await new Promise<void>((resolve) => {
       source.onended = () => resolve();
       source.start();
+      // When a browser or a computer plays no sound, its clock stands still and a voice would never end.
+      let [before, still] = [c.currentTime, 0];
+      const watch = setInterval(() => {
+        const hidden = typeof document !== 'undefined' && document.hidden;
+        still = c.currentTime === before && !hidden ? still + 1 : 0;
+        before = c.currentTime;
+        if (this.voice === source && still < 4) return;
+        clearInterval(watch);
+        if (this.voice === source) this.hush();
+        resolve();
+      }, 400);
     });
-    if (this.voice === source) {
-      this.voice = null;
-      this.speaking = false;
-      this.applyDuck();
-    }
+    if (this.voice !== source) return false;
+    this.voice = null;
+    this.speaking = false;
+    this.applyDuck();
+    return true;
   }
   private voiceToken: object = {};
 

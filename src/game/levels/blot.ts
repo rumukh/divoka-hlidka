@@ -347,7 +347,7 @@ export const BLOT: LevelDef = {
       helix(548, 16, 3.6),
       bugs('wave', 556, 9, 0, 0.6, 4.4),
     ),
-    task('hall', TASKS[8], { say: 'blot.last', foe: { who: 'kanka' } }),
+    task('hall', TASKS[8], { how: 'blot.last', foe: { who: 'kanka' } }),
 
     // He hangs in the air, slim and shy, and says what nobody knows. Then all the jars open.
     action(

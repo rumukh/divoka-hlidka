@@ -75,7 +75,7 @@ describe.each(LEVEL_IDS)('level %s', (id: LevelId) => {
   it('refers only to existing skills, voice lines and moonstones', () => {
     let gems = 0;
     for (const section of [level.sections, ...(level.secrets ?? []).map((s) => s.sections)].flat()) {
-      for (const line of [section.say ?? [], (section.lines ?? []).map((l) => l.line)].flat(2)) expect(LINES.has(line), line).toBe(true);
+      for (const line of [section.say ?? [], section.how ?? [], (section.lines ?? []).map((l) => l.line)].flat(2)) expect(LINES.has(line), line).toBe(true);
       for (const c of section.challenges ?? []) for (const skill of c.skills) expect(SKILLS).toContain(skill);
       gems += (section.spawn ?? []).filter((s) => s.kind === 'gem').length;
     }

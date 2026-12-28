@@ -1,4 +1,4 @@
-import type { Task, TaskRequest } from '../learn/types';
+import type { Lesson, Task, TaskRequest } from '../learn/types';
 import type { TaskSource } from '../game/types';
 
 const t = (cs: string, en: string): { cs: string; en: string } => ({ cs, en });
@@ -41,7 +41,7 @@ export class FixedTasks implements TaskSource {
     }
   }
 
-  lessonDue(): undefined {
+  lessonDue(): Lesson | undefined {
     return undefined;
   }
 

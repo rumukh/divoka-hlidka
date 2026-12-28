@@ -336,13 +336,14 @@ export class Soundtrack {
       sound.setCalm(0);
       return;
     }
-    const mechanic = flight.challenge?.task.mechanic;
+    const c = flight.challenge;
+    const mechanic = c?.task.mechanic;
     sound.play('slowmo_in', { gain: 0.8 });
     sound.setCalm(1);
     if (mechanic === 'pick') {
       sound.play('captain_in', { delay: 0.35, gain: 0.8 });
-      // One of them talks about counting, another one about reading.
-      if (!speaker.busy) speaker.chat('cap.in', 0.5, 16, [flight.challenge?.task.skill.match(/^(spell|words|grammar|read)\./) ? 'cap.in3' : 'cap.in4']);
+      // One of them talks about counting, another one about reading. Nobody keeps her waiting for a lesson.
+      if (!speaker.busy && !c?.lesson && !c?.reading) speaker.chat('cap.in', 0.5, 16, [c?.task.skill.match(/^(spell|words|grammar|read)\./) ? 'cap.in3' : 'cap.in4']);
     } else if (mechanic === 'hunt') sound.play('swarm_in', { delay: 0.2 });
   }
 

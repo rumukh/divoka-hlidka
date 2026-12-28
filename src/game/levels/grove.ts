@@ -150,7 +150,7 @@ export const GROVE: LevelDef = {
       { kind: 'dust', pattern: 'ring', at: 446, count: 14, amp: 3.6 },
       rings([[452, 0, 0.4]]),
     ),
-    task('glade', { mechanic: 'pick', skills: ['compare.which'] }, { say: 'grove.awake' }),
+    task('glade', { mechanic: 'pick', skills: ['compare.which'] }, { how: 'grove.awake' }),
     // Everything together.
     action(
       'roots',
@@ -191,7 +191,7 @@ export const GROVE: LevelDef = {
       bugs('vee', 484, 7, 0, 0.8, 2),
       rings([[510, 0, 0.6], [552, 0, 0]]),
     ),
-    task('glade', { mechanic: 'lock', skills: ['geometry.cubes'] }, { say: 'grove.safe' }),
+    task('glade', { mechanic: 'lock', skills: ['geometry.cubes'] }, { how: 'grove.safe' }),
     action(
       'brook',
       340,

@@ -228,7 +228,7 @@ export const MINE: LevelDef = {
       { kind: 'fall', at: 440, x: 3.4, radius: 1.4, top: 2, look: 'stone' },
       bugs('vee', 460, 5, -1, 0.4, 2.1),
     ),
-    task('gate', { mechanic: 'lock', skills: ['unknown.think', 'geometry.cubes'], boss: true, final: true }, { say: 'mine.last', foe: { who: 'bodec' } }),
+    task('gate', { mechanic: 'lock', skills: ['unknown.think', 'geometry.cubes'], boss: true, final: true }, { how: 'mine.last', foe: { who: 'bodec' } }),
     action(
       'exit',
       270,

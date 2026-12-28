@@ -47,7 +47,7 @@ export const CAVE: LevelDef = {
       bugs('snake', 296, 6, 0, 0.4, 1.3),
       helix(326, 14, 2.6, 0, 0.4),
     ),
-    task('crystal', { mechanic: 'pick', skills: ['calc.addsub'] }, { width: 9.5, height: 5.6, say: ['l1.captain', 'l1.captain2'] }),
+    task('crystal', { mechanic: 'pick', skills: ['calc.addsub'] }, { width: 9.5, height: 5.6, how: ['l1.captain', 'l1.captain2'] }),
     // Moon rings, the dash, and what it is good for.
     action(
       'crystal',
@@ -88,7 +88,7 @@ export const CAVE: LevelDef = {
       helix(414, 18, 2.8),
       bugs('vee', 444, 5, 0, 0.4, 2.2),
     ),
-    task('dark', { mechanic: 'hunt', skills: ['calc.muldiv', 'calc.addsub'] }, { width: 9.5, height: 5.8, say: 'l1.hunt' }),
+    task('dark', { mechanic: 'hunt', skills: ['calc.muldiv', 'calc.addsub'] }, { width: 9.5, height: 5.8, how: 'l1.hunt' }),
     // A great hall with room for turbo; then crystals that float up and down.
     action(
       'hall',
@@ -115,7 +115,7 @@ export const CAVE: LevelDef = {
       { kind: 'ring', at: 600, x: 0, y: 0 },
       { kind: 'dust', pattern: 'line', at: 606, count: 10, gap: 3.6 },
     ),
-    task('hall', { mechanic: 'chain', skills: ['pattern.sequence'] }, { width: 11, height: 6.5, say: 'l1.chain' }),
+    task('hall', { mechanic: 'chain', skills: ['pattern.sequence'] }, { width: 11, height: 6.5, how: 'l1.chain' }),
     // Low above the lake, and through rocks with a window.
     action(
       'lake',
@@ -135,7 +135,7 @@ export const CAVE: LevelDef = {
       bugs('snake', 500, 8, 0, -1.4, 2.8),
       bugs('vee', 552, 5, 0, 0, 2.2),
     ),
-    task('lake', { mechanic: 'tunnel', skills: ['compare.which', 'calc.addsub'] }, { say: 'l1.tunnel' }),
+    task('lake', { mechanic: 'tunnel', skills: ['compare.which', 'calc.addsub'] }, { how: 'l1.tunnel' }),
     // The ceiling comes down.
     action(
       'shake',
@@ -169,7 +169,7 @@ export const CAVE: LevelDef = {
       trail([[540, 0, 0], [562, 0, -2.4], [592, 0, 0]]),
       bugs('vee', 584, 7, 0, 0, 2),
     ),
-    task('crystal', { mechanic: 'pick', skills: ['calc.muldiv'] }, { width: 9.5, height: 5.6, say: 'cave.calm' }),
+    task('crystal', { mechanic: 'pick', skills: ['calc.muldiv'] }, { width: 9.5, height: 5.6, how: 'cave.calm' }),
     // What has been learned, once more and faster.
     action(
       'vein',
@@ -195,7 +195,7 @@ export const CAVE: LevelDef = {
       rings([[700, 0, 0.4], [748, 0, 0]]),
       bugs('vee', 722, 7, 0, 0.4, 2),
     ),
-    task('gate', { mechanic: 'lock', skills: ['unknown.think'] }, { width: 9, height: 5.8, say: 'l1.lock' }),
+    task('gate', { mechanic: 'lock', skills: ['unknown.think'] }, { width: 9, height: 5.8, how: 'l1.lock' }),
     // Head first into the depth.
     action(
       'shaft',

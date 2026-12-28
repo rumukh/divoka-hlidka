@@ -58,6 +58,8 @@ for (const size of sizes) {
         run.flight.step(bot.next(1 / 60));
         for (const e of run.flight.events.splice(0)) game.event(run, e);
       }
+      // Nobody goes on about what has just been flown past; a lesson would wait for it.
+      game.speaker.stop();
       await new Promise((r) => setTimeout(r, 1500));
       return run.flight.challenge?.task.mechanic ?? null;
     });

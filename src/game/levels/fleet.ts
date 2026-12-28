@@ -115,7 +115,7 @@ export const FLEET: LevelDef = {
       trail([[330, 0, 0], [348, 0, 0], [386, 0, 0], [410, 0, 0]]),
       bugs('line', 367, 3, 0, 0, 2.2, { armored: true }),
     ),
-    task('hold', { mechanic: 'lock', skills: ['geometry.cubes'] }, { say: 'fleet.hold', width: 9, height: 5.4 }),
+    task('hold', { mechanic: 'lock', skills: ['geometry.cubes'] }, { how: 'fleet.hold', width: 9, height: 5.4 }),
     // The galley: soap bubbles and three dishwashers we know.
     action(
       'galley',

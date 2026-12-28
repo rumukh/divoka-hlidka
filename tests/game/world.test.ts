@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { PATIENCE } from '../../src/app/speaker';
 import manifest from '../../src/audio/manifest.json';
 import { FlightPath } from '../../src/core/path';
 import { Random } from '../../src/core/rng';
@@ -10,9 +11,9 @@ import { LEVELS } from '../../src/game/levels';
 import { CRUMBLY, OBSTACLES } from '../../src/game/obstacles';
 import { ALL_LEVELS, type ChapterId, type LevelDef, LEVEL_IDS, type LevelId, LIBRARY, PLACES, type Section } from '../../src/game/types';
 import type { FlightResult } from '../../src/game/types';
-import { GENERATORS, SKILL_INFO } from '../../src/learn';
+import { GENERATORS, LESSONS, SKILL_INFO } from '../../src/learn';
 import { subjectOf, TIERS } from '../../src/learn/curriculum';
-import { SKILLS } from '../../src/learn/types';
+import { type Lesson, SKILLS } from '../../src/learn/types';
 
 /**
  * What every finished flight of the world has to be: long enough, hard enough for its chapter but
@@ -88,6 +89,45 @@ describe.each(FINISHED)('finished flight %s', (id) => {
       if (after && isTask(after)) for (const s of spawn) if (OBSTACLES.has(s.kind as never)) expect(s.at, `${s.kind} right after a task, part ${i}`).toBeGreaterThanOrEqual(36);
     });
     expect([...kinds].length, [...kinds].join(' ')).toBeGreaterThanOrEqual(id === 'cave' ? 4 : 5);
+  });
+
+  it('lets everybody finish before a lesson or the results come, and explains a task when its question is there', () => {
+    // Every task is new here, so this holds for every child.
+    class Newcomer extends FixedTasks {
+      override lessonDue(): Lesson {
+        return LESSONS[0] as Lesson;
+      }
+    }
+    const flight = new Flight(level, new Newcomer(), 'lessons');
+    const bot = new Bot(flight, { explore: true });
+    const how = new Set([level.sections, ...(level.secrets ?? []).map((s) => s.sections)].flat().flatMap((s) => [s.how ?? []].flat()));
+    const said: string[] = [];
+    let [time, free, longest, last] = [0, 0, 0, ''];
+    const wait = (): void => {
+      if (free - time > longest) [longest, last] = [free - time, said.at(-1) ?? ''];
+      time = Math.max(time, free);
+    };
+    while (!flight.finished) {
+      if (flight.challenge?.lesson) {
+        const { how: explained = [] } = flight.level.sections[flight.path.section(flight.s)] as Section;
+        for (const line of flight.way > 0 ? [] : [explained].flat()) expect(said, `${line} before the lesson`).not.toContain(line);
+        // The bot is through with the lesson at once, but nobody has spoken into it.
+        wait();
+      }
+      // As fast as anybody can fly: that leaves the least time for words.
+      flight.step({ ...bot.next(STEP), turbo: true });
+      time += STEP;
+      for (const event of flight.events.splice(0)) {
+        if (event.type === 'say') {
+          said.push(event.line);
+          free = Math.max(free, time) + manifest.voice[event.line as 'l1.captain'].duration + 0.35;
+          // An answer is always praised or comforted at once.
+        } else if (event.type === 'answer') free = time + 3;
+      }
+    }
+    wait();
+    for (const line of how) expect(said).toContain(line);
+    expect(longest, last).toBeLessThan(PATIENCE - 1);
   });
 
   it('never leads the way back into itself', () => {

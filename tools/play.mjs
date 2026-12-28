@@ -2,10 +2,11 @@
  * Plays the world in real time through the real controls: a new pilot, the story, flights with four
  * devices in turn (keyboard, mouse, gamepad, touch), lessons, number pads, results with all their good
  * news, the ends of chapters, the finale, the wardrobe and a reload. Some answers are wrong on purpose.
- * Reports errors, frame times and memory and saves pictures on the way.
- *   node tools/play.mjs [prefix] [--quality high] [--size 1920x1080] [--every 12] [--levels cave,pond|all]
+ * Reports errors, voices that a lesson cuts off, frame times and memory, and saves pictures on the way.
+ *   node tools/play.mjs [prefix] [--quality high] [--size 1920x1080] [--every 12] [--levels cave,pond|all] [--think 15]
  * A flight takes about six minutes, so all of them take two hours; without `--levels` it is one of each
- * chapter. tools/journey.mjs goes the same way in a few minutes, without the controls. Needs the same
+ * chapter. With `--think 15` every answer takes as many seconds as a child needs, which is how one hears what a
+ * child hears. tools/journey.mjs goes the same way in a few minutes, without the controls. Needs the same
  * preview server as tools/tour.mjs.
  */
 import { mkdirSync } from 'node:fs';
@@ -52,7 +53,7 @@ const shot = async (name) => {
   await page.screenshot({ path: resolve('.captures', `${prefix}-${String(++picture).padStart(2, '0')}-${name}.png`) });
 };
 /** Runs in the page: turns the plans of the test bot into events of a real device. */
-function install() {
+function install(patience) {
   const { game, Bot } = window;
   const canvas = document.getElementById('view');
   const d = {
@@ -60,6 +61,7 @@ function install() {
     deltas: [],
     skip: 0,
     tasks: [],
+    lines: [],
     problems: [],
     held: new Set(),
     pad: { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) },
@@ -74,6 +76,18 @@ function install() {
     typed: 0,
   };
   window.driver = d;
+  // How much of every spoken line is heard. An answer or a pause may cut it off, a lesson or a page never.
+  const { sound } = game;
+  const say = sound.say.bind(sound);
+  sound.say = async (id) => {
+    const from = performance.now();
+    const heard = await say(id);
+    const missing = sound.voiceDuration(id) - (performance.now() - from) / 1000;
+    const cut = missing > 0.3;
+    d.lines.push(cut ? `${id} (${missing.toFixed(1)} s cut off)` : id);
+    if (cut && game.run?.lesson) d.problems.push(`a lesson cut off ${missing.toFixed(1)} of the ${sound.voiceDuration(id).toFixed(1)} s of ${id}`);
+    return heard;
+  };
   Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => (d.device === 'gamepad' ? [d.pad] : []) });
   const key = (type, code, name = code) => dispatchEvent(new KeyboardEvent(type, { code, key: name, bubbles: true, cancelable: true }));
   const hold = (code, down) => {
@@ -177,7 +191,7 @@ function install() {
       d.problems.push(`task ${c.id} ${c.task.mechanic} not solved in 90 s with ${d.device}`);
       d.tasks.at(-1).from = now;
     }
-    if (c.phase !== 'think' || c.t < 0.9 || now < d.cool) {
+    if (c.phase !== 'think' || c.t < 0.9 || c.thinkMs < patience * 1000 || now < d.cool) {
       if (c.phase !== 'think') rest();
       return;
     }
@@ -339,7 +353,7 @@ const hear = async (device) => {
 await page.goto(address(), { timeout: 180000 });
 await ready();
 await wait(1500);
-await page.evaluate(install);
+await page.evaluate(install, Number(option('think', '0')));
 await shot('new-pilot');
 await page.fill('input[type=text]', 'Blesk');
 await page.locator('.furs button').nth(1).click();
@@ -449,6 +463,7 @@ for (const level of levels) {
       frames: `${list.length} frames, median ${at(0.5)} ms, 95 % under ${at(0.95)} ms, 99 % under ${at(0.99)} ms, longest ${at(1)} ms, over 25 ms: ${((100 * list.filter((v) => v > 25).length) / list.length).toFixed(1)} %`,
       picture: `${game.stage.renderer.domElement.width}x${game.stage.renderer.domElement.height}`,
       memory: `${Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576)} MB heap, ${info.memory.geometries} geometries, ${info.memory.textures} textures, ${info.programs.length} programs`,
+      lines: driver.lines.splice(0),
       tasks: driver.tasks.map((t) => `${t.mechanic}:${t.skill}${t.c.wrong ? ` (${t.c.wrong} wrong${t.c.solved ? ', solved together' : ''})` : ''}`),
       result: { points: result.points, share: (result.points / result.par).toFixed(2), medal: result.medal, firstTry: `${result.firstTry}/${result.answers}`, bugs: `${result.bugs}/${result.bugsTotal}`, crashes: result.crashes, stings: result.stings, gems: result.gems, secret: result.secrets.length, air: Math.round(result.air), dust: game.saves.pilot.dust },
     };
@@ -470,6 +485,7 @@ for (const level of levels) {
   console.log(`  ${report.memory}`);
   console.log(`  ${JSON.stringify(report.result)}`);
   console.log(`  ${report.tasks.join(', ')}`);
+  console.log(`  heard: ${report.lines.join(', ')}`);
   console.log(`  good news: ${cards.join(', ') || 'none'}${bars.size ? `; instruments: ${[...bars].join(', ')}` : ''}`);
   if (tips.size) console.log(`  tips: ${[...tips].join(' | ')}`);
   else if (level === 'cave') problem('cave: nobody was told how to steer');

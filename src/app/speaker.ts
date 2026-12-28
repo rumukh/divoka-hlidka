@@ -17,6 +17,9 @@ interface Line {
 /** Lines of the whole game, and those of the chapters and the library. */
 export const LINES = new Map<string, Line>([lines, cave, pond, town, storm, library].flatMap((file) => file.lines as Line[]).map((l) => [l.id, l]));
 
+/** So many seconds a lesson, a page or the results wait for whoever is still speaking. A voice that has got stuck must not stop the game. */
+export const PATIENCE = 12;
+
 /** Seconds needed to read a subtitle. */
 const reading = (text: string): number => 1.2 + text.length * 0.055;
 
@@ -63,22 +66,24 @@ export class Speaker {
   }
 
   private async run(): Promise<void> {
+    const token = (this.token = {});
     this.playing = true;
     while (this.queue.length > 0) {
       const id = this.queue.shift() as string;
       const line = LINES.get(id) as Line;
-      const token = (this.token = {});
       this.saying = id;
       const voiced = this.sound.hasVoice(id);
       const seconds = Math.max(voiced ? this.sound.voiceDuration(id) + 0.5 : 0, reading(line.cs) * (voiced ? 0.8 : 1));
       this.onLine?.(line.who, { cs: line.cs, en: line.en }, seconds);
       this.busyUntil = performance.now() + seconds * 1000;
-      await this.sound.say(id);
-      if (this.token !== token) break;
+      const heard = await this.sound.say(id);
+      // It has been stopped, and by now somebody else may be speaking.
+      if (this.token !== token) return;
+      // After a voice a short pause is enough. If it is switched off or has not arrived, the subtitle has to be read.
       const left = this.busyUntil - performance.now();
-      const rest = voiced ? Math.min(left, 350) : left;
+      const rest = heard ? Math.min(left, 350) : left;
       if (rest > 0) await new Promise((resolve) => setTimeout(resolve, rest));
-      if (this.token !== token) break;
+      if (this.token !== token) return;
     }
     this.playing = false;
   }

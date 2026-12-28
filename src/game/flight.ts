@@ -512,7 +512,8 @@ export class Flight {
       const section = sections[current.section] as Section;
       const start = path.starts[current.section] as number;
       this.events.push({ type: 'section', index: current.section, zone: section.zone });
-      for (const line of typeof section.say === 'string' ? [section.say] : (section.say ?? [])) this.events.push({ type: 'say', line });
+      for (const line of [section.say ?? []].flat()) this.events.push({ type: 'say', line });
+      this.how = [section.how ?? []].flat();
       if (section.tip) this.events.push({ type: 'tip', tip: section.tip });
       const list = section.challenges ?? [];
       const slice = section.length / Math.max(1, list.length);
@@ -1166,8 +1167,15 @@ export class Flight {
       this.events.push({ type: 'turbo', on: false });
     }
     this.duel.guard(spec.boss === true);
+    if (!lesson && !reading) this.explain();
     this.events.push({ type: 'challenge', phase: 'start' });
   }
+
+  /** What the script says about the task, once. */
+  private explain(): void {
+    for (const line of this.how.splice(0)) this.events.push({ type: 'say', line });
+  }
+  private how: string[] = [];
 
   private layout(c: Challenge): void {
     const { task } = c;
@@ -1313,6 +1321,7 @@ export class Flight {
     this.source.markTaught(c.lesson);
     c.lesson = undefined;
     c.t = 0;
+    if (!c.reading) this.explain();
   }
 
   /** The child has read the page. Only now the question is asked, and the clock for quick answers starts. */
@@ -1321,6 +1330,7 @@ export class Flight {
     if (!c?.reading) return;
     c.reading = undefined;
     c.t = 0;
+    this.explain();
   }
 
   /** Answer of a number lock. */

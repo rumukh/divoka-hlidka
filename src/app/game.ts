@@ -38,7 +38,7 @@ import { type Action, type Device, Input } from './input';
 import { addNews, breakOff, cards, type Corner, corners, goodsKey, isNew, looked, modeOpen, newGoods, nextFlight, noNews, onward, patrolFor, type Standing, standing, starsLooked, waiting } from './journey';
 import { firstGear, type Gear, GEARS, Pace } from './pace';
 import { Soundtrack } from './soundtrack';
-import { LINES, Speaker } from './speaker';
+import { LINES, PATIENCE, Speaker } from './speaker';
 
 /** Everything between the browser and the parts of the game: screens, flights, saving. */
 
@@ -66,6 +66,8 @@ interface Run extends Plan {
   /** Most tasks in a row solved at the first try. */
   streak: number;
   lesson: { next(): void } | null;
+  /** The question still has to be read aloud, because she wants all of them read. */
+  unread: boolean;
   /** Seconds since the end of the flight. */
   over: number;
   /** The result has been counted. */
@@ -323,10 +325,11 @@ export class Game {
       if (this.run !== run) return;
     }
     const c = flight.challenge;
-    if (c && (c.lesson || c.reading) && !run.lesson && c.t > 0.5) {
+    // Whoever is speaking finishes first. Only what is said about the page itself may go on while she reads.
+    const quiet = !this.speaker.busy || (!c?.lesson && /\.(page|whole)$/.test(this.speaker.line ?? ''));
+    if (c && (c.lesson || c.reading) && !run.lesson && c.t > 0.5 && (quiet || c.t > PATIENCE)) {
       const { lesson, reading } = c;
-      // What is said about the page itself may be finished; whoever flies fast is here before its end.
-      if (lesson || !/\.(page|whole)$/.test(this.speaker.line ?? '')) {
+      if (!quiet) {
         this.speaker.stop();
         hud.hushSpeech();
       }
@@ -340,12 +343,15 @@ export class Game {
         if (lesson) flight.lessonSeen();
         else flight.pageRead();
         this.sound.play(lesson ? 'ui_ok' : 'leaf');
-        // The question comes now, not at the start of the task.
-        if (!c.lesson && !c.reading && this.pilot.settings.autoRead) setTimeout(() => this.readTask(), 900);
       };
       // First what is new about such tasks, then the page itself.
       if (!lesson) this.speaker.chat('page.', 1, 0);
       run.lesson = lesson ? hud.openLesson(lesson, done) : hud.openPage(reading as NonNullable<typeof reading>, done);
+    }
+    // Reading aloud takes its turn as well.
+    if (run.unread && c?.phase === 'think' && !this.speaker.busy) {
+      run.unread = false;
+      this.readTask();
     }
     show.edge = hud.edge;
     show.aside = hud.aside;
@@ -356,7 +362,8 @@ export class Game {
     if (show.hero.stroke && !c) this.sound.play('flap', { gain: 0.16, rate: 0.94 + Math.random() * 0.12 });
     if (flight.finished) {
       run.over += dt;
-      if (run.over > 1.5 && !run.booked) this.finish(run);
+      // Whoever has the last word finishes it.
+      if (run.over > (this.speaker.busy ? PATIENCE : 1.5) && !run.booked) this.finish(run);
     }
   }
 
@@ -368,7 +375,7 @@ export class Game {
     run.track.event(event);
     switch (event.type) {
       case 'challenge':
-        if (event.phase === 'start' && pilot.settings.autoRead && !run.flight.challenge?.lesson && !run.flight.challenge?.reading) setTimeout(() => this.readTask(), 1400);
+        if (event.phase === 'start') run.unread = pilot.settings.autoRead;
         // The last strike must not become a dash.
         if (event.phase === 'end') {
           this.input.take('dash');
@@ -378,6 +385,7 @@ export class Game {
         }
         break;
       case 'answer':
+        run.unread = false;
         run.streak = Math.max(run.streak, event.streak);
         break;
       case 'learn':
@@ -453,6 +461,8 @@ export class Game {
       }
       return false;
     }
+    // Whoever knows the last words by heart goes straight on to the results.
+    if (run && run.over > 1.5 && !run.booked && (action === 'dash' || action === 'confirm')) this.speaker.stop();
     if (!this.screen) return false;
     if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
       const now = document.activeElement;
@@ -1141,7 +1151,7 @@ export class Game {
     show.render();
     bar.style.width = '100%';
     await pause(Math.max(250, 1300 - (performance.now() - began)));
-    const run: Run = { ...plan, flight, show, hud, track, learner, night, learned: [], news: noNews(), before: standing(pilot), streak: flight.streak, lesson: null, over: 0, booked: false, clock: 0 };
+    const run: Run = { ...plan, flight, show, hud, track, learner, night, learned: [], news: noNews(), before: standing(pilot), streak: flight.streak, lesson: null, unread: false, over: 0, booked: false, clock: 0 };
     this.run = run;
     this.paused = false;
     this.busy = false;

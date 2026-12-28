@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sound } from '../../src/audio/sound';
 
 vi.mock('../../src/view/assets', () => ({ url: (path: string) => path }));
@@ -12,7 +12,7 @@ vi.mock('../../src/audio/manifest.json', () => ({
     },
     loops: { wind_loop: { file: 'wind', loopStart: 0.25, loopEnd: 12.25, gain: 0.5 } },
     sfx: { near_a: { file: 'near_a' }, near_b: { file: 'near_b' }, near_c: { file: 'near_c' }, dash: { file: 'dash' }, splash_l: { file: 'splash_l' }, snip: { file: 'snip', only: 'library' } },
-    voice: {},
+    voice: { hello: { file: 'hello', duration: 2 } },
   },
 }));
 
@@ -46,6 +46,7 @@ class Source extends Node {
   loopEnd = 0;
   from = -1;
   over = false;
+  onended: (() => void) | null = null;
   start(_when = 0, from = 0): void {
     this.from = from;
     played.push(this);
@@ -139,6 +140,39 @@ describe('effects', () => {
     void sound.loop('nothing', 1);
     await settle();
     expect(played).toHaveLength(0);
+  });
+});
+
+describe('a voice', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }));
+  afterEach(() => vi.useRealTimers());
+
+  it('tells whether it was heard to the end', async () => {
+    const whole = sound.say('hello');
+    await settle();
+    for (let i = 0; i < 5; i++) {
+      now += 0.4;
+      vi.advanceTimersByTime(400);
+    }
+    expect(last().over).toBe(false);
+    last().onended?.();
+    expect(await whole).toBe(true);
+    const cut = sound.say('hello');
+    await settle();
+    sound.hush();
+    last().onended?.();
+    expect(await cut).toBe(false);
+  });
+
+  it('does not keep anybody waiting when the sound of the computer stands still', async () => {
+    const stuck = sound.say('hello');
+    await settle();
+    expect(sound.speaking).toBe(true);
+    vi.advanceTimersByTime(3000);
+    expect(await stuck).toBe(false);
+    // Nobody shall hear it later, in the middle of something else.
+    expect(last().over).toBe(true);
+    expect(sound.speaking).toBe(false);
   });
 });
 

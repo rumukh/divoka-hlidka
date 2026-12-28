@@ -81,7 +81,7 @@ export const TOWN: LevelDef = {
       bugs('line', 492, 3, 0, 0, 2.6, { armored: true }),
       bugs('snake', 536, 9, 0, 0.4, 4),
     ),
-    task('yards', { mechanic: 'gates', skills: ['geometry.shapes'] }, { say: 'l3.shapes' }),
+    task('yards', { mechanic: 'gates', skills: ['geometry.shapes'] }, { how: 'l3.shapes' }),
     // A whole swarm is behind us, and the street is narrow.
     action(
       'street',

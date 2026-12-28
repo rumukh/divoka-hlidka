@@ -81,7 +81,7 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/pad.mjs` | presses every key of the number pad with a real mouse and finger, types on an English and a Czech keyboard, and answers again right after a mistake |
 | `node tools/gamepad.mjs` | starts the game for the first time and uses nothing but a gamepad: story, flight, pause in the middle of a task, settings, wardrobe, every menu |
 | `node tools/fair.mjs` | compares the visible shape of every obstacle with the shape the bat collides with |
-| `node tools/play.mjs` | plays the whole world in real time with keyboard, mouse, gamepad and touch and reports errors and frame times; `--base` plays the published game instead |
+| `node tools/play.mjs` | plays the whole world in real time with keyboard, mouse, gamepad and touch and reports errors, voices that a lesson cuts off, and frame times; `--base` plays the published game instead |
 | `node tools/trouble.mjs` | lets the connection, the sound files, the graphics card, the storage and the voice for reading aloud fail, opens the game twice, and looks at what the player sees |
 | `node tools/listen.mjs` | records what comes out of the loudspeaker while the bot plays and measures peaks and how far the voices stand out |
 | `node tools/slow.mjs` | plays with the graphics drawn by the processor, about as slow as an old laptop, and reports how smooth it is and which quality the game chooses; `--real` uses the real card |

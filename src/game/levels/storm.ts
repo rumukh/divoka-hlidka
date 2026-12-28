@@ -69,7 +69,7 @@ export const STORM: LevelDef = {
       trail([[36, 0, 0], [96, -3, 0], [128, 0, -2.7], [166, 0, 2.7], [190, 0, 0], [218, 0, 2.4], [252, 0, -2.4], [280, 2, 0], [300, 3.4, 1], [340, -2, 0], [386, 2, 0]]),
       helix(392, 11, 3.2),
     ),
-    task('terrace', { mechanic: 'pick', skills: ['calc.order', 'compare.which'], boss: true }, { foe: HER, say: 'l4.shield' }),
+    task('terrace', { mechanic: 'pick', skills: ['calc.order', 'compare.which'], boss: true }, { foe: HER, how: 'l4.shield' }),
     // Her dressing room: curlers, hair dryers and mirrors.
     action(
       'salon',
@@ -188,7 +188,7 @@ export const STORM: LevelDef = {
       bugs('snake', 470, 9, 0, 0, 4),
       bugs('circle', 566, 7, 0, 0, 2.4),
     ),
-    task('last', { mechanic: 'lock', skills: ['story.steps'], boss: true, final: true }, { foe: HER, say: 'l4.last' }),
+    task('last', { mechanic: 'lock', skills: ['story.steps'], boss: true, final: true }, { foe: HER, how: 'l4.last' }),
     // All lanterns open.
     action(
       'free',

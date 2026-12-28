@@ -150,7 +150,7 @@ export const RAPIDS: LevelDef = {
       rings([[838, 0, 1]]),
       helix(842, 10, 3),
     ),
-    task('grotto', { mechanic: 'tunnel', skills: ['compare.which', 'compare.more'] }, { say: 'rapids.safe' }),
+    task('grotto', { mechanic: 'tunnel', skills: ['compare.which', 'compare.more'] }, { how: 'rapids.safe' }),
     action(
       'falls',
       480,

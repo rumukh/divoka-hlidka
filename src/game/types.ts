@@ -124,8 +124,10 @@ export type HeroId = 'usak' | 'vlnka' | 'vrapek' | 'rezek' | 'fousek' | 'siska' 
 export interface Section extends PathSection {
   /** Scenery of this part of the level. */
   zone: string;
-  /** Voice line at the start. */
+  /** Voice line at the start. A lesson waits until it is over. */
   say?: string | readonly string[];
+  /** Voice line that explains the task. It comes when there is a question to answer: after the lesson, if there is one. */
+  how?: string | readonly string[];
   /** Voice lines later in the section. */
   lines?: readonly { at: number; line: string }[];
   /** Control tips shown at the start. */

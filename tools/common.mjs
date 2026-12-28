@@ -117,6 +117,8 @@ export const flyOn = (page, { tasks = Infinity, explore = true, think = 0.3 } = 
         }
         if (i % 1200 === 0) await new Promise((r) => setTimeout(r));
       }
+      // Nobody goes on about what has just been flown past; everything else would wait for it.
+      game.speaker.stop();
       return { s: Math.round(flight.s), finished: flight.finished, answers: flight.answers, kinds };
     },
     { more: tasks === Infinity ? null : tasks, look: explore, pause: think },

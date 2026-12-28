@@ -238,7 +238,7 @@ export const DEEP: LevelDef = {
       trail([[470, 0, 0], [520, -4, 0], [560, 4, 0], [600, 0, 0]]),
       helix(604, 12, 3.4),
     ),
-    task('duel', { mechanic: 'lock', skills: ['parts.of', 'story.share'], boss: true, final: true }, { say: 'deep.last', foe: { who: 'splouch' } }),
+    task('duel', { mechanic: 'lock', skills: ['parts.of', 'story.share'], boss: true, final: true }, { how: 'deep.last', foe: { who: 'splouch' } }),
     // He floats away on his ring. Up over the hill.
     action(
       'rise',

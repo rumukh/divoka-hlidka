@@ -59,7 +59,7 @@ export const CLOCK: LevelDef = {
       hoops([[348, 0, 0], [396, 0, 0]], { look: 'cog', radius: 4, thick: 0.8 }),
       bugs('circle', 372, 6, 0, 0, 2),
     ),
-    task('works', { mechanic: 'gates', skills: ['units.time'] }, { say: 'clock.inside' }),
+    task('works', { mechanic: 'gates', skills: ['units.time'] }, { how: 'clock.inside' }),
     // Wheels to fly through: first they stand still, then they do not.
     action(
       'works',
