@@ -33,8 +33,13 @@ const HANGING: Readonly<Record<string, { body: number; rope: number; keel?: numb
   weight: { body: 2, rope: 0.25 },
 };
 
-/** Looks that a strong dash can burst. */
-export const CRUMBLY: ReadonlySet<string> = new Set(['crystal', 'stalactite', 'stalagmite', 'stone', 'mushroom', 'web', 'boards', 'crate', 'ice', 'pillar', 'islet', 'log', 'trunk', 'chimney', 'laundry', 'lampion', 'barrel', 'thorn']);
+/** Looks that a strong dash can burst. In the library: paper, glass and thin wood, but nothing that is alive. */
+export const CRUMBLY: ReadonlySet<string> = new Set([
+  'crystal', 'stalactite', 'stalagmite', 'stone', 'mushroom', 'web', 'boards', 'crate', 'ice', 'pillar', 'islet', 'log', 'trunk', 'chimney', 'laundry', 'lampion', 'barrel', 'thorn',
+  'pile', 'tome', 'tumbler', 'plank', 'ladder', 'stand', 'boat', 'bottle', 'pencil', 'ruler', 'quill', 'shaving',
+  'papertree', 'bloom', 'mound', 'cloudlet', 'bough', 'washing', 'hedge', 'plane', 'crane', 'horse', 'blackpine', 'loose',
+  'jar', 'parcel', 'paperball', 'candle', 'sausages', 'waxstick',
+]);
 
 /** Seconds of warning before a jet bursts out. */
 export const JET_WARNING = 0.75;

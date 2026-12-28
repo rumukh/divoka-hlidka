@@ -5,7 +5,7 @@ import type { Sound } from '../../src/audio/sound';
 import { FixedTasks } from '../../src/dev/fixed-tasks';
 import { Flight, STEP } from '../../src/game/flight';
 import { LEVELS } from '../../src/game/levels';
-import { placeAt } from '../../src/game/obstacles';
+import { OBSTACLES, placeAt } from '../../src/game/obstacles';
 import { NO_INPUT, type LevelDef, type Spawn } from '../../src/game/types';
 
 vi.mock('../../src/view/assets', () => ({ url: (path: string) => path }));
@@ -56,12 +56,14 @@ describe('things that strike in a rhythm', () => {
 });
 
 describe('things that burst', () => {
-  it('sound like what they are made of: whoever bumps into a wall of the library hears no stones', () => {
+  it('sound like what they are made of: nobody hears stones in the library', () => {
     for (const id of ['books', 'ink', 'paper', 'blot'] as const) {
       const { sections, secrets = [] } = LEVELS[id];
-      const walls = [...sections, ...secrets.flatMap((secret) => secret.sections)].flatMap(({ spawn = [] }) => spawn).filter((thing) => thing.kind === 'wall');
-      expect(walls.length, id).toBeGreaterThan(0);
-      for (const { look = '' } of walls) expect(burst(look), `${id}: ${look}`).not.toBe('smash_rock');
+      const spawn = [...sections, ...secrets.flatMap((secret) => secret.sections)].flatMap((section) => section.spawn ?? []);
+      // Walls burst when somebody bumps into them, some things under a strong dash, and everything but a jet before a comet.
+      const looks = new Set(spawn.flatMap((thing) => ('look' in thing && thing.look && thing.kind !== 'jet' && OBSTACLES.has(thing.kind as never) ? [thing.look] : [])));
+      expect(looks.size, id).toBeGreaterThan(10);
+      for (const look of looks) expect(burst(look), `${id}: ${look}`).not.toBe('smash_rock');
     }
     expect(burst('facade')).toBe('smash_rock');
   });

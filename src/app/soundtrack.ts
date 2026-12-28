@@ -13,12 +13,13 @@ const MATERIAL: Readonly<Record<string, string>> = {
   web: 'web', laundry: 'web', cloud: 'web', kite: 'web', balloon: 'web', mushroom: 'web', sack: 'web',
   crystal: 'glass', lampion: 'glass', icicle: 'glass', chandelier: 'glass',
   case: 'wood', cabinet: 'wood', plank: 'wood', gangway: 'wood', ladder: 'wood', stand: 'wood', drawer: 'wood', drawer_box: 'wood', pigeonholes: 'wood', press: 'wood', piston: 'wood', stamp: 'wood', belt: 'wood',
-  pencil: 'wood', ruler: 'wood', quill: 'wood', dart: 'wood', rocker: 'wood', stencil: 'wood',
+  spruce: 'wood', swing: 'wood', ham: 'wood', pencil: 'wood', ruler: 'wood', quill: 'wood', dart: 'wood', rocker: 'wood', stencil: 'wood',
   map: 'paper', flyer: 'paper', tome: 'paper', tumbler: 'paper', folio: 'paper', pile: 'paper', parcel: 'paper', paperball: 'paper', blotter: 'paper', boat: 'paper', shaving: 'paper',
-  cut_moon: 'paper', cut_star: 'paper', cut_leaf: 'paper', cut_bat: 'paper', papertree: 'paper', bloom: 'paper', mound: 'paper', cloudlet: 'paper', bough: 'paper', washing: 'paper', scarecrow: 'paper', stork: 'paper', hedge: 'paper', plane: 'paper',
+  cut_moon: 'paper', cut_star: 'paper', cut_leaf: 'paper', cut_bat: 'paper', papertree: 'paper', bloom: 'paper', mound: 'paper', cloudlet: 'paper', bough: 'paper', washing: 'paper', scarecrow: 'paper', stork: 'paper', hedge: 'paper', garland: 'paper', plane: 'paper',
   crane: 'paper', loose: 'paper', horse: 'paper', stick: 'paper', pinwheel: 'paper', dragon: 'paper', blackpine: 'paper', wolf: 'paper', serpent: 'paper', rabbit: 'paper',
-  bottle: 'glass', cork: 'glass', jar: 'glass', sausages: 'glass',
-  inkfall: 'ink', blotlet: 'ink', letter: 'ink', wax: 'wax', bottleneck: 'wax', waxfall: 'wax', waxstick: 'wax', seal: 'wax', candle: 'wax',
+  bottle: 'glass', cork: 'glass', jar: 'glass', sausages: 'glass', lampions: 'glass', globe: 'glass', planet: 'glass', lens: 'glass', glasses: 'glass', orrery: 'glass', armilla: 'glass', pendulum: 'glass',
+  scissors: 'glass', knife: 'glass', compass: 'glass', nib: 'glass', nib_up: 'glass', nib_down: 'glass', coil: 'glass', ladle: 'glass',
+  inkfall: 'ink', blotlet: 'ink', letter: 'ink', unseen: 'ink', wax: 'wax', waxdrop: 'wax', bottleneck: 'wax', waxfall: 'wax', waxstick: 'wax', seal: 'wax', candle: 'wax',
 };
 /** What bursts softly has no sound of breaking. */
 const BURST: Readonly<Record<string, string>> = { ink: 'splash_l', wax: 'land_wax' };

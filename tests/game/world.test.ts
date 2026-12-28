@@ -5,7 +5,7 @@ import { FixedTasks } from '../../src/dev/fixed-tasks';
 import { Bot, type BotOptions, CHILD } from '../../src/game/bot';
 import { Flight, STEP } from '../../src/game/flight';
 import { LEVELS } from '../../src/game/levels';
-import { OBSTACLES } from '../../src/game/obstacles';
+import { CRUMBLY, OBSTACLES } from '../../src/game/obstacles';
 import { ALL_LEVELS, type ChapterId, type LevelDef, LEVEL_IDS, type LevelId, LIBRARY, PLACES, type Section } from '../../src/game/types';
 import type { FlightResult } from '../../src/game/types';
 
@@ -130,5 +130,12 @@ describe('the world', () => {
     }
     for (const [skill, n] of count) expect(n, skill).toBeGreaterThanOrEqual(4);
     expect([...count.keys()].sort()).toEqual(['grammar.kinds', 'read.facts', 'read.whole', 'spell.first', 'spell.letters', 'spell.second', 'words.family', 'words.meaning']);
+  });
+
+  it('lets those who have learned the strong dash burst something in every flight of the library', () => {
+    for (const id of LIBRARY.levels) {
+      const soft = LEVELS[id].sections.flatMap((s) => s.spawn ?? []).filter((thing) => 'look' in thing && CRUMBLY.has(thing.look ?? ''));
+      expect(soft.length, id).toBeGreaterThan(20);
+    }
   });
 });
