@@ -409,7 +409,8 @@ for (const level of levels) {
       else if (device === 'gamepad') await page.evaluate(() => window.driver.button(0));
       else await page.evaluate(() => document.querySelector('.lesson .btn.gold').click());
       await wait(500);
-      const after = await lessonStep();
+      // Behind a lesson about reading lies the page itself. It has no steps.
+      const after = await lessonStep().then((next) => (next?.all ? next : null));
       if (after ? after.step !== before.step + 1 : before.step !== before.all) problem(`${level}: one press moved a lesson from step ${before.step} to ${after?.step ?? 'the end'} of ${before.all} (${device})`);
       if (!after) lessons++;
       continue;

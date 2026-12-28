@@ -21,7 +21,7 @@ blender --background --factory-startup --python tools/blender/cave.py
 | `hazards.py` | `hazards.glb` | everything that turns, rolls, falls, snaps or flies at the bat, and the airships |
 | `cave.py`, `pond.py`, `storm.py`, `town.py` | same names | scenery of the chapters |
 | `isles.py`, `fleet.py`, `court.py` | same names | flying isles, the ships from inside, Komárula's palace |
-| `books.py`, `ink.py`, `paper.py`, `den.py` | same names | the four flights of the Night Library |
+| `books.py`, `ink.py`, `den.py` | same names | the Night Library; its paper forest is cut out in the game itself |
 | `trees.py`, `leaves.py` | `trees.glb`, `leaves.webp` | trees, bushes, the leaf atlas |
 
 Shared rules, in `lib.py`: one unit is about one metre for a bat, the front looks along -Y in Blender,

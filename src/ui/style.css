@@ -276,9 +276,10 @@ p { margin: 0; text-wrap: pretty; }
 .paper { padding: 0.45rem 1.2rem 0.5rem; font-weight: 700; font-size: 1.62rem; line-height: 1.36; text-align: center; text-wrap: balance; max-width: 34rem; }
 .paper.word { font-family: var(--display); font-weight: 800; font-size: 3.1rem; line-height: 1.12; padding: 0.12em 0.55em 0.06em; white-space: nowrap; }
 .paper p { font: inherit; }
-.paper mark { color: #7a1c8f; }
 mark { color: inherit; background: linear-gradient(transparent 62%, rgba(255, 190, 60, 0.85) 62%, rgba(255, 190, 60, 0.85) 92%, transparent 92%); }
 .ask mark, .tale mark, .help p mark, .step p mark { background: none; color: var(--gold); }
+/* On paper gold could not be read, neither on the card nor in lessons and hints. */
+.paper mark, .paper p mark { color: #7a1c8f; background: linear-gradient(transparent 62%, rgba(255, 190, 60, 0.85) 62%, rgba(255, 190, 60, 0.85) 92%, transparent 92%); }
 .blot { display: inline-block; width: 0.82em; height: 0.82em; margin: 0 0.03em; vertical-align: -0.1em; color: #9db0ff; }
 /* A blot is a letter: the sizes for drawings on a card are not meant for it. */
 .blot svg { display: block; width: 100% !important; height: 100% !important; min-width: 0 !important; overflow: visible; }
