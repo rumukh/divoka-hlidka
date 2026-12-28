@@ -388,8 +388,6 @@ export class Soundtrack {
     else if (cue === 'bells') for (let i = 0; i < 4; i++) sound.play('bell', { delay: i * 0.9, gain: 0.8, rate: i % 2 ? semitones(-5) : 1 });
     else if (cue === 'frogs') for (let i = 0; i < 5; i++) sound.play(i % 2 ? 'frog_a' : 'frog_b', { delay: i * 0.24, pan: i / 2.5 - 1, rate: 0.9 + Math.random() * 0.3 });
     else if (cue === 'thunder') sound.play('lightning');
-    else if (cue === 'topple') sound.play('topple');
-    else if (cue === 'crash') for (let i = 0; i < 3; i++) sound.play('topple', { delay: i * 0.35, gain: 1 - i * 0.25, rate: 0.8 + i * 0.12, pan: (i - 1) * 0.5 });
     else if (cue === 'ink' || cue === 'gush' || cue === 'blot') sound.play('gush');
     else if (cue === 'turn' || cue === 'land') sound.play('page_big', { rate: cue === 'land' ? 0.7 : 0.94 + Math.random() * 0.12 });
     else if (cue === 'nib' || cue === 'slit') sound.play('snip', { rate: cue === 'nib' ? 0.45 : 0.6 });

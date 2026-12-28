@@ -4,8 +4,9 @@ import { Random } from '../../core/rng';
 import type { Assets } from '../assets';
 import { GLSL_ATMOSPHERE, GLSL_SHARED, shared } from '../globals';
 import { materialName, surface } from '../surface';
+import { bookSurface } from './books-backs';
 import { CELL, column, cornice, gallery, panel, rowsOf, shelf, WALNUT } from './books-kit';
-import { bookSurface } from './books-print';
+import { carpet } from './books-print';
 import { inward, rack, type Site, type Span, tallWindow } from './books-rooms';
 import { type Face, faces } from './room';
 import { block, forge } from './town-kit';
@@ -112,14 +113,12 @@ function giant(assets: Assets, seed: number, fine: boolean): Map<string, THREE.B
 
 interface Case {
   s: number;
-  /** Which model, and which copy of it. */
+  /** Which model. */
   kind: number;
-  slot: number;
   place: THREE.Matrix4;
   side: number;
   /** Seconds since it began to fall, or -1. */
   since: number;
-  angle: number;
   /** It has struck. */
   down: boolean;
   x: number;
@@ -290,9 +289,16 @@ export class Dust {
 
 // ------------------------------------------------------------------------------ the wave
 
+/** Seconds until a bookcase strikes. */
+const STRIKES = 1.75;
+/** The two at the end take as long to meet. */
+const MEETS = 1.7;
+/** Its sound begins with a groan. This much later the blow is heard. */
+const GROAN = 0.88;
+
 /** How a bookcase falls: slowly at first, then faster and faster, and a small jump where it strikes. */
 export function falling(t: number): { angle: number; struck: boolean } {
-  const time = 1.75;
+  const time = STRIKES;
   if (t < time) return { angle: REST * (0.04 * Math.sin(Math.min(t, 0.5) * TAU) * 0.5 + (t / time) ** 2.7), struck: false };
   const k = t - time;
   return { angle: REST - 0.09 * Math.exp(-k * 5) * Math.abs(Math.sin(k * 9)), struck: true };
@@ -308,19 +314,20 @@ export class Avalanche {
   private readonly arch: { node: THREE.Object3D; side: number }[] = [];
   private arched = -1;
   private running = false;
+  /** How far the wave has come. It starts behind her, overtakes her and then stays a little ahead. */
+  private head = 0;
   private readonly gate: number;
 
   constructor(
     private readonly site: Site,
     { from, to }: Span,
-    /** The first giant that falls stands behind this place. */
-    private readonly start: number,
     level: number,
     shadow: Set<THREE.Mesh> | null,
-    private readonly sound: (id: string, options: { gain: number; pan: number; rate: number }) => void,
+    private readonly sound: (id: string, options: { gain: number; pan: number; rate: number; delay?: number }) => void,
   ) {
     const { assets } = site;
     this.gate = to - 34;
+    this.head = from - 6;
     this.loose = new Loose(assets, 130, level + FALL.floor);
     bookSurface();
     const kinds = [0, 1, 2, 3].map((k) => ({ models: giant(assets, k, k < 3), cases: [] as Case[] }));
@@ -330,7 +337,7 @@ export class Avalanche {
         for (let s = from + 26 + (side > 0 ? GAP / 2 : 0) + row * 11; s < this.gate - (row ? -20 : 34); s += GAP, n++) {
           const kind = kinds[row ? 3 : (n + (side > 0 ? 1 : 0)) % 3] as (typeof kinds)[number];
           const x = side * (near + WIDE / 2);
-          const c: Case = { s, kind: kinds.indexOf(kind), slot: kind.cases.length, place: site.place(s, x, FALL.floor), side, since: -1, angle: 0, down: false, x, outer: row > 0 };
+          const c: Case = { s, kind: kinds.indexOf(kind), place: site.place(s, x, FALL.floor), side, since: -1, down: false, x, outer: row > 0 };
           kind.cases.push(c);
           this.cases.push(c);
         }
@@ -342,7 +349,7 @@ export class Avalanche {
         mesh.userData.own = true;
         mesh.frustumCulled = false;
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        cases.forEach(({ place }, i) => mesh.setMatrixAt(i, place));
+        mesh.count = 0;
         if (name !== 'cloth') shadow?.add(mesh);
         this.group.add(mesh);
         return mesh;
@@ -371,6 +378,11 @@ export class Avalanche {
     this.running = true;
   }
 
+  /** The last two begin to fall towards each other. */
+  meet(): void {
+    this.arched = 0;
+  }
+
   /** Shows only what is near; `s` = place of the hero. */
   update(t: number, dt: number, s: number): void {
     const { site } = this;
@@ -378,21 +390,24 @@ export class Avalanche {
     group.visible = s > (this.cases[0]?.s ?? 0) - 300 && s < this.gate + 80;
     if (!group.visible) return;
     const f = site.path.frame(Math.max(0, s));
-    let moved = false;
+    if (this.running) this.head = Math.min(s + LEAD, this.head + 66 * dt);
+    const shown = this.herds.map(() => 0);
     for (const c of this.cases) {
-      if (c.since < 0) {
-        if (!this.running || c.s < this.start - 30 || c.s > s + LEAD + (c.outer ? 26 : 0)) continue;
-        c.since = 0;
-      }
-      // One that lies still does not have to be moved any more.
-      if (c.down && c.since > 3) continue;
-      c.since += dt;
-      const { angle, struck } = falling(c.since);
-      c.angle = angle;
-      moved = true;
+      if (c.since < 0 && this.running && c.s < this.head + (c.outer ? 26 : 0)) c.since = 0;
+      const before = c.since;
+      if (c.since >= 0) c.since += dt;
+      const near = c.s > s - 70 && c.s < s + 290;
+      if (!near) continue;
+      const rate = 0.9 + 0.2 * ((c.s * 0.137) % 1);
+      const cue = STRIKES - GROAN / rate;
+      if (!c.outer && before < cue && c.since >= cue) this.sound('topple', { gain: 0.95 * THREE.MathUtils.clamp(1 - (c.s - s) / 120, 0.25, 1), pan: c.side * 0.55, rate });
+      const { angle, struck } = falling(Math.max(0, c.since));
       turn.makeRotationX(-angle);
       matrix.multiplyMatrices(c.place, turn);
-      for (const mesh of (this.herds[c.kind] as { meshes: THREE.InstancedMesh[] }).meshes) mesh.setMatrixAt(c.slot, matrix);
+      const herd = this.herds[c.kind] as { meshes: THREE.InstancedMesh[] };
+      for (const mesh of herd.meshes) mesh.setMatrixAt(shown[c.kind] as number, matrix);
+      shown[c.kind] = (shown[c.kind] as number) + 1;
+      if (c.since < 0) continue;
       if (c.outer) {
         if (struck && !c.down) c.down = true;
         continue;
@@ -407,27 +422,30 @@ export class Avalanche {
         this.dust.puff(point, new THREE.Vector3(f.rx, 0, f.rz), WIDE + 6, 9, 13, 12, t);
         point.set(0, 4, 6).applyMatrix4(c.place);
         this.dust.puff(point, new THREE.Vector3(f.rx, 0, f.rz), WIDE + 10, 6, 11, 7, t);
-        const near = THREE.MathUtils.clamp(1 - (c.s - s) / 120, 0.25, 1);
-        this.sound('topple', { gain: 0.95 * near, pan: c.side * 0.55, rate: 0.86 + Math.random() * 0.3 });
       }
     }
-    if (moved) for (const { meshes } of this.herds) for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
-    this.close(t, dt, s);
+    this.herds.forEach(({ meshes }, k) => {
+      for (const mesh of meshes) {
+        mesh.count = shown[k] as number;
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    });
+    this.close(t, dt);
     this.loose.update(dt, site);
     this.dust.update(t);
   }
 
   /** The two at the end strike against each other high above the way. */
-  private close(t: number, dt: number, s: number): void {
-    if (this.arched < 0) {
-      if (!this.running || s < this.gate - 118) return;
-      this.arched = 0;
-    }
-    if (this.arched > 6) return;
+  private close(t: number, dt: number): void {
+    if (this.arched < 0 || this.arched > 6) return;
     const before = this.arched;
     this.arched += dt;
-    const time = 1.7;
+    const time = MEETS;
     const most = 0.405;
+    // Two of them, one deeper than the other, and one blow.
+    const cue = MEETS - GROAN / 0.7;
+    if (before < cue && this.arched >= cue) for (const [rate, side] of [[0.7, -1], [0.85, 1]] as const) this.sound('topple', { gain: 1, pan: side * 0.4, rate, delay: GROAN / 0.7 - GROAN / rate });
     const k = Math.min(1, this.arched / time);
     const a = this.arched < time ? most * k ** 2.4 : most - 0.035 * Math.exp(-(this.arched - time) * 4) * Math.abs(Math.sin((this.arched - time) * 11));
     for (const { node, side } of this.arch) node.rotation.z = side * a;
@@ -436,7 +454,6 @@ export class Avalanche {
       const f = this.site.path.frame(this.gate);
       this.dust.puff(top, new THREE.Vector3(f.rx, 0, f.rz), 26, 16, 14, 9, t);
       for (const side of [-1, 1]) for (let i = 0; i < 12; i++) this.loose.throw(this.site.point(this.gate, side * (15 + i * 1.6), 20 + i), new THREE.Vector3(f.rx * side * (4 + Math.random() * 8), 6 + Math.random() * 10, f.rz * side * 6), this.gate, side);
-      this.sound('topple', { gain: 1, pan: 0, rate: 0.7 });
     }
   }
 
@@ -469,8 +486,7 @@ export function hallOfGiants(site: Site, { from, to }: Span): void {
     [
       { a: [half, spring + 1], b: [half, floor], stuff: 'plaster', tone: '#b08a64', shade: [0.9, 0.5] },
       ...Array.from({ length: tiles }, (_, i): Face => ({ a: [half - (2 * half * i) / tiles, floor], b: [half - (2 * half * (i + 1)) / tiles, floor], stuff: 'stone', tone: '#c8a888', piece: (n) => ((n + i) % 2 ? 0.4 : 1) })),
-      { a: [9, floor + 0.2], b: [-9, floor + 0.2], stuff: 'cloth', tone: '#8c2434', piece: (n) => (n % 4 === 0 ? 0.7 : 1) },
-      { a: [10.4, floor + 0.15], b: [-10.4, floor + 0.15], stuff: 'cloth', tone: '#c08a3c' },
+
       { a: [-half, floor], b: [-half, spring + 1], stuff: 'plaster', tone: '#b08a64', shade: [0.5, 0.9] },
     ],
     from,
@@ -478,6 +494,7 @@ export function hallOfGiants(site: Site, { from, to }: Span): void {
     11.5,
   );
   const line = Array.from({ length: 11 }, (_, i): [number, number] => { const a = Math.PI - (i / 10) * Math.PI; return [Math.cos(a) * half, spring + Math.sin(a) ** 0.9 * (top - spring)]; });
+  site.room([{ a: [11, floor + 0.2], b: [-11, floor + 0.2], stuff: 'cloth', tone: '#ffffff' }], from, to, 12, carpet('#9a2636', 22));
   site.room(faces(line, { stuff: 'cloth', tone: '#ffe8d0' }), from, to, 12, 'heaven');
   const walk = gallery(assets, 6);
   for (let s = from + 30, n = 0; s < to - 20; s += 54, n++) {

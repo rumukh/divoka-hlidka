@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { FlightPath } from '../../src/core/path';
 import { FixedTasks } from '../../src/dev/fixed-tasks';
 import { Bot, type BotOptions } from '../../src/game/bot';
 import { Flight, type FlightOptions, STEP } from '../../src/game/flight';
@@ -398,6 +399,17 @@ describe('other ways to fly', () => {
       expect(flight.crashes + flight.stings, `night ${night}`).toBeLessThanOrEqual(5);
     }
     expect(omens.size).toBeGreaterThan(3);
+  });
+
+  it('the way of a night patrol never leads back into itself, whatever parts it is made of', () => {
+    for (let night = 20000; night < 20040; night++) {
+      const { level } = patrolOf(night, ['cave', 'pond', 'town', 'storm', 'library'], LEVELS, ['spell.first', 'read.facts']);
+      const path = new FlightPath(level.sections, level.start);
+      const points = Array.from({ length: Math.floor(path.length / 20) }, (_, i) => ({ ...path.frame(i * 20) }));
+      let nearest = Infinity;
+      points.forEach((a, i) => points.slice(i + 12).forEach((b) => (nearest = Math.min(nearest, Math.hypot(a.px - b.px, a.pz - b.pz)))));
+      expect(nearest, `night ${night}`).toBeGreaterThan(60);
+    }
   });
 
   it('half of the night patrol is Czech once the library has been visited, and every other night there is a page to read', () => {

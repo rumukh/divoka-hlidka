@@ -62,6 +62,10 @@ const HOMES: Record<Home, readonly Exhibit[]> = {
     // Of paper, from the third flight of the library.
     wall('cut_moon', [hole(-3.1, 0, 2.1, 2.5, true)]), wall('cut_star', [hole(0, 0, 2.9, 2.7, true)]), wall('cut_leaf', [hole(0, 0, 2.5, 4.2, true)]), wall('cut_bat', [hole(0, 0, 2.7, 2, true)]), hoop('dragon'), rotor('pinwheel'),
     post('papertree'), post('bloom', { top: 2.8 }), post('mound', { top: -0.8 }), post('cloudlet', { bottom: 0.8 }), post('scissors', { top: -1 }), post('scarecrow', { top: 2.2 }), post('stork', { top: 2.2 }), post('hedge'), post('stick', { top: 0 }), post('horse', { bottom: -2.4 }), post('blackpine', { top: 3 }),
+    // From the river of ink, the second flight of the library.
+    wall('stencil', [hole(-3.6, 0, 3.1, 3.1, true), hole(5, -0.4, 2.2, 2.2, true)]), wall('blotter', [hole(-5, 0.8, 2.6, 2.4)], { brittle: true }), wall('bottleneck', [hole(0, 0, 3, 3, true)]), hoop('unseen'), jet('ink'), jet('ink', 'roof'),
+    post('pencil', { top: 2 }), post('quill'), post('swing', { bottom: -2.2 }), post('compass'), post('nib_up', { top: 0 }), post('nib_down', { bottom: 0 }), post('rocker', { top: -0.4 }), post('wax', { top: 1 }), beam('pencil'), beam('ruler'), beam('nib'),
+    ball('cork', 1.3), crossing('boat', 2), ball('shaving', 1.8), crossing('letter', 1.7, 7), crossing('bottle', 1.6, 6), drop('dart'), drop('bottle'),
     // From the den of Captain Kaňka.
     wall('pigeonholes', [hole(-3.4, 0.2, 3.3, 3), hole(5.2, -1, 2.8, 2.5)]), wall('waxfall', [hole(-2.8, 0.2, 3.4, 3)]), wall('inkfall', [hole(-2.6, 0, 3.8, 3.3)]), hoop('coil'), jet('inkjet'), jet('wax'), jet('tap', 'roof'),
     post('press', { bottom: 0.5 }), post('piston', { top: -0.2 }), post('candle', { top: 3 }), post('ham', { bottom: -2.3 }), post('pile', { top: 2.4 }), beam('belt'), beam('waxstick'), beam('sausages'), drop('stamp'), drop('waxdrop'), drop('quill'),

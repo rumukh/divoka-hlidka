@@ -17,16 +17,16 @@ const ahead = new THREE.Vector3();
 class Herd {
   readonly meshes: { mesh: THREE.InstancedMesh; matrix: THREE.Matrix4 }[] = [];
 
-  constructor(assets: Assets, model: string, most: number, dyed: boolean, seed: number) {
+  constructor(assets: Assets, model: string, most: number, dyes: readonly THREE.Color[] | null, seed: number) {
     for (const part of assets.parts(model)) {
       const kind = materialName(part.material);
       const mesh = new THREE.InstancedMesh(part.geometry, surface(kind), most);
       mesh.frustumCulled = false;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
-      if (dyed && kind === 'skin') {
+      if (dyes && kind === 'skin') {
         const rng = new Random(`herd${seed}`);
-        for (let i = 0; i < most; i++) mesh.setColorAt(i, rng.pick(COLOURS));
+        for (let i = 0; i < most; i++) mesh.setColorAt(i, rng.pick(dyes));
       }
       this.meshes.push({ mesh, matrix: part.matrix });
     }
@@ -56,11 +56,12 @@ export class Winged {
     assets: Assets,
     model: 'flyer' | 'moth',
     private readonly most: number,
+    colours: readonly THREE.Color[] = COLOURS,
   ) {
     const roots = takeOff(assets, model, { [`${model}_left`]: `${model}_wing_left`, [`${model}_right`]: `${model}_wing_right` });
-    const dyed = model === 'flyer';
-    this.body = new Herd(assets, `${model}_body`, most, dyed, 1);
-    this.wings = (['left', 'right'] as const).map((side) => ({ herd: new Herd(assets, `${model}_wing_${side}`, most, dyed, 1), root: roots[`${model}_${side}`] as THREE.Matrix4, side: side === 'left' ? -1 : 1 }));
+    const dyes = model === 'flyer' ? colours : null;
+    this.body = new Herd(assets, `${model}_body`, most, dyes, 1);
+    this.wings = (['left', 'right'] as const).map((side) => ({ herd: new Herd(assets, `${model}_wing_${side}`, most, dyes, 1), root: roots[`${model}_${side}`] as THREE.Matrix4, side: side === 'left' ? -1 : 1 }));
     for (const herd of [this.body, ...this.wings.map(({ herd }) => herd)]) for (const { mesh } of herd.meshes) this.group.add(mesh);
   }
 
@@ -93,6 +94,47 @@ export class Winged {
   }
 }
 
+/** Where number `i` of a flock is now, and where it flies to. Gives its size; 0 = it is not there. */
+export type Course = (i: number, t: number, s: number, at: THREE.Vector3, along: THREE.Vector3) => number;
+
+/** Flocks of books or moths, each with its own course. They are drawn while the hero is between two places. */
+export class Flocks {
+  readonly winged: Winged;
+  private readonly flocks: { from: number; to: number; count: number; course: Course; beat: number }[] = [];
+  private readonly at = new THREE.Vector3();
+  private readonly along = new THREE.Vector3();
+
+  /** `colours`: those of their covers. */
+  constructor(assets: Assets, model: 'flyer' | 'moth', most: number, colours?: readonly THREE.Color[]) {
+    this.winged = new Winged(assets, model, most, colours);
+  }
+
+  /** `beat`: how fast they beat their wings. */
+  add(from: number, to: number, count: number, course: Course, beat = 7): void {
+    this.flocks.push({ from, to, count, course, beat });
+  }
+
+  update(t: number, s: number): void {
+    const { winged, at, along } = this;
+    winged.begin();
+    for (const { from, to, count, course, beat } of this.flocks) {
+      if (s < from || s > to) continue;
+      for (let i = 0; i < count; i++) {
+        const size = course(i, t, s, at, along);
+        if (size <= 0.01) continue;
+        // Some strokes, then they glide for a moment.
+        const glide = THREE.MathUtils.smoothstep(Math.sin(t * 0.9 + i * 2.7), 0.3, 0.7);
+        winged.add(at, along, size, 0.24 + 0.64 * Math.sin(t * beat + i * 2.1) * (1 - 0.8 * glide), Math.sin(t * 0.7 + i * 1.3) * 0.16);
+      }
+    }
+    winged.end();
+  }
+
+  dispose(): void {
+    this.winged.dispose();
+  }
+}
+
 /** Young books in their nests. They stretch and gape as soon as somebody flies past. */
 export class Nestlings {
   readonly group = new THREE.Group();
@@ -103,7 +145,7 @@ export class Nestlings {
     assets: Assets,
     private readonly most: number,
   ) {
-    this.herd = new Herd(assets, 'chick', most, true, 2);
+    this.herd = new Herd(assets, 'chick', most, COLOURS, 2);
     for (const { mesh } of this.herd.meshes) this.group.add(mesh);
   }
 

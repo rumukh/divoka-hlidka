@@ -9,9 +9,9 @@ import { tones } from '../mesher';
 import { gapOfAll, outline, rims } from '../openings';
 import { materialName, surface } from '../surface';
 import { pileOf, smallShelf, WALNUT } from './books-kit';
-import { chart, gilding, world } from './books-print';
+import { ALPHABET, chart, enamel, gilding, world } from './books-print';
 import { BRASS } from './clock-kit';
-import { type Bench, block, build, circle, GOLD, plate } from './town-kit';
+import { type Bench, block, build, circle, forge, GOLD, plate } from './town-kit';
 
 /**
  * What stands, swings, flies and falls in the way of this flight. Every model has the size of what hits; the
@@ -86,22 +86,26 @@ export function tome(bench: Bench, wide: number, tall: number, thick: number, to
   for (const y of [-h, h]) for (const z of [-t, t]) block(gold, w - 0.42, y > 0 ? h - 0.86 : -h - 0.02, z - 0.02 * Math.sign(z), 0.9, 0.88, 0.44, GOLD[0] as Tone, 0.06);
 }
 
-/** Half of a pushed-out volume: the back with the first part of the cover, or the rest of it as far as the wall. +X is outwards. */
-function folio(bench: Bench, r: number, outer: boolean, tone: Tone): void {
+/** So wide is a piece of a volume that is pushed out of the wall. The first one stands so far from the middle of the way. */
+const FOLIO = { wide: 3.8, first: 5.9 };
+
+/** A piece of a pushed-out volume: the back (`part` 0), or a third of the cover on its way to the wall. +X is outwards. */
+function folio(bench: Bench, r: number, part: number, tone: Tone): void {
   const skin = bench('skin');
   const gold = bench('gold');
   for (let row = -1; row <= 1; row++) {
     const [low, high] = [row * 10.3 - 4.95, row * 10.3 + 4.95];
     const y = (low + high) / 2;
-    if (outer) {
-      const far = 9;
-      block(skin, (far - r) / 2, low, 0, far + r, high - low, r * 2 - 0.2, tone, 0.1);
+    if (part > 0) {
+      const w = FOLIO.wide / 2;
+      block(skin, 0, low, 0, w * 2, high - low, r * 2 - 0.2, tone, 0);
+      // The gilding goes on from one piece to the next.
       const face = bench(`skin|${gilding()}`);
-      const [x0, x1, z] = [-r + 0.3, far - 1.2, r];
-      const [a, b, c, d] = [[x0, low + 0.3, 0, 0], [x1, low + 0.3, 1, 0], [x1, high - 0.3, 1, 1], [x0, high - 0.3, 0, 1]].map(([x, v, s, t]) => face.vertex(x as number, v as number, z, 0, 0, 1, s as number, t as number, tone, 0.8 + 0.3 * (t as number))) as [number, number, number, number];
+      const [x0, x1] = [part === 1 ? -w + 0.3 : -w, w];
+      const along = (x: number): number => ((part - 1) * w * 2 + x + w - 0.3) / (w * 6 - 0.3);
+      const [a, b, c, d] = ([[x0, low + 0.3, 0], [x1, low + 0.3, 0], [x1, high - 0.3, 1], [x0, high - 0.3, 1]] as const).map(([x, v, t]) => face.vertex(x, v, r, 0, 0, 1, along(x), t, tone, 0.8 + 0.3 * t)) as [number, number, number, number];
       face.triangle(a, b, c);
       face.triangle(a, c, d);
-      block(bench('cloth'), (far - r) / 2, high - 0.02, 0, far + r - 0.4, 0.05, r * 2 - 1, PAPER[0] as Tone, 0);
       continue;
     }
     // The back is round, with bands of gold; its light comes from the way.
@@ -118,14 +122,14 @@ function folio(bench: Bench, r: number, outer: boolean, tone: Tone): void {
     block(skin, r * 0.32, low, 0, r * 1.38, high - low, r * 2 - 0.04, tone, 0.06);
     plate(gold, [[r * 0.1, low + 0.4], [r * 0.24, low + 0.4], [r * 0.24, high - 0.4], [r * 0.1, high - 0.4]], r + 0.03, 0.05, GOLD[1] as Tone);
     for (const k of [-0.36, -0.12, 0.12, 0.36]) gold.tube(Array.from({ length: n + 1 }, (_, i): Point => { const [x, z] = point(i, 0.03); return [x, y + k * (high - low), z]; }), 0.17, 5, GOLD[1] as Tone, { caps: false });
-    block(bench('cloth'), 0.1, high - 0.02, 0, r * 1.6, 0.05, r * 1.5, PAPER[0] as Tone, 0);
   }
 }
 
 /** One of the volumes that rise from below or come down from above, with its piece of the shelf. */
 function snapping(bench: Bench, e: Entity, tone: Tone): void {
   const r = e.radius - 0.06;
-  const from = e.low > -90;
+  // Those that come from above have a lower end.
+  const from = e.low > -50;
   const tall = 11.4;
   const edge = from ? e.low : e.high;
   // Above, the shelf itself comes first; below, the heads of the books.
@@ -145,13 +149,13 @@ function snapping(bench: Bench, e: Entity, tone: Tone): void {
   block(skin, 0, foot, -0.4, r * 2, tall, 2.9, tone, 0.06);
   for (const k of [0.1, 0.3, 0.7, 0.9]) gold.tube(Array.from({ length: n + 1 }, (_, i): Point => { const [x, z] = arc(i, 0.03); return [x, foot + tall * k, z]; }), 0.16, 5, GOLD[1] as Tone, { caps: false });
   plate(gold, circle(0, 0, 0.9, 12).map(([x, y]): [number, number] => [x, y + foot + tall * 0.5]), 1.76, 0.1, GOLD[1] as Tone);
-  block(bench('cloth'), 0, foot + tall - 0.02, -0.4, r * 1.6, 0.06, 2.4, PAPER[0] as Tone, 0);
+  if (!from) block(bench('cloth'), 0, foot + tall - 0.02, -0.4, r * 1.6, 0.06, 2.4, PAPER[0] as Tone, 0);
   // The shelf goes on from one volume to the next.
   const board = from ? edge : foot - 1.1;
   block(bench('wood'), 0, board, 0, r * 2 + 0.14, 1.1, 4.4, WALNUT[3] as Tone, 0.14);
   gold.tube([[-r - 0.07, board + 0.5, 2.24], [r + 0.07, board + 0.5, 2.24]], 0.15, 5, GOLD[1] as Tone, { caps: false });
   // It hangs on a rod or is pushed by one.
-  bench('metal').tube([[0, from ? foot + tall * 0.5 : board, -1.2], [0, from ? 40 : -46, -1.2]], 0.32, 6, BRASS[1] as Tone, { caps: false });
+  gold.tube([[0, from ? foot + tall * 0.5 : board, -1.2], [0, from ? 40 : -46, -1.2]], 0.32, 6, BRASS[1] as Tone, { caps: false });
 }
 
 // ------------------------------------------------------------------------ wood and brass
@@ -182,10 +186,11 @@ function drawer(bench: Bench, r: number, front: boolean, seed: number): void {
   // Hundreds of cards, a few of them pulled up.
   const rng = new Random(seed);
   for (let x = x0 + 0.2; x < x1 - 0.1; x += 0.34) {
-    const up = rng.chance(0.2) ? rng.range(0.3, 0.8) : rng.range(-0.1, 0.12);
+    // They stand as high as the front, so that the drawer is full up to where it hits.
+    const top = h + (rng.chance(0.2) ? rng.range(0.2, 0.55) : rng.range(-0.06, 0.08));
     const tone = PAPER[rng.int(0, 2)] as Tone;
-    cards.quad([[x, -h + 0.4, h - 0.5], [x, -h + 0.4, -h + 0.5], [x, h * 0.72 + up, -h + 0.5], [x, h * 0.72 + up, h - 0.5]], tone, [0.4, 0.4, 0.95, 0.95]);
-    cards.quad([[x, h * 0.72 + up, h - 0.5], [x, h * 0.72 + up, -h + 0.5], [x + 0.24, h * 0.72 + up, -h + 0.5], [x + 0.24, h * 0.72 + up, h - 0.5]], tone, 1);
+    cards.quad([[x, -h + 0.4, h - 0.5], [x, -h + 0.4, -h + 0.5], [x, top, -h + 0.5], [x, top, h - 0.5]], tone, [0.4, 0.4, 0.95, 0.95]);
+    cards.quad([[x, top, h - 0.5], [x, top, -h + 0.5], [x + 0.24, top, -h + 0.5], [x + 0.24, top, h - 0.5]], tone, 1);
   }
   if (!front) return;
   // The front looks to the way: a raised panel, a label and a ring to pull.
@@ -238,6 +243,33 @@ function orrery(bench: Bench, e: Entity): void {
     gold.lathe(at(long * 0.55, 0, -0.1), [c, s, 0], [[-h * 0.8, h * 0.3], [-h * 0.66, h * 0.44]], 8, BRASS[1] as Tone);
   }
 }
+
+/** A book that somebody has left open, 14 wide, in which there is still some ink. It lies on y = 0. */
+export const openBook = (assets: Assets): string =>
+  forge(assets, 'library_open_book', (bench) => {
+    const paper = bench('cloth');
+    const ink = bench('skin');
+    const rng = new Random('open');
+    for (const side of [-1, 1]) {
+      const line = Array.from({ length: 8 }, (_, i): readonly [number, number] => { const t = i / 7; return [side * t * 6.8, 0.5 + 1.1 * Math.sin(Math.min(1, t * 1.3) * Math.PI) ** 0.8 * (1 - 0.5 * t)]; });
+      block(bench('skin'), side * 3.5, 0, 0, 7.2, 0.4, 10.4, LEATHER[0] as Tone, 0.1);
+      line.slice(1).forEach(([x1, y1], i) => {
+        const [x0, y0] = line[i] as readonly [number, number];
+        const quad = [[x0, y0, 4.9], [x1, y1, 4.9], [x1, y1, -4.9], [x0, y0, -4.9]] as unknown as [Point, Point, Point, Point];
+        paper.quad(side > 0 ? quad : [quad[1], quad[0], quad[3], quad[2]], PAPER[2] as Tone, i === 0 ? 0.75 : 1);
+        paper.quad([[x0, 0.4, 4.9], [x1, 0.4, 4.9], [x1, y1, 4.9], [x0, y0, 4.9]], PAPER[1] as Tone, 0.9);
+        // Lines of text; on the right page they are nearly gone.
+        for (let k = 0; k < 9; k++) {
+          if (i === 0 || i > 5 || rng.chance(side > 0 ? 0.72 : 0.12)) continue;
+          const z = 4 - k * 0.98;
+          const word = [[x0, y0 + 0.05, z], [x0 + (x1 - x0) * 0.86, y0 + (y1 - y0) * 0.86 + 0.05, z], [x0 + (x1 - x0) * 0.86, y0 + (y1 - y0) * 0.86 + 0.05, z - 0.36], [x0, y0 + 0.05, z - 0.36]] as unknown as [Point, Point, Point, Point];
+          ink.quad(side > 0 ? word : [word[1], word[0], word[3], word[2]], new THREE.Color('#1c1838'), 1);
+        }
+      });
+    }
+    // A puddle where they drink.
+    ink.lathe([2.6, 1.62, 0.4], [0, 1, 0], [[0, 1.7], [0.08, 1.5], [0.1, 0.001]], 14, new THREE.Color('#141034'), (_t, a) => 1 + 0.18 * Math.sin(a * 3 + 1));
+  });
 
 // ------------------------------------------------------------------------------ rings
 
@@ -442,11 +474,11 @@ export class Things {
       case 'flyer':
         return this.flyer(e);
       case 'spruce': {
+        // A slender one: where she flies it must not be much wider than what hits.
         const tree = this.model('spruce_a');
-        const size = new THREE.Box3().setFromObject(tree);
-        const scale = 1.5;
-        tree.scale.setScalar(scale);
-        tree.position.y = e.high + 3.6 - size.max.y * scale;
+        const tall = 1.6;
+        tree.position.y = e.high + 1.5 - new THREE.Box3().setFromObject(tree).max.y * tall;
+        tree.scale.set(1.2, tall, 1.2);
         tree.rotation.y = e.id;
         return holder.add(tree);
       }
@@ -465,8 +497,8 @@ export class Things {
       }
       case 'folio': {
         if (e.move?.y) return holder.add(made((bench) => snapping(bench, e, LEATHER[(Math.round(e.baseX / 3.7) + 12) % LEATHER.length] as Tone)));
-        const outer = Math.abs(e.baseX) > 8;
-        const piece = made((bench) => folio(bench, e.radius, outer, LEATHER[(Math.round(e.s / 44) + (side > 0 ? 1 : 0)) % LEATHER.length] as Tone));
+        const part = Math.round((Math.abs(e.baseX) - FOLIO.first) / FOLIO.wide);
+        const piece = made((bench) => folio(bench, e.radius, part, LEATHER[(Math.round(e.s / 44) + (side > 0 ? 1 : 0)) % LEATHER.length] as Tone));
         piece.scale.x = side;
         return holder.add(piece);
       }
@@ -495,7 +527,7 @@ export class Things {
         return holder.add(book);
       }
       case 'tumbler': {
-        const book = made((bench) => tome(bench, e.radius * 1.5, e.radius * 1.8, e.radius * 0.8, tone, 3));
+        const book = made((bench) => tome(bench, e.radius * 1.55, e.radius * 1.85, e.radius * 1.05, tone, 3));
         holder.userData.gait = 'tumble';
         return holder.add(book);
       }
@@ -561,9 +593,12 @@ export class Things {
   private flyer(e: Entity): THREE.Object3D {
     const holder = new THREE.Group();
     const bird = this.model('flyer', coat(e.id));
-    bird.scale.setScalar(e.radius * 0.98);
+    bird.scale.setScalar(e.radius * 1.12);
     holder.add(bird);
     const [left, right] = [bird.getObjectByName('flyer_left'), bird.getObjectByName('flyer_right')];
+    // Far away it glides on raised wings.
+    if (left) left.rotation.z = -0.6;
+    if (right) right.rotation.z = 0.6;
     const seed = e.id * 1.7;
     const beat = e.rush > 0 ? 11 : 8;
     this.live(e, (t, now) => {
@@ -669,13 +704,37 @@ function plank(bench: Bench, r: number, half: number, seed: number): void {
 /** A lamp with a green shade on a long rod; its lowest point is at `low`, it hangs from 14 above the way. */
 function hangingLamp(bench: Bench, low: number, r: number): void {
   const gold = bench('gold');
-  gold.tube([[0, low + 3, 0], [0, 15.5, 0]], 0.2, 6, BRASS[1] as Tone, { caps: false });
-  for (let y = low + 5; y < 14; y += 3.2) gold.ball(0, y, 0, 0.4, BRASS[2] as Tone, 8, 6);
+  gold.tube([[0, low + 3, 0], [0, 15.5, 0]], 0.28, 7, BRASS[1] as Tone, { caps: false });
+  for (let y = low + 5; y < 14; y += 3.2) gold.ball(0, y, 0, 0.52, BRASS[2] as Tone, 8, 6);
   const shade = ([[0.35, 0.72], [0.62, 0.98], [1.3, 1], [2.1, 0.8], [2.7, 0.46], [3, 0.18]] as const).map(([y, w]) => [y, w * r] as const);
   bench('glass').lathe([0, low, 0], [0, 1, 0], shade, 20, (t) => new THREE.Color('#1c8a58').lerp(new THREE.Color('#5fe0a0'), t * 0.6));
   gold.tube(circle(0, 0, r * 0.98, 26).map(([x, z]): Point => [x, low + 0.62, z]), 0.16, 5, GOLD[1] as Tone, { closed: true });
   bench('glow').ball(0, low + 0.86, 0, [r * 0.56, r * 0.48, r * 0.56], new THREE.Color('#ffce7a'), 14, 9);
   gold.ball(0, low + 0.06, 0, 0.26, GOLD[1] as Tone, 8, 6);
+}
+
+/** An enamel sign with letter `n` of the alphabet on an arm of brass, which starts at the origin and points towards the way. */
+export function letterSign(n: number, side: number): THREE.Object3D {
+  const [i, half, x] = [n % ALPHABET.length, 2.3, -side * 3.1];
+  return made((bench) => {
+    const gold = bench('gold');
+    gold.tube([[side * 0.4, 2.2, 0], [-side * 5.8, 2.2, 0]], 0.17, 6, BRASS[1] as Tone);
+    gold.ball(-side * 5.9, 2.2, 0, 0.42, GOLD[1] as Tone, 8, 6);
+    gold.tube(Array.from({ length: 9 }, (_, k): Point => { const a = (k / 8) * (Math.PI / 2); return [-side * 2.6 * Math.sin(a), 2.2 - 2.4 * Math.cos(a), 0]; }), 0.13, 5, BRASS[0] as Tone);
+    for (const dx of [-1.5, 1.5]) gold.tube([[x + dx, 2.2, 0], [x + dx, half - 0.5, 0]], 0.07, 4, BRASS[0] as Tone, { caps: false });
+    const y = -0.8;
+    for (const z of [0.14, -0.14]) {
+      const face = bench(`skin|${enamel()}`);
+      const white = new THREE.Color('#ffffff');
+      const [u0, v1] = [(i % 7) / 7, 1 - Math.floor(i / 7) / 6];
+      const at = (a: number, b: number, u: number, v: number): number => face.vertex(x + a * half * Math.sign(z), y + b * half, z, 0, 0, Math.sign(z), u0 + u / 7, v1 - (1 - v) / 6, white, 0.92 + 0.12 * b);
+      const ids = [at(-1, -1, 0, 0), at(1, -1, 1, 0), at(1, 1, 1, 1), at(-1, 1, 0, 1)] as const;
+      face.triangle(ids[0], ids[1], ids[2]);
+      face.triangle(ids[0], ids[2], ids[3]);
+    }
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]): Point => [x + (a as number) * half, y + (b as number) * half, 0]);
+    gold.tube(corners, 0.2, 5, BRASS[1] as Tone, { closed: true });
+  });
 }
 
 /** One glass of a pair of spectacles, with half of the bridge. `inwards`: on which side the other glass is. */

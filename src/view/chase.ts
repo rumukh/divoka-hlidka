@@ -5,13 +5,14 @@ import type { Flight } from '../game/flight';
 import type { FlightEvent } from '../game/types';
 import type { Sparks } from './effects';
 import { G, GLSL_NOISE, shared } from './globals';
+import { AVALANCHE } from './scenes/books-chase';
 
 /**
  * Danger from behind. The camera looks forward, so what follows the hero is felt at the edges of the
  * picture: water, cloud, whiskers or insects creep in the nearer it comes. The middle always stays free.
  */
 
-const LOOKS: Readonly<Record<string, number>> = { flood: 0, hurricane: 1, catfish: 2, swarm: 3 };
+const LOOKS: Readonly<Record<string, number>> = { flood: 0, hurricane: 1, catfish: 2, swarm: 3, avalanche: 4 };
 /** From this distance on something is seen, and here it is right behind him. */
 const FAR = 26;
 const CLOSE = 4;
@@ -139,6 +140,7 @@ const FRAGMENT: readonly string[] = [
     float a = smoothstep(edge, edge + 0.5, r) * (0.42 + 0.4 * m) * smoothstep(0.0, 0.12, uNear + wash);
     gl_FragColor = vec4(vec3(0.1, 0.035, 0.12) * a, a);
   }`,
+  AVALANCHE,
 ];
 
 export class Chase {
@@ -295,6 +297,9 @@ export class Chase {
           this.sparks.burst({ position: this.p, count: 1, colors: ['#bff0ff', '#ffffff'], velocity: this.v, spread: 3, size: 0.55, life: 1, shape: 3, power: 0.9 }, now);
           break;
         case 3:
+          break;
+        case 4:
+          this.sparks.burst({ position: this.p, count: 2, colors: ['#f0dcb0', '#d8a870', '#fff4dc'], velocity: this.v, spread: 5, size: 0.42, life: 0.9, gravity: 11, power: 0.6 }, now);
           break;
         default:
           this.sparks.burst({ position: this.p, count: 1, colors: ['#8a80c8', '#c8c0ff'], velocity: this.v, spread: 5, size: 1.4, life: 0.8, power: 0.28 }, now);

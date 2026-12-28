@@ -132,6 +132,12 @@ def flyer():
     parts += [sweep([(s * 0.19, -0.7, 0.30), (s * 0.13, -0.66, 0.06)], [0.07, 0.10], 6, "cloth").paint(PAPER) for s in (-1, 1)]
     beak = np.array([(0, -1.32, 0.10), (-0.17, -0.90, 0.17), (0.17, -0.90, 0.17), (0, -0.92, 0.30), (0, -0.92, 0.0)])
     parts.append(Part(beak, [(0, 3, 1), (0, 2, 3), (0, 1, 4), (0, 4, 2)], "cloth").paint(lambda p, n: blend(lin("#c8362e"), lin("#ff8a4a"), 0.5 + 0.5 * n[:, 2])))
+    # Thin legs of rolled paper that dangle, with three toes each.
+    foot = lin("#ff9a48")
+    for s in (-1, 1):
+        heel = (s * 0.24, 0.30, -0.60)
+        parts.append(sweep([(s * 0.12, 0.10, -0.10), (s * 0.17, 0.30, -0.34), heel], [0.05, 0.04, 0.05], 5, "cloth").paint(foot))
+        parts += [sweep([heel, (s * 0.24 + a, 0.30 + b, -0.65)], [0.045, 0.02], 4, "cloth").paint(foot) for a, b in ((-0.11, -0.17), (0, -0.23), (0.11, -0.17))]
     # A ribbon as tail.
     line = np.array([(0, 0.8, 0.1), (0.03, 1.15, 0.16), (-0.03, 1.5, 0.08), (0.04, 1.85, 0.14)])
     tail = np.stack([line + (w, 0, 0) for w in (-0.10, 0.10)])
@@ -268,7 +274,7 @@ def owl():
     body.push(0.075 * front * scale + 0.05 * np.sin(p[:, 2] * 7 + p[:, 1] * 2.5) * step(1.7, 2.2, np.abs(p[:, 0])))
     edge = body.ridges(18)
     body.paint(lambda p, n: blend(blend(lin(STONE_DARK), lin(STONE), 0.62 + 0.5 * edge), lin(STONE_LIGHT), 0.4 * np.clip(n[:, 2], 0, 1) + 0.3 * step(0.2, 0.9, edge)))
-    parts = [body.reduce(1500, "plaster")]
+    parts = [body.reduce(1480, "plaster")]
     for s in (-1, 1):
         parts.append(orb((s * 0.95, -1.74, 6.75), 0.56, "eye", "#ffb84a", 12, 8))
         parts.append(orb((s * 0.95, -2.14, 6.75), 0.3, "skin", "#1c1420", 10, 6))
@@ -390,8 +396,8 @@ def lustre():
         arm = curve([d * 0.16 + (0, 0, -0.42), d * 0.44 + (0, 0, -0.62), d * 0.78 + (0, 0, -0.36), d * 0.86 + (0, 0, -0.1)], 6)
         parts.append(sweep(arm, 0.032, 5, "gold").paint(BRASS[1]))
         at = d * 0.86
-        parts.append(golden([(0.02, -0.12), (0.12, -0.08), (0.13, -0.05), (0.05, -0.02), (0.06, 0.05)], 9, (at[0], at[1])))
-        parts.append(sweep([at + (0, 0, 0.02), at + (0, 0, 0.34)], [0.048, 0.042], 7, "cloth").paint(lambda p, n: blend(lin("#d8a868"), lin("#fff0d0"), step(0.02, 0.36, p[:, 2]))))
+        parts.append(golden([(0.02, -0.12), (0.12, -0.08), (0.13, -0.05), (0.05, -0.02), (0.06, 0.05)], 8, (at[0], at[1])))
+        parts.append(sweep([at + (0, 0, 0.02), at + (0, 0, 0.34)], [0.048, 0.042], 6, "cloth").paint(lambda p, n: blend(lin("#d8a868"), lin("#fff0d0"), step(0.02, 0.36, p[:, 2]))))
         parts.append(orb(at + (0, 0, 0.45), 0.055, "glow", "#ffc86a", 6, 5, 1.9))
         parts.append(sweep([d * 0.76 + (0, 0, -0.14), d * 0.42 + (0, 0, 0.36), d * 0.06 + (0, 0, 0.92)], 0.014, 3, "gold", caps=(False, False)).paint(BRASS[2]))
         # Stars and moons between the arms.
@@ -674,7 +680,6 @@ def library():
     The hill lies at z = -46."""
     ground = -46.0
     parts = []
-    wall = lambda size, at, tone=OCHRE, bevel=0.2: parts.append(box(size, "plaster", bevel, at).paint(lambda p, n: blend(lin(OCHRE_DARK), lin(tone), 0.25 + 0.75 * step(ground, 10, p[:, 2]))))  # noqa: E731
     # The middle of the front, with the hole of the window.
     outline = [(17.0, -15.0), (17.0, 13.0)] + [(17 * math.cos(a), 13 + 17 * math.sin(a)) for a in np.linspace(0, np.pi, 19)[1:]] + [(-17.0, -15.0), (-8.5, -15.0), (0.0, -15.0), (8.5, -15.0)]
     half, low, high = 31.0, ground, 46.0
@@ -741,16 +746,17 @@ def library():
         parts.append(orb((s * 11.4, -13, ground + 9.6), 1.2, "glow", "#ffc36a", 9, 7))
     # Wings on both sides.
     for s in (-1, 1):
-        wall((46, 40, high - low), (s * 54, 20.0, (low + high) / 2), OCHRE, 0.0)
+        front = np.array([[(s * x, 0.0, z) for x in (31, 46, 62, 77)] for z in (low, -20, 10, high)], float)
+        parts.append(lattice(front, "plaster", False, 30).facing((0, -1, 0)).box_mapped().paint(lambda p, n: blend(lin(OCHRE_DARK), lin(OCHRE), 0.25 + 0.75 * step(ground, 10, p[:, 2]))))
         for i, x in enumerate((40, 54, 68)):
             parts += pane(s * x, 4.0, 4.2, 26, (i + (s > 0)) % 3 == 1, -0.2)
             parts += pane(s * x, -30.0, 3.8, 18, (i * 2 + (s > 0)) % 5 == 2, -0.2, round_=False)
             parts.append(sweep(np.array([(s * x - 6, -0.8, 32.6), (s * x, -1.6, 36.4), (s * x + 6, -0.8, 32.6)]), 0.9, 4, "stone").paint(CREAM))
-        parts.append(box((46.4, 41, 2.4), "stone", 0.3, (s * 54, 19.8, -6.4)).paint(CREAM))
-        parts.append(box((47, 42, 5), "stone", 0.4, (s * 54, 19.6, ground + 2.4)).paint(STONE))
+        parts.append(box((46.4, 2, 2.4), "stone", 0.3, (s * 54, -0.3, -6.4)).paint(CREAM))
+        parts.append(box((47, 3, 5), "stone", 0.4, (s * 54, -0.3, ground + 2.4)).paint(STONE))
         for x in (33.4, 47, 61):
             parts += pilaster(s * x, -5, 45, 0.0)
-        parts += cornice(31 if s > 0 else -76, 76 if s > 0 else -31, 45, 0, 40)
+        parts += cornice(31 if s > 0 else -76, 76 if s > 0 else -31, 45, 0, 3)
         # Its roof, broken like a hat, with dormers.
         x0, x1 = (30.0, 78.0) if s > 0 else (-78.0, -30.0)
         slope = np.array([[(x0, -3.5, 48.6), (x1, -3.5, 48.6)], [(x0, 4.5, 63.0), (x1 - s * 0 - (4 if s > 0 else 0), 4.5, 63.0)], [(x0, 20, 71.0), (x1 - (9 if s > 0 else 0), 20, 71.0)]])
@@ -777,7 +783,7 @@ def library():
                 parts.append(q.moved((s * 82 + math.sin(turn) * 11.0, 6 - math.cos(turn) * 11.0, 0), (0, 0, turn)))
         parts.append(onion((s * 82, 6, 63.6), 11.6, 36))
     # The gable over the window, with curls, a moon and the golden owl.
-    parts += cornice(-31, 31, 45, -6, 20)
+    parts += cornice(-31, 31, 45, -6, 4)
     g = [(-30, 48.6), (30, 48.6), (29, 52), (24, 54.4), (21.6, 59), (22.4, 63.4), (18.6, 66), (13.4, 67.6), (11.2, 73), (11, 77.6), (-11, 77.6), (-11.2, 73), (-13.4, 67.6), (-18.6, 66), (-22.4, 63.4), (-21.6, 59), (-24, 54.4), (-29, 52)]
     face = np.array([(x, -5.6, z) for x, z in g])
     parts.append(fan(face, "plaster", (0, -5.6, 60)).facing((0, -1, 0)).box_mapped().paint(lambda p, n: blend(lin(OCHRE), lin("#f0cc92"), step(48, 78, p[:, 2]))))
@@ -799,26 +805,26 @@ def library():
     parts.append(_golden_owl(1.75, (0, -3.4, 79.6)))
     # The great dome behind it all.
     y = 92.0
-    drum = [(45, 40), (45, 60), (46.6, 61), (46.6, 63), (43.4, 64), (43.4, 80), (46.4, 82), (47.4, 84.6), (46, 85.4)]
+    drum = [(45, 68), (45, 69), (46.6, 70), (46.6, 72), (43.4, 73), (43.4, 86), (46.4, 88), (47.4, 90.6), (46, 91.4)]
     parts.append(turned_shape(drum, 32, "plaster", (OCHRE_DARK, OCHRE, CREAM, CREAM, "#e6bb7c", "#e6bb7c", CREAM, CREAM, CREAM), 35, (0, y)))
     for i in range(9):
         t = (i - 4) * 0.36
-        parts.append(merge(pane(0, 66.4, 3.6, 12, i % 3 != 1, 0.0, 0.9, True, True, False)).moved((math.sin(t) * 43.7, y - math.cos(t) * 43.7, 0), (0, 0, t)))
+        parts.append(merge(pane(0, 73.8, 3.6, 11, i % 3 != 1, 0.0, 0.9, True, True, False)).moved((math.sin(t) * 43.7, y - math.cos(t) * 43.7, 0), (0, 0, t)))
     sides = 32
     a = np.arange(sides) / sides * TAU
     rows, tones = [], []
     for k in np.linspace(0, 1, 11):
-        r, z = 44.5 * math.cos(k * 1.40), 85.4 + 38 * math.sin(k * 1.40)
+        r, z = 44.5 * math.cos(k * 1.40), 91.4 + 38 * math.sin(k * 1.40)
         bump = 1 + 0.022 * np.where(np.arange(sides) % 2 == 0, 1, -1)
         rows.append(np.stack([np.cos(a) * r * bump, y + np.sin(a) * r * bump, np.full(sides, z)], -1))
         q = np.where(np.arange(sides) % 2 == 0, 0.85, 0.2)[:, None]
         tones.append((lin(COPPER) * (1 - q) + lin(COPPER_LIGHT) * q) * (0.78 + 0.3 * k))
     parts.append(lattice(np.stack(rows), "skin", True, 50, np.stack(tones)))
-    parts.append(turned_shape([(9.0, 121.6), (9.0, 123), (7.0, 124), (7.0, 134), (9.0, 136), (9.2, 137)], 14, "stone", (CREAM,) * 6, 40, (0, y)))
+    parts.append(turned_shape([(9.0, 127.6), (9.0, 129), (7.0, 130), (7.0, 140), (9.0, 142), (9.2, 143)], 14, "stone", (CREAM,) * 6, 40, (0, y)))
     for i in range(7):
         t = (i - 3) * 0.45
-        parts.append(merge(pane(0, 125.4, 1.3, 7.4, True, 0.0, 0.6, True, False, False)).moved((math.sin(t) * 7.0, y - math.cos(t) * 7.0, 0), (0, 0, t)))
-    parts.append(onion((0, y, 136.6), 7.6, 22, 7))
+        parts.append(merge(pane(0, 131.4, 1.3, 7.4, True, 0.0, 0.6, True, False, False)).moved((math.sin(t) * 7.0, y - math.cos(t) * 7.0, 0), (0, 0, t)))
+    parts.append(onion((0, y, 142.6), 7.6, 22, 7))
     whole = merge(parts)
     # Nothing here is quite straight.
     whole = whole.warped(lambda p: p + np.stack([1.5 * np.sin((p[:, 2] + 46) / 44), 0 * p[:, 0], 1.5 * np.sin(p[:, 0] / 27.0) * step(8, 60, np.abs(p[:, 0])) + 0.0 * p[:, 0]], -1))

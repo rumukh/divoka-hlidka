@@ -68,8 +68,8 @@ function tasksOf(night: number, met: readonly SkillId[]): ChallengeSpec[][] {
 /** Steps through the flights: a prime greater than their number, so that none is left out. */
 const STRIDE = 23;
 
-/** Parts that can stand alone: no fights, races or first lessons. */
-const portable = (s: Section): boolean => !s.challenges?.length && !s.foe && !s.race && !s.chase && !s.tip && !s.cues?.length && s.length >= 380 && (s.spawn?.length ?? 0) > 12;
+/** Parts that can stand alone: no fights, races or first lessons. Nor a spiral, which without its climb would lead back into itself. */
+const portable = (s: Section): boolean => !s.challenges?.length && !s.foe && !s.race && !s.chase && !s.tip && !s.cues?.length && s.length >= 380 && (s.spawn?.length ?? 0) > 12 && Math.abs(s.turn ?? 0) <= 100;
 
 /** Leaves only the action: the story and the treasures belong to the flights themselves. */
 function plain(s: Section): Section {

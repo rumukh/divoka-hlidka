@@ -5,7 +5,7 @@ import type { Point, Tone } from '../mesher';
 import { tones } from '../mesher';
 import { materialName, surface } from '../surface';
 import { CELL, gallery, WALNUT } from './books-kit';
-import { chart, marble, nightPage, windRose, world } from './books-print';
+import { carpet, chart, marble, nightPage, windRose, world } from './books-print';
 import { inward, rack, sconce, type Site, type Span, tallWindow } from './books-rooms';
 import { finished, plain, tome } from './books-things';
 import { BRASS } from './clock-kit';
@@ -20,15 +20,19 @@ const DOWN = Math.PI / 2;
 
 // ------------------------------------------------------------------------ what they share
 
-/** A column of marble with a golden capital, its foot at the origin. */
-const pillar = (assets: Assets, tall: number, r: number, tone: Tone = MARBLE[0] as Tone): string =>
-  forge(assets, `library_pillar_${tall}_${r}_${tone.getHexString()}`, (bench) => {
+/** Puts a column of marble with a golden capital, its foot at the given place. The shaft is a model by itself, because its surface is a picture. */
+function pillar(site: Site, s: number, place: THREE.Matrix4, tall: number, r: number, tone: Tone = MARBLE[0] as Tone): void {
+  const { assets } = site;
+  const [from, to] = [r * 1.6, tall - r * 2.7];
+  const shaft = forge(assets, `library_shaft_${tall}_${r}_${tone.getHexString()}`, (bench) => {
+    bench('skin').lathe([0, from, 0], [0, 1, 0], Array.from({ length: 9 }, (_, i) => [(i / 8) * (to - from), r * (1 - 0.13 * (i / 8) ** 1.6)] as const), 24, (t) => tone.clone().multiplyScalar(0.72 + 0.34 * t));
+  });
+  const ends = forge(assets, `library_pillar_${tall}_${r}`, (bench) => {
     const stone = bench('plaster');
     const gold = bench('gold');
     block(stone, 0, 0, 0, r * 3.1, r * 0.7, r * 3.1, MARBLE[3] as Tone, 0.2);
     stone.lathe([0, r * 0.7, 0], [0, 1, 0], [[0, r * 1.46], [r * 0.3, r * 1.5], [r * 0.5, r * 1.26], [r * 0.66, r * 1.36], [r * 0.9, r * 1.06]], 18, MARBLE[3] as Tone);
-    const [from, to] = [r * 1.6, tall - r * 2.7];
-    bench(`skin|${marble()}`).lathe([0, from, 0], [0, 1, 0], Array.from({ length: 9 }, (_, i) => [(i / 8) * (to - from), r * (1 - 0.13 * (i / 8) ** 1.6)] as const), 24, (t) => tone.clone().multiplyScalar(0.72 + 0.34 * t));
+
     gold.lathe([0, to - r * 0.1, 0], [0, 1, 0], [[0, r * 0.9], [r * 0.1, r * 1.06], [r * 0.24, r * 0.9], [r * 0.6, r * 0.96], [r * 1.5, r * 1.2], [r * 2.1, r * 1.62], [r * 2.2, r * 1.3]], 18, GOLD[0] as Tone);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU;
@@ -38,6 +42,9 @@ const pillar = (assets: Assets, tall: number, r: number, tone: Tone = MARBLE[0] 
     }
     block(stone, 0, tall - r * 0.62, 0, r * 3.4, r * 0.62, r * 3.4, MARBLE[3] as Tone, 0.2);
   });
+  site.put(shaft, s, place, { variant: marble(), cast: true });
+  site.put(ends, s, place, { cast: true });
+}
 
 /** A golden rib under a vault: along `line`, from its left foot to its right foot. */
 const rib = (assets: Assets, name: string, line: readonly (readonly [number, number])[], thick: number): string =>
@@ -114,8 +121,7 @@ export function hall(site: Site, { from, to }: Span): void {
     [
       { a: [half, spring + 2], b: [half, floor], stuff: 'plaster', tone: cream, shade: [0.95, 0.5] },
       ...Array.from({ length: tiles }, (_, i): Face => ({ a: [half - (2 * half * i) / tiles, floor], b: [half - (2 * half * (i + 1)) / tiles, floor], stuff: 'stone', tone: '#ffffff', piece: (n) => ((n + i) % 2 ? dark : light) })),
-      { a: [10.2, floor + 0.12], b: [-10.2, floor + 0.12], stuff: 'cloth', tone: '#d09a40' },
-      { a: [9, floor + 0.2], b: [-9, floor + 0.2], stuff: 'cloth', tone: '#a82a3a', piece: (n) => (n % 3 === 0 ? 0.76 : 1) },
+
       { a: [-half, floor], b: [-half, spring + 2], stuff: 'plaster', tone: cream, shade: [0.5, 0.95] },
       // The beams on the columns.
       ...[1, -1].flatMap((side): Face[] => {
@@ -129,8 +135,9 @@ export function hall(site: Site, { from, to }: Span): void {
     to,
     9.4,
   );
+  site.room([{ a: [11, floor + 0.2], b: [-11, floor + 0.2], stuff: 'cloth', tone: '#ffffff' }], from, to, 9.4, carpet('#a82a3a', 22));
   site.room(faces([...vaultLine(half, spring, top)], { stuff: 'cloth', tone: '#ffffff' }), from, to, 11, 'heaven');
-  const column = pillar(assets, spring - 3 - floor, 2.7);
+
   const arch = rib(assets, 'hall_rib', vaultLine(half - 1, spring, top - 1, 16), 1.5);
   const walk = gallery(assets, 6);
   const wood = new THREE.Color('#ffe2c4');
@@ -139,7 +146,7 @@ export function hall(site: Site, { from, to }: Span): void {
   for (let s = from + 14; s < to - 8; s += gap, n++) {
     site.put(arch, s, site.place(s, 0, 0), { cast: true });
     for (const side of [-1, 1] as const) {
-      site.put(column, s, site.place(s, side * line, floor), { cast: true });
+      pillar(site, s, site.place(s, side * line, floor), spring - 3 - floor, 2.7);
       const middle = s + gap / 2;
       if (middle < to - 16) {
         rack(site, { s: middle, x: side * (half - 9), low: floor + 12, turn: inward(side), cells: 3, shelves: 2, wood, foot: 12, crown: false });
@@ -155,11 +162,10 @@ export function hall(site: Site, { from, to }: Span): void {
   }
   for (let s = from + CELL.wide / 2; s < to - 4; s += CELL.wide) for (const side of [-1, 1]) site.put(walk.near, s, site.place(s, side * (half - 17), -3, inward(side)), { far: walk.far, color: wood });
   // An avenue of owls, each on its column.
-  const base = pillar(assets, 24, 3.4, MARBLE[1] as Tone);
   for (const [i, s] of [from + 36, from + 122, from + 208].entries()) {
     if (s > to - 30) break;
     for (const side of [-1, 1]) {
-      site.put(base, s, site.place(s, side * 22, floor), { cast: true });
+      pillar(site, s, site.place(s, side * 22, floor), 24, 3.4, MARBLE[1] as Tone);
       site.put('owl', s, site.place(s, side * 22, floor + 24, -side * 0.5, 1.55), { cast: true });
       if (i > 0) putGlobe(site, s - 43, side * 20, floor, 7.5, i + (side > 0 ? 1 : 0));
     }
@@ -195,7 +201,12 @@ export function desk(site: Site, { from, to }: Span, last: number): void {
   );
   site.room(faces(vaultLine(half, top, top + 40, 6), { stuff: 'cloth', tone: '#9a9ac0' }), from, to, 14, 'heaven');
   // Shelves in the dark all around, twice as large as elsewhere: nobody knows how far away they are.
-  for (let s = from + 30; s < to; s += 58) for (const side of [-1, 1]) rack(site, { s, x: side * (half - 12), low: deep + 12, turn: inward(side), cells: 2, shelves: 6, scale: 2, foot: 0, books: new THREE.Color('#8a90c8'), wood: new THREE.Color('#8a86a8') });
+  const giant = { low: deep + 12, cells: 2, shelves: 6, scale: 2, foot: 0, books: new THREE.Color('#8a90c8'), wood: new THREE.Color('#8a86a8') };
+  for (const side of [-1, 1]) {
+    for (let s = from + 30; s < to; s += 58) rack(site, { ...giant, s, x: side * (half - 12), turn: inward(side) });
+    // Beside the gate at the end.
+    rack(site, { ...giant, s: to + 1, x: side * 94, turn: 0 });
+  }
 
   const put = (model: string, s: number, x: number, turn: number, scale: number, lift = 0): void => site.put(model, s, site.place(s, x, floor + lift, turn, scale), { cast: true });
   const at = (k: number): number => from + k;
@@ -420,7 +431,7 @@ export function maps(site: Site, { from, to }: Span): void {
 const READING = { half: 76, floor: -54, spring: 42, top: 78 };
 
 /** A long table far below, with chairs and four green lamps. */
-const table = (assets: Assets): { near: string; far: string } => ({
+export const table = (assets: Assets): { near: string; far: string } => ({
   near: forge(assets, 'reading_table', (bench) => {
     const wood = bench('wood');
     block(wood, 0, 12, 0, 40, 1.2, 11, WALNUT[3] as Tone, 0.2);
@@ -475,7 +486,7 @@ export function reading(site: Site, { from, to }: Span, cat: number | null): voi
     11,
   );
   site.room(faces(vaultLine(half, spring, top, 10), { stuff: 'cloth', tone: '#c8d0f0' }), from, to, 13, 'heaven');
-  const column = pillar(assets, spring - floor, 3.6, new THREE.Color('#8f9ac0'));
+  const blue = new THREE.Color('#8f9ac0');
   const arch = rib(assets, 'reading_rib', vaultLine(half - 1, spring, top - 1, 16), 2);
   const gap = 52;
   let n = 0;
@@ -483,7 +494,7 @@ export function reading(site: Site, { from, to }: Span, cat: number | null): voi
     site.put(arch, s, site.place(s, 0, 0), { cast: true });
     const middle = s + gap / 2;
     for (const side of [-1, 1] as const) {
-      site.put(column, s, site.place(s, side * (half - 12), floor), { cast: true });
+      pillar(site, s, site.place(s, side * (half - 12), floor), spring - floor, 3.6, blue);
       if (middle > to - 14) continue;
       if (side > 0) {
         // Windows as high as a house. The moon looks in.

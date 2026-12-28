@@ -4,17 +4,16 @@ import { Random } from '../../core/rng';
 import { surface } from '../surface';
 
 /**
- * What is printed and gilded in the library: the backs of the books, the letters over the shelves.
- * Everything is drawn here, on canvases. The backs hold no colours but masks, so that the same few
- * drawings do for thousands of books of every colour.
+ * What is painted and printed in the library: vaults and marble, carpets and covers, maps and globes, the page of the
+ * Book of Nights and the letters over the shelves. Everything is drawn here, on canvases.
  */
 
 const TAU = Math.PI * 2;
-const SERIF = "Georgia, 'Noto Serif', 'Times New Roman', serif";
+export const SERIF = "Georgia, 'Noto Serif', 'Times New Roman', serif";
 
-type Pen = CanvasRenderingContext2D;
+export type Pen = CanvasRenderingContext2D;
 
-function canvas(wide: number, tall: number, fill = '#000'): Pen {
+export function canvas(wide: number, tall: number, fill = '#000'): Pen {
   const c = document.createElement('canvas');
   c.width = wide;
   c.height = tall;
@@ -66,7 +65,7 @@ export function bat(pen: Pen, x: number, y: number, r: number): void {
 }
 
 /** Four leaves around a point. */
-function blossom(pen: Pen, x: number, y: number, r: number): void {
+export function blossom(pen: Pen, x: number, y: number, r: number): void {
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU;
     pen.beginPath();
@@ -78,7 +77,7 @@ function blossom(pen: Pen, x: number, y: number, r: number): void {
   pen.fill();
 }
 
-function diamond(pen: Pen, x: number, y: number, r: number): void {
+export function diamond(pen: Pen, x: number, y: number, r: number): void {
   pen.beginPath();
   pen.moveTo(x, y - r);
   pen.lineTo(x + r * 0.62, y);
@@ -88,243 +87,14 @@ function diamond(pen: Pen, x: number, y: number, r: number): void {
   pen.fill();
 }
 
-const ORNAMENTS = [star, moon, bat, blossom, diamond] as const;
-
-// ------------------------------------------------------------------------ backs of the books
-
-/** Titles for slim books, along the back from the bottom to the top as Czech books have it. */
-const SLIM = [
-  'Pohádky na dobrou noc', 'Netopýři a jejich uši', 'Dějiny tmy', 'Atlas mlhy', 'Kuchařka pro ježky', 'Zpěvník pro cvrčky', 'Jak usnout ve dne', 'Hvězdy po paměti',
-  'Sto druhů ticha', 'Kam chodí stíny', 'Sova radí', 'Měsíc a jeho nálady', 'Létání potmě', 'Proč komár píská', 'Pravidla půlnoci', 'Třináctá komnata',
-] as const;
-/** Titles for thick books, written across. */
-const THICK = [
-  ['Slovník', 'netopýří', 'řeči'], ['Herbář', 'snů'], ['Tisíc', 'a jeden', 'polštář'], ['Velká', 'kniha', 'zívání'],
-  ['Mapy', 'Měsíčního', 'údolí'], ['Nauka', 'o tichém', 'křídle'], ['Příběh', 'jedné', 'svíčky'], ['Draci', 'a draky'],
-] as const;
-const NUMBERS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'] as const;
-
-const SHEET = { wide: 1024, tall: 2048 };
-
 /** Letters as large as they can be in the room there is. */
-function fitted(pen: Pen, text: string, wide: number, most: number, style = 'bold'): number {
+export function fitted(pen: Pen, text: string, wide: number, most: number, style = 'bold'): number {
   let size = most;
   pen.font = `${style} ${size}px ${SERIF}`;
   const w = pen.measureText(text).width;
   if (w > wide) size *= wide / w;
   pen.font = `${style} ${size}px ${SERIF}`;
   return size;
-}
-
-/**
- * All backs on one sheet: two rows of eight slim ones, two rows of four thick ones. Red = gold leaf,
- * green = a label of another colour, blue = height (the bands that stand out), alpha = grain and wear.
- */
-function drawBacks(): THREE.DataTexture {
-  const { wide: W, tall: H } = SHEET;
-  const gold = canvas(W, H);
-  const label = canvas(W, H);
-  const relief = canvas(W, H, '#808080');
-  const rng = new Random('backs');
-  for (const pen of [gold, label]) {
-    pen.fillStyle = pen.strokeStyle = '#fff';
-    pen.textAlign = 'center';
-    pen.textBaseline = 'middle';
-  }
-  const back = (x: number, y: number, w: number, h: number, n: number, thick: boolean): void => {
-    const cx = x + w / 2;
-    // The bands under the leather, and the lines of gold beside them.
-    const bands = thick ? [0.13, 0.4, 0.64, 0.86] : ([[0.1, 0.78, 0.9], [0.14, 0.86], [0.09, 0.3, 0.7, 0.91], [0.12, 0.74]][n % 4] as number[]);
-    for (const b of bands) {
-      const at = y + b * h;
-      const half = thick ? 13 : 9;
-      const fade = relief.createLinearGradient(0, at - half, 0, at + half);
-      fade.addColorStop(0, '#808080');
-      fade.addColorStop(0.28, '#e8e8e8');
-      fade.addColorStop(0.72, '#e8e8e8');
-      fade.addColorStop(1, '#808080');
-      relief.fillStyle = fade;
-      relief.fillRect(x, at - half, w, half * 2);
-      for (const side of [-1, 1]) {
-        gold.fillRect(x, at + side * (half + 5) - 2, w, 4);
-        if (n % 3 === 0) gold.fillRect(x, at + side * (half + 13) - 1, w, 2);
-      }
-    }
-    gold.fillRect(x, y + 6, w, n % 2 ? 9 : 5);
-    gold.fillRect(x, y + h - 14, w, n % 2 ? 9 : 5);
-    // The leather is folded in at both ends.
-    for (const at of [y, y + h - 12]) {
-      relief.fillStyle = '#b8b8b8';
-      relief.fillRect(x, at, w, 12);
-    }
-    const ornament = ORNAMENTS[(n * 3 + (thick ? 2 : 0)) % ORNAMENTS.length] as (pen: Pen, x: number, y: number, r: number) => void;
-    if (thick) {
-      const lines = THICK[n] as readonly string[];
-      const [top, low] = [y + 0.155 * h, y + 0.375 * h];
-      if (n % 2 === 0) {
-        label.fillRect(x + 8, top, w - 16, low - top);
-        relief.fillStyle = '#969696';
-        relief.fillRect(x + 8, top, w - 16, low - top);
-        gold.lineWidth = 3;
-        gold.strokeRect(x + 14, top + 6, w - 28, low - top - 12);
-      }
-      const room = (low - top - 18) / lines.length;
-      lines.forEach((line, i) => {
-        fitted(gold, line, w - 44, Math.min(48, room * 1.02), n % 3 === 1 ? 'italic bold' : 'bold');
-        gold.fillText(line, cx, top + 11 + room * (i + 0.5));
-      });
-      ornament(gold, cx, y + 0.52 * h, 46);
-      gold.font = `bold 38px ${SERIF}`;
-      gold.fillText(NUMBERS[n % NUMBERS.length] as string, cx, y + 0.75 * h);
-      ornament(gold, cx, y + 0.935 * h, 14);
-      return;
-    }
-    const [from, to] = [bands[0] as number, bands.find((b) => b > 0.5) as number];
-    const [top, low] = [y + from * h + 20, y + to * h - 20];
-    const long = low - top;
-    const labelled = n % 3 === 1;
-    if (labelled) {
-      label.fillRect(x + 10, top + 4, w - 20, long - 8);
-      relief.fillStyle = '#969696';
-      relief.fillRect(x + 10, top + 4, w - 20, long - 8);
-      gold.lineWidth = 2.5;
-      gold.strokeRect(x + 17, top + 11, w - 34, long - 22);
-    }
-    gold.save();
-    gold.translate(cx + 2, (top + low) / 2);
-    gold.rotate(-Math.PI / 2);
-    fitted(gold, SLIM[n] as string, long - 44, labelled ? 52 : 62, n % 4 === 2 ? 'italic bold' : 'bold');
-    gold.fillText(SLIM[n] as string, 0, 0);
-    gold.restore();
-    ornament(gold, cx, y + (to + 0.94) * 0.5 * h, 22);
-  };
-  for (let n = 0; n < 16; n++) back((n % 8) * 128, (n >> 3) * 512, 128, 512, n, false);
-  for (let n = 0; n < 8; n++) back((n % 4) * 256, 1024 + (n >> 2) * 512, 256, 512, n, true);
-  // Everything into the four channels, with the grain of old leather.
-  const data = new Uint8Array(W * H * 4);
-  const [g, l, r] = [gold, label, relief].map((pen) => pen.getImageData(0, 0, W, H).data) as [Uint8ClampedArray, Uint8ClampedArray, Uint8ClampedArray];
-  const grain = new Float32Array(64 * 64).map(() => rng.next());
-  const soft = (x: number, y: number): number => {
-    const [ix, iy] = [Math.floor(x), Math.floor(y)];
-    const [fx, fy] = [x - ix, y - iy];
-    const at = (a: number, b: number): number => grain[(b & 63) * 64 + (a & 63)] as number;
-    return (at(ix, iy) * (1 - fx) + at(ix + 1, iy) * fx) * (1 - fy) + (at(ix, iy + 1) * (1 - fx) + at(ix + 1, iy + 1) * fx) * fy;
-  };
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      const cell = y < 1024 ? 128 : 256;
-      const u = (x % cell) / cell;
-      const v = (y % 512) / 512;
-      const fine = soft(x * 0.31, y * 0.31) * 0.6 + soft(x * 0.07, y * 0.05) * 0.4;
-      // Worn pale at the edges and the ends, darker where hands have held it.
-      const worn = Math.max(0, Math.abs(u - 0.5) * 2 - 0.86) * 2.4 + Math.max(0, Math.abs(v - 0.5) * 2 - 0.93) * 4;
-      data[i] = (g[i] as number) * (0.72 + 0.28 * fine);
-      data[i + 1] = l[i] as number;
-      data[i + 2] = Math.min(255, (r[i] as number) + (g[i] as number) * -0.1 + (fine - 0.5) * 26);
-      data[i + 3] = 255 * Math.min(1, Math.max(0, 0.36 + fine * 0.28 + worn * 0.3));
-    }
-  }
-  const texture = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = true;
-  texture.anisotropy = 8;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-let backs: THREE.DataTexture | null = null;
-
-const list = (colors: readonly string[]): string =>
-  colors
-    .map((c) => new THREE.Color(c))
-    .map(({ r, g, b }) => `vec3(${r.toFixed(4)}, ${g.toFixed(4)}, ${b.toFixed(4)})`)
-    .join(', ');
-
-/** Leather, linen and paper: what books were bound in. */
-const COVERS = ['#9c2a34', '#b8443a', '#7a2434', '#35694e', '#48805a', '#2a5248', '#32548c', '#426aa6', '#2b3c70', '#b98234', '#cc9a48', '#94603a', '#74492f', '#643f7c', '#dcc89e', '#337a80'];
-const LABELS = ['#2a1c22', '#7c1f2a', '#1f3a34', '#1e2c52', '#d8c08c', '#4a2c1c'];
-
-/** What a vertex of a book is: the back of a slim or a thick one, its cover, or the paper between. */
-export const PART = { slim: 0, thick: 0.25, cover: 0.5, paper: 1 } as const;
-
-/**
- * The surface of books. A vertex carries light, number and part of its book instead of a colour. The
- * colour of the binding and the drawing on its back follow from the number and from the place of the row,
- * so no two rows look the same. `blank`: books in which nothing has been written yet.
- */
-export function bookSurface(blank = false): string {
-  const variant = blank ? 'blank' : 'books';
-  const material = surface('cloth', variant);
-  if (material.uniforms.uBacks) return variant;
-  backs ??= drawBacks();
-  material.uniforms.uBacks = { value: backs };
-  material.vertexShader = material.vertexShader
-    .replace(
-      'void main() {',
-      `varying vec4 vBook;
-varying vec3 vShade;
-const vec3 COVERS[16] = vec3[16](${list(COVERS)});
-float chance(float n) { return fract(sin(n) * 43758.5453); }
-void main() {`,
-    )
-    .replace(
-      'vC = color;',
-      `#ifdef USE_INSTANCING
-    vec3 site = floor(instanceMatrix[3].xyz * 2.0 + 0.5);
-  #else
-    vec3 site = vec3(0.0);
-  #endif
-  float number = dot(site, vec3(0.129898, 0.78233, 0.37719)) + color.g * 71.3;
-  float pick = chance(number);
-  float cell = chance(number + 3.7);
-  vShade = vec3(color.r);
-  #ifdef USE_INSTANCING_COLOR
-    vShade *= instanceColor.rgb;
-  #endif
-  vC = ${blank ? 'mix(vec3(0.62, 0.66, 0.86), vec3(0.86, 0.8, 0.72), pick)' : 'COVERS[int(pick * 15.99)] * (0.8 + 0.42 * chance(number + 9.1))'} * color.r;
-  if (color.b > 0.8) vC = vec3(0.78, 0.68, 0.5) * color.r;
-  vec2 place = vec2(0.02 + 0.96 * uv.x, 0.99 - 0.98 * uv.y);
-  vBook.xy = color.b < 0.2
-    ? (vec2(mod(floor(cell * 16.0), 8.0), floor(cell * 1.999)) + place) * vec2(0.125, 0.25)
-    : (vec2(mod(floor(cell * 8.0), 4.0), 2.0 + floor(cell * 1.999)) + place) * 0.25;
-  vBook.z = color.b;
-  vBook.w = pick;`,
-    );
-  material.fragmentShader = material.fragmentShader
-    .replace(
-      'void main() {',
-      `varying vec4 vBook;
-varying vec3 vShade;
-uniform sampler2D uBacks;
-const vec3 LABELS[6] = vec3[6](${list(LABELS)});
-void main() {`,
-    )
-    .replace(
-      '#ifdef INSECT_EYE',
-      `if (vBook.z < 0.4) {
-    vec4 mark = texture2D(uBacks, vBook.xy);
-    ${
-      blank
-        ? 'mark.rg = vec2(0.0);'
-        : `vec3 tag = LABELS[int(fract(vBook.w * 57.31) * 5.99)] * vShade;
-    color = mix(color, tag, mark.g);`
-    }
-    color *= 0.4 + 1.2 * mark.a;
-    vec2 e = vec2(1.6 / ${SHEET.wide}.0, 1.6 / ${SHEET.tall}.0);
-    vec2 slope = vec2(texture2D(uBacks, vBook.xy + vec2(e.x, 0.0)).b - texture2D(uBacks, vBook.xy - vec2(e.x, 0.0)).b, texture2D(uBacks, vBook.xy + vec2(0.0, e.y)).b - texture2D(uBacks, vBook.xy - vec2(0.0, e.y)).b);
-    N = bump(N, vW, vBook.xy * vec2(1.0, 2.0), vec3(0.5 - slope * 0.75, 1.0), 1.0);
-    color = mix(color, vec3(0.98, 0.66, 0.24) * vShade, mark.r);
-    f = Look(mix(18.0, 60.0, mark.r), mix(0.22, 1.7, mark.r), 0.42 * mark.r, ${blank ? '0.32' : '0.05 * mark.r'}, 0.0, 0.3, 0.6 * mark.r);
-  } else if (vBook.z > 0.8) {
-    // Many thin leaves.
-    color *= 0.74 + 0.4 * texture2D(uNoise, vec2(vT.x * 0.9, vT.y * 0.02)).g;
-  }
-  #ifdef INSECT_EYE`,
-    );
-  material.needsUpdate = true;
-  return variant;
 }
 
 // ----------------------------------------------------------------------------- pictures
@@ -345,10 +115,12 @@ interface Print {
   fromTop?: boolean;
   /** The picture wanders sideways, so many times around in a second. */
   turn?: number;
+  /** Where nothing is painted there is nothing. */
+  cut?: boolean;
 }
 
 /** A surface with a picture on it: returns the name of the copy. */
-export function printed(variant: string, paint: () => HTMLCanvasElement, { tile, gilt, gold, glow = 0, name = 'cloth', fromTop = false, turn = 0 }: Print = {}): string {
+export function printed(variant: string, paint: () => HTMLCanvasElement, { tile, gilt, gold, glow = 0, name = 'cloth', fromTop = false, turn = 0, cut = false }: Print = {}): string {
   const material = surface(name, variant);
   if (material.uniforms.uPrint) return variant;
   let picture = pictures.get(variant);
@@ -368,7 +140,7 @@ export function printed(variant: string, paint: () => HTMLCanvasElement, { tile,
   const shine = gold || gilt ? 'f = Look(mix(f.gloss, 56.0, gilt), mix(f.shine, 1.5, gilt), 0.45 * gilt, f.glow + 0.12 * gilt, f.through, f.rim, 0.55 * gilt);' : '';
   material.fragmentShader = material.fragmentShader
     .replace('void main() {', 'uniform sampler2D uPrint; uniform vec2 uPrintSize;\nvoid main() {')
-    .replace('#ifdef INSECT_EYE', `vec3 ink = texture2D(uPrint, vT * uPrintSize${turn ? ` - vec2(uTime * ${turn.toFixed(4)}, 0.0)` : ''}).rgb;\n  ${ink}\n  ${shine}\n  #ifdef INSECT_EYE`);
+    .replace('#ifdef INSECT_EYE', `vec4 sheet = texture2D(uPrint, vT * uPrintSize${turn ? ` - vec2(uTime * ${turn.toFixed(4)}, 0.0)` : ''});\n  vec3 ink = sheet.rgb;\n  ${cut ? 'if (sheet.a < 0.45) discard;\n  ink /= max(sheet.a, 0.45);\n  ' : ''}${ink}\n  ${shine}\n  #ifdef INSECT_EYE`);
   material.needsUpdate = true;
   return variant;
 }
@@ -452,6 +224,96 @@ export const marble = (): string =>
     },
     { name: 'skin', tile: [26, 26], gilt: true },
   );
+
+/** A long carpet with medallions between two borders. It lies along the way and repeats after twice its width. */
+export const carpet = (tone: string, wide: number): string =>
+  printed(
+    `carpet${tone}_${wide}`,
+    () => {
+      const [long, high] = [1024, 512];
+      const shade = (k: number): string => `#${new THREE.Color(tone).multiplyScalar(k).getHexString()}`;
+      const [gold, cream, deep, field] = ['#d8a040', '#f0dcaa', shade(0.3), shade(1)];
+      const pen = canvas(long, high, field);
+      const border = (from: number, to: number, fill: string): void => {
+        pen.fillStyle = fill;
+        for (const y of [from, high - to]) pen.fillRect(0, y, long, to - from);
+      };
+      for (const [from, to, fill] of [[0, 14, gold], [14, 24, deep], [24, 88, shade(0.5)], [88, 97, gold], [97, 106, deep]] as const) border(from, to, fill);
+      for (let i = 0; i < 16; i++) {
+        for (const y of [56, high - 56]) {
+          pen.fillStyle = i % 2 ? gold : cream;
+          if (i % 2) blossom(pen, i * 64 + 32, y, 25);
+          else diamond(pen, i * 64 + 32, y, 21);
+        }
+      }
+      const lozenge = (x: number, y: number, w: number, h: number, fill: string): void => {
+        pen.fillStyle = fill;
+        pen.beginPath();
+        // Its edges go up in steps, as they do where it is woven.
+        const steps = 5;
+        for (const [a, b] of [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const) {
+          for (let k = 0; k < steps; k++) {
+            const i = a * b > 0 ? k : steps - 1 - k;
+            const [u, v] = [1 - i / steps, (i + 1) / steps];
+            const corner = [[u, i / steps], [u, v]] as const;
+            for (const [p, q] of a * b > 0 ? corner : [...corner].reverse()) pen.lineTo(x + a * p * w, y + b * q * h);
+          }
+        }
+        pen.closePath();
+        pen.fill();
+      };
+      for (const x of [0, 512, 1024]) {
+        for (const y of [106, high - 106]) {
+          lozenge(x, y, 96, 62, gold);
+          lozenge(x, y, 80, 48, deep);
+          lozenge(x, y, 46, 26, cream);
+        }
+        pen.fillStyle = gold;
+        blossom(pen, x, 256, 52);
+      }
+      for (const x of [256, 768]) {
+        lozenge(x, 256, 204, 142, gold);
+        lozenge(x, 256, 188, 128, deep);
+        lozenge(x, 256, 158, 104, shade(0.62));
+        pen.fillStyle = cream;
+        if (x === 256) star(pen, x, 256, 74, 8, 0.4);
+        else {
+          bat(pen, x, 252, 98);
+          moon(pen, x, 196, 15);
+        }
+      }
+      // Wool: rows of knots, and paler where most people walk.
+      pen.fillStyle = 'rgba(10, 4, 16, 0.16)';
+      for (let y = 0; y < high; y += 4) pen.fillRect(0, y, long, 1.6);
+      const worn = pen.createLinearGradient(0, 150, 0, high - 150);
+      for (const [at, k] of [[0, 0], [0.5, 0.13], [1, 0]] as const) worn.addColorStop(at, `rgba(255, 236, 200, ${k})`);
+      pen.fillStyle = worn;
+      pen.fillRect(0, 150, long, high - 300);
+      return pen.canvas;
+    },
+    { tile: [wide * 2, wide] },
+  );
+
+/** The sign on the last shelf of the secret corridor. */
+export const waitingSign = (): string =>
+  printed('waiting', () => {
+    const [wide, tall] = [768, 384];
+    const pen = canvas(wide, tall, '#fff4d8');
+    pen.strokeStyle = pen.fillStyle = '#9a6a2c';
+    for (const [inset, thick] of [[16, 9], [32, 3]] as const) {
+      pen.lineWidth = thick;
+      pen.strokeRect(inset, inset, wide - inset * 2, tall - inset * 2);
+    }
+    for (const x of [70, wide - 70]) star(pen, x, tall / 2, 22, 5, 0.45);
+    pen.fillStyle = '#3a2440';
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    fitted(pen, 'Tady bude stát', wide - 260, 74, 'italic bold');
+    pen.fillText('Tady bude stát', wide / 2, tall * 0.35);
+    fitted(pen, 'TVOJE KNIHA', wide - 220, 104);
+    pen.fillText('TVOJE KNIHA', wide / 2, tall * 0.65);
+    return pen.canvas;
+  }, { glow: 0.35 });
 
 /** The gilding of a large cover: a frame with leaves in its corners and a picture in the middle. */
 export const gilding = (): string =>
@@ -842,19 +704,228 @@ export const windRose = (): string =>
     { name: 'skin', gilt: true },
   );
 
-/** Names on ribbons, one below the other: they stand under the painted constellations. */
-export const names = (list: readonly string[]): string =>
-  printed('names', () => {
-    const [w, row] = [768, 96];
-    const pen = canvas(w, row * list.length, '#1b2f6e');
-    list.forEach((name, i) => {
-      const y = i * row;
-      pen.fillStyle = PARCHMENT;
-      pen.beginPath();
-      for (const [a, b] of [[20, 14], [w - 20, 14], [w - 58, row / 2], [w - 20, row - 14], [20, row - 14], [58, row / 2]] as const) pen.lineTo(a, y + b);
-      pen.closePath();
-      pen.fill();
-      label(pen, name, w / 2, y + row / 2 + 3, 62, '#5a2420');
-    });
-    return pen.canvas;
-  });
+// ------------------------------------------------------------------- the constellations
+
+type Spot = readonly [x: number, y: number];
+interface Figure {
+  name: string;
+  /** One stroke around the animal, from -1 to 1. For those that are the same on both sides only the right half is noted. */
+  outline: readonly Spot[];
+  mirrored?: boolean;
+  eyes: readonly (readonly [x: number, y: number, r: number])[];
+  /** Lines inside: wings, feathers, a mouth. Mirrored like the outline. */
+  lines?: readonly (readonly Spot[])[];
+  /** Lines between the stars: numbers of corners of the outline. */
+  sticks: readonly number[];
+}
+
+const FIGURES: readonly Figure[] = [
+  { name: 'Netopýr', mirrored: true, outline: [[0, 0.2], [0.07, 0.24], [0.13, 0.5], [0.2, 0.2], [0.4, 0.34], [0.72, 0.56], [1, 0.3], [0.93, 0.08], [0.94, -0.22], [0.7, -0.06], [0.52, -0.3], [0.33, -0.12], [0.16, -0.36], [0, -0.5]], eyes: [[0.07, 0.1, 0.042]], lines: [[[0.2, 0.12], [0.5, 0.36], [0.72, 0.52], [0.93, -0.18]], [[0.72, 0.52], [0.7, -0.04]], [[0.72, 0.52], [0.52, -0.26]], [[0.5, 0.36], [0.33, -0.1]], [[0.02, -0.02], [0.05, -0.05], [0.1, -0.02]]], sticks: [2, 5, 8, 10, 13] },
+  { name: 'Ježek', outline: [[0.98, -0.16], [0.82, 0.0], [0.62, 0.12], [0.6, 0.4], [0.42, 0.28], [0.32, 0.56], [0.16, 0.38], [0.02, 0.64], [-0.14, 0.4], [-0.32, 0.58], [-0.42, 0.34], [-0.64, 0.44], [-0.64, 0.18], [-0.88, 0.18], [-0.82, -0.06], [-0.98, -0.2], [-0.78, -0.32], [-0.5, -0.36], [-0.48, -0.5], [-0.32, -0.52], [-0.26, -0.38], [0.3, -0.38], [0.34, -0.52], [0.5, -0.52], [0.54, -0.36], [0.82, -0.3]], eyes: [[0.7, -0.05, 0.05]], lines: [[[0.52, 0.14], [0.43, -0.12], [0.5, -0.34]], [[0.3, 0.3], [0.2, 0.02]], [[0.05, 0.36], [0, 0.06]], [[-0.22, 0.32], [-0.22, 0.02]], [[-0.46, 0.22], [-0.42, -0.04]], [[-0.62, 0.02], [-0.56, -0.16]], [[0.12, -0.02], [0.08, -0.22]], [[-0.12, -0.04], [-0.12, -0.24]], [[-0.32, -0.08], [-0.3, -0.26]], [[0.94, -0.14], [0.99, -0.17]]], sticks: [0, 5, 7, 11, 15, 19] },
+  { name: 'Sova', mirrored: true, outline: [[0, 0.52], [0.2, 0.54], [0.38, 0.78], [0.42, 0.44], [0.4, 0.2], [0.54, 0], [0.56, -0.34], [0.38, -0.62], [0.16, -0.72], [0, -0.68]], eyes: [[0.17, 0.32, 0.13], [0.17, 0.32, 0.055]], lines: [[[0, 0.26], [0.07, 0.18], [0, 0.04]], [[0.4, 0.16], [0.32, -0.2], [0.4, -0.58]], [[0, -0.1], [0.1, -0.18], [0.22, -0.08]], [[0, -0.28], [0.1, -0.36], [0.24, -0.26]], [[0, -0.46], [0.1, -0.54], [0.24, -0.44]]], sticks: [2, 5, 7, 9] },
+  { name: 'Kapr', outline: [[0.96, 0.02], [0.7, 0.24], [0.28, 0.36], [0.12, 0.62], [-0.2, 0.38], [-0.52, 0.14], [-0.92, 0.48], [-0.78, 0], [-0.94, -0.44], [-0.52, -0.14], [-0.14, -0.3], [-0.04, -0.52], [0.2, -0.32], [0.68, -0.22]], eyes: [[0.7, 0.08, 0.05]], lines: [[[0.5, 0.26], [0.42, 0], [0.5, -0.22]], [[0.24, 0.24], [0.14, 0.12], [0.24, 0], [0.14, -0.12], [0.22, -0.24]], [[0.02, 0.26], [-0.08, 0.13], [0.02, 0], [-0.08, -0.13], [0, -0.24]], [[-0.2, 0.22], [-0.28, 0.1], [-0.2, 0], [-0.28, -0.1], [-0.2, -0.2]], [[-0.62, 0.12], [-0.86, 0.32]], [[-0.62, -0.12], [-0.86, -0.3]], [[0.92, -0.02], [0.8, -0.08]]], sticks: [0, 3, 6, 8, 11] },
+  { name: 'Liška', outline: [[1, -0.02], [0.78, 0.14], [0.74, 0.42], [0.6, 0.22], [0.48, 0.42], [0.42, 0.14], [0, 0.12], [-0.34, 0.12], [-0.56, 0.4], [-0.98, 0.5], [-0.96, 0.14], [-0.66, -0.04], [-0.48, -0.08], [-0.62, -0.48], [-0.46, -0.52], [-0.28, -0.14], [0.2, -0.14], [0.38, -0.52], [0.52, -0.48], [0.44, -0.06], [0.72, -0.12]], eyes: [[0.7, 0.05, 0.035]], lines: [[[-0.72, 0.38], [-0.76, 0.14]], [[0.5, 0.04], [0.42, -0.08]], [[0.9, -0.06], [0.76, -0.06]], [[-0.1, 0.06], [-0.18, -0.06]], [[0.14, 0.06], [0.06, -0.08]]], sticks: [0, 2, 6, 9, 11, 14] },
+  { name: 'Můra', mirrored: true, outline: [[0, 0.24], [0.12, 0.34], [0.36, 0.66], [0.84, 0.72], [0.98, 0.4], [0.56, 0.02], [0.74, -0.34], [0.4, -0.62], [0.12, -0.22], [0, -0.48]], eyes: [[0.7, 0.44, 0.1], [0.7, 0.44, 0.04], [0.48, -0.32, 0.07]], lines: [[[0.04, 0.3], [0.12, 0.6], [0.3, 0.84]], [[0.1, 0.16], [0.5, 0.5]], [[0.1, 0.06], [0.7, 0.24]], [[0.1, -0.1], [0.5, -0.12]], [[0, 0.06], [0.08, 0.04]], [[0, -0.1], [0.07, -0.12]]], sticks: [3, 5, 7, 9] },
+  { name: 'Kočka', outline: [[-0.44, 0.74], [-0.28, 0.54], [-0.1, 0.54], [0.06, 0.74], [0.1, 0.38], [0.04, 0.16], [0.28, 0], [0.36, -0.32], [0.62, -0.44], [0.72, -0.16], [0.58, 0.06], [0.72, 0.24], [0.94, -0.08], [0.86, -0.46], [0.5, -0.64], [-0.4, -0.64], [-0.34, -0.3], [-0.38, 0.1], [-0.5, 0.38]], eyes: [[-0.29, 0.36, 0.05], [-0.09, 0.36, 0.05]], lines: [[[-0.24, 0.26], [-0.19, 0.21], [-0.14, 0.26]], [[-0.4, 0.24], [-0.62, 0.3]], [[-0.4, 0.2], [-0.62, 0.18]], [[0.02, 0.24], [0.24, 0.3]], [[0.02, 0.2], [0.24, 0.18]], [[-0.14, -0.3], [-0.12, -0.6]], [[0.12, -0.2], [0.24, -0.6]], [[0.1, 0.0], [0.02, -0.12]]], sticks: [0, 3, 6, 9, 12, 14, 17] },
+  { name: 'Zajíc', outline: [[0.66, 0.14], [0.44, 0.3], [0.5, 0.78], [0.34, 0.76], [0.26, 0.36], [0.12, 0.74], [-0.04, 0.66], [0.1, 0.26], [0.02, 0.06], [-0.4, 0.08], [-0.7, -0.1], [-0.92, -0.02], [-0.92, -0.24], [-0.76, -0.34], [-0.66, -0.58], [-0.2, -0.58], [-0.3, -0.42], [0.12, -0.36], [0.2, -0.58], [0.4, -0.58], [0.36, -0.2], [0.48, 0]], eyes: [[0.38, 0.16, 0.045]], lines: [[[-0.4, 0.04], [-0.24, -0.2], [-0.42, -0.44]], [[0.6, 0.1], [0.56, 0.06]], [[0.42, 0.42], [0.42, 0.68]], [[0.08, 0.42], [0.06, 0.62]], [[0.02, -0.06], [0.08, -0.2]]], sticks: [0, 2, 9, 11, 14, 19] },
+];
+/** Size of one painting, and of the animal in it. */
+const SKETCH = { wide: 768, tall: 512, middle: 0.44, size: 268, flat: 0.86 };
+
+/** Where the stars of every painting are, across it from the left and up from below, from 0 to 1. */
+export const constellationStars = (): (readonly [number, number])[][] =>
+  FIGURES.map(({ outline, mirrored, sticks }) =>
+    (mirrored ? [1, -1] : [1]).flatMap((side) =>
+      sticks.map((i): readonly [number, number] => {
+        const [x, y] = outline[i] as Spot;
+        return [0.5 + (side * x * SKETCH.size) / SKETCH.wide, 1 - SKETCH.middle + (y * SKETCH.size * SKETCH.flat) / SKETCH.tall];
+      }),
+    ),
+  );
+
+/** A soft line through points; where it turns sharply it keeps its corner. */
+function stroke(pen: Pen, points: readonly Spot[], closed: boolean): void {
+  const n = points.length;
+  const at = (i: number): Spot => points[closed ? (i + n) % n : Math.min(n - 1, Math.max(0, i))] as Spot;
+  const tangent = (i: number): Spot => {
+    const [p, q, r] = [at(i - 1), at(i), at(i + 1)];
+    const [ax, ay, bx, by] = [q[0] - p[0], q[1] - p[1], r[0] - q[0], r[1] - q[1]];
+    const straight = (ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by) || 1);
+    const k = THREE.MathUtils.smoothstep(straight, -0.25, 0.35) / 6;
+    return [(r[0] - p[0]) * k, (r[1] - p[1]) * k];
+  };
+  pen.beginPath();
+  pen.moveTo(...at(0));
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const [p, q, a, b] = [at(i), at(i + 1), tangent(i), tangent(i + 1)];
+    pen.bezierCurveTo(p[0] + a[0], p[1] + a[1], q[0] - b[0], q[1] - b[1], q[0], q[1]);
+  }
+  if (closed) pen.closePath();
+}
+
+/** Eight animals of the night as an old master would have painted them on a vault, each with its name on a ribbon. Two in a row, four rows. */
+export const constellations = (): string =>
+  printed(
+    'constellations',
+    () => {
+      const { wide: w, tall: h, middle, size, flat } = SKETCH;
+      const c = document.createElement('canvas');
+      c.width = w * 2;
+      c.height = h * 4;
+      const pen = c.getContext('2d') as Pen;
+      pen.lineCap = pen.lineJoin = 'round';
+      const rng = new Random('constellations');
+      FIGURES.forEach((figure, k) => {
+        const [ox, oy] = [(k % 2) * w + w / 2, Math.floor(k / 2) * h + h * middle];
+        const put = ([x, y]: Spot, side = 1): Spot => [ox + x * size * side, oy - y * size * flat];
+        const right = figure.outline.map((q) => put(q));
+        const line = figure.mirrored ? [...right, ...figure.outline.slice(1, -1).reverse().map((q) => put(q, -1))] : right;
+        const sides = figure.mirrored ? [1, -1] : [1];
+        // The body: moonlight from the left, a warm glimmer from below.
+        pen.save();
+        stroke(pen, line, true);
+        pen.clip();
+        const body = pen.createLinearGradient(ox - size, oy - size * 0.7, ox + size, oy + size * 0.7);
+        body.addColorStop(0, '#a9c6ff');
+        body.addColorStop(0.45, '#6f8ee0');
+        body.addColorStop(1, '#6a5cc0');
+        pen.fillStyle = body;
+        pen.fillRect(ox - w / 2, oy - h / 2, w, h);
+        // Brush strokes, as fur or scales.
+        for (let i = 0; i < 620; i++) {
+          const [x, y] = [ox + rng.range(-size, size), oy + rng.range(-size * 0.75, size * 0.75)];
+          const long = rng.range(10, 30);
+          const a = 0.5 + rng.range(-0.3, 0.3) + (x - ox) * 0.0016;
+          pen.strokeStyle = rng.pick(['rgba(222, 234, 255, 0.34)', 'rgba(62, 74, 168, 0.3)', 'rgba(150, 178, 255, 0.4)', 'rgba(255, 214, 160, 0.16)']);
+          pen.lineWidth = rng.range(2, 6);
+          pen.beginPath();
+          pen.moveTo(x, y);
+          pen.quadraticCurveTo(x + Math.cos(a) * long * 0.5 + 3, y + Math.sin(a) * long * 0.5 - 3, x + Math.cos(a) * long, y + Math.sin(a) * long);
+          pen.stroke();
+        }
+        // Darker towards the edge, so that it looks round.
+        pen.strokeStyle = 'rgba(40, 44, 130, 0.34)';
+        pen.lineWidth = 34;
+        stroke(pen, line, true);
+        pen.stroke();
+        pen.restore();
+        pen.strokeStyle = '#f2ba4c';
+        pen.lineWidth = 5;
+        for (const side of sides) for (const inner of figure.lines ?? []) {
+          stroke(pen, inner.map((q) => put(q, side)), false);
+          pen.stroke();
+        }
+        for (const side of sides) for (const [x, y, r] of figure.eyes) {
+          const [u, v] = put([x, y], side);
+          pen.fillStyle = r > 0.08 ? '#ffe9b4' : '#fff6da';
+          pen.beginPath();
+          pen.arc(u, v, r * size, 0, TAU);
+          pen.fill();
+          pen.lineWidth = 5;
+          pen.stroke();
+          pen.fillStyle = '#27204e';
+          pen.beginPath();
+          pen.arc(u, v, r * size * 0.5, 0, TAU);
+          if (r < 0.08) pen.fill();
+        }
+        pen.lineWidth = 9;
+        stroke(pen, line, true);
+        pen.stroke();
+        pen.strokeStyle = '#fff0c0';
+        pen.lineWidth = 2.5;
+        stroke(pen, line, true);
+        pen.stroke();
+        // The stars and the lines between them.
+        const marks = figure.sticks.map((i) => put(figure.outline[i] as Spot));
+        const all = figure.mirrored ? [...marks, ...figure.sticks.slice().reverse().map((i) => put(figure.outline[i] as Spot, -1))] : marks;
+        pen.strokeStyle = '#ffe6a4';
+        pen.lineWidth = 3.5;
+        pen.setLineDash([4, 13]);
+        pen.beginPath();
+        for (const [x, y] of all) pen.lineTo(x, y);
+        pen.closePath();
+        pen.stroke();
+        pen.setLineDash([]);
+        for (const [i, [x, y]] of all.entries()) {
+          pen.fillStyle = '#ffc95c';
+          star(pen, x, y, i % 2 ? 23 : 31, 8, 0.36);
+          pen.fillStyle = '#fffbe6';
+          star(pen, x, y, i % 2 ? 11 : 15, 8, 0.45);
+        }
+        // The ribbon.
+        const [ry, half] = [Math.floor(k / 2) * h + h - 58, 168];
+        for (const side of [-1, 1]) {
+          pen.fillStyle = '#c79a58';
+          pen.beginPath();
+          for (const [a, b] of [[half - 34, 2], [half + 62, 14], [half + 34, 36], [half + 62, 62], [half - 34, 48]] as const) pen.lineTo(ox + side * a, ry - 24 + b);
+          pen.fill();
+        }
+        pen.fillStyle = '#f0dcaa';
+        pen.fillRect(ox - half, ry - 34, half * 2, 60);
+        pen.strokeStyle = '#a8702c';
+        pen.lineWidth = 4;
+        pen.strokeRect(ox - half, ry - 34, half * 2, 60);
+        label(pen, figure.name, ox, ry - 2, 46, '#5a2420');
+      });
+      return c;
+    },
+    { gilt: true, glow: 0.3, cut: true },
+  );
+
+/** The Czech alphabet; CH is a letter of its own. */
+export const ALPHABET = ['A', 'Á', 'B', 'C', 'Č', 'D', 'Ď', 'E', 'É', 'Ě', 'F', 'G', 'H', 'CH', 'I', 'Í', 'J', 'K', 'L', 'M', 'N', 'Ň', 'O', 'Ó', 'P', 'Q', 'R', 'Ř', 'S', 'Š', 'T', 'Ť', 'U', 'Ú', 'Ů', 'V', 'W', 'X', 'Y', 'Ý', 'Z', 'Ž'] as const;
+
+let washed: THREE.CanvasTexture | null = null;
+/** Letters that the ink has washed out of the books, white on black. The picture repeats in both directions and is twice as long as it is wide. */
+export function washedLetters(): THREE.CanvasTexture {
+  if (washed) return washed;
+  const [wide, tall] = [512, 1024];
+  const rng = new Random('washed');
+  const pen = canvas(wide, tall);
+  pen.fillStyle = '#fff';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  for (let i = 0; i < 18; i++) {
+    const [x, y, turn] = [((i % 3) + rng.range(0.4, 0.6)) * (wide / 3), (Math.floor(i / 3) + rng.range(0.3, 0.7)) * (tall / 6), rng.range(-0.8, 0.8)];
+    pen.font = `bold ${rng.range(104, 150)}px ${SERIF}`;
+    const letter = rng.pick(ALPHABET);
+    for (const up of [-tall, 0, tall]) {
+      pen.save();
+      pen.translate(x, y + up);
+      pen.rotate(turn);
+      pen.fillText(letter, 0, 0);
+      pen.restore();
+    }
+  }
+  washed = new THREE.CanvasTexture(pen.canvas);
+  washed.wrapS = washed.wrapT = THREE.RepeatWrapping;
+  washed.anisotropy = 8;
+  return washed;
+}
+
+/** Enamel signs with one letter each, seven in a row. */
+export const enamel = (): string =>
+  printed(
+    'enamel',
+    () => {
+      const cell = 144;
+      const pen = canvas(cell * 7, cell * 6, '#f4ead2');
+      ALPHABET.forEach((letter, i) => {
+        const [x, y] = [(i % 7) * cell, Math.floor(i / 7) * cell];
+        pen.fillStyle = '#f6eeda';
+        pen.fillRect(x, y, cell, cell);
+        pen.strokeStyle = '#23407c';
+        pen.lineWidth = 9;
+        pen.strokeRect(x + 12, y + 12, cell - 24, cell - 24);
+        pen.lineWidth = 2.5;
+        pen.strokeRect(x + 23, y + 23, cell - 46, cell - 46);
+        pen.fillStyle = '#1c3468';
+        pen.textAlign = 'center';
+        pen.textBaseline = 'alphabetic';
+        fitted(pen, letter, cell - 58, 88);
+        pen.fillText(letter, x + cell / 2, y + cell - 38);
+      });
+      return pen.canvas;
+    },
+    { name: 'skin' },
+  );

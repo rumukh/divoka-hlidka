@@ -6,6 +6,8 @@ import type { Assets } from '../assets';
 import type { Point, Tone } from '../mesher';
 import { tones } from '../mesher';
 import { CELL, column, cornice, gallery, ledge, panel, pilaster, plinth, rail, rowsOf, type RowStyle, shelf, WALNUT } from './books-kit';
+import { carpet } from './books-print';
+import { letterSign } from './books-things';
 import { BRASS } from './clock-kit';
 import { type Face, faces } from './room';
 import { block, circle, forge, GOLD, plate } from './town-kit';
@@ -45,6 +47,10 @@ export interface Site {
   stand(node: THREE.Object3D, s: number, reach?: number, far?: number, cast?: boolean): void;
   /** Something that has to be done in every picture while the hero is between two places. */
   each(from: number, to: number, live: (t: number, s: number, dt: number) => void): void;
+  /** A nest of torn pages with three young books in it. */
+  nest(s: number, place: THREE.Matrix4): void;
+  /** Soldiers around an open book, drinking its ink. */
+  drinkers(s: number, place: THREE.Matrix4): void;
 }
 
 /** A piece of the way in one room. */
@@ -80,6 +86,8 @@ export interface Rack {
   scale?: number;
   /** Leaves out the shelves for which this is true. */
   open?(column: number, height: number): boolean;
+  /** Shelf (counted from below) in which somebody nests instead. */
+  nests?: readonly number[];
 }
 
 const local = new THREE.Matrix4();
@@ -108,6 +116,11 @@ export function rack(site: Site, o: Rack): void {
       const x = (i - (cells - 1) / 2) * CELL.wide;
       if (o.open?.(i, height)) continue;
       put(frame.near, x, y, 0, { far: frame.far, cast: true, ...tint });
+      if (o.nests?.includes(j)) {
+        local.makeTranslation(x, y, -3.2);
+        site.nest(s, new THREE.Matrix4().multiplyMatrices(base, local));
+        continue;
+      }
       let k = rng.int(0, rows.length - 1);
       if (k === last) k = (k + 1) % rows.length;
       last = k;
@@ -314,11 +327,16 @@ export interface CanyonLook {
   style?: RowStyle;
   lamp: string;
   moon: string;
+  /** Colour of curtains and carpets. */
   cloth: string;
   /** Heights of the galleries and of the rails for the ladders. */
   galleries: readonly number[];
   rails: readonly number[];
   mist: string;
+  /** Who else lives here. */
+  guests?: 'nests' | 'soldiers';
+  /** The first letter of the alphabet on the signs here. */
+  letters?: number;
 }
 
 /** Shelves like cliffs on both sides, bookcases that stand out of them like rocks, windows with moonlight, and a deep, deep floor. */
@@ -332,28 +350,40 @@ export function canyon(site: Site, { from, to }: Span, look: CanyonLook): void {
     [
       { a: [half, top], b: [half, floor], stuff: 'wood', tone: '#5a3d30', shade: [0.7, 0.36] },
       ...Array.from({ length: tiles }, (_, i): Face => ({ a: [half - (2 * half * i) / tiles, floor], b: [half - (2 * half * (i + 1)) / tiles, floor], stuff: 'stone', tone: '#b0a6a2', piece: (n) => ((n + i) % 2 ? 0.26 : 1) })),
-      { a: [7, floor + 0.2], b: [-7, floor + 0.2], stuff: 'cloth', tone: look.cloth, piece: (n) => (n % 4 === 0 ? 0.7 : 1) },
-      { a: [8.4, floor + 0.15], b: [-8.4, floor + 0.15], stuff: 'cloth', tone: '#c08a3c' },
+
       { a: [-half, floor], b: [-half, top], stuff: 'wood', tone: '#5a3d30', shade: [0.36, 0.7] },
     ],
     from,
     to,
     10.5,
   );
+  site.room([{ a: [9, floor + 0.2], b: [-9, floor + 0.2], stuff: 'cloth', tone: '#ffffff' }], from, to, 10.5, carpet(look.cloth, 18));
   site.room(faces([[-half, top], [-half * 0.72, top + 17], [0, top + 25], [half * 0.72, top + 17], [half, top]], { stuff: 'cloth', tone: '#ffffff' }), from, to, 10.5, 'heaven');
   const low = floor + 14;
   const all = Math.floor((top - low) / CELL.tall);
   const front = half - 7.8;
   for (const side of [-1, 1] as const) {
     const windows: number[] = [];
+    let signs = 0;
     let k = side > 0 ? 0 : 2;
     for (let s = from + 14; s < to - 24; k++) {
       const long = Math.min(k % 5 === 3 ? 65 : 52, to - 12 - s);
       const kind = (['high', 'high', 'window', 'low', 'high', 'high', 'low'] as const)[k % 7] as 'high' | 'low' | 'window';
       const edge = rng.range(...look.edge);
       if (kind !== 'window') {
-        const shelves = kind === 'high' ? all - rng.int(0, 2) : Math.floor((-9 - low) / CELL.tall) + rng.int(0, 1);
-        rack(site, { s, x: side * (edge + CELL.wide / 2 + 1), low, turn: 0, cells: 1, shelves, end: -side as 1 | -1, lean: rng.range(-0.013, 0.013), style, ...colours });
+        const thirsty = look.guests === 'soldiers' && kind === 'low' && s > (from + to) / 2 - 120;
+        const shelves = kind === 'high' ? all - rng.int(0, 2) : Math.floor((-9 - low) / CELL.tall) + (thirsty ? 0 : rng.int(0, 1));
+        // A little above the way, where one sees them well.
+        const level = Math.ceil((2 - low) / CELL.tall);
+        const nests = look.guests === 'nests' && kind === 'high' ? (k % 2 ? [level] : [level + 1, level - 2]) : [];
+        rack(site, { s, x: side * (edge + CELL.wide / 2 + 1), low, turn: 0, cells: 1, shelves, end: -side as 1 | -1, lean: rng.range(-0.013, 0.013), style, nests, ...colours });
+        if (thirsty) site.drinkers(s, site.place(s - 1, side * (edge + CELL.wide / 2 + 0.5), low + shelves * CELL.tall + 4.1, side * 0.3));
+        if (look.letters !== undefined && kind === 'high') {
+          // The alphabet, in order: the librarians have to find things again.
+          const sign = letterSign(look.letters + signs++ * 2 + (side > 0 ? 1 : 0), side);
+          sign.applyMatrix4(site.place(s - 0.2, side * edge, side > 0 ? 12.4 : 11));
+          site.stand(sign, s, 4, 210);
+        }
         if (half - edge > 24) rack(site, { s: s + 0.6, x: side * (edge + CELL.wide * 1.5 + 2), low, turn: 0, cells: 1, shelves: Math.max(2, shelves - rng.int(1, 3)), end: 0, style, ...colours });
         if (kind === 'high') {
           const at = site.place(s - 2.7, side * (edge + 0.9), 3.4);
