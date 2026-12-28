@@ -398,9 +398,12 @@ export class Things {
         return this.sausages(e);
       case 'jar': {
         const group = new THREE.Group();
-        const jar = this.model(jarModel(assets, [0, 1, 3][e.id % 3] as number), JAR);
-        jar.scale.setScalar(e.radius / 2.1);
-        jar.position.y = -2.3 * (e.radius / 2.1);
+        const kind = [0, 1, 3][e.id % 3] as number;
+        const jar = this.model(jarModel(assets, kind), JAR);
+        // A long neck must not stick out of what hits, so the jar that has one is smaller and turns around its middle.
+        const [size, middle] = kind === 3 ? [e.radius / 2.6, 3.3] : [e.radius / 2.1, 2.3];
+        jar.scale.setScalar(size);
+        jar.position.y = -middle * size;
         group.add(jar);
         return gait(group, 'tumble');
       }

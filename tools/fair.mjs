@@ -90,6 +90,10 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
       const axis = (at) => (upright && e.kind !== 'ball' ? axisAt(e, e.x, at, flight.now) : e.x);
       const cuts = Array.from({ length: bands }, (_, i) => ({ at: from + ((i + 0.5) / bands) * (to - from), low: Infinity, high: -Infinity }));
       let beyond = -Infinity;
+      // What tumbles is turned another way at every moment, so its farthest point counts and not where that is just now.
+      const tumbles = e.kind === 'ball' && ['tumble', 'spin'].includes(show.actors.hazards.things.get(e.id)?.gait);
+      const middle = object.getWorldPosition(v.clone());
+      let reach = 0;
       for (const part of [object, ...others]) part.updateWorldMatrix(true, true);
       for (const part of [object, ...others]) part.traverse((node) => {
         // Smoke rises higher than its chimney; that is not the chimney being too high.
@@ -106,7 +110,11 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
           return own.premultiply(node.matrixWorld);
         }) : [node.matrixWorld];
         for (const world of copies) for (let i = 0; i < n; i += 3) {
-          const corner = (i) => local(v.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(world));
+          const corner = (i) => {
+            v.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(world);
+            reach = Math.max(reach, v.distanceTo(middle));
+            return local(v);
+          };
           const tri = [corner(i), corner(i + 1), corner(i + 2)];
           for (const p of tri) if (own && upright && Math.abs(p.x - e.x) < e.radius * 1.5) beyond = Math.max(beyond, p.y);
           // Every edge of a triangle that crosses a cut gives a point of the outline.
@@ -151,6 +159,7 @@ for (const level of levels) for (let run = 1; run <= runs; run++) {
         wall = Math.max(wall, r + cut.low, r - cut.high);
         ghost = Math.max(ghost, -cut.low - r, cut.high - r);
       }
+      if (tumbles) ghost = reach - e.radius;
       out.push({
         e: `${e.kind} ${e.look} at ${Math.round(e.s)}`,
         radius: e.radius,
