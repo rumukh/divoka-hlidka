@@ -200,7 +200,7 @@
           "answers": [
             ["Hromadou listí.", "With a heap of leaves."],
             ["Miskou mléka.", "With a bowl of milk.", "Po mléku je bolí břicho.", "Milk gives them a stomach ache."],
-            ["Krabicí plnou žížal.", "With a box of worms.", "Žížaly si ježci najdou sami.", "Hedgehogs find worms by themselves."]
+            ["Úklidem všeho listí.", "By clearing away all the leaves.", "Hromada listí jim naopak pomáhá.", "A heap of leaves is just what helps them."]
           ],
           "why": { "cs": "V hromadě listí se ježek schová a vyspí.", "en": "In a heap of leaves a hedgehog can hide and sleep." }
         }
@@ -620,7 +620,7 @@
           "at": [3, 4],
           "answers": [
             ["Přikrýt sud s vodou.", "Covering the water barrel."],
-            ["Natrhat všechny květy.", "Picking all the flowers.", "Kde se komáři líhnou? V květech ne.", "Where do mosquitoes hatch? Not in flowers."],
+            ["Vyhnat netopýry.", "Chasing the bats away.", "Netopýři komáry chytají. Bez nich by komárů bylo víc.", "Bats catch mosquitoes. Without them there would be more."],
             ["Dolít do sudu vodu.", "Filling the barrel with water.", "Voda v sudu komárům naopak vyhovuje.", "Water in the barrel is just what mosquitoes like."]
           ],
           "why": { "cs": "Do přikrytého sudu samičky vajíčka nenakladou.", "en": "The females cannot lay eggs in a covered barrel." }

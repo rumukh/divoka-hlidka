@@ -153,6 +153,9 @@ Four things are different:
 - **A dictionary.** `tools/czech/check.py` looks up every word in MorfFlex CZ: does it exist, can it be of another
   class, and does another letter in the gap also make a word? The dictionary is only a tool. Nothing of it is in the
   game or in this repository.
+- **A devil's advocate.** A blind reader finds questions that cannot be answered. He does not find wrong options that a
+  clever child could defend, because he simply takes the better one. So another model got all texts **with** our answers
+  and tried to defend every wrong one ("no flowers, no food, fewer mosquitoes"). Whoever writes new texts should do the same.
 - **A second reader.** Another AI model got the questions without our answers (`tools/czech/blind.mjs`) and answered
   all 1,309 of them, 144 about the pages. Differences were discussed and the texts repaired until there were none. Its answers
   are kept in `tests/learn/second-reader.json` together with a fingerprint of every page, so a page that changes counts

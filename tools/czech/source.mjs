@@ -355,7 +355,8 @@ export const SENTENCES = {
 
 /**
  * Word families: the word, its relatives, words that only look alike, words that only belong to the same
- * place. Only clear cases: no pair about which books disagree (svět and světlo, okno and oko).
+ * place. Only clear cases: no pair about which books disagree (svět and světlo, okno and oko), and no word that
+ * asks for a family with a second meaning ("let" is also "pět let", and then "letos" belongs to it).
  */
 export const FAMILIES = `
   les | [les]ní [les]ník [les]ík pra[les] | leskne losos lesklý | strom houba jelen srna
@@ -365,7 +366,7 @@ export const FAMILIES = `
   hora | [hor]ský [hor]olezec po[hoř]í | hořet hořký horký | kopec skála vrchol
   zub | [zub]ař [zub]ní [zoub]ek [zub]atý | zubr zobat | pusa jazyk kartáček
   myš | [myš]ák [myš]ka [myš]ička | myslet myslivec | krysa sýr kočka
-  let | [let]adlo [let]ec [let]iště od[let] při[let]ět | léto letos letní | pták křídlo vítr
+  letět | [let]adlo [let]ec [let]iště od[let] při[let]ět | léto letos letní | pták křídlo vítr
   zima | [zim]ní [zim]oviště za[zim]ovat | zinek zívat | sníh led kabát
   dům | [dom]ek [dom]ácí [dom]ov [dom]eček | domino důl | střecha okno stavět
   hvězda | [hvězd]ář [hvězd]ný [hvězd]ička sou[hvězd]í | hvízdat hnízdo | měsíc nebe zářit

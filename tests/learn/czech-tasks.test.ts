@@ -213,6 +213,18 @@ describe('words that went wrong', () => {
     expect(three.length).toBeGreaterThan(100);
     each(three, (task) => must('options' in task && !task.options.some(({ label }) => label === 'strom'), 'a tree would be right, too'));
   });
+
+  it('are never wrong answers where they can be of that class as well: "Na, tady máš!", "Tři mrkev!"', () => {
+    const also: Readonly<Record<string, RegExp>> = { na: /citoslovce/, ale: /citoslovce/, tři: /sloves/, mezi: /podstatn/ };
+    for (const way of CZECH.filter(({ skill }) => skill === 'grammar.kinds')) {
+      each(draw(way, 1500), (task) => {
+        const prompt = plain(task.prompt.cs);
+        // Either a class is asked for and words are the answers, or the other way round. A sentence makes it clear.
+        const pairs = way.mechanic === 'pick' || way.mechanic === 'hunt' ? labels(task).map((word) => [word, prompt]) : task.figure ? [] : [prompt, ...labels(task)].map((kind) => [quoted(prompt)[0] as string, kind]);
+        for (const [word, kind] of pairs) must(!also[word as string]?.test(kind as string), `${prompt} ${labels(task).join(' ')}`);
+      });
+    }
+  });
 });
 
 describe('the pages', () => {

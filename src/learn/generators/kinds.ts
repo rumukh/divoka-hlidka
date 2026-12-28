@@ -57,6 +57,11 @@ function kindOf(word: string): Kind | undefined {
   return listed ?? (root && kindIn(root, word));
 }
 
+/** Words that can be of another class as well: "Na, tady máš!", "Ale, ale!", "Tři mrkev!", "na mezi". There they are never a wrong answer. */
+const ALSO: Readonly<Record<string, Kind>> = { na: 'interj', ale: 'interj', tři: 'verb', mezi: 'noun' };
+/** Words of the class `from` that are certainly not of the class `kind`. */
+const notOf = (kind: Kind, from: Kind): string[] => wordOf(from).filter((word) => ALSO[word] !== kind);
+
 /** Nouns and verbs are never mixed up with prepositions; the wrong names should be worth a thought. */
 const NEAR: Record<Kind, readonly Kind[]> = {
   noun: ['adj', 'verb', 'adv'],
@@ -69,9 +74,9 @@ const NEAR: Record<Kind, readonly Kind[]> = {
   conj: ['prep', 'adv', 'interj'],
   interj: ['verb', 'noun', 'conj'],
 };
-const others = (rng: Rng, kind: Kind, tier: Tier, howMany: number): Kind[] => {
-  const near = rng.shuffle(NEAR[kind].filter((each) => KNOWN[tier].includes(each)));
-  return [...near, ...rng.shuffle(KNOWN[tier].filter((each) => each !== kind && !near.includes(each)))].slice(0, howMany);
+const others = (rng: Rng, kind: Kind, tier: Tier, howMany: number, word = ''): Kind[] => {
+  const near = rng.shuffle(NEAR[kind].filter((each) => KNOWN[tier].includes(each) && each !== ALSO[word]));
+  return [...near, ...rng.shuffle(KNOWN[tier].filter((each) => each !== kind && each !== ALSO[word] && !near.includes(each)))].slice(0, howMany);
 };
 
 /** "an adverb" */
@@ -105,7 +110,7 @@ function find(tier: Tier, rng: Rng, back?: string): Task {
   const right = kin ? (kin[kind] as string) : (back ?? rng.pick(wordOf(kind)));
   const wrong = kin
     ? rng.shuffle((Object.entries(kin) as [Kind, string][]).filter(([each]) => each !== kind)).slice(0, 2)
-    : others(rng, kind, tier, tier === 3 ? 3 : 2).map((each): [Kind, string] => [each, rng.pick(wordOf(each).filter((word) => word !== right))]);
+    : others(rng, kind, tier, tier === 3 ? 3 : 2).map((each): [Kind, string] => [each, rng.pick(notOf(kind, each).filter((word) => word !== right))]);
   return {
     skill: SKILL,
     tier,
@@ -150,7 +155,7 @@ function name(tier: Tier, rng: Rng, asked: Asked): Task {
     prompt: sentence ? t('Jaký slovní druh je označené slovo?', 'What kind of word is the marked one?') : t(`Jaký slovní druh je „${word}“?`, `What kind of word is “${word}”?`),
     ...(sentence ? { figure: paper(sentence), spoken: t(`${plain(sentence)} Jaký slovní druh je slovo „${word}“?`, 'What kind of word is the marked one?') } : {}),
     // The names of the kinds are what is learned: they stay Czech in both languages.
-    ...shuffleOptions(rng, { label: KINDS[kind].name.cs }, others(rng, kind, tier, 2).map((each) => ({ label: KINDS[each].name.cs, why: KINDS[each].not }))),
+    ...shuffleOptions(rng, { label: KINDS[kind].name.cs }, others(rng, kind, tier, 2, sentence ? '' : word).map((each) => ({ label: KINDS[each].name.cs, why: KINDS[each].not }))),
     hints: [
       sentence ? say('Co to slovo ve větě dělá? Říká kdo, co, jaký, jak, kde, nebo něco spojuje?', 'What does the word do in the sentence? Does it say who, what, what like, how, where, or does it join something?') : say('Zkoušej otázky: Kdo, co? Jaký? Co dělá? Jak, kde, kdy? Kolik?', 'Try the questions: Who, what? What like? What does it do? How, where, when? How many?'),
       { text: t(`Zkus otázku: „${KINDS[kind].test.cs}“`, `Try this question: ${KINDS[kind].test.en}`) },
@@ -162,7 +167,7 @@ function name(tier: Tier, rng: Rng, asked: Asked): Task {
 function claim(tier: Tier, rng: Rng, asked: Asked): Task {
   const { word, kind, sentence } = asked;
   const truth = chance(rng, 0.5);
-  const said = truth ? kind : (others(rng, kind, tier, 1)[0] as Kind);
+  const said = truth ? kind : (others(rng, kind, tier, 1, sentence ? '' : word)[0] as Kind);
   const { cs } = KINDS[said].name;
   return {
     skill: SKILL,
@@ -183,7 +188,7 @@ function swarm(tier: Tier, rng: Rng, back: readonly string[]): Task {
   const kind = (known.length > 0 ? kindOf(known[0] as string) : undefined) ?? kindFor(rng, tier);
   const mine = known.filter((word) => kindOf(word) === kind).slice(0, 3);
   const good = [...mine, ...rng.shuffle(wordOf(kind).filter((word) => !mine.includes(word)))].slice(0, 5);
-  const bad = others(rng, kind, tier, 3).flatMap((each) => rng.shuffle(wordOf(each)).slice(0, 2));
+  const bad = others(rng, kind, tier, 3).flatMap((each) => rng.shuffle(notOf(kind, each)).slice(0, 2));
   const { many } = KINDS[kind];
   const task = hunt(SKILL, tier, rng, {
     key: `hunt|${kind}|${good[0] as string}`,

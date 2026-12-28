@@ -736,7 +736,7 @@
   {"word":"hora","kin":["*hor*ský","*hor*olezec","po*hoř*í"],"like":["hořet","hořký","horký"],"far":["kopec","skála","vrchol"]},
   {"word":"zub","kin":["*zub*ař","*zub*ní","*zoub*ek","*zub*atý"],"like":["zubr","zobat"],"far":["pusa","jazyk","kartáček"]},
   {"word":"myš","kin":["*myš*ák","*myš*ka","*myš*ička"],"like":["myslet","myslivec"],"far":["krysa","sýr","kočka"]},
-  {"word":"let","kin":["*let*adlo","*let*ec","*let*iště","od*let*","při*let*ět"],"like":["léto","letos","letní"],"far":["pták","křídlo","vítr"]},
+  {"word":"letět","kin":["*let*adlo","*let*ec","*let*iště","od*let*","při*let*ět"],"like":["léto","letos","letní"],"far":["pták","křídlo","vítr"]},
   {"word":"zima","kin":["*zim*ní","*zim*oviště","za*zim*ovat"],"like":["zinek","zívat"],"far":["sníh","led","kabát"]},
   {"word":"dům","kin":["*dom*ek","*dom*ácí","*dom*ov","*dom*eček"],"like":["domino","důl"],"far":["střecha","okno","stavět"]},
   {"word":"hvězda","kin":["*hvězd*ář","*hvězd*ný","*hvězd*ička","sou*hvězd*í"],"like":["hvízdat","hnízdo"],"far":["měsíc","nebe","zářit"]},
