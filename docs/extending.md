@@ -58,7 +58,10 @@ page is not the one that was read. [curriculum-czech.md](curriculum-czech.md) ex
    measures one, and `node tools/clear.mjs` checks the finished flight. `node tools/fair.mjs --levels <id>`
    compares what one sees of every obstacle with what hits: no invisible walls, no harmless solid things.
 3. **Sounds**: name music, ambience and voice lines; the lines live in `content/voice-lines.json` and,
-   for the chapters, in `content/voice-lines-<chapter>.json`.
+   for the chapters, in `content/voice-lines-<chapter>.json`. A lesson or a page opens half a second after a task has
+   begun and cuts off whoever is speaking, so say what belongs to a task a few seconds **before** it, in the `lines` of the
+   action in front of it. What an obstacle sounds like when it strikes, lands or bursts stands in `src/app/soundtrack.ts`; the
+   scenery adds only sounds of its own (a flock that flies up), or else things are heard twice.
 4. **Numbers**: `node tools/world.mjs <id>` flies it with the test bot, prints how long and how hard it
    is, and proposes `par` (for the medals) and `swift` (for the badge of the quick ones). As long as
    `swift` is 999 the flight counts as unfinished and the gates below are not asked.
