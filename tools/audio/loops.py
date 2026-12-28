@@ -487,6 +487,36 @@ def amb_paper(rng):
     return wood + 0.05 * unit(breeze) + 0.012 * crickets(rng, seconds, 0, 4)
 
 
+def hiccup(rng, pitch: float) -> np.ndarray:
+    """'Hik!': the voice jumps up and is cut off at once."""
+    seconds = 0.13
+    f = curve(seconds, (0, 190 * pitch), (0.045, 400 * pitch), (seconds, 330 * pitch), shape="exp")
+    voice = vowel(pulse(f, seconds, 0.3) + 0.15 * noise(rng, seconds), "i", 0.82)
+    return unit(voice * curve(seconds, (0, 0), (0.012, 1), (0.095, 0.75), (0.108, 0), (seconds, 0)))
+
+
+@loop(26, -36)
+def amb_den(rng):
+    """Below the library: pipes that gurgle, ink that drips, stamps in another room, and somebody who drinks too fast."""
+    seconds, size = 26, count(26)
+    warm = np.stack([round_trip(lambda x, f: band(x, f, 1.2), noise(rng, seconds, -4.5), 170 * moving(rng, seconds, 0.3, 0.25)) * moving(rng, seconds, 0.4, 0.4) for _ in range(2)], axis=1)
+    glugs = []
+    for at, pan, big in ((1.4, -0.7, 1.0), (5.9, 0.5, 1.25), (11.2, -0.3, 0.85), (16.8, 0.8, 1.1), (21.7, -0.6, 0.95)):
+        for k in range(int(rng.integers(5, 10))):
+            glugs.append((at + 0.17 * k + rng.uniform(0, 0.04), mix((0, bubble(190 * 1.07**k / big, 0.045, 1.5), 1.0), (0.014, bubble(370 * 1.07**k / big, 0.024, 1.4), 0.4)), rng.uniform(0.5, 1), pan))
+    # A machine far behind the wall: four blows and a pause.
+    blow = low(mix((0, unit(modal(74, WOOD, 0.07, 0.5, rng, attack=0.004)), 1.0), (0, unit(low(noise(rng, 0.2, -4), 160) * decay(0.2, 0.04, 0.004)), 0.8)), 420)
+    stamps = [(0.6 + 6.5 * bar + 0.62 * k, blow, 0.85 if k % 2 else 1.0, 0.35) for bar in range(4) for k in range(4)]
+    hicks = [(at, low(hiccup(rng, pitch), 2400), gain, pan) for at, pitch, gain, pan in ((8.9, 1.0, 1.0, -0.5), (14.6, 1.08, 0.7, -0.45), (24.4, 0.94, 0.9, -0.55))]
+    sparks = []
+    for _ in range(90):
+        tau = rng.uniform(0.0006, 0.0022)
+        sparks.append((rng.uniform(0, seconds), unit(band(noise(rng, 0.02), rng.uniform(1600, 5200), 1.4) * decay(0.02, tau, 0.0003)), rng.uniform(0.1, 1) ** 2.5, rng.choice([-0.8, 0.1, 0.75]) + rng.uniform(-0.1, 0.1)))
+    pipes = space(place(size, glugs) * 0.075, 0.9, 0.3, 0.7, 253) + space(place(size, drops_of(rng, seconds, (0.5, 1.9))) * 0.1, 1.2, 0.25, 0.6, 254)
+    house = space(place(size, stamps) * 0.09, 1.3, 0.35, 0.8, 255) + space(place(size, hicks) * 0.05, 1.4, 0.6, 0.6, 256)
+    return pipes + house + space(place(size, sparks) * 0.03, 0.3, 0.1, 0.5, 257) + 0.05 * unit(warm)
+
+
 # --- weather and water that come closer: the game sets how loud they are -----------------------
 
 

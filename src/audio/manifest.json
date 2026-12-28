@@ -39,6 +39,7 @@
     "amb_library": {"file": "loops/amb_library.mp3", "loopStart": 0.25, "loopEnd": 26.25, "gain": 0.136},
     "amb_ink": {"file": "loops/amb_ink.mp3", "loopStart": 0.25, "loopEnd": 24.25, "gain": 0.139},
     "amb_paper": {"file": "loops/amb_paper.mp3", "loopStart": 0.25, "loopEnd": 24.25, "gain": 0.134},
+    "amb_den": {"file": "loops/amb_den.mp3", "loopStart": 0.25, "loopEnd": 26.25, "gain": 0.136},
     "avalanche_loop": {"file": "loops/avalanche_loop.mp3", "loopStart": 0.25, "loopEnd": 9.25, "gain": 0.736},
     "wind_loop": {"file": "loops/wind_loop.mp3", "loopStart": 0.25, "loopEnd": 12.25, "gain": 0.303},
     "flood_loop": {"file": "loops/flood_loop.mp3", "loopStart": 0.25, "loopEnd": 10.25, "gain": 0.422},

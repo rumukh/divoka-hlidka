@@ -10,7 +10,7 @@ listening demos) are in `.captures/audio` and are not part of the repository.
 | `music/` | 24 MP3, stereo, 99 to 164 kbit/s | 44.2 MB | ACE-Step 1.5 XL-SFT on the local GPU |
 | `voice/` | 521 MP3, mono, 24 kHz, about 50 kbit/s | 15.3 MB | Azure Speech and own shaping |
 | `sfx/` | 126 FLAC, mono, 44.1 kHz, 16 bit | 6.1 MB | `sfx.py`, synthesised from nothing |
-| `loops/` | 17 MP3 and 1 WAV | 3.1 MB | `loops.py`, synthesised from nothing |
+| `loops/` | 18 MP3 and 1 WAV | 3.3 MB | `loops.py`, synthesised from nothing |
 
 Effects are loaded at the start of the game, four at a time. Music, voices and loops are loaded when
 they are needed. Decoded sound is big (two minutes of music fill 50 MB), so `Sound` keeps only the last
@@ -173,7 +173,7 @@ Loops are computed on a circle, so there is nothing to hide at the seam.
 | `leaf`, `book_open` | a page of the Kniha nocí is turned; the book opens before a page is read |
 | `topple`, `gush`, `page_big`, `unfold`, `snip`, `stamp` | the Night Library: a bookcase falls, an inkwell pours out, a page as large as a house is turned, a pop-up picture snaps open, scissors, a rubber stamp |
 | `wind_loop`, `flood_loop`, `avalanche_loop` | wind, water and falling bookcases whose volume follows the flight |
-| `amb_mine`, `amb_mill`, `amb_market`, `amb_clock`, `amb_library`, `amb_ink`, `amb_paper` | places |
+| `amb_mine`, `amb_mill`, `amb_market`, `amb_clock`, `amb_library`, `amb_ink`, `amb_paper`, `amb_den` | places |
 
 ## Building it again
 
