@@ -237,8 +237,10 @@ def tip_over(rng):
     """An inkwell as large as a house loses its balance: it rocks, scrapes, and falls on its side."""
     seconds = 0.75
     scrape = band(noise(rng, seconds, -1), curve(seconds, (0, 420), (seconds, 980), shape="exp"), 3.0) * torn(rng, seconds, 38, 1.3) * curve(seconds, (0, 0), (0.5, 0.8), (seconds, 1))
-    bell = modal(330, ((1, 1, 1), (2.32, 0.5, 0.6), (4.25, 0.25, 0.4), (6.6, 0.1, 0.3)), 0.32, 1.5, rng, attack=0.002)
-    layers = [(0, boom(110, 60, 0.25, 0.06), 0.4), (0.02, unit(scrape), 0.4), (0.76, boom(88, 38, 0.8, 0.2), 1.0), (0.76, unit(bell), 0.4), (0.78, unit(low(noise(rng, 0.3, -3), 700) * decay(0.3, 0.05, 0.002)), 0.6), (1.02, unit(bell), 0.12)]
+    # Thick glass full of ink: it hardly rings.
+    body = modal(196, ((1, 1, 1), (1.83, 0.6, 0.6), (2.9, 0.3, 0.4), (4.4, 0.1, 0.3)), 0.055, 0.6, rng, attack=0.003)
+    layers = [(0, boom(110, 60, 0.25, 0.06), 0.4), (0.02, unit(scrape), 0.55), (0.76, boom(88, 38, 0.8, 0.2), 1.0), (0.76, unit(body), 0.5), (0.78, unit(low(noise(rng, 0.3, -3), 700) * decay(0.3, 0.05, 0.002)), 0.75), (1.04, unit(body), 0.16), (1.04, boom(80, 42, 0.3, 0.08), 0.3)]
+    layers += [(0.86 + 0.13 * k, bubble(170 * 1.09**k, 0.04, 1.4), 0.4 - 0.05 * k) for k in range(5)]
     return fit(reverb(mix(*layers), 1.0, 0.18, damping=0.6, seed=136), 2.0)
 
 
@@ -274,10 +276,10 @@ def letters_free(rng):
     seconds = 3.6
     swarm = band(noise(rng, seconds, -1), curve(seconds, (0, 700), (1.4, 2900), (seconds, 5200), shape="exp"), 0.6) * torn(rng, seconds, 34, 1.0)
     swarm *= curve(seconds, (0, 0), (1.1, 1), (2.4, 0.7), (seconds, 0))
-    layers = [(0, unit(swarm), 0.42), (0, rustle(rng, 3.2, 900, (1900, 9000), (1.4, 1.9)), 0.42)]
+    layers = [(0, unit(low(swarm, 4200)), 0.16), (0, rustle(rng, 3.0, 420, (1500, 5200), (1.4, 1.9)), 0.2)]
     for k in range(3):
-        layers += [(0.35 + 0.8 * k + 0.052 * i, harp(penta(i + 2 * k, 4), 1.1, rng, 1.0), 0.17 + 0.03 * k) for i in range(12)]
-    layers += [(1.1, choir([note(n) for n in ("C5", "E5", "G5")], 2.3, rng, "a", 0.5, 1.2), 0.3), (1.9, choir([note(n) for n in ("G5", "C6")], 1.7, rng, "a", 0.4, 1.1), 0.22)]
+        layers += [(0.35 + 0.8 * k + 0.052 * i, harp(penta(i + 2 * k, 4), 1.1, rng, 1.0), 0.32 + 0.04 * k) for i in range(12)]
+    layers += [(1.1, choir([note(n) for n in ("C5", "E5", "G5")], 2.3, rng, "a", 0.5, 1.2), 0.5), (1.9, choir([note(n) for n in ("G5", "C6")], 1.7, rng, "a", 0.4, 1.1), 0.36)]
     layers += [(0.4, sparkle(rng, 2.8, 120, 8, 19, 0.9, 0.12), 0.34), (2.3, celesta(note("C6"), 2.0, rng, 1.0), 0.42), (2.3, celesta(note("E5"), 2.0, rng, 1.0), 0.3)]
     return fit(reverb(mix(*layers), 1.6, 0.24, damping=0.3, seed=140), 4.8)
 
