@@ -71,6 +71,15 @@ all of them at one glance.
 After that Czech comes back in the night patrol: half of its tasks are Czech, but only topics that a finished flight
 of the library has already asked. Every other night one part of the patrol is about a new page.
 
+One run is a beginning, the patrols do the rest. A simulation of 60 children for each row says:
+
+| Right at the first try | After the four flights: tier 1, 2, 3 finished (of 8 skills) | After 20 night patrols more | Pages read by then |
+| --- | --- | --- | --- |
+| 95 % | 6.5, 2.2, 0.8 | 8, 7.3, 3.6 | 14 |
+| 90, 85 and 80 % at tier 1, 2 and 3 | 5.7, 1.9, 0.3 | 8, 6.2, 1.9 | 14 |
+| 80 % | 4.5, 1.1, 0.1 | 7.5, 4.7, 1.4 | 14 |
+| 65 % | 1.7, 0.2, 0.1 | 3.7, 0.9, 0.2 | 12 |
+
 ## 3. The material
 
 Maths tasks are calculated. Czech ones cannot be: whether a word is spelled with y has no formula. So the

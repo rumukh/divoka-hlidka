@@ -43,7 +43,8 @@
     "chapter-town": { "from": "public/img/chapter-town.webp", "role": "an earlier panorama of the same series: the authority for the format, the calm dark left third, the light, the finish and the art style." },
     "chapter-cave": { "from": "public/img/chapter-cave.webp", "role": "an earlier panorama of the same series: the authority for the calm dark left third and the glow of the colours." },
     "g-paper": { "from": "two views of the paper forest in the game", "role": "two views of the place in the game, the authority for its look: a world cut and folded out of paper with visible thickness and white cut edges, patterned paper with small prints, layered hills like a stage, spruces of two crossed sheets, honeycomb paper balls as tree crowns, toadstools with dots, rows of cut paper grass, big layered paper flowers, clouds and moons on threads, warm light between the layers. Do not copy the glowing gates." },
-    "g-ink": { "from": "two views of the river of ink in the game", "role": "views of the place in the game, the authority for its look: a river of glossy ink, nearly black in the shadow and ultramarine where light falls, with thin flowing marbled threads of violet, blue, crimson and gold on it like the endpapers of old books; banks made of thousands of stacked paper pages, books standing like roofs of houses, pencils as posts, round lamps on pins, glass bottles of ink with cork stoppers. Do not copy the mosquitoes and no writing." }
+    "g-ink": { "from": "two views of the river of ink in the game", "role": "views of the place in the game, the authority for its look: a river of glossy ink, nearly black in the shadow and ultramarine where light falls, with thin flowing marbled threads of violet, blue, crimson and gold on it like the endpapers of old books; banks made of thousands of stacked paper pages, books standing like roofs of houses, pencils as posts, round lamps on pins, glass bottles of ink with cork stoppers. Do not copy the mosquitoes and no writing." },
+    "g-den": { "from": "two views of the den in the game", "role": "views of the place in the game, the authority for its look: a low round burrow in indigo and plum with glossy ink, shelves full of glass jars and bottles in which small pale letters float and glow in blue, violet, teal, amber and rose, big golden letters hung up on strings like hams, piles of leather books, thick candles in green bottles with red melted wax, puddles of shiny ink. Copy no labels." }
   },
   "groups": {
     "level": {
@@ -51,6 +52,13 @@
       "quality": "high",
       "packed": "640x720",
       "style": "Look: a frame of a big-budget 3D animated feature film for children, the next card of the series: night full of colour and light, crisp soft fur and materials, glowing accents, volumetric light, clear depth in three layers, sense of speed. The hero and Jiskra are exactly as in the references, every wing, ear and foot correct. Upright card that must read clearly when it is small: few big shapes, strong silhouettes. Everything important is in the middle and in the upper two thirds; the outer corners stay calm, the bottom fifth is calmer and darker. Exciting, magical and friendly. A clean picture without any text, letters, digits, signs, logos or frame."
+    },
+    "card": {
+      "note": "A level card in which letters belong to the story.",
+      "size": "1024x1152",
+      "quality": "high",
+      "packed": "640x720",
+      "style": "Look: a frame of a big-budget 3D animated feature film for children, the next card of the series: night full of colour and light, crisp soft fur and materials, glowing accents, volumetric light, clear depth in three layers, sense of speed. The hero and Jiskra are exactly as in the references, every wing, ear and foot correct. Upright card that must read clearly when it is small: few big shapes, strong silhouettes. Everything important is in the middle and in the upper two thirds; the outer corners stay calm, the bottom fifth is calmer and darker. Exciting, magical and friendly. The only letters are the big golden ones that are named above, the tiny ones floating in the jars and in the belly, and the upside-down red A on the paper hat. No words, digits, signs, logos or frame."
     },
     "chapter": {
       "size": "2560x896",
@@ -549,6 +557,12 @@
       "group": "level",
       "refs": ["hero-back34", "hero-film", "painted-mill", "g-ink"],
       "prompt": "A river of ink at night. The hero flies away from us low over the river, seen from behind and slightly above, in the middle of the picture, wings spread wide, the wingspan about 60 percent of the width; tiny Jiskra flies on the left beside the wing. The river is glossy like lacquer, nearly black in the shadow and glowing ultramarine and violet where light falls, thin marbled threads of blue, violet, crimson and gold flow over it in combs and swirls like on the endpapers of old books, and the lights lie on it as long sharp reflections. On the right very near a big boat folded from cream-coloured paper with a tiny lantern at its mast rocks on a wave; farther away two more paper boats. On the left giant quills, a white goose feather and a striped owl feather, stand in the shallows like reeds and bend in the wind. The banks are cliffs of thousands of stacked paper pages with round warm lamps on pins; in the distance glowing glass ink bottles as tall as towers. Above everything a deep blue starry sky with a thin crescent moon, mirrored in the river. Boats and pages carry only plain grey dashes."
+    },
+    {
+      "id": "level-blot",
+      "group": "card",
+      "refs": ["hero-back34", "hero-film", "painted-market", "g-den", "kanka", "kanka-game"],
+      "prompt": "Upright card of a series. The den of Captain Kaňka, a cosy, sticky, untidy round burrow under a library at night. The hero flies away from us into the den, seen from behind and slightly above, in the middle of the lower half of the picture, wings spread wide, the wingspan about 60 percent of the width; tiny Jiskra flies on the left beside the wing. In front of him, above the middle of the picture, large and complete, hovers Captain Kaňka and faces us with open arms, proud and startled in the middle of a hiccup, his big round belly of glossy deep blue ink full of pale floating letters, paper hat, quill, blue curled moustache, golden pen nib nose, tiny boots. On both sides shelves with glass jars and bottles full of small glowing letters in teal, violet, amber and rose; above hang a few big golden letters on strings like hams: A, K, E and O. Thick candles in green bottles with red melted wax, piles of leather books, puddles of shiny blue ink that mirror the lights. The burrow is dark indigo and plum with pools of warm light. Funny, exciting, magical, not scary. Exactly one captain, one bat, one firefly."
     }
   ]
 }
