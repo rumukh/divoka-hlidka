@@ -21,7 +21,7 @@ import soundfile as sf
 # First: the order in which the effects are registered is their order in the manifest.
 from sfx import EFFECTS  # isort: skip
 from loops import LEAD, LOOPS
-from parts import VARY
+from parts import ONLY, VARY
 from synth import db, integrated, loudness, true_peak
 from voices import load_lines
 
@@ -29,8 +29,8 @@ ROOT = Path(__file__).resolve().parents[2]
 AUDIO = ROOT / "public" / "audio"
 WORK = ROOT / ".captures" / "audio"
 RATE = 44100
-# Megabytes. Music and voices are loaded one by one when they are needed, effects all at the start.
-MUSIC_LIMIT, EFFECTS_LIMIT, VOICE_LIMIT = 46.0, 10.0, 18.0
+# Megabytes. Music and voices are loaded one by one when they are needed, effects at the start or with their place.
+MUSIC_LIMIT, EFFECTS_LIMIT, VOICE_LIMIT = 46.0, 11.0, 18.0
 
 # Level of each track in the game. All files have the same loudness; under speech less is more.
 MUSIC_GAIN = {
@@ -130,6 +130,8 @@ def write_manifest() -> list[str]:
             entry = {"file": file, "gain": round(min(db(levels[name] - m["level"]), 1.0), 2), "duration": seconds}
             if name in VARY:
                 entry["vary"] = VARY[name]
+            if name in ONLY:
+                entry["only"] = ONLY[name]
         else:
             entry = {"file": file, "duration": seconds, "who": who[name]}
             if abs(m["level"] + 16) > 0.6:

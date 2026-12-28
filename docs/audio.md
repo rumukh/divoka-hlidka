@@ -9,10 +9,10 @@ listening demos) are in `.captures/audio` and are not part of the repository.
 | --- | --- | --- | --- |
 | `music/` | 24 MP3, stereo, 99 to 164 kbit/s | 44.2 MB | ACE-Step 1.5 XL-SFT on the local GPU |
 | `voice/` | 521 MP3, mono, 24 kHz, about 50 kbit/s | 15.3 MB | Azure Speech and own shaping |
-| `sfx/` | 126 FLAC, mono, 44.1 kHz, 16 bit | 6.1 MB | `sfx.py`, synthesised from nothing |
+| `sfx/` | 140 FLAC, mono, 44.1 kHz, 16 bit | 6.9 MB | `sfx.py`, synthesised from nothing |
 | `loops/` | 18 MP3 and 1 WAV | 3.3 MB | `loops.py`, synthesised from nothing |
 
-Effects are loaded at the start of the game, four at a time. Music, voices and loops are loaded when
+Effects are loaded at the start of the game, four at a time; those with `only` when somebody goes to that place. Music, voices and loops are loaded when
 they are needed. Decoded sound is big (two minutes of music fill 50 MB), so `Sound` keeps only the last
 200 MB of it; effects always stay.
 
@@ -163,7 +163,7 @@ Loops are computed on a circle, so there is nothing to hide at the seam.
 | `gold_start`, `gold_won`, `gold_lost` | the golden mosquito |
 | `shot`, `parry`, `parry_back` | a drop is spat, knocked away, sent back |
 | `shield_lost`, `shield_back`, `warn` | the shield took a blow, came back; something starts to move |
-| `jet_geyser`, `_steam`, `_spores`, `_bubbles`, `_sparks`, `_smoke`, `_bolt`, `_gust`, `_ink` | jets, by their look |
+| `jet_geyser`, `_steam`, `_spores`, `_bubbles`, `_sparks`, `_smoke`, `_bolt`, `_gust`, `_ink`, `_wax` | jets, by their look |
 | `smash_wood`, `_rock`, `_web`, `_glass`, `_paper` | things that break |
 | `door_open`, `door_enter`, `door_leave` | secret passages |
 | `moo` | the cow Stračena, who turns up in every flight of the storm |
@@ -171,7 +171,9 @@ Loops are computed on a circle, so there is nothing to hide at the seam.
 | `race_start`, `_won`, `_lost`; `chase_start`, `_caught`, `_escaped` | race and chase |
 | `badge`, `feat`, `join`, `album`, `learn`, `resume`, `mode` | rewards and menus |
 | `leaf`, `book_open` | a page of the Kniha nocí is turned; the book opens before a page is read |
-| `topple`, `gush`, `page_big`, `unfold`, `snip`, `stamp` | the Night Library: a bookcase falls, an inkwell pours out, a page as large as a house is turned, a pop-up picture snaps open, scissors, a rubber stamp |
+| `topple`, `gush`, `tip_over`, `window_open`, `page_big`, `unfold`, `clasp`, `stars_on`, `hik`, `whale`, `letters_free` | moments of the Night Library: a bookcase falls, an inkwell pours out or tips over, a window flies open, a page as large as a house is turned, a pop-up picture snaps open, a clasp, painted stars light up, a hiccup far away, a letter as large as a whale, all letters fly free |
+| `stamp`, `snip`, `piston`, `drawer` | things that strike in a rhythm (`BEATS` in `soundtrack.ts`): they are heard at the moment they strike |
+| `drop_down`, `land_book`, `land_wax`, `land_point` | what falls, and how it lands (`LANDING` there) |
 | `wind_loop`, `flood_loop`, `avalanche_loop` | wind, water and falling bookcases whose volume follows the flight |
 | `amb_mine`, `amb_mill`, `amb_market`, `amb_clock`, `amb_library`, `amb_ink`, `amb_paper`, `amb_den` | places |
 

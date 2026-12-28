@@ -13,16 +13,20 @@ from synth import (
 EFFECTS: dict[str, tuple] = {}
 # The game plays these a little faster or slower every time, by up to this share.
 VARY: dict[str, float] = {}
+# Effects that are heard in one place only. The game loads them when somebody goes there.
+ONLY: dict[str, str] = {}
 
 
-def effect(level: float, peak: float = -3.0, vary: float = 0.0, **options):
+def effect(level: float, peak: float = -3.0, vary: float = 0.0, only: str | None = None, **options):
     """Registers an effect. `level` is its loudness in the game, in LUFS over 200 ms. `vary` is for noises
-    that come often; what has a melody or a beat must keep its pitch."""
+    that come often; what has a melody or a beat must keep its pitch. `only` names the place that needs it."""
 
     def register(build):
         EFFECTS[build.__name__] = (build, level, peak, options)
         if vary:
             VARY[build.__name__] = vary
+        if only:
+            ONLY[build.__name__] = only
         return build
 
     return register
@@ -199,6 +203,14 @@ def creak(rng, seconds: float, slow: float, fast: float, size: float = 1.0) -> n
     train[slips] = rng.uniform(0.35, 1, len(slips))
     ringing = sum(share * band(train, freq * size, 22) for freq, share in ((290, 1.0), (520, 0.8), (870, 0.7), (1420, 0.45), (2300, 0.25)))
     return unit(ringing * curve(seconds, (0, 0), (0.3 * seconds, 1), (0.75 * seconds, 0.7), (seconds, 0)))
+
+
+def hiccup(rng, pitch: float) -> np.ndarray:
+    """'Hik!': the voice jumps up and is cut off at once."""
+    seconds = 0.13
+    f = curve(seconds, (0, 190 * pitch), (0.045, 400 * pitch), (seconds, 330 * pitch), shape="exp")
+    voice = vowel(pulse(f, seconds, 0.3) + 0.15 * noise(rng, seconds), "i", 0.82)
+    return unit(voice * curve(seconds, (0, 0), (0.012, 1), (0.095, 0.75), (0.108, 0), (seconds, 0)))
 
 
 def field(rng, freq: float, seconds: float, tau: float, depth: float):

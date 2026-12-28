@@ -1064,6 +1064,7 @@ export class Game {
     this.sound.stopLoops();
     this.sound.playMusic(null, 0.8);
     this.sound.preloadMusic(level.music);
+    if (inLibrary(level.scenery ?? level.id)) void this.sound.preload('library');
     const trial = MODES.find((m) => m.id === mode);
     const cover = h(
       'div',

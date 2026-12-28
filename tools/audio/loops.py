@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from parts import creak, kvak, mosquito, rolling, splash
+from parts import creak, hiccup, kvak, mosquito, rolling, splash
 from sfx_library import book, flap, leaf
 from synth import (
     CRYSTAL, METAL, SR, STONE, TAU, WOOD, _blep_saw, _room, band, bubble, celesta, count, curve, db,
@@ -485,14 +485,6 @@ def amb_paper(rng):
     breeze = np.stack([round_trip(lambda x, f: band(x, f, 0.7), noise(rng, seconds, -2.5), 620 * moving(rng, seconds, 0.4, 0.4)) for _ in range(2)], axis=1) * gust[:, None]
     wood = space(place(size, leaves) * 0.075, 0.5, 0.12, 0.5, 248) + space(place(size, sheets) * 0.05, 0.7, 0.16, 0.5, 249)
     return wood + 0.05 * unit(breeze) + 0.012 * crickets(rng, seconds, 0, 4)
-
-
-def hiccup(rng, pitch: float) -> np.ndarray:
-    """'Hik!': the voice jumps up and is cut off at once."""
-    seconds = 0.13
-    f = curve(seconds, (0, 190 * pitch), (0.045, 400 * pitch), (seconds, 330 * pitch), shape="exp")
-    voice = vowel(pulse(f, seconds, 0.3) + 0.15 * noise(rng, seconds), "i", 0.82)
-    return unit(voice * curve(seconds, (0, 0), (0.012, 1), (0.095, 0.75), (0.108, 0), (seconds, 0)))
 
 
 @loop(26, -36)

@@ -15,6 +15,21 @@ const MATERIAL: Readonly<Record<string, string>> = {
   case: 'wood', cabinet: 'wood', plank: 'wood', gangway: 'wood', ladder: 'wood',
   map: 'paper', page: 'paper', flyer: 'paper', tome: 'paper', folio: 'paper', pile: 'paper',
 };
+/** What falls and how it lands. Everything else that falls is a crystal. */
+const LANDING: Readonly<Record<string, string>> = { tome: 'land_book', stamp: 'stamp', waxdrop: 'land_wax', quill: 'land_point', dart: 'land_point', knife: 'land_point', bottle: 'smash_glass' };
+/** Things that strike in a rhythm, and what is heard at every blow: the ear learns the beat before the eye does. */
+const BEATS: Readonly<Record<string, readonly [sound: string, gain: number, rate?: number]>> = {
+  press: ['stamp', 1],
+  scissors: ['snip', 0.9],
+  piston: ['piston', 0.8],
+  drawer: ['drawer', 0.7],
+  folio: ['land_book', 0.4, 1.15],
+  nib_down: ['snip', 0.6, 0.62],
+};
+/** Moments of the scenery that have one sound. */
+const MOMENTS: Readonly<Record<string, string>> = { unfold: 'unfold', casement: 'window_open', stars: 'stars_on', tip: 'tip_over', hik: 'hik', whale: 'whale', clasp: 'clasp', letters: 'letters_free' };
+/** Jets that sound like another one. */
+const JETS: Readonly<Record<string, string>> = { inkjet: 'ink', tap: 'ink' };
 const LOUD = 0.35;
 
 /** What is behind the hero, as a loop. */
@@ -28,11 +43,32 @@ const known = (track: string): boolean => track in manifest.music;
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
+/** One of the things with a rhythm. Those that strike together are heard once. */
+interface Beat {
+  thing: Entity;
+  /** The way it stands on: 0, or a secret passage. */
+  way: number;
+  period: number;
+  /** When it strikes, as a share of its period. */
+  at: number;
+  /** Blows so far. */
+  blows: number;
+}
+
+/** What hangs strikes when it is lowest, what stands when it is highest, and what comes from the side when it is back there. */
+function strikes({ kind, low, baseX, move }: Entity): number | null {
+  if (!move) return null;
+  const { x = 0, y = 0, phase = 0 } = move;
+  const way = y !== 0 && kind === 'post' ? (low > -60 ? -y : y) : x * Math.sign(baseX) * (kind === 'post' ? -1 : 1);
+  return way === 0 ? null : (((way > 0 ? 0.25 : 0.75) - phase) % 1 + 1) % 1;
+}
+
 export class Soundtrack {
   /** Music of this flight when nothing special is going on. */
   readonly music: string;
   private readonly things = new Map<number, Entity>();
   private readonly held = new Map<string, number>();
+  private readonly beats: Beat[] = [];
   private playing = '';
   private lastTarget = -1;
 
@@ -43,7 +79,17 @@ export class Soundtrack {
     private readonly level: LevelDef,
   ) {
     this.music = known(level.music) ? level.music : HOME[level.chapter];
-    for (const way of flight.ways) for (const e of way.entities) this.things.set(e.id, e);
+    const together = new Set<string>();
+    flight.ways.forEach(({ entities }, way) => {
+      for (const thing of entities) {
+        this.things.set(thing.id, thing);
+        const at = BEATS[thing.look] ? strikes(thing) : null;
+        const key = `${way}|${thing.look}|${Math.round(thing.s)}|${at?.toFixed(2)}`;
+        if (at === null || !thing.move || together.has(key)) continue;
+        together.add(key);
+        this.beats.push({ thing, way, period: thing.move.period, at, blows: NaN });
+      }
+    });
   }
 
   /** Starts, or goes on after a pause. */
@@ -69,6 +115,16 @@ export class Soundtrack {
     const behind = chaser ? BEHIND[chaser.look] : undefined;
     this.hold('wind_loop', behind === 'wind_loop' ? Math.max(wind, near) : wind > 0.06 ? wind : 0);
     for (const id of ['flood_loop', 'avalanche_loop']) this.hold(id, behind === id ? near : 0);
+    for (const beat of this.beats) {
+      const { thing, way, period, at } = beat;
+      const ahead = thing.s - flight.s;
+      const blows = Math.floor(flight.now / period - at);
+      if (beat.blows < blows && way === flight.way && ahead > -6 && ahead < 90 && !challenge) {
+        const [sound, gain, rate = 1] = BEATS[thing.look] as readonly [string, number, number?];
+        this.at(sound, thing, gain, rate);
+      }
+      beat.blows = blows;
+    }
     // The swarm in the fog hums until it is caught.
     this.hold('buzz', behind === 'buzz' ? near * 0.6 : challenge?.task.mechanic === 'hunt' ? 0.35 : 0);
   }
@@ -92,10 +148,10 @@ export class Soundtrack {
   }
 
   /** A sound from where something is. */
-  private at(id: string, thing: Entity | undefined, gain = 0.8): void {
+  private at(id: string, thing: Entity | undefined, gain = 0.8, rate = 1): void {
     const { flight } = this;
     const far = thing ? clamp(1 - (thing.s - flight.s) / 110, 0.3, 1) : 1;
-    this.sound.play(id, { gain: gain * far, pan: clamp((thing?.x ?? flight.x) / 12, -0.7, 0.7) });
+    this.sound.play(id, { gain: gain * far, pan: clamp((thing?.x ?? flight.x) / 12, -0.7, 0.7), rate });
   }
 
   event(event: FlightEvent): void {
@@ -167,7 +223,8 @@ export class Soundtrack {
         break;
       case 'jet': {
         const thing = this.things.get(event.id);
-        this.at(`jet_${thing?.look ?? 'geyser'}`, thing);
+        const look = thing?.look ?? 'geyser';
+        this.at(`jet_${JETS[look] ?? look}`, thing);
         break;
       }
       case 'door':
@@ -215,9 +272,11 @@ export class Soundtrack {
       case 'charged':
         sound.play('hint', { rate: semitones(5), gain: 0.7 });
         break;
-      case 'fall':
-        sound.play(event.landed ? 'crystal_break' : 'crystal_fall', { gain: event.landed ? 0.9 : 0.55, pan });
+      case 'fall': {
+        const landing = LANDING[this.things.get(event.id)?.look ?? ''];
+        sound.play(event.landed ? (landing ?? 'crystal_break') : landing ? 'drop_down' : 'crystal_fall', { gain: event.landed ? 0.9 : 0.55, pan });
         break;
+      }
       case 'challenge':
         this.challenge(event.phase);
         break;
@@ -316,9 +375,11 @@ export class Soundtrack {
     else if (cue === 'thunder') sound.play('lightning');
     else if (cue === 'topple') sound.play('topple');
     else if (cue === 'crash') for (let i = 0; i < 3; i++) sound.play('topple', { delay: i * 0.35, gain: 1 - i * 0.25, rate: 0.8 + i * 0.12, pan: (i - 1) * 0.5 });
-    else if (cue === 'ink' || cue === 'gush') sound.play('gush');
-    else if (cue === 'unfold') sound.play('unfold');
-    else if (cue === 'turn') sound.play('page_big');
+    else if (cue === 'ink' || cue === 'gush' || cue === 'blot') sound.play('gush');
+    else if (cue === 'turn' || cue === 'land') sound.play('page_big', { rate: cue === 'land' ? 0.7 : 0.94 + Math.random() * 0.12 });
+    else if (cue === 'nib' || cue === 'slit') sound.play('snip', { rate: cue === 'nib' ? 0.45 : 0.6 });
+    else if (cue === 'leap') sound.play('foe_down', { gain: 0.6 });
+    else if (MOMENTS[cue]) sound.play(MOMENTS[cue]);
     else if (cue === 'open') {
       sound.play('page_big', { rate: 0.75 });
       sound.play('book_open', { delay: 0.5, gain: 0.8 });

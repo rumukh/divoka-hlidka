@@ -22,6 +22,8 @@ interface Effect {
   duration?: number;
   /** Plays faster or slower by up to this share, a little different every time. */
   vary?: number;
+  /** The place that needs it. It is loaded with that. */
+  only?: string;
   loopStart?: number;
   loopEnd?: number;
 }
@@ -225,9 +227,9 @@ export class Sound {
     }
   }
 
-  /** Loads the short sounds ahead of time. */
-  async preload(): Promise<void> {
-    const waiting = Object.values(manifest.sfx).map((s) => s.file);
+  /** Loads the short sounds ahead of time: those that are heard everywhere, or those of one place. */
+  async preload(place?: string): Promise<void> {
+    const waiting = Object.values(manifest.sfx).filter((s) => s.only === place).map((s) => s.file);
     const next = async (): Promise<void> => {
       for (let file = waiting.shift(); file; file = waiting.shift()) await this.load(file, true);
     };
@@ -255,12 +257,12 @@ export class Sound {
   play(id: string, options: PlayOptions = {}): void {
     const c = this.context;
     if (!c || c.state !== 'running') return;
-    const now = c.currentTime;
+    const start = c.currentTime + (options.delay ?? 0);
     // The same sound twice in the same moment only gets louder.
-    if (now - (this.last.get(id) ?? -1) < 0.03) return;
+    if (Math.abs(start - (this.last.get(id) ?? -1)) < 0.03) return;
     const effect = manifest.sfx[this.variant(id)];
     if (!effect) return;
-    this.last.set(id, now);
+    this.last.set(id, start);
     const buffer = this.ready.get(effect.file);
     if (!buffer) {
       void this.load(effect.file, true);
@@ -277,7 +279,7 @@ export class Sound {
       pan.pan.value = Math.max(-1, Math.min(1, options.pan));
       gain.connect(pan).connect(this.sfxBus);
     } else gain.connect(this.sfxBus);
-    source.start(now + (options.delay ?? 0));
+    source.start(start);
   }
 
   // --------------------------------------------------------------------------- music

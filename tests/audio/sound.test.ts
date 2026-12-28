@@ -11,7 +11,7 @@ vi.mock('../../src/audio/manifest.json', () => ({
       chase: { file: 'chase', loopStart: 0.5, loopEnd: 100.5, bars: 50, gain: 0.7, fresh: true },
     },
     loops: { wind_loop: { file: 'wind', loopStart: 0.25, loopEnd: 12.25, gain: 0.5 } },
-    sfx: { near_a: { file: 'near_a' }, near_b: { file: 'near_b' }, near_c: { file: 'near_c' }, dash: { file: 'dash' }, splash_l: { file: 'splash_l' } },
+    sfx: { near_a: { file: 'near_a' }, near_b: { file: 'near_b' }, near_c: { file: 'near_c' }, dash: { file: 'dash' }, splash_l: { file: 'splash_l' }, snip: { file: 'snip', only: 'library' } },
     voice: {},
   },
 }));
@@ -111,6 +111,24 @@ describe('effects', () => {
     expect(heard).toHaveLength(40);
     expect(new Set(heard)).toEqual(new Set(['near_a', 'near_b', 'near_c']));
     expect(heard.every((file, i) => file !== heard[i - 1])).toBe(true);
+  });
+
+  it('are heard once in a moment, but again a little later', async () => {
+    await sound.preload();
+    sound.play('dash');
+    sound.play('dash');
+    sound.play('dash', { delay: 0.4 });
+    sound.play('dash', { delay: 0.8 });
+    expect(files()).toEqual(['dash', 'dash', 'dash']);
+  });
+
+  it('of a single place are loaded with that place', async () => {
+    await sound.preload();
+    expect(loaded).toEqual(expect.arrayContaining(['near_a', 'dash']));
+    expect(loaded).not.toContain('snip');
+    await sound.preload('library');
+    expect(loaded).toContain('snip');
+    expect(loaded.filter((file) => file === 'dash')).toHaveLength(1);
   });
 
   it('are silent when they do not exist, and only _a, _b, ... are versions', async () => {

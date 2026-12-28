@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from parts import creak, effect, shimmer, sparkle, splash
+from parts import creak, effect, hiccup, shimmer, sparkle, splash
 from sfx_air import breath, crumbs, gravel, torn
 from synth import (
-    METAL, WOOD, band, boom, bubble, celesta, count, curve, decay, fit, high, low, mix, modal, noise,
-    note, reverb, spring, tick, unit,
+    METAL, TAU, WOOD, band, boom, bubble, celesta, choir, count, curve, decay, fit, glass, harp, high, low, mix,
+    modal, noise, note, penta, reverb, sine, spring, tick, ticks, unit, whoosh,
 )
 
 # --- ingredients -------------------------------------------------------------------------------
@@ -78,7 +78,7 @@ def book_open(rng):
 # --- things that break, burst and fall ---------------------------------------------------------
 
 
-@effect(-19, vary=0.05)
+@effect(-19, vary=0.05, only="library")
 def smash_paper(rng):
     """Somebody flies through a map: it tears from one end to the other, and shreds sail down."""
     seconds = 0.3
@@ -89,7 +89,7 @@ def smash_paper(rng):
     return fit(reverb(mix(*layers), 0.4, 0.1, damping=0.5, seed=122), 0.95)
 
 
-@effect(-19)
+@effect(-19, only="library")
 def jet_ink(rng):
     """Like the geyser, but thick: it gulps and slaps, and nothing about it is misty."""
     seconds = 0.9
@@ -99,7 +99,7 @@ def jet_ink(rng):
     return fit(reverb(mix((0, boom(130, 52, 0.4, 0.1), 0.7), (0, unit(column), 0.95), (0.5, low(splash(rng, 0.5, 1.3, 9, 0.12, 0.6), 2400), 0.4), *gulps), 0.5, 0.12, damping=0.7, seed=123), 1.15)
 
 
-@effect(-17)
+@effect(-17, only="library")
 def topple(rng):
     """A bookcase leans, groans and goes over with everything that stood on it."""
     groan = unit(low(creak(rng, 0.8, 9, 34, 0.42), 1900))
@@ -113,7 +113,7 @@ def topple(rng):
 # --- things of paper, steel and rubber ---------------------------------------------------------
 
 
-@effect(-19)
+@effect(-19, only="library")
 def page_big(rng):
     """A page as large as a house is turned."""
     seconds = 1.05
@@ -123,7 +123,7 @@ def page_big(rng):
     return fit(reverb(mix(*layers), 0.9, 0.16, damping=0.6, seed=125), 1.75)
 
 
-@effect(-20)
+@effect(-20, only="library")
 def unfold(rng):
     """A pop-up picture: fold after fold snaps into place, and at last the whole thing stands."""
     layers = []
@@ -133,7 +133,7 @@ def unfold(rng):
     return fit(reverb(mix(*layers), 0.5, 0.13, damping=0.45, seed=126), 1.15)
 
 
-@effect(-22, vary=0.05)
+@effect(-22, vary=0.05, only="library")
 def snip(rng):
     """Scissors: steel slides along steel, and the points meet."""
     seconds = 0.13
@@ -143,7 +143,7 @@ def snip(rng):
     return fit(reverb(mix((0, unit(slide), 0.55), (0.02, ring, 0.15), (seconds - 0.01, bite, 1.0), (seconds, ring, 0.3), (seconds, rustle(rng, 0.09, 45, (2200, 8000)), 0.25)), 0.35, 0.1, damping=0.4, seed=127), 0.55)
 
 
-@effect(-18, vary=0.04)
+@effect(-18, vary=0.04, only="library")
 def stamp(rng):
     """A rubber stamp as heavy as a piano: the blow, the table under it, and wet ink that lets go."""
     wood = unit(modal(118, WOOD, 0.035, 0.35, rng, attack=0.002))
@@ -154,7 +154,7 @@ def stamp(rng):
     return fit(reverb(mix(*layers), 0.6, 0.14, damping=0.65, seed=128), 0.8)
 
 
-@effect(-20)
+@effect(-20, only="library")
 def gush(rng):
     """An inkwell as large as a well falls over: first a gulp, then everything at once."""
     seconds = 1.5
@@ -164,3 +164,139 @@ def gush(rng):
     gulps = [(0.05 + 0.135 * k + rng.uniform(0, 0.03), mix((0, bubble(215 * 1.07**k, 0.034, 1.7), 1.0), (0.012, bubble(410 * 1.07**k, 0.02, 1.5), 0.45)), 1.0 - 0.055 * k) for k in range(10)]
     foam = [(rng.uniform(0.2, 1.4), bubble(np.exp(rng.uniform(*np.log((320, 1500)))), rng.uniform(0.006, 0.022), rng.uniform(0.4, 1.4)), rng.uniform(0.08, 0.42)) for _ in range(55)]
     return fit(reverb(mix((0.05, unit(pour), 0.42), (0.05, boom(90, 45, 0.6, 0.14), 0.3), *gulps, *foam), 0.6, 0.12, damping=0.65, seed=129), 1.9)
+
+
+# --- what falls, and how it lands --------------------------------------------------------------
+
+
+@effect(-24, vary=0.06, only="library")
+def drop_down(rng):
+    """Something heavy has let go: air, no note."""
+    return whoosh(rng, 0.62, 0.42, (260, 1500, 700), 0.8)
+
+
+@effect(-19, vary=0.06, only="library")
+def land_book(rng):
+    layers = [(0, book(rng, 1.5), 1.0), (0, boom(120, 58, 0.3, 0.07), 0.6), (0.05, leaf(rng, 0.3, 120, 0.7), 0.24), (0.21, book(rng, 1.0), 0.2)]
+    return fit(reverb(mix(*layers), 0.6, 0.14, damping=0.6, seed=130), 0.75)
+
+
+@effect(-20, vary=0.06, only="library")
+def land_wax(rng):
+    """A hot drop as large as a cushion: it slaps, spreads, and hisses."""
+    slap = unit(low(noise(rng, 0.16, -2), 900) * decay(0.16, 0.022, 0.0015))
+    seconds = 0.6
+    hiss = high(noise(rng, seconds), 3400) * torn(rng, seconds, 60, 1.4) * curve(seconds, (0, 0), (0.04, 1), (0.25, 0.35), (seconds, 0))
+    layers = [(0, slap, 0.9), (0, boom(150, 62, 0.25, 0.05), 0.7), (0.05, bubble(300, 0.03, 0.7), 0.35), (0.11, bubble(430, 0.02, 0.8), 0.22), (0.03, unit(hiss), 0.2)]
+    return fit(reverb(mix(*layers), 0.4, 0.1, damping=0.6, seed=131), 0.8)
+
+
+@effect(-21, vary=0.05, only="library")
+def land_point(rng):
+    """A quill, a knife or a dart sticks in the ground and trembles."""
+    thunk = mix((0, unit(modal(310, WOOD, 0.014, 0.12, rng)), 1.0), (0, tick(rng, 0.004, 3600), 0.6), (0, boom(170, 90, 0.12, 0.03), 0.6))
+    return fit(reverb(mix((0, thunk, 1.0), (0.01, spring(240, 0.42, 0.09, 22, 0.16), 0.3)), 0.35, 0.1, damping=0.5, seed=132), 0.55)
+
+
+@effect(-20, only="library")
+def jet_wax(rng):
+    """A kettle spits hot wax: thick, with glowing drops behind it."""
+    seconds = 0.8
+    push = band(noise(rng, seconds, -2.5), curve(seconds, (0, 210), (0.1, 620), (seconds, 300), shape="exp"), 0.8) * torn(rng, seconds, 20, 1.3)
+    push *= curve(seconds, (0, 0), (0.05, 1), (0.45, 0.6), (seconds, 0))
+    plops = [(rng.uniform(0.05, 0.75), bubble(np.exp(rng.uniform(*np.log((170, 520)))), rng.uniform(0.02, 0.045), rng.uniform(0.4, 1.2)), rng.uniform(0.2, 0.6)) for _ in range(16)]
+    embers = gravel(rng, [(rng.uniform(0.1, 0.8), rng.uniform(0.1, 1)) for _ in range(60)], (2600, 7000), (0.0006, 0.003))
+    return fit(reverb(mix((0, boom(120, 55, 0.3, 0.07), 0.55), (0, unit(push), 0.8), (0, embers, 0.16), *plops), 0.4, 0.1, damping=0.65, seed=133), 1.0)
+
+
+# --- moments -----------------------------------------------------------------------------------
+
+
+@effect(-20, only="library")
+def window_open(rng):
+    """A window as high as a house flies open: the bolt, the hinges, both wings against the wall, and light."""
+    bolt = mix((0, unit(modal(720, METAL[:6], 0.03, 0.25, rng)), 0.8), (0, tick(rng, 0.006, 3000), 0.8))
+    panes = [(0.62 + rng.uniform(0, 0.12), glass(rng.uniform(1500, 3400), 0.3, rng, 0.05), rng.uniform(0.05, 0.16)) for _ in range(9)]
+    layers = [(0, bolt, 0.5), (0.08, low(creak(rng, 0.55, 14, 48, 0.6), 2600), 0.4), (0.1, whoosh(rng, 0.7, 0.5, (300, 1300, 600), 0.8), 0.45)]
+    layers += [(0.6, boom(140, 62, 0.35, 0.08), 0.8), (0.6, unit(modal(135, WOOD, 0.04, 0.4, rng, attack=0.002)), 0.5), (0.72, boom(120, 58, 0.3, 0.07), 0.45)]
+    layers += [(0.66, shimmer(rng, 1.3, (note("G5"), note("C6"), note("E6")), 0.3, 0.4), 0.22)]
+    return fit(reverb(mix(*layers, *panes), 0.9, 0.18, damping=0.45, seed=134), 2.0)
+
+
+@effect(-19, only="library")
+def stars_on(rng):
+    """One star after another lights up in a painted sky, and the lines between them."""
+    layers = [(0.075 * k, celesta(penta(k, 4), 1.4, rng, 0.55), 0.5 - 0.012 * k) for k in range(16)]
+    layers += [(0.075 * k + 0.03, glass(penta(k + 5, 5), 0.5, rng, 0.12), 0.12) for k in range(0, 16, 2)]
+    layers += [(0.2, shimmer(rng, 2.0, (note("C6"), note("E6"), note("G6"), note("D7")), 0.9, 0.5), 0.3), (1.2, celesta(note("C6"), 1.6, rng, 0.8), 0.5), (1.2, celesta(note("G5"), 1.6, rng, 0.8), 0.35)]
+    return fit(reverb(mix(*layers), 1.3, 0.24, damping=0.3, seed=135), 2.8)
+
+
+@effect(-20, only="library")
+def tip_over(rng):
+    """An inkwell as large as a house loses its balance: it rocks, scrapes, and falls on its side."""
+    seconds = 0.75
+    scrape = band(noise(rng, seconds, -1), curve(seconds, (0, 420), (seconds, 980), shape="exp"), 3.0) * torn(rng, seconds, 38, 1.3) * curve(seconds, (0, 0), (0.5, 0.8), (seconds, 1))
+    bell = modal(330, ((1, 1, 1), (2.32, 0.5, 0.6), (4.25, 0.25, 0.4), (6.6, 0.1, 0.3)), 0.32, 1.5, rng, attack=0.002)
+    layers = [(0, boom(110, 60, 0.25, 0.06), 0.4), (0.02, unit(scrape), 0.4), (0.76, boom(88, 38, 0.8, 0.2), 1.0), (0.76, unit(bell), 0.4), (0.78, unit(low(noise(rng, 0.3, -3), 700) * decay(0.3, 0.05, 0.002)), 0.6), (1.02, unit(bell), 0.12)]
+    return fit(reverb(mix(*layers), 1.0, 0.18, damping=0.6, seed=136), 2.0)
+
+
+@effect(-23, only="library")
+def hik(rng):
+    """Somewhere over there, somebody has drunk too fast."""
+    return fit(reverb(mix((0, low(hiccup(rng, 1.0), 3800), 1.0), (0.13, bubble(620, 0.022, 1.6), 0.3), (0.2, bubble(880, 0.016, 1.4), 0.2)), 0.9, 0.3, damping=0.5, seed=137), 1.0)
+
+
+@effect(-19, only="library")
+def whale(rng):
+    """A letter as large as a whale sings, leaps, and falls back into the sea."""
+    seconds = 1.7
+    t = ticks(seconds)
+    path = curve(seconds, (0, 118), (0.7, 236), (1.2, 205), (seconds, 150), shape="exp") * (1 + 0.012 * np.sin(TAU * 4.6 * t))
+    song = sum(share * sine(k * path, seconds, rng.random()) for k, share in ((1, 1.0), (2, 0.42), (3, 0.2), (5, 0.07)))
+    song *= curve(seconds, (0, 0), (0.35, 1), (1.2, 0.75), (seconds, 0))
+    layers = [(0, unit(song), 0.6), (0.35, unit(low(splash(rng, 0.9, 1.6, 10, 0.2, 0.5), 3200)), 0.4), (1.75, unit(low(splash(rng, 1.5, 2.6, 22, 0.25, 1.0), 3000)), 0.95), (1.75, boom(78, 34, 0.9, 0.24), 0.8)]
+    return fit(reverb(mix(*layers), 1.5, 0.28, damping=0.55, seed=138), 4.0)
+
+
+@effect(-20, only="library")
+def clasp(rng):
+    """The golden clasp of a book jumps open."""
+    snap = mix((0, unit(modal(1320, METAL[:6], 0.05, 0.4, rng)), 0.7), (0, tick(rng, 0.005, 4200), 0.9), (0, boom(230, 120, 0.12, 0.03), 0.6))
+    ring = unit(modal(note("E6"), ((1, 1, 1), (2.76, 0.4, 0.5), (5.4, 0.2, 0.3)), 0.24, 1.2, rng))
+    return fit(reverb(mix((0, snap, 0.6), (0.13, snap, 1.0), (0.13, spring(420, 0.5, 0.1, 17, 0.2), 0.26), (0.14, ring, 0.3), (0.2, sparkle(rng, 0.5, 14, 7, 15, 1.3, 0.08), 0.2)), 0.7, 0.18, damping=0.35, seed=139), 1.4)
+
+
+@effect(-17, only="library")
+def letters_free(rng):
+    """Thousands of letters find out that they are free: a rustle that becomes a wind, then a song."""
+    seconds = 3.6
+    swarm = band(noise(rng, seconds, -1), curve(seconds, (0, 700), (1.4, 2900), (seconds, 5200), shape="exp"), 0.6) * torn(rng, seconds, 34, 1.0)
+    swarm *= curve(seconds, (0, 0), (1.1, 1), (2.4, 0.7), (seconds, 0))
+    layers = [(0, unit(swarm), 0.42), (0, rustle(rng, 3.2, 900, (1900, 9000), (1.4, 1.9)), 0.42)]
+    for k in range(3):
+        layers += [(0.35 + 0.8 * k + 0.052 * i, harp(penta(i + 2 * k, 4), 1.1, rng, 1.0), 0.17 + 0.03 * k) for i in range(12)]
+    layers += [(1.1, choir([note(n) for n in ("C5", "E5", "G5")], 2.3, rng, "a", 0.5, 1.2), 0.3), (1.9, choir([note(n) for n in ("G5", "C6")], 1.7, rng, "a", 0.4, 1.1), 0.22)]
+    layers += [(0.4, sparkle(rng, 2.8, 120, 8, 19, 0.9, 0.12), 0.34), (2.3, celesta(note("C6"), 2.0, rng, 1.0), 0.42), (2.3, celesta(note("E5"), 2.0, rng, 1.0), 0.3)]
+    return fit(reverb(mix(*layers), 1.6, 0.24, damping=0.3, seed=140), 4.8)
+
+
+# --- what strikes in a rhythm ------------------------------------------------------------------
+
+
+@effect(-23, vary=0.06, only="library")
+def drawer(rng):
+    """A drawer as long as a street shoots back into its cupboard."""
+    seconds = 0.2
+    slide = band(noise(rng, seconds, -1.5), curve(seconds, (0, 340), (seconds, 760), shape="exp"), 1.4) * torn(rng, seconds, 45, 1.2) * curve(seconds, (0, 0), (0.06, 0.7), (seconds, 1))
+    bang = mix((0, boom(135, 64, 0.22, 0.05), 0.9), (0, unit(modal(190, WOOD, 0.022, 0.2, rng, attack=0.001)), 0.8), (0.004, crumbs(rng, 9, 0.05, 0.3, METAL[:6], (900, 2600), (0.01, 0.03)), 0.16))
+    return fit(reverb(mix((0, unit(slide), 0.32), (seconds, bang, 1.0)), 0.6, 0.14, damping=0.6, seed=141), 0.75)
+
+
+@effect(-23, vary=0.05, only="library")
+def piston(rng):
+    """Brass goes down on ink: a push, and a sigh when it lets go."""
+    push = mix((0, boom(105, 52, 0.25, 0.06), 0.9), (0, unit(modal(410, METAL[:6], 0.03, 0.25, rng, attack=0.002)), 0.35), (0.02, bubble(260, 0.04, 1.3), 0.5))
+    sigh = breath(rng, 0.4, curve(0.4, (0, 1500), (0.4, 520), shape="exp"), 0.08, 0.1)
+    return fit(reverb(mix((0, push, 1.0), (0.24, sigh, 0.24)), 0.5, 0.14, damping=0.6, seed=142), 0.8)
