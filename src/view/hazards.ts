@@ -41,6 +41,8 @@ export interface HazardHooks {
   wallStyle?(e: Entity): Partial<WallStyle>;
   /** Height of the ground at a place, in path space: there jets from the floor have their source. */
   floorAt?(s: number, x: number): number | null;
+  /** Looks of jets that it draws itself. */
+  ownJets?: ReadonlySet<string>;
 }
 
 export interface HazardContext {
@@ -110,8 +112,19 @@ const PIECES: Readonly<Record<string, readonly [colors: readonly string[], long:
   planks: [['#a8764c', '#8a5c40', '#b98858'], 3], boards: [['#86785c', '#a08a68', '#7b8462'], 3], trunk: [['#8a6a52', '#6a5040'], 2.4], log: [['#8a6a52', '#6a5040'], 2.4], crate: [['#b98858', '#966541'], 2.4], barrel: [['#a8764c', '#7a4e38'], 2.6],
   web: [['#dfe8ff'], 2.2], reeds: [['#94a85c', '#b8ac74'], 4], laundry: [['#f2f0ff', '#ffe2ec', '#d8ecff'], 1.4], facade: [['#e8c9a0', '#b87c70'], 1], brass: [['#c9963c', '#e0b45c'], 1], gate: [['#767c94', '#b8b0c4'], 2.6], cloud: [['#8a7ae0', '#c8b4ff'], 0.8], hull: [['#a83a6a', '#d86a8a', '#d9a441'], 1.4],
   mushroom: [['#ff8ad0', '#f0e0f0'], 1], chimney: [['#b88a74', '#8a6a78'], 1], lampion: [['#ff8a3c', '#ffc04a'], 1.2], thorns: [['#7a5a86', '#ff9ac8'], 2.4], ice: [['#cfeaff', '#ffffff'], 1.6],
+  // In the library: paper tears into flat snippets, ink bursts into round lumps, glass into flakes, wood into splinters.
+  map: [['#f2e6bc', '#dcc998', '#7fb0c0'], 0.06], tome: [['#f4ead0', '#e4d4b0', '#8c2a30'], 0.06], folio: [['#f4ead0', '#e4d4b0', '#2a5a50'], 0.06], pile: [['#f4ead0', '#e4d4b0', '#6a3a7a'], 0.06], flyer: [['#f4ead0', '#e4d4b0', '#8c2a30'], 0.06], tumbler: [['#f4ead0', '#e4d4b0', '#2a4a7c'], 0.06],
+  cabinet: [['#b98858', '#8a5c38', '#e0c080'], 2.4], case: [['#a8764c', '#8c2a30', '#2a4a7c'], 2], ladder: [['#a8764c', '#7a4e38'], 3], gangway: [['#a8764c', '#7a4e38'], 3], plank: [['#a8764c', '#7a4e38'], 3], stand: [['#a8764c', '#7a4e38'], 2.4], drawer: [['#b98858', '#8a5c38'], 2.4], drawer_box: [['#b98858', '#8a5c38'], 2.4],
+  pigeonholes: [['#a8764c', '#7a4e38', '#f0e0c0'], 2.4], press: [['#a8764c', '#c9963c'], 2], piston: [['#a8764c', '#c9963c'], 2], stamp: [['#a8764c', '#8c2a30'], 2], belt: [['#a8764c', '#5a4a48'], 2.4], parcel: [['#c89a68', '#f0e0c0'], 0.06], paperball: [['#f4ead0', '#e4d4b0'], 0.06],
+  waxfall: [['#c8283a', '#ff5a34'], 0.9], waxstick: [['#c8283a', '#8c1426'], 0.9], seal: [['#c8283a', '#8c1426'], 0.9], candle: [['#f4ead0', '#c8283a'], 0.9], jar: [['#9fd0ff', '#ffb0d8', '#ffe0a0'], 0.2], sausages: [['#9fd0ff', '#ffe0a0'], 0.2], blotlet: [['#1a1ca0', '#3428d0', '#5c24b0'], 1],
+  blotter: [['#f4b4b4', '#ffdcd4', '#4038c8'], 0.06], boat: [['#f0e6d0', '#d4c8b0'], 0.06], shaving: [['#f0c890', '#e0584a'], 0.08], inkfall: [['#1a1ca0', '#3428d0', '#5c24b0'], 1], letter: [['#3a48e0', '#8a9aff'], 1],
+  stencil: [['#1ea45a', '#74f0a0'], 0.14], cork: [['#9fd0ff', '#ffb0d8', '#ffe0a0'], 0.2], bottle: [['#9fd0ff', '#ffb0d8', '#ffe0a0'], 0.2], bottleneck: [['#c8283a', '#8c1426'], 0.9], wax: [['#c8283a', '#8c1426'], 0.9],
+  pencil: [['#e8b070', '#d8484a', '#f0c030'], 3], ruler: [['#e8c070', '#c89850'], 3], quill: [['#f4ead8', '#b09878'], 3.4], dart: [['#f4ead8', '#b09878'], 3.4], compass: [['#c8ccd8', '#d8a848'], 1.6], nib: [['#c8ccd8', '#d8a848'], 1.6], nib_up: [['#c8ccd8', '#d8a848'], 1.6], nib_down: [['#c8ccd8', '#d8a848'], 1.6], rocker: [['#9a5a38', '#f4b4b4'], 2],
 };
 const PLAIN_PIECES = [['#a59ac8', '#c8b4a0'], 1.2] as const;
+/** Everything that is cut out of paper falls into snippets. */
+const SNIPPETS = [['#fbf2dc', '#ff8a6c', '#7cc8b4', '#ffd268'], 0.06] as const;
+const PAPER = /^(cut_(moon|star|leaf|bat)|papertree|bloom|mound|cloudlet|bough|garland|washing|scarecrow|stork|hedge|plane|crane|loose|horse|stick|pinwheel|dragon|blackpine|wolf|serpent|rabbit)$/;
 
 export class Hazards {
   readonly group = new THREE.Group();
@@ -139,7 +152,7 @@ export class Hazards {
     const looks = new Set<string>();
     for (const way of flight.ways) {
       this.remember(way.path, way.sections);
-      for (const e of way.entities) if (e.kind === 'jet') looks.add(e.look);
+      for (const e of way.entities) if (e.kind === 'jet' && !c.hooks.ownJets?.has(e.look)) looks.add(e.look);
     }
     this.jets = new JetField(looks, this.cave, gentle);
     this.group.add(this.jets.group, this.signs.mesh);
@@ -323,7 +336,7 @@ export class Hazards {
       if (!thing) return;
       const { e } = thing;
       const now = G.uTime.value;
-      const [colors, long] = PIECES[e.look] ?? PLAIN_PIECES;
+      const [colors, long] = PIECES[e.look] ?? (PAPER.test(e.look) ? SNIPPETS : PLAIN_PIECES);
       flight.path.point(e.s, e.kind === 'beam' || e.kind === 'wall' ? flight.x : e.x, e.kind === 'ball' ? e.y : flight.y, this.p);
       flight.path.frame(e.s, this.frame);
       // Forward with the hero, so that they stay in the picture for a while.
@@ -377,7 +390,7 @@ export class Hazards {
       if (ahead > FAR_VIEW) break;
       if (e.kind === 'dust' || e.kind === 'bug') continue;
       if (e.kind === 'jet') {
-        if (ahead < 210 && ahead > -BEHIND) this.jets.add(e, this.sides.get(`${e.s}|${e.baseX}|${e.baseY}`) ?? 'floor', path, now, t, this.c.hooks.floorAt?.(e.s, e.x) ?? null);
+        if (ahead < 210 && ahead > -BEHIND && !this.c.hooks.ownJets?.has(e.look)) this.jets.add(e, this.sides.get(`${e.s}|${e.baseX}|${e.baseY}`) ?? 'floor', path, now, t, this.c.hooks.floorAt?.(e.s, e.x) ?? null);
         continue;
       }
       if (ahead > (LARGE.has(e.kind) ? FAR_VIEW : VIEW)) continue;

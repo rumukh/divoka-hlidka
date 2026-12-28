@@ -435,11 +435,14 @@ export interface Pieces {
   velocity?: THREE.Vector3;
   spread?: number;
   size?: number;
-  /** Longer than wide by this factor: splinters. */
+  /** Longer than wide by this factor: splinters. Far below 1 they are flat, and thinner than SHEET they flutter down like paper. */
   long?: number;
   radius?: number;
   life?: number;
 }
+
+/** Pieces as thin as this are paper: the air carries them. */
+const SHEET = 0.12;
 
 /** Solid pieces that fly, turn and fall when something bursts. They live in the vertex shader, like the sparks. */
 export class Debris {
@@ -490,10 +493,15 @@ export class Debris {
             vec3 axis = normalize(vec3(aTurn.x - 0.5, aTurn.y - 0.5, fract(aTurn.x * 7.0 + aTurn.y * 3.0) - 0.5) + 1e-3);
             float a = aTurn.z * 6.28 + age * (3.0 + 9.0 * aTurn.y);
             float size = aTone.w * (1.0 - smoothstep(0.6, 1.0, t));
-            vec3 p = turned(position * vec3(1.0, aTurn.w, 1.0) * size, axis, a);
-            vN = turned(normal, axis, a);
+            vec3 q = position * vec3(1.0, aTurn.w, 1.0), n = aTurn.w < 0.5 ? normalize(normal / vec3(1.0, aTurn.w, 1.0)) : normal;
+            float sheet = 1.0 - step(${SHEET.toFixed(2)}, aTurn.w);
+            // A scrap of paper is not even: it curls.
+            q.y += sheet * (0.32 * q.x * q.x - 0.12);
+            vec3 p = turned(q * size, axis, a);
+            vN = turned(n, axis, a);
             p += aFrom.xyz + aFly.xyz * (1.0 - exp(-1.1 * age)) / 1.1;
-            p.y -= 11.0 * age * age;
+            p.y -= mix(11.0, 2.6, sheet) * age * age;
+            p.xz += sheet * min(age, 1.0) * 0.55 * vec2(sin(age * 5.0 + aTurn.z * 40.0), cos(age * 4.2 + aTurn.x * 40.0));
             vW = p; vC = aTone.rgb;
             vec4 m = viewMatrix * vec4(p, 1.0);
             // Nothing may fly right into the camera.

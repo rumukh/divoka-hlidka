@@ -12,8 +12,20 @@ const MATERIAL: Readonly<Record<string, string>> = {
   planks: 'wood', boards: 'wood', trunk: 'wood', log: 'wood', barrel: 'wood', crate: 'wood', cart: 'wood', timber: 'wood', branch: 'wood', mast: 'wood', root: 'wood', reeds: 'wood', gate: 'wood',
   web: 'web', laundry: 'web', cloud: 'web', kite: 'web', balloon: 'web', mushroom: 'web', sack: 'web',
   crystal: 'glass', lampion: 'glass', icicle: 'glass', chandelier: 'glass',
-  case: 'wood', cabinet: 'wood', plank: 'wood', gangway: 'wood', ladder: 'wood',
-  map: 'paper', page: 'paper', flyer: 'paper', tome: 'paper', folio: 'paper', pile: 'paper',
+  case: 'wood', cabinet: 'wood', plank: 'wood', gangway: 'wood', ladder: 'wood', stand: 'wood', drawer: 'wood', drawer_box: 'wood', pigeonholes: 'wood', press: 'wood', piston: 'wood', stamp: 'wood', belt: 'wood',
+  pencil: 'wood', ruler: 'wood', quill: 'wood', dart: 'wood', rocker: 'wood', stencil: 'wood',
+  map: 'paper', flyer: 'paper', tome: 'paper', tumbler: 'paper', folio: 'paper', pile: 'paper', parcel: 'paper', paperball: 'paper', blotter: 'paper', boat: 'paper', shaving: 'paper',
+  cut_moon: 'paper', cut_star: 'paper', cut_leaf: 'paper', cut_bat: 'paper', papertree: 'paper', bloom: 'paper', mound: 'paper', cloudlet: 'paper', bough: 'paper', washing: 'paper', scarecrow: 'paper', stork: 'paper', hedge: 'paper', plane: 'paper',
+  crane: 'paper', loose: 'paper', horse: 'paper', stick: 'paper', pinwheel: 'paper', dragon: 'paper', blackpine: 'paper', wolf: 'paper', serpent: 'paper', rabbit: 'paper',
+  bottle: 'glass', cork: 'glass', jar: 'glass', sausages: 'glass',
+  inkfall: 'ink', blotlet: 'ink', letter: 'ink', wax: 'wax', bottleneck: 'wax', waxfall: 'wax', waxstick: 'wax', seal: 'wax', candle: 'wax',
+};
+/** What bursts softly has no sound of breaking. */
+const BURST: Readonly<Record<string, string>> = { ink: 'splash_l', wax: 'land_wax' };
+/** The sound of something that bursts. */
+export const burst = (look: string): string => {
+  const matter = MATERIAL[look] ?? 'rock';
+  return BURST[matter] ?? `smash_${matter}`;
 };
 /** What falls and how it lands. Everything else that falls is a crystal. */
 const LANDING: Readonly<Record<string, string>> = { tome: 'land_book', stamp: 'stamp', waxdrop: 'land_wax', quill: 'land_point', dart: 'land_point', knife: 'land_point', bottle: 'smash_glass' };
@@ -185,7 +197,7 @@ export class Soundtrack {
         speaker.chat('crash.', 0.7, 9);
         break;
       case 'smash':
-        sound.play(`smash_${MATERIAL[event.look] ?? 'rock'}`, { gain: 0.8 });
+        sound.play(burst(event.look), { gain: 0.8 });
         break;
       case 'near':
         this.at('near', this.things.get(event.id), 0.6);

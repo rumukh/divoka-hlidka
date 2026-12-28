@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Soundtrack } from '../../src/app/soundtrack';
+import { burst, Soundtrack } from '../../src/app/soundtrack';
 import type { Speaker } from '../../src/app/speaker';
 import type { Sound } from '../../src/audio/sound';
 import { FixedTasks } from '../../src/dev/fixed-tasks';
 import { Flight, STEP } from '../../src/game/flight';
+import { LEVELS } from '../../src/game/levels';
 import { placeAt } from '../../src/game/obstacles';
 import { NO_INPUT, type LevelDef, type Spawn } from '../../src/game/types';
 
@@ -51,6 +52,18 @@ describe('things that strike in a rhythm', () => {
     const count = heard.filter(({ id }) => id === 'stamp').length;
     for (let i = 0; i < 6 / STEP; i++) step();
     expect(heard.filter(({ id }) => id === 'stamp')).toHaveLength(count);
+  });
+});
+
+describe('things that burst', () => {
+  it('sound like what they are made of: whoever bumps into a wall of the library hears no stones', () => {
+    for (const id of ['books', 'ink', 'paper', 'blot'] as const) {
+      const { sections, secrets = [] } = LEVELS[id];
+      const walls = [...sections, ...secrets.flatMap((secret) => secret.sections)].flatMap(({ spawn = [] }) => spawn).filter((thing) => thing.kind === 'wall');
+      expect(walls.length, id).toBeGreaterThan(0);
+      for (const { look = '' } of walls) expect(burst(look), `${id}: ${look}`).not.toBe('smash_rock');
+    }
+    expect(burst('facade')).toBe('smash_rock');
   });
 });
 
