@@ -9,18 +9,19 @@ const aside = (at: number, count: number, gap: number, x: number, y = 0, first =
 
 /**
  * A pair of scissors as wide as the way. Their screw is outside of it, 15 units from the middle, and the blades
- * open like a mouth: narrow beside the screw, wide at the points. Each blade is four posts that move as far as
- * the steel does there. `side`: where the screw is, +1 = right.
+ * open like a mouth: narrow beside the screw, wide at the points. Each blade is eight posts that move as far as
+ * the steel does there. Nobody can wait in flight, so near the points there is always room to get through.
+ * `side`: where the screw is, +1 = right.
  */
-export const SHEARS = { screw: 15, slope: 0.15, open: 0.18, xs: [-7.8, -2.6, 2.6, 7.8] } as const;
+export const SHEARS = { screw: 15, slope: 0.165, open: 0.1, xs: [-9.1, -6.5, -3.9, -1.3, 1.3, 3.9, 6.5, 9.1] } as const;
 function shears(at: number, side: 1 | -1, phase: number, period = 3.4): Spawn[] {
   return [
     ...SHEARS.xs.flatMap((x): Spawn[] => {
       const d = Math.abs(x - side * SHEARS.screw);
       const move = (k: number): Motion => ({ y: k * d * SHEARS.open, period, phase });
       return [
-        { kind: 'post', at, x, radius: 2.6, top: -d * SHEARS.slope, look: 'scissors', move: move(-1) },
-        { kind: 'post', at, x, radius: 2.6, bottom: d * SHEARS.slope, look: 'scissors', move: move(1) },
+        { kind: 'post', at, x, radius: 1.3, top: -d * SHEARS.slope, look: 'scissors', move: move(-1) },
+        { kind: 'post', at, x, radius: 1.3, bottom: d * SHEARS.slope, look: 'scissors', move: move(1) },
       ];
     }),
     ...trail([[at - 14, -side * 4.6, 0], [at + 14, -side * 4.6, 0]]),
@@ -31,7 +32,7 @@ function shears(at: number, side: 1 | -1, phase: number, period = 3.4): Spawn[] 
 const hedges = (at: number, phase: number, period = 4.4): Spawn[] => [-1, 1].flatMap((side) => [5.8, 9.6].map((x): Spawn => ({ kind: 'post', at, x: side * x, radius: 2, look: 'hedge', move: { x: side * 2.4, period, phase } })));
 
 /** A figure that slides to and fro in a slit of the page. */
-const slider = (at: number, look: string, far: number, phase: number, period = 4.4, x = 0): Spawn => ({ kind: 'post', at, x, radius: 1.8, top: 2.2, look, move: { x: far, period, phase } });
+const slider = (at: number, look: string, far: number, phase: number, period = 4.4, x = 0): Spawn => ({ kind: 'post', at, x, radius: look === 'stork' ? 1.45 : 1.8, top: 2.2, look, move: { x: far, period, phase } });
 
 /** Three hills that jump up side by side: over them. Three clouds that come down: under them. */
 const hills = (at: number, top = -0.8): Spawn[] => [-6.8, 0, 6.8].map((x): Spawn => ({ kind: 'post', at, x, radius: 3.4, top, look: 'mound' }));
@@ -39,7 +40,7 @@ const clouds = (at: number, bottom = 0.8): Spawn[] => [-6.8, 0, 6.8].map((x): Sp
 
 /** The jaws of a wolf that snap from one side. They do not reach to the other one. */
 function wolf(at: number, side: 1 | -1, phase: number, period = 3.4): Spawn[] {
-  const reach = side < 0 ? { right: 2.6 } : { left: -2.6 };
+  const reach = side < 0 ? { right: 3 } : { left: -3 };
   return [1, -1].map((k): Spawn => ({ kind: 'beam', at, y: k * 2.5, radius: 1.4, look: 'wolf', ...reach, move: { y: k * 1.9, period, phase } }));
 }
 
@@ -54,7 +55,7 @@ function serpent(at: number, side: 1 | -1, y: number): Spawn[] {
 
 /** A pinwheel on a stick. */
 const pinwheel = (at: number, x: number, o: { y?: number; long?: number; speed?: number; phase?: number } = {}): Spawn[] => {
-  const { y = 0, long = 5.2, speed = 0.14, phase = 0 } = o;
+  const { y = 0, long = 5.4, speed = 0.18, phase = 0 } = o;
   return [
     { kind: 'rotor', at, x, y, arms: 4, long, radius: 0.8, speed, look: 'pinwheel', phase },
     { kind: 'post', at: at + 0.6, x, radius: 0.5, top: y - 0.6, look: 'stick' },
@@ -62,7 +63,7 @@ const pinwheel = (at: number, x: number, o: { y?: number; long?: number; speed?:
 };
 
 /** Figures that are cut out of a page as large as the world. What one can fly through is made of rounds, the scissors go around them. */
-const FIGURES: Readonly<Record<string, readonly Hole[]>> = {
+export const FIGURES: Readonly<Record<string, readonly Hole[]>> = {
   cut_moon: [hole(-3.1, 0, 2.1, 2.5, true), hole(-2, 3, 2.1, 1.7, true), hole(-2, -3, 2.1, 1.7, true)],
   cut_star: [hole(0, 0, 2.9, 2.7, true)],
   cut_leaf: [hole(0, 0, 2.5, 4.2, true)],
@@ -80,7 +81,7 @@ function pages(list: readonly Turning[]): Spawn[] {
     })),
   ];
 }
-/** A moment before each of them: when it begins to rise. */
+/** A moment before each of them: when it rises most quickly. */
 const turning = (list: readonly Turning[], before: number): { at: number; cue: string }[] => list.map(([at]) => ({ at: Math.max(2, at - before), cue: 'turn' }));
 
 const GREAT: readonly Turning[] = [[200, 'cut_moon', 2.4], [248, 'cut_star', -2.4], [296, 'cut_leaf', 2.6], [344, 'cut_bat', 0]];
@@ -94,17 +95,17 @@ export const PAPER: LevelDef = {
   name: { cs: 'Papírový les', en: 'The Paper Forest' },
   motto: { cs: 'Rozevře se, až kolem poletíš.', en: 'It unfolds as you fly by.' },
   music: 'paper',
-  par: 18000,
-  swift: 999,
+  par: 23850,
+  swift: 254,
   ambience: 'amb_paper',
   skills: ['spell.second', 'grammar.kinds', 'words.family', 'read.facts', 'read.whole'],
-  start: { x: 0, y: 24, z: 0 },
+  start: { x: 0, y: 94, z: 0 },
   sections: [
     // From the shore of the sea of ink up to a closed book. Its clasp springs open.
     action(
       'shore',
       240,
-      { width: 11, height: 6, rise: 30, say: 'paper.start', cues: [{ at: 136, cue: 'clasp' }, { at: 146, cue: 'open' }] },
+      { width: 11, height: 6, rise: -40, say: 'paper.start', cues: [{ at: 136, cue: 'clasp' }, { at: 148, cue: 'open' }] },
       rings([[46, 0, 0], [94, -4, 1], [142, 4, 0]]),
       bugs('vee', 70, 7, -2, 0.6, 2.2),
       bugs('circle', 118, 6, 0, 0.6, 2.2),
@@ -115,7 +116,7 @@ export const PAPER: LevelDef = {
     action(
       'cover',
       330,
-      { width: 11, height: 6.2, rise: 0, lines: [{ at: 74, line: 'paper.open' }], cues: [{ at: 70, cue: 'unfold' }, { at: 112, cue: 'unfold' }, { at: 156, cue: 'land' }] },
+      { width: 11, height: 6.2, rise: 0, lines: [{ at: 74, line: 'paper.open' }], cues: [{ at: 58, cue: 'land' }, { at: 72, cue: 'unfold' }, { at: 100, cue: 'unfold' }, { at: 126, cue: 'unfold' }] },
       rings([[24, 0, 0]]),
       bugs('vee', 48, 9, 0, 0.6, 2.2),
       helix(66, 18, 3.6),
@@ -135,12 +136,12 @@ export const PAPER: LevelDef = {
       390,
       { width: 11, height: 6.2, rise: 0, turn: -44, speed: 1.02, say: 'paper.meadow' },
       bugs('circle', 44, 6, 0, 0.4, 2.2),
-      slalom(70, 4, 36, { look: 'bloom', radius: 1.8, top: 2.8, x: 3, lane: 4.3 }),
+      slalom(70, 4, 37, { look: 'bloom', radius: 1.7, top: 2.8, x: 3, lane: 4.3 }),
       trail([[36, 0, 0], [70, -4.3, 0]]),
       bugs('line', 88, 3, 0, 0.6, 2.3),
-      bugs('line', 124, 3, 0, 0.6, 2.3),
-      bugs('line', 160, 3, 0, 0.6, 2.3),
-      trail([[178, 4.3, 0], [206, 0, 0]]),
+      bugs('line', 125, 3, 0, 0.6, 2.3),
+      bugs('line', 162, 3, 0, 0.6, 2.3),
+      trail([[185, 4.3, 0], [212, 0, 0]]),
       gem(204, 7.8, 3.8),
       bugs('vee', 208, 7, 0, 0.6, 2.2),
       hills(248),
@@ -171,9 +172,9 @@ export const PAPER: LevelDef = {
       trail([[350, 0, -3], [380, 0, 0]]),
       // Two that stand side by side, and one in the middle.
       [-5.4, 5.4].map((x): Spawn => ({ kind: 'post', at: 388, x, radius: 1.8, look: 'papertree' })),
-      { kind: 'post', at: 422, x: 0, radius: 1.8, look: 'papertree' },
-      trail([[380, 0, 0], [394, 0, 0], [422, -4.4, 0], [438, -2, 0]]),
-      bugs('snake', 392, 8, 0, 0.6, 3.6),
+      { kind: 'post', at: 427, x: 0.6, radius: 1.8, look: 'papertree' },
+      trail([[380, 0, 0], [392, 0, 0], [424, -4.4, 0], [438, -3, 0]]),
+      bugs('snake', 398, 7, -3.6, 0.6, 2.6),
     ),
     task('woods', TASKS[1]),
 
@@ -193,25 +194,25 @@ export const PAPER: LevelDef = {
       bugs('line', 153, 3, 0, 0, 2.2),
       trail([[190, 4.6, 0], [222, 0, 0]]),
       bugs('vee', 214, 7, 0, 0.6, 2.2),
-      rain(256, [2.8, -2.8, 0.2], 40, { look: 'knife', radius: 1.5, top: 2.2, lane: 4.4 }),
+      rain(256, [2.8, -2.8, 2.6], 40, { look: 'knife', radius: 1.5, top: 2.2, lane: 4.4 }),
       trail([[222, 0, 0], [256, -1.6, 0]]),
       bugs('line', 276, 3, 0, 0.4, 2.3),
-      bugs('line', 316, 3, 1, 0.4, 2.3),
-      trail([[336, 4.2, 0], [364, 0, 0]]),
+      bugs('line', 316, 3, 0, 0.4, 2.3),
+      trail([[336, -1.8, 0], [364, 0, 0]]),
       bugs('line', 366, 3, 0, 1.4, 4.4, { gun: true }),
       bugs('line', 392, 4, 0, -0.4, 2.6, { armored: true }),
       trail([[364, 0, 0], [394, 0, 2.6], [420, 0, 0]]),
       door(424, 7.2, 2.6),
-      bars(456, 3, 42, { look: 'garland', radius: 1.2, y: 1.7, lane: 3.1, move: { y: 0.6, period: 4 } }),
+      bars(456, 3, 47, { look: 'garland', radius: 1.2, y: 1.7, lane: 3.1, move: { y: 1, period: 3.6 } }),
       trail([[420, 0, 0], [456, 0, -3.1]]),
-      bugs('line', 477, 3, 0, 0, 2.4),
-      bugs('line', 519, 3, 0, 0, 2.4),
-      trail([[540, 0, -3.1], [566, 0, 0]]),
+      bugs('line', 480, 3, 0, 0, 2.4),
+      bugs('line', 527, 3, 0, 0, 2.4),
+      trail([[554, 0, -3.1], [576, 0, 0]]),
       gem(568, -8, -4, true),
-      bugs('snake', 556, 9, 0, 0.4, 4),
+      bugs('snake', 562, 8, 0, 0.4, 4),
       shears(612, 1, 0.1, 3.2),
       shears(656, -1, 0.55, 3.2),
-      trail([[566, 0, 0], [598, -4.6, 0]]),
+      trail([[576, 0, 0], [598, -4.6, 0]]),
       trail([[626, -4.6, 0], [642, 4.6, 0]]),
       { kind: 'fall', at: 700, x: -3, radius: 1.5, top: 2.2, look: 'knife' },
       trail([[670, 4.6, 0], [700, 2.4, 0], [736, 0, 0]]),
@@ -234,14 +235,14 @@ export const PAPER: LevelDef = {
       bugs('line', 93, 3, 0, 1, 2.3),
       bugs('line', 135, 3, 0, 1, 2.3),
       bugs('circle', 188, 6, 0, 0.4, 2.2),
-      bars(222, 3, 42, { look: 'washing', radius: 1.3, y: 1.9, lane: 3.1, first: -1 }),
+      bars(222, 3, 48, { look: 'washing', radius: 1.3, y: 1.9, lane: 3.2, first: -1 }),
       trail([[186, 0, 0], [222, 0, 3.1]]),
-      bugs('line', 243, 3, 0, 0, 2.4),
-      bugs('line', 285, 3, 0, 0, 2.4),
-      trail([[306, 0, 3.1], [334, 0, 0]]),
+      bugs('line', 246, 3, 0, 0, 2.4),
+      bugs('line', 294, 3, 0, 0, 2.4),
+      trail([[322, 0, 3.2], [344, 0, 0]]),
       [358, 402, 446].flatMap((at, i) => hedges(at, i * 0.34)),
-      trail([[334, 0, 0], [470, 0, 0]]),
-      bugs('vee', 326, 7, 0, 0.6, 2.2),
+      trail([[344, 0, 0], [470, 0, 0]]),
+      bugs('vee', 334, 7, 0, 0.6, 2.2),
       bugs('line', 380, 3, 0, 0, 1.9),
       bugs('line', 424, 3, 0, 0, 1.9),
       slider(500, 'stork', 4.6, 0.2, 4),
@@ -271,15 +272,14 @@ export const PAPER: LevelDef = {
       bugs('line', 196, 3, 0, 0, 2),
       bugs('line', 238, 3, 2, 1, 2),
       bugs('snake', 268, 9, 0, 0.6, 4.2),
-      gem(322, -7.8, 4),
-      crossing(352, 4, 42, { look: 'crane', radius: 2, y: [0, -1.4, 1, -0.4], wide: 18, time: 4.6, high: 1.6, ahead: 62 }),
-      trail([[292, 0, 0], [326, 0, 0], ...aside(352, 4, 42, 4), [506, 0, 0]]),
-      bugs('line', 373, 3, 0, 0, 2.3),
-      bugs('circle', 415, 6, 0, 0.2, 2.1),
-      bugs('line', 457, 3, 0, 0, 2.3),
-      bugs('vee', 502, 7, 0, 0.6, 2.2),
-      hoops([[546, 0, 0], [592, 0, 0], [638, 0, 0]], { look: 'dragon', radius: 4, thick: 0.8, move: { x: 2.8, y: 0.8, period: 5 } }),
-      trail([[506, 0, 0], [660, 0, 0]]),
+      crossing(352, 4, 46, { look: 'crane', radius: 2, y: [0, -1.4, 1, -0.4], wide: 18, time: 4.6, high: 1.6, ahead: 62 }),
+      trail([[292, 0, 0], [326, 0, 0], ...aside(352, 4, 46, 4), [514, 0, 0]]),
+      bugs('line', 375, 3, 0, 0, 2.3),
+      bugs('circle', 421, 6, 0, 0.2, 2.1),
+      bugs('line', 467, 3, 0, 0, 2.3),
+      bugs('vee', 512, 7, 0, 0.6, 2.2),
+      hoops([[546, 0, 0], [592, 0, 0], [638, 0, 0]], { look: 'dragon', radius: 4, thick: 0.8, move: { x: 2.2, y: 0.8, period: 5 } }),
+      trail([[514, 0, 0], [660, 0, 0]]),
       bugs('circle', 569, 6, 0, 0, 2),
       bugs('circle', 615, 6, 0, 0, 2),
       bugs('snake', 662, 9, 0, 0.4, 4),
@@ -291,7 +291,7 @@ export const PAPER: LevelDef = {
     action(
       'turn',
       400,
-      { width: 11, height: 6.2, rise: 0, lines: [{ at: 38, line: 'paper.turn' }, { at: 354, line: 'paper.turn2' }], cues: turning(GREAT, 160) },
+      { width: 11, height: 6.2, rise: 0, lines: [{ at: 38, line: 'paper.turn' }, { at: 354, line: 'paper.turn2' }], cues: turning(GREAT, 118) },
       rings([[44, 0, 0], [96, 0, 0]]),
       bugs('vee', 68, 9, 0, 0.6, 2.2),
       bugs('circle', 122, 7, 0, 0.2, 2.3),
@@ -310,8 +310,8 @@ export const PAPER: LevelDef = {
       { width: 11.2, height: 6.4, rise: 0, turn: 46, speed: 1.03, lines: [{ at: 34, line: 'paper.mills' }] },
       rings([[24, 0, 0]]),
       pinwheel(70, -3.8, { phase: 0.05 }),
-      pinwheel(114, 3.8, { speed: -0.14, phase: 0.2 }),
-      pinwheel(158, -3.6, { speed: 0.17, phase: 0.4 }),
+      pinwheel(114, 3.8, { speed: -0.18, phase: 0.2 }),
+      pinwheel(158, -3.6, { speed: 0.2, phase: 0.4 }),
       trail([[30, 0, 0], [62, 5.6, 0], [78, 5.6, 0], [106, -5.6, 0], [122, -5.6, 0], [150, 5.6, 0], [166, 5.6, 0], [190, 0, 0]]),
       bugs('line', 92, 3, 0, 0, 2.4),
       bugs('line', 136, 3, 0, 0, 2.4),
@@ -320,7 +320,7 @@ export const PAPER: LevelDef = {
       trail([[190, 0, 0], [282, 0, 0]]),
       bugs('line', 239, 3, 0, 0, 1.9),
       bugs('circle', 284, 6, 0, 0.2, 2.1),
-      hoops([[316, 0, 0], [360, 0, 0]], { look: 'lampions', radius: 4, thick: 0.75, move: { x: 2.8, period: 4.4 } }),
+      hoops([[316, 0, 0], [360, 0, 0]], { look: 'lampions', radius: 3.8, thick: 0.75, move: { x: 3, period: 4.2 } }),
       trail([[282, 0, 0], [376, 0, 0]]),
       bugs('circle', 338, 6, 0, 0, 2),
       [408, 446, 484].map((at, i): Spawn => ({ kind: 'post', at, x: 0, radius: 1.8, bottom: -2.4, look: 'horse', move: { x: 5, period: 4.8, phase: i * 0.36 } })),
@@ -343,27 +343,27 @@ export const PAPER: LevelDef = {
       bugs('line', 136, 3, 0, 0.6, 2.3),
       trail([[156, -4.2, 0], [184, 0, 0]]),
       bugs('vee', 182, 7, 0, 0.6, 2.2),
-      wolf(222, -1, 0),
-      wolf(266, 1, 0.4),
-      wolf(310, -1, 0.75),
-      trail([[184, 0, 0], [208, 5.4, 0], [236, 5.4, 0], [252, -5.4, 0], [280, -5.4, 0], [296, 5.4, 0], [324, 5.4, 0], [346, 0, 0]]),
-      bugs('line', 244, 3, 0, 0, 2.2),
-      bugs('line', 288, 3, 0, 0, 2.2),
-      serpent(382, 1, -0.6),
-      serpent(436, -1, 0.6),
-      trail([[346, 0, 0], [370, 0, 4.4], [446, 0, 4.6], [470, 0, 0]]),
-      bugs('line', 352, 4, 0, 0.6, 2.4),
-      bugs('line', 409, 3, 0, 2.6, 2.4),
+      wolf(218, -1, 0),
+      wolf(272, 1, 0.4),
+      wolf(326, -1, 0.75),
+      trail([[184, 0, 0], [206, 5.4, 0], [226, 5.4, 0], [260, -5.4, 0], [280, -5.4, 0], [314, 5.4, 0], [334, 5.4, 0], [354, 0, 0]]),
+      bugs('line', 245, 3, 0, 0, 2.2),
+      bugs('line', 299, 3, 0, 0, 2.2),
+      serpent(390, 1, -0.6),
+      serpent(440, -1, 0.6),
+      trail([[354, 0, 0], [378, 0, 4.4], [450, 0, 4.6], [472, 0, 0]]),
+      bugs('line', 358, 4, 0, 0.6, 2.4),
+      bugs('line', 415, 3, 0, 2.6, 2.4),
       bugs('snake', 456, 9, 0, 0.4, 4),
       crossing(512, 3, 42, { look: 'rabbit', radius: 2.4, y: -4.6, wide: 16, time: 3.6, high: 7.4, ahead: 58 }),
-      trail([[470, 0, 0], [504, 0, 0], [512, 4.6, 0], [554, -4.6, 0], [596, 4.6, 0], [624, 0, 0]]),
+      trail([[472, 0, 0], [504, 0, 0], [512, 4.6, 0], [554, -4.6, 0], [596, 4.6, 0], [624, 0, 0]]),
       gem(574, 0, 5.4),
       bugs('line', 533, 3, 0, 0, 2.3),
       bugs('line', 575, 3, 0, 0, 2.3, { armored: true }),
-      wolf(654, -1, 0.2, 3.2),
-      wolf(694, 1, 0.6, 3.2),
-      trail([[624, 0, 0], [642, 5.4, 0], [666, 5.4, 0], [682, -5.4, 0], [706, -5.4, 0], [732, 0, 0]]),
-      bugs('line', 674, 3, 0, 0, 2.2),
+      wolf(650, -1, 0.2, 3.2),
+      wolf(704, 1, 0.6, 3.2),
+      trail([[624, 0, 0], [640, 5.4, 0], [658, 5.4, 0], [692, -5.4, 0], [712, -5.4, 0], [734, 0, 0]]),
+      bugs('line', 677, 3, 0, 0, 2.2),
       bugs('circle', 722, 6, 0, 0.2, 2.2),
     ),
     task('night', TASKS[7]),
@@ -398,7 +398,7 @@ export const PAPER: LevelDef = {
     action(
       'blank',
       480,
-      { width: 12, height: 6.8, rise: 0, lines: [{ at: 210, line: 'paper.end' }], cues: [...turning(LAST, 160), { at: 200, cue: 'blot' }] },
+      { width: 12, height: 6.8, rise: 0, lines: [{ at: 210, line: 'paper.end' }], cues: [...turning(LAST, 118), { at: 212, cue: 'blot' }] },
       rings([[48, 0, 0], [104, 0, 0]]),
       bugs('vee', 74, 9, 0, 0.6, 2.2),
       bugs('circle', 132, 7, 0, 0.2, 2.3),

@@ -42,8 +42,13 @@ export class LampMap {
     this.sum = new Float32Array(this.wide * this.deep * 3);
     this.texture = new THREE.DataTexture(new Uint16Array(this.wide * this.deep * 4), this.wide, this.deep, THREE.RGBAFormat, THREE.HalfFloatType);
     this.texture.minFilter = this.texture.magFilter = THREE.LinearFilter;
+  }
+
+  /** From now on all papers take their light from this map. `dx`, `dz`: how far its land has been moved. */
+  use(dx = 0, dz = 0): void {
+    const { cell, wide, deep } = this;
     PAPER.uLamps.value = this.texture;
-    PAPER.uLampBox.value.set(minX, minZ, 1 / (this.wide * cell), 1 / (this.deep * cell));
+    PAPER.uLampBox.value.set(this.minX + dx, this.minZ + dz, 1 / (wide * cell), 1 / (deep * cell));
   }
 
   add(x: number, z: number, radius: number, color: THREE.Color): void {
@@ -85,8 +90,8 @@ export const PAPER = {
   uLampBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   /** Direction of flight on the ground. */
   uAhead: { value: new THREE.Vector2(0, -1) },
-  /** So far ahead of the hero the world ends, because the next page has not been turned yet. */
-  uEnd: { value: 1e5 },
+  /** So far ahead of the hero the world ends, because the next page has not been turned yet; and so far ahead things have risen. */
+  uEnd: { value: new THREE.Vector2(1e5, 1e5) },
   /** How far from a sheet its light is looked up, how quickly it fades upwards, how sharply front and back are told apart. */
   uReach: { value: new THREE.Vector3(3.4, 0.062, 2.1) },
   /** Wind that makes the papers tremble: strength, and towards which side. */
@@ -95,10 +100,17 @@ export const PAPER = {
 
 // ------------------------------------------------------------------------------ the shader
 
+/**
+ * Where a place of the world is in the picture. The way is thousands of units long; so far from the origin the usual
+ * product of matrices loses so many digits that sheets which lie close together run into one another.
+ */
+export const GLSL_SEEN = /* glsl */ `
+vec4 seen(vec3 w) { return projectionMatrix * vec4(mat3(viewMatrix) * (w - cameraPosition), 1.0); }
+`;
+
 const GLSL_FOLD = /* glsl */ `
 uniform vec4 uRise;
-uniform vec2 uAhead, uGust;
-uniform float uEnd;
+uniform vec2 uAhead, uGust, uEnd;
 /** From 0 to 1 with a little too much in between, as paper does it. */
 float pop(float t) {
   if (t <= 0.0) return 0.0;
@@ -114,7 +126,8 @@ float openness(vec3 root, float seed) {
   #else
     vec2 off = root.xz - uHeroPos.xz;
     float ahead = dot(off, uAhead), aside = abs(dot(off, vec2(-uAhead.y, uAhead.x)));
-    return (uRise.x + aside * uRise.z - seed * uRise.w - ahead) / uRise.y;
+    // Behind the edge up to which the book is open, things have only just begun to rise.
+    return min((uRise.x + aside * uRise.z - seed * uRise.w - ahead) / uRise.y, (uEnd.y - ahead) / 34.0);
   #endif
 }
 void turnX(inout vec3 p, inout vec3 n, float a) {
@@ -168,6 +181,7 @@ varying vec2 vT;
 varying vec4 vS;
 varying float vH;
 ${GLSL_FOLD}
+${GLSL_SEEN}
 void main() {
   #ifdef USE_INSTANCING
     mat4 place = modelMatrix * instanceMatrix;
@@ -202,16 +216,21 @@ void main() {
   #endif
   vW = w.xyz;
   vN = normalize(mat3(place) * n);
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = seen(w.xyz);
   // What lies under a page that has not been turned yet is not there.
-  if (aSheet.z < 2.5 && dot(root.xz - uHeroPos.xz, uAhead) > uEnd) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  #ifndef FREE
+  if (aSheet.z < 2.5 && dot(root.xz - uHeroPos.xz, uAhead) > uEnd.x) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  #endif
 }`;
 
-const GLSL_PAPER = /* glsl */ `
+/** How light falls on paper and through it. */
+export const GLSL_PAPER = /* glsl */ `
 uniform sampler2D uLamps;
 uniform vec4 uLampBox;
 uniform vec3 uReach;
-vec3 lampsAt(vec2 p) { return texture2D(uLamps, (p - uLampBox.xy) * uLampBox.zw).rgb; }
+/** Where many lamps stand together it gets warmer, but never glaring. */
+vec3 mild(vec3 c, float k) { return c / (1.0 + k * max(c.r, max(c.g, c.b))); }
+vec3 lampsAt(vec2 p) { return mild(texture2D(uLamps, (p - uLampBox.xy) * uLampBox.zw).rgb, 0.7) * 1.35; }
 /** h: height above the page. thin: 1 = tissue paper. */
 vec3 paperLight(vec3 color, vec3 p, vec3 N, float h, float thin, float glow) {
   float m = dot(N, uMoonDir);
@@ -223,9 +242,9 @@ vec3 paperLight(vec3 color, vec3 p, vec3 N, float h, float thin, float glow) {
   float side = clamp(0.5 + uReach.z * (la - lb) / (la + lb + 0.04), 0.0, 1.0);
   float fall = exp(-h * uReach.y);
   front += a * fall * (0.2 + 1.6 * side);
-  back += b * fall * (2.0 - 1.4 * side);
+  back += b * fall * (1.7 - 1.2 * side);
   // Light that has come through has the colour of the paper twice.
-  return color * front + color * (0.25 + 1.3 * color) * back * thin + color * glow;
+  return color * front + mild(color * (0.25 + 1.3 * color) * back * thin, 0.75) + color * glow;
 }
 `;
 
@@ -238,8 +257,12 @@ ${GLSL_SHARED}
 ${GLSL_ATMOSPHERE}
 ${GLSL_PAPER}
 uniform sampler2DArray uPrints;
-uniform vec2 uAhead;
-uniform float uEnd;
+uniform vec2 uAhead, uEnd;
+#ifdef PICTURE
+/** A large drawing instead of a print that repeats, and its size in units. */
+uniform sampler2D uPicture;
+uniform vec2 uWide;
+#endif
 void main() {
   #ifdef SHADE
     vec3 ray = vW - cameraPosition;
@@ -253,22 +276,34 @@ void main() {
   if (dot(N, cameraPosition - vW) < 0.0) N = -N;
   vec3 color = vC;
   float kind = vS.z;
-  if (kind > 2.5 && dot(vW.xz - uHeroPos.xz, uAhead) > uEnd) discard;
+  vec2 grain = vT;
+  #ifdef PICTURE
+    if (kind < 0.5) {
+      vec4 drawn = texture2D(uPicture, vT);
+      if (drawn.a < 0.5) discard;
+      color *= drawn.rgb;
+      grain *= uWide;
+    }
+  #endif
+  if (kind > 2.5 && dot(vW.xz - uHeroPos.xz, uAhead) > uEnd.x) discard;
+  #ifndef PICTURE
   if (kind < 0.5 || kind > 2.5) {
     // Printed: the number of the print, and behind the point how strong it is.
     float much = fract(vS.x) * 2.04;
     vec4 ink = texture(uPrints, vec3(vT / ${REPEAT.toFixed(1)}, floor(vS.x)));
     color *= mix(vec3(1.0), ink.rgb * 1.99, much);
     color = mix(color, vec3(0.86, 0.82, 0.74), ink.a * much);
-  } else if (kind > 1.5) {
+  } else
+  #endif
+  if (kind > 1.5 && kind < 2.5) {
     // The edge of corrugated board: two smooth papers and a wavy one between them.
     float wave = abs(vT.y - 0.66 * sin(vT.x * 7.0));
     float ply = max(smoothstep(0.32, 0.2, wave), smoothstep(0.76, 0.86, abs(vT.y)));
     color *= mix(0.22, 1.12, ply);
   }
-  vec4 rough = texture2D(uNoise, vT * 0.31), fine = texture2D(uNoise, vT * 1.73 + 0.37);
+  vec4 rough = texture2D(uNoise, grain * 0.31), fine = texture2D(uNoise, grain * 1.73 + 0.37);
   // Fibres: short light and dark hairs in the paper.
-  float hair = smoothstep(0.6, 0.72, texture2D(uNoise, vec2(vT.x * 0.9 + vT.y * 0.4, vT.y * 0.11 - vT.x * 0.07)).g);
+  float hair = smoothstep(0.6, 0.72, texture2D(uNoise, vec2(grain.x * 0.9 + grain.y * 0.4, grain.y * 0.11 - grain.x * 0.07)).g);
   color *= 0.87 + 0.17 * rough.g + 0.1 * fine.g + 0.05 * hair;
   if (kind > 2.5) {
     // The page has been folded across the way, again and again.
@@ -295,9 +330,12 @@ const KINDS = {
   hit: { rise: [168, 52, 0, 6] },
   /** Worlds that come and go in a few seconds. */
   quick: { rise: [92, 38, 0.25, 14] },
-  /** Hangs from above and comes down. */
+  /** Hangs from above and comes down; the second kind is in the way. */
   hung: { rise: [140, 60, 0.3, 26], defines: { HANG: 1 } },
+  drop: { rise: [168, 52, 0, 6], defines: { HANG: 1 } },
   still: { rise: [0, 1, 0, 0], defines: { STILL: 1 } },
+  /** Belongs to the book itself: it is there although no page has been turned yet. */
+  book: { rise: [0, 1, 0, 0], defines: { STILL: 1, FREE: 1 } },
   wing: { rise: [0, 1, 0, 0], defines: { STILL: 1, FLAP: 1 } },
 } as const satisfies Record<string, { rise: readonly [number, number, number, number]; defines?: Record<string, number> }>;
 export type Kind = keyof typeof KINDS;
@@ -324,6 +362,16 @@ export function paper(kind: Kind, shade = false): THREE.ShaderMaterial {
   }
   material.needsUpdate = true;
   return material;
+}
+
+/** Paper with a large drawing of its own, `wide` x `tall` units. Its texture coordinates go from 0 to 1. */
+export function pictured(kind: Kind, drawing: THREE.Texture, wide: number, tall: number): THREE.ShaderMaterial {
+  const like = paper(kind);
+  return new THREE.ShaderMaterial({
+    name: 'picture', vertexShader: like.vertexShader, fragmentShader: like.fragmentShader, side: THREE.DoubleSide,
+    defines: { ...(like.defines as Record<string, number>), PICTURE: 1 },
+    uniforms: { ...like.uniforms, uPicture: { value: drawing }, uWide: { value: new THREE.Vector2(wide, tall) } },
+  });
 }
 
 /** All kinds at once, so that they are compiled before the flight begins. */
@@ -374,7 +422,7 @@ const area = (line: Line): number => line.reduce((sum, [x, y], i) => { const [p,
 const wound = (line: Line, left: boolean): Line => (area(line) > 0 === left ? line : [...line].reverse());
 
 /** Leaves out places that hardly change the shape. */
-export function plainer(line: Line, off: number): Place[] {
+function plainer(line: Line, off: number): Place[] {
   if (line.length < 8) return [...line];
   const keep = new Uint8Array(line.length);
   const walk = (from: number, to: number): void => {
@@ -606,6 +654,19 @@ export class Cutter {
     return this;
   }
 
+  /** Cuts something that lies flat on the page: [to the right, ahead]. Slits, arrows, roads, snippets. */
+  lay(outline: Line, o: Pick<Sheet, 'tone' | 'print' | 'ink' | 'size' | 'holes' | 'thin' | 'glow' | 'own'> & { y?: number; at?: Place }): this {
+    const { print = 'plain', ink = 0.8, size = 1, thin = 0, glow = 0, own = false, y = 0.1, at = [0, 0] } = o;
+    const tone = colorOf(o.tone);
+    const all = [wound(outline, true), ...(o.holes ?? []).map((line) => wound(line, false))];
+    const flat = all.flat();
+    const first = this.position.length / 3;
+    for (const [x, z] of flat) this.vertex([x + at[0], y, -z - at[1]], [0, 1, 0], x / size, z / size, tone, 1, [inked(print, print === 'plain' ? 0 : ink), thin, own ? OWN : 0, glow], [0, 0, 0, 1]);
+    const vectors = all.map((line) => line.map(([a, b]) => new THREE.Vector2(a, b)));
+    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(vectors[0] as THREE.Vector2[], vectors.slice(1)) as [number, number, number][]) this.index.push(first + i, first + j, first + k);
+    return this;
+  }
+
   /** A thread, seen from everywhere. */
   thread(p: Point, q: Point, r = 0.05, tone: THREE.ColorRepresentation = '#d8d0e8'): this {
     const color = colorOf(tone);
@@ -688,9 +749,11 @@ export interface PageLook {
   print?: Print;
   ink?: number;
   size?: number;
+  /** Half its width. */
+  half?: number;
 }
 
-const COLUMNS = [-300, -230, -170, -120, -84, -56, -36, -20, -8, 8, 20, 36, 56, 84, 120, 170, 230, 300];
+const COLUMNS = [-1, -0.77, -0.57, -0.4, -0.28, -0.187, -0.12, -0.067, -0.027, 0.027, 0.067, 0.12, 0.187, 0.28, 0.4, 0.57, 0.77, 1];
 
 /**
  * The page everything stands on: a strip along the way, `below` it. `drop`: how far it bends down at its sides.
@@ -712,7 +775,8 @@ export function page(path: FlightPath, from: number, to: number, height: (s: num
       const s = Math.min(to, from + j * step);
       const f = path.frame(s);
       const l = Math.hypot(f.rx, f.rz) || 1;
-      COLUMNS.forEach((x, i) => {
+      COLUMNS.forEach((share, i) => {
+        const x = share * (look.half ?? 300);
         position.push(f.px + (f.rx / l) * x, height(s, x), f.pz + (f.rz / l) * x);
         uv.push(x / (look.size ?? 1), s);
         mixed.copy(tone).lerp(side, THREE.MathUtils.smoothstep(Math.abs(x), 14, 190));

@@ -47,22 +47,10 @@ export const turned = (line: Line, a: number): Place[] => {
 /** A shape that is the same on both sides: only its right half is given, from the bottom to the top. */
 export const both = (half: readonly Dot[]): Dot[] => [...half, ...half.filter(([x]) => Math.abs(x) > 1e-6).map(([x, y, c]): Dot => (c ? [-x, y, c] : [-x, y])).reverse()];
 
-/** What lies on one side of the line x = 0; +1 = right. */
-export function half(line: Line, side: 1 | -1): Place[] {
-  const out: Place[] = [];
-  line.forEach((p, i) => {
-    const q = line[(i + 1) % line.length] as Place;
-    const [a, b] = [p[0] * side, q[0] * side];
-    if (a >= 0) out.push(p);
-    if (a * b < 0) out.push([0, p[1] + ((q[1] - p[1]) * a) / (a - b)]);
-  });
-  return out;
-}
-
 export const circle = (x: number, y: number, r: number, n = 14, squash = 1): Place[] => Array.from({ length: n }, (_, i): Place => [x + Math.cos((i / n) * TAU) * r, y + Math.sin((i / n) * TAU) * r * squash]);
 
 /** Highest and widest places. */
-export function sizeOf(line: Line): { left: number; right: number; low: number; high: number } {
+function sizeOf(line: Line): { left: number; right: number; low: number; high: number } {
   const xs = line.map(([x]) => x);
   const ys = line.map(([, y]) => y);
   return { left: Math.min(...xs), right: Math.max(...xs), low: Math.min(...ys), high: Math.max(...ys) };
@@ -280,15 +268,32 @@ export const SNAIL = cut([[-3.4, 0, 1], [2.6, 0, 1], [3.3, 0.5], [3.4, 1.6], [3.
 /** An owl that sits on a branch at y = 0, seen from the front. */
 export const OWL = cut(both([[0.5, 0, 1], [0.9, 0.25], [1.18, 1], [1.12, 1.8], [0.98, 2.3], [0.98, 2.95, 1], [0.5, 2.66], [0, 2.6]]), 4);
 
+/** A round rabbit in the middle of a leap, its ears up. Its middle is at (0, 0). */
 export const RABBIT = cut([
-  [-3.2, 0, 1], [0.6, 0, 1], [0.5, 0.5, 1], [-0.4, 0.8], [0.5, 1.7], [1.5, 1.1], [2.2, 0, 1], [3.4, 0, 1], [3.1, 0.6], [2.7, 1.9], [2.6, 3.2], [3.5, 3.5], [4.3, 4.1], [4.4, 4.8], [3.8, 5.4], [3, 5.6], [2.5, 7.2], [1.9, 8.8], [1.4, 8.9], [1.3, 7.6], [1.7, 5.9], [1.1, 7.2], [0.2, 8.3], [-0.2, 8], [0.1, 6.7], [1, 5.3], [1.2, 4.4], [0.2, 4], [-1.6, 3.7], [-2.9, 2.7], [-3.4, 1.7], [-4.1, 1.8], [-4.3, 1.2], [-3.6, 0.8],
+  [-2.4, -2.25, 1], [-1.3, -2.5], [0.1, -2], [1.2, -1.95], [2, -2.45], [2.7, -2.3, 1], [2.75, -1.6], [2.35, -0.9], [2.8, -0.35], [3.6, 0], [3.95, 0.6], [3.65, 1.3], [2.95, 1.85], [2.35, 2.1],
+  [2.35, 3.4], [2.1, 5], [1.5, 5.8], [1, 5.2], [1, 3.6], [1.25, 2.2, 1], [0.6, 3.3], [-0.3, 4.8], [-1, 5.3], [-1.35, 4.6], [-0.75, 3.2], [0, 2.1],
+  [-1, 2], [-2.2, 1.45], [-2.95, 0.4], [-3.5, 0.75], [-4.05, 0.3], [-3.85, -0.4], [-3.2, -0.6, 1], [-3.05, -1.4], [-3.2, -1.9],
 ]);
 
-/** Head and neck of a wolf without its lower jaw; the corner of the mouth is at (0, 0), its nose to the right. */
+/**
+ * Head and neck of a wolf that looks to the right, without its lower jaw. In the space of the way: its nose
+ * ends a little to the right of the middle, y = 0 is the middle of the snout, everything behind x = -12 is outside.
+ */
 export const WOLF = cut([
-  [0.2, 0.2, 1], [1.8, 0.35], [2.2, -0.75, 1], [2.75, 0.4], [4.6, 0.5], [5, -0.55, 1], [5.5, 0.55], [7.2, 0.6], [8, -0.95, 1], [8.7, 0.65], [10.2, 0.7], [11, 1.5], [10.7, 2.5], [9.6, 2.95], [7, 3.15], [4.6, 3.9], [3, 5.2], [2.2, 6.2], [2.4, 8.3], [2.1, 11, 1], [0.3, 8.6], [-0.8, 7.2, 1], [-1.6, 8.6], [-3, 9.8, 1], [-3.2, 6.9], [-4.2, 5.4, 1], [-6.2, 4.6, 1], [-5.6, 3.4, 1], [-8.2, 2.2, 1], [-7.2, 0.9, 1], [-10.2, -1, 1], [-8.8, -2, 1], [-12.4, -5, 1], [-10.6, -5.6, 1], [-14, -10, 1], [-3, -10, 1], [-2.6, -5], [-1.6, -1.6],
+  [-14.6, -1.5], [-12, -1.05], [-10.6, -1.1, 1], [-9.9, -2.1, 1], [-9.2, -1.1, 1], [-7.9, -1.1, 1], [-7.2, -1.9, 1], [-6.5, -1.1, 1], [-5.2, -1.1, 1], [-4.5, -1.9, 1], [-3.8, -1.1, 1], [-2.6, -1.1, 1], [-1.9, -1.9, 1], [-1.2, -1.1, 1], [-0.1, -1.1, 1], [0.7, -2.7, 1], [1.5, -1.05, 1],
+  [2.5, -0.8], [3.4, 0], [3.7, 1.2], [3.1, 2.3], [1.7, 2.5], [0.4, 2.05], [-3, 2], [-7, 2.2], [-10, 2.45], [-12, 2.95], [-13.4, 4.9], [-14.2, 6.6], [-14.3, 9.6], [-15.3, 13.4, 1], [-17.4, 9.6], [-18.5, 7.8, 1], [-19.6, 10.2], [-21.6, 12.4, 1], [-21.9, 8.2],
+  [-24, 6.6, 1], [-23.6, 5, 1], [-27, 4, 1], [-26, 2.2, 1], [-30, 0.2, 1], [-28.6, -1.6, 1], [-33, -5, 1], [-31, -6.4, 1], [-36, -13, 1], [-22, -15, 1], [-19.4, -8], [-17, -3.6],
 ]);
-export const WOLF_JAW = cut([[-1.6, -1.8], [1.4, -2.6], [4.2, -2.5], [7, -1.9], [9, -1.5], [9.6, -0.7], [9, -0.2, 1], [8.3, -0.55], [7.6, 1, 1], [7, -0.65], [4.4, -0.7], [3.9, 0.55, 1], [3.3, -0.6], [1.4, -0.4], [0, 0, 1]], 4);
+/** His lower jaw. y = 0 is its middle. */
+export const WOLF_JAW = cut([
+  [-20, -6], [-15, -3.9], [-10, -2.7], [-5, -2.2], [0, -1.9], [1.7, -1.3], [2.5, -0.2], [1.9, 0.8], [1.1, 0.95, 1], [0.3, 2.1, 1], [-0.5, 0.95, 1], [-1.9, 0.95, 1], [-2.6, 1.8, 1], [-3.3, 0.95, 1], [-4.6, 0.95, 1], [-5.3, 1.8, 1], [-6, 0.95, 1], [-7.3, 0.95, 1], [-8, 1.8, 1], [-8.7, 0.95, 1], [-10.4, 0.95, 1], [-11, 1.6, 1], [-11.6, 0.9, 1], [-14.6, 0.5], [-18, -0.8, 1],
+]);
+
+/** Head of a dragon with an open mouth, about 7 long. Its neck ends at the left. */
+export const DRAGON = cut([
+  [-2.4, -1.2, 1], [-0.4, -1.5], [1.2, -1.75], [2.7, -1.6], [3, -1.05, 1], [1.8, -0.95], [0.9, -0.55, 1], [2, -0.4], [3.3, -0.35], [3.9, 0.1], [3.8, 0.8], [3.2, 1.05], [2.4, 0.85], [1.6, 1.15], [1.15, 1.6],
+  [0.95, 2.6], [0.2, 3.7, 1], [0.1, 2.5], [-0.2, 1.75, 1], [-0.7, 2.6], [-1.6, 3.3, 1], [-1.35, 2.1], [-1.2, 1.4, 1], [-2.3, 2, 1], [-2.1, 1], [-3.2, 1.1, 1], [-2.6, 0.1],
+]);
 
 /** A horse of a merry-go-round, galloping. The pole goes through (0, 0). */
 export const HORSE = cut([
@@ -316,15 +321,40 @@ export const SOLDIER = cut(both([
   [0, -1.35, 1], [0.12, -0.95], [0.42, -0.72], [0.5, -0.3], [0.8, -0.02], [1.2, 0.02], [1.6, 0.05, 1], [1.6, 0.35, 1], [1.1, 0.34], [0.62, 0.32], [0.95, 0.55], [1.75, 1.0], [2.0, 1.5], [1.5, 1.62], [0.85, 1.2], [0.5, 0.8], [0.62, 1.15], [0.6, 1.5], [0.72, 1.6, 1], [0.6, 1.72, 1], [0.42, 2.12], [0.12, 2.3, 1], [0.1, 2.62, 1], [0, 2.7],
 ]), 2);
 
-/** A gable with a chimney, for houses that are cut out of one sheet; holes for the windows come on top. */
-export const cottage = (w: number, h: number): Place[] => [[-w / 2, 0], [w / 2, 0], [w / 2, h * 0.52], [w * 0.6, h * 0.48], [w * 0.28, h * 0.75], [w * 0.28, h * 0.98], [w * 0.15, h * 0.98], [w * 0.15, h * 0.87], [0, h], [-w * 0.6, h * 0.48], [-w / 2, h * 0.52]];
+/** The roof of a tent of a fair from its eaves at y = 0, with a flag on top. */
+export const roof = (w: number, h: number): Place[] => [
+  [-w / 2, 0], [w / 2, 0], [w * 0.47, h * 0.09], [w * 0.24, h * 0.36], [w * 0.09, h * 0.62], [w * 0.018, h * 0.8], [w * 0.018, h * 0.87], [w * 0.17, h * 0.94], [w * 0.018, h],
+  [-w * 0.018, h], [-w * 0.018, h * 0.8], [-w * 0.09, h * 0.62], [-w * 0.24, h * 0.36], [-w * 0.47, h * 0.09],
+];
 
-/** A tent of a fair with a flag, `n` scallops along the edge of its roof. */
-export function tent(w: number, h: number, n: number): Place[] {
-  const eave = h * 0.46;
-  const out: Place[] = [[-w * 0.44, 0], [w * 0.44, 0], [w * 0.46, eave - h * 0.03]];
-  out.push([w * 0.54, eave - h * 0.02], [w * 0.52, eave + h * 0.04], [w * 0.26, h * 0.66], [w * 0.1, h * 0.8], [w * 0.015, h * 0.88], [w * 0.015, h], [w * 0.17, h * 0.965], [w * 0.015, h * 0.92]);
-  out.push([-w * 0.015, h * 0.88], [-w * 0.1, h * 0.8], [-w * 0.26, h * 0.66], [-w * 0.52, eave + h * 0.04], [-w * 0.54, eave - h * 0.02], [-w * 0.46, eave - h * 0.03]);
-  void n;
+/** A strip with scallops that hang down from y = 0, from x0 to x1. */
+export const scallops = (x0: number, x1: number, n: number, deep: number): Place[] => {
+  const out: Place[] = [[x1, 0], [x0, 0]];
+  const w = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) for (const t of [0, 0.15, 0.32, 0.5, 0.68, 0.85, 1]) if (t < 1 || i === n - 1) out.push([x0 + (i + t) * w, -deep * (0.45 + 0.55 * Math.sin(Math.PI * t) ** 0.6)]);
   return out;
-}
+};
+
+// ---------------------------------------------------------------------------- the washing
+
+/** Clothes that hang down from a line at y = 0. */
+export const SHIRT = cut(both([[1.15, -3.1, 1], [1.15, -1.5, 1], [2, -2, 1], [2.55, -1.2, 1], [1.35, 0.1, 1], [0.55, 0.15, 1], [0, -0.35]]), 3);
+export const TROUSERS = cut(both([[0, -1.25, 1], [0.22, -3.3, 1], [1.2, -3.2, 1], [1.05, 0.1, 1], [0, 0.05]]), 2);
+export const DRESS = cut(both([[1.7, -3, 1], [0.7, -1.3], [0.85, -0.5], [0.62, 0.15, 1], [0.4, 0.15, 1], [0, -0.45]]), 3);
+export const SOCK = cut([[-0.45, 0.1, 1], [-0.45, -1.5], [-0.3, -2.3], [0.5, -2.65], [1.35, -2.5], [1.4, -1.95], [0.7, -1.6], [0.45, -1.2], [0.45, 0.1, 1]], 3);
+
+/** Half a clothes peg around y = 0. */
+export const PEG = cut([[-0.14, -0.55, 1], [0.14, -0.55, 1], [0.2, 0], [0.12, 0.42, 1], [-0.12, 0.42, 1], [-0.2, 0]], 2);
+
+// ---------------------------------------------------------------------------- for the garden
+
+/** A hedge that a gardener has cut into a column, `h` high and about 4 wide, with a bird on top. */
+export const topiary = (h: number): Place[] =>
+  cut([
+    [-0.5, 0, 1], [0.5, 0, 1], [0.45, 1.5, 1], [1.7, 1.8], [2.15, 4], [1.95, h * 0.3], [2.2, h * 0.5], [2, h * 0.7], [2.1, h * 0.86], [1.4, h, 1],
+    [0.8, h + 1.1], [1.9, h + 2.4, 1], [0.4, h + 2.3], [-0.6, h + 2.9], [-1, h + 3.6], [-1.8, h + 3.3], [-2.6, h + 2.9, 1], [-1.7, h + 2.5], [-1.5, h + 1.4], [-1.2, h, 1],
+    [-2.1, h * 0.86], [-2, h * 0.7], [-2.2, h * 0.5], [-1.95, h * 0.3], [-2.15, 4], [-1.7, 1.8], [-0.45, 1.5, 1],
+  ], 3);
+
+/** An arrow that lies on the page and points ahead. */
+export const ARROW: Line = [[-0.5, -1.6], [0.5, -1.6], [0.5, 0.2], [1.3, 0.2], [0, 1.8], [-1.3, 0.2], [-0.5, 0.2]];

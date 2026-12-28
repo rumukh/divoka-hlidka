@@ -67,6 +67,9 @@ Scripts in `tools/blender` use `lib.py` (read it first; extend it only by adding
 - Pond: leaves `#4f8f5b`, `#7fb069`, reeds `#8aa35a`, cattails `#7a4a2b`, lotus `#ff9fd0`.
 - Town: plaster `#e8c9a0`, `#d9a3a0`, `#a9c4c9`, `#e6d9b8`, `#c5b3d9`; roofs `#b5533c` to `#d9744f`.
 - Villains: mosquito red `#ff3b4e`, wine `#6d1532`, brass `#d9a441`.
+- Night Library: every room has one colour of its own, and it is a dark one; what is bright are lamps, candles and
+  letters. Leather `#8c2a30`, `#2a4a7c`, `#2a5a50`, `#6a3a7a`, oak `#a8764c`, pages `#f4ead0`, brass `#c9963c`; ink
+  `#1a1ca0`, `#3428d0`, `#5c24b0`; sealing wax `#c8283a`; paper forest `#fbf2dc`, `#ff8a6c`, `#7cc8b4`, `#ffd268`.
 
 ## Quality loop
 
@@ -167,3 +170,34 @@ A small Bohemian town: renaissance and baroque gables, arcades, steep tiled roof
 | `chain` | 12 long | 700 | Chunky links hanging down, origin on top. |
 | `banner` | 5 x 9 | 300 | Wine-red banner with a gold mosquito crest, hanging, origin on top. |
 | `trumpet` | 6 long | 500 | Brass horn along Y, bell towards -Y. |
+
+### The Night Library: `books.glb`, `ink.glb`, `den.glb` (scripts of the same names) and `kanka.glb` (`kanka.py`)
+
+One unit is a little more than an inch here, on the river of ink 4 mm: a book is as large as a door, a pencil as a
+tree. Whatever carries a picture or writing, whatever is cut out of paper, and the shelves with their thousands of
+books are built in the game (`src/view/scenes/books-*.ts`, `ink-*.ts`, `paper-*.ts`, `blot-*.ts`). The paper forest
+has no models at all.
+
+| Asset | Size | Triangles | Notes |
+| --- | --- | --- | --- |
+| `flyer` | 2.4 wide | 1400 | A book that flies like a bird. Children `flyer_left`, `flyer_right` beat around Y. What hurts is a ball of radius 1. |
+| `nest`, `chick` | 10 wide, 3 tall | 1100, 900 | A nest of torn pages, and a young book that waits to be fed. |
+| `owl`, `cat`, `moth` | 11 tall, 21 long, 3 long | 2900, 2900, 1500 | The stone owl with golden spectacles; the cat asleep on her bookcase (children `cat_ear`, `cat_tail`); a moth that reads (children `moth_left`, `moth_right`). |
+| `library` | 192 wide, 219 tall | 15500 | The house from outside. The way leads through its great window, 34 wide. |
+| `casement`, `postern` | 45, 35 tall | 500, 1000 | One leaf of that window, its hinge on the Z axis; the little back door, ink running out below it. |
+| `lustre` | radius 1 | 2600 | Chandelier, a brass ring of stars and moons with eight candles. The game scales it. |
+| `candle`, `reading_lamp`, `inkwell`, `spectacles`, `cup`, `pencil`, `hourglass`, `telescope` | 8 to 36 | 1700 | What lies on the great desk. |
+| `night_book` | 34 wide | 600 | The Kniha nocí, open. Its pages shine; nothing is written on them. |
+| `quill_goose`, `_raven`, `_owl`, `_pheasant` | 25 to 36 tall | 1400 | Feathers with their cut tips in the ink. z = 0 is the surface. |
+| `nib` | 46 long | 1300 | Steel pen in its holder, along X. Origin at the tip. |
+| `compass_head`, `_point`, `_pencil` | 36 tall | 1300 | A pair of compasses that dances. Origin at the hinge. |
+| `bottle_a` to `_d`, `rocker` | 5 to 10 | 800 | Ink bottles in greys, tinted by the game; a blotter on its rockers. |
+| `wax_a`, `_b`, `_c` | 14, 16, 29 tall | 1500 | Icebergs of sealing wax. b has a burning wick, c is for the distance. |
+| `desk_lamp`, `lighthouse` | 13, 42 tall | 900, 2100 | A street lamp of the quays; a candle in a bottle that shows the way. |
+| `letter_a` … `letter_zz`, `letter_whale` | 5, 34 tall | 420, 2500 | Letters as living things, drawn with a few strokes of a brush. The whale is a Ž, its hook the fin. |
+| `library_back` | 214 wide | 14000 | The back of the house, with a gate and stairs down to the sea of ink. |
+| `den_bottle`, `_stub`, `_wax_a`, `_wax_b`, `_wax_c`, `_stick`, `_bar`, `_kettle` | 4 to 64 | 2200 | Candles, old wax in all colours, sticks that melt, a copper pan that boils over. |
+| `den_pillow`, `_nightcap`, `_slipper`, `_cushion`, `_chair` | 9 to 39 | 3500 | His bedroom and his armchair. |
+| `den_cheese`, `_pile`, `_book`, `_open`, `_letter`, `_parcel`, `_pencil`, `_quill`, `_lamp`, `_stool`, `_tap`, `_primer` | 5 to 27 | 2200 | What he has dragged into his den. The primer lies open at its first page, and never got any further. |
+| `den_blotlet` | radius 1.8 | 1300 | One of his little blots: eyes, a grin, two feet. |
+| `kanka` | 5 tall | 39000 | Captain Kaňka. The belly is only a ball: what is in it is drawn by the game (`src/view/kanka.ts`). It gets smaller with every hit, and the coat with it. |

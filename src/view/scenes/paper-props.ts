@@ -137,7 +137,7 @@ export const wayTree = (c: Cutter, k: number, r: number, foot: number, look: Tre
 // ----------------------------------------------------------------------------- the flowers
 
 /** A head of petals around a middle, that opens like a fan. It looks at the player. */
-export function blossom(c: Cutter, x: number, y: number, z: number, r: number, petals: number, tone: Tone, heartTone: Tone, late = 0.4): void {
+function blossom(c: Cutter, x: number, y: number, z: number, r: number, petals: number, tone: Tone, heartTone: Tone, late = 0.4): void {
   for (const [ring, size] of [1, 0.64].entries()) {
     for (let i = 0; i < petals; i++) {
       const a = ((i + ring * 0.5) / petals) * TAU;
@@ -169,7 +169,7 @@ export const flower = (assets: Assets, k: number): Model =>
 export function bloom(c: Cutter, k: number, r: number, foot: number, top: number, tone: Tone, heartTone: Tone, green: Tone): void {
   const y = foot + top - r;
   for (const [i, a] of [0, TAU / 4].entries()) c.cut(cut(both([[0.62, 0, 1], [0.4, 1.4], [0.34, y * 0.5], [0.42, y, 1]])), { tone: green, print: 'veins', ink: 0.4, leaf: a, late: i * 0.3 });
-  for (const [i, [side, at, long]] of ([[1, 0.16, 7.6], [-1, 0.3, 7], [1, 0.5, 4.8]] as const).entries()) c.cut(moved(turned(leaf(long, long * 0.32), side * -(0.62 + i * 0.1)), side * 0.2, y * at), { tone: green, print: 'veins', ink: 0.6, at: [0, 0, 0.25 * side], margin: 0.2, late: 0.3 + i * 0.25, thin: 0.4 });
+  for (const [i, [side, at, long]] of ([[1, 0.14, 7.4], [-1, 0.24, 6.4], [1, 0.36, 4.4]] as const).entries()) c.cut(moved(turned(leaf(long, long * 0.32), side * -(0.62 + i * 0.1)), side * 0.2, y * at), { tone: green, print: 'veins', ink: 0.6, at: [0, 0, 0.25 * side], margin: 0.2, late: 0.3 + i * 0.25, thin: 0.4 });
   blossom(c, 0, y, 0.2, r * 1.42, k % 2 ? 8 : 10, tone, heartTone, 0.3);
   // Behind the head one more ring of green tips.
   c.cut(moved(star(r * 1.1, 8, 0.6), 0, y), { tone: green, at: [0, 0, -0.35], late: 0.2 });

@@ -9,7 +9,7 @@ import { bat, crescent, leaf, type Line, moved, star, turned } from './paper-sha
  * itself comes from the sheets, so that one drawing does for papers of every colour.
  */
 
-export const PRINTS = ['plain', 'dots', 'stripes', 'slant', 'checks', 'squares', 'ruled', 'music', 'words', 'stars', 'folk', 'waves', 'hemp', 'grain', 'birch', 'board', 'scales', 'veins', 'hatch', 'moons'] as const;
+export const PRINTS = ['plain', 'dots', 'stripes', 'slant', 'checks', 'squares', 'ruled', 'music', 'words', 'stars', 'folk', 'waves', 'hemp', 'grain', 'birch', 'board', 'scales', 'veins', 'hatch', 'moons', 'plan'] as const;
 export type Print = (typeof PRINTS)[number];
 
 const SIZE = 512;
@@ -46,7 +46,7 @@ function around(x: number, y: number, r: number, draw: (x: number, y: number) =>
 /** `ink` darkens or tints the paper (#808080 = nothing), `paint` lays opaque white on it. */
 type Drawing = (ink: Pen, paint: Pen, rng: Random) => void;
 
-const TALE = 'byl jednou jeden papír a ten si přál být stromem protože kdysi dávno jím byl a tak se složil jednou dvakrát potřetí a potom už jen čekal až kolem poletí někdo kdo umí číst i potmě';
+const TALE = 'Byl jednou jeden papír a ten si přál být stromem, protože kdysi dávno jím byl. A tak se složil, jednou, dvakrát, potřetí, a potom už jen čekal, až kolem poletí někdo, kdo umí číst i potmě.';
 
 const DRAW: Readonly<Record<Print, Drawing>> = {
   plain: () => undefined,
@@ -73,6 +73,13 @@ const DRAW: Readonly<Record<Print, Drawing>> = {
       paint.fillRect(0, i * 64, SIZE, 32);
     }
     ink.fillStyle = '#808080';
+  },
+  plan: (_ink, paint) => {
+    for (let i = 0; i < 16; i++) {
+      paint.globalAlpha = i % 4 ? 0.3 : 0.75;
+      paint.fillRect(i * 32 + 15, 0, i % 4 ? 2 : 3, SIZE);
+      paint.fillRect(0, i * 32 + 15, SIZE, i % 4 ? 2 : 3);
+    }
   },
   squares: (ink) => {
     ink.strokeStyle = '#5876b0';

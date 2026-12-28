@@ -512,7 +512,6 @@ export class Things {
       if (falling && !down && ahead < 90 && ahead > -6) {
         this.site.spot(e.s, e.x, e.low + e.y - 0.2, this.v);
         this.drops.burst({ position: this.v, count: 9, spread: 7, radius: 2.6, size: 0.24, life: 0.8 }, t);
-        this.site.sound('stamp', { gain: 0.42 * THREE.MathUtils.smoothstep(90 - ahead, 0, 60), rate: 1.15 + 0.1 * Math.sin(e.id), pan: Math.max(-1, Math.min(1, e.x / 12)) });
       }
       falling = down;
       before = e.y;
@@ -749,11 +748,8 @@ export class Things {
     }
     const what = this.spouts.add(e, stream, foot, this.way, tall, now, dt);
     if (!what || e.s < s - 8) return;
-    const near = THREE.MathUtils.smoothstep(130 - (e.s - s), 0, 90);
-    if (what === 'burst') {
-      this.drops.burst({ position: foot, count: 16, velocity: this.way.clone().multiplyScalar(12), spread: 9, radius: e.radius * 0.8, size: 0.36, heat: stream === 'wax' ? 1 : 0 }, t);
-      this.site.sound('jet_ink', { gain: 0.5 * near, rate: stream === 'wax' ? 0.7 : 1 });
-    } else this.drops.burst({ position: stream === 'tap' ? foot.addScaledVector(this.way, tall) : foot, count: 12, velocity: new THREE.Vector3(0, 7, 0), spread: 8, radius: e.radius, size: 0.3, heat: stream === 'wax' ? 0.8 : 0 }, t);
+    if (what === 'burst') this.drops.burst({ position: foot, count: 16, velocity: this.way.clone().multiplyScalar(12), spread: 9, radius: e.radius * 0.8, size: 0.36, heat: stream === 'wax' ? 1 : 0 }, t);
+    else this.drops.burst({ position: stream === 'tap' ? foot.addScaledVector(this.way, tall) : foot, count: 12, velocity: new THREE.Vector3(0, 7, 0), spread: 8, radius: e.radius, size: 0.3, heat: stream === 'wax' ? 0.8 : 0 }, t);
   }
 
   event(event: FlightEvent, flight: Flight, t: number): void {
@@ -762,21 +758,17 @@ export class Things {
     if (!e) return;
     const { floor } = this.setting(e.s);
     this.site.spot(e.s, e.x, floor + 0.4, this.v);
-    const pan = Math.max(-1, Math.min(1, e.x / 12));
     if (e.look === 'waxdrop') {
       this.drops.burst({ position: this.v, count: 34, velocity: new THREE.Vector3(0, 7, 0), spread: 13, radius: e.radius * 1.4, size: 0.42, heat: 1 }, t);
-      this.site.sound('splash_s', { gain: 0.8, rate: 0.7, pan });
       return;
     }
     if (e.look === 'stamp') {
       this.drops.burst({ position: this.v, count: 40, velocity: new THREE.Vector3(0, 5, 0), spread: 15, radius: e.radius * 1.2, size: 0.4 }, t);
-      this.site.sound('stamp', { gain: 1, pan });
       // Ink squirts out all around, and it stays there.
       const size = e.radius * 2.1;
       this.fresh.push({ i: this.prints.add(this.site.place(e.s, e.x, floor + 0.2, e.id, size), 6, e.id % 4, 1.2), at: t });
     } else if (e.look === 'quill') {
       this.drops.burst({ position: this.v, count: 12, velocity: new THREE.Vector3(0, 5, 0), spread: 8, radius: 0.8, size: 0.26 }, t);
-      this.site.sound('leaf_b', { gain: 0.9, pan });
     }
   }
 

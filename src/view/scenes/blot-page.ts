@@ -168,11 +168,11 @@ export function lastPage(site: Site, { from, to }: Span): void {
   let open = 0;
   let up = false;
   let wide = false;
-  site.on('nib', () => { up = true; site.sound('gate_open', { gain: 1, rate: 0.6 }); });
+  site.on('nib', () => { up = true; });
   site.on('gush', () => {
     for (let i = 0; i < 7 && !wide; i++) site.splash({ position: site.spot(gate, (i - 3) * 6, GROUND + 1), count: 14, velocity: new THREE.Vector3(0, 20, 0), spread: 13, radius: 3, size: 0.9, life: 2.4, gravity: 18 });
   });
-  site.on('slit', () => { wide = true; site.sound('unfold', { gain: 1, rate: 0.7 }); site.sound('gate_open', { gain: 0.7, rate: 1.1, delay: 0.2 }); });
+  site.on('slit', () => { wide = true; });
   site.each(from - 10, to + 60, (t, s, dt) => {
     if (up || s > from + 80) rise += (1 - rise) * (1 - Math.exp(-dt * 1.7));
     if (wide || s > from + 172) open += (1 - open) * (1 - Math.exp(-dt * 1.5));

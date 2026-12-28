@@ -285,8 +285,10 @@ export class Soundtrack {
         sound.play('hint', { rate: semitones(5), gain: 0.7 });
         break;
       case 'fall': {
-        const landing = LANDING[this.things.get(event.id)?.look ?? ''];
-        sound.play(event.landed ? (landing ?? 'crystal_break') : landing ? 'drop_down' : 'crystal_fall', { gain: event.landed ? 0.9 : 0.55, pan });
+        const thing = this.things.get(event.id);
+        const landing = LANDING[thing?.look ?? ''];
+        if (landing) sound.play(event.landed ? landing : 'drop_down', { gain: event.landed ? 0.9 : 0.55, pan: clamp((thing?.x ?? 0) / 12, -0.7, 0.7) });
+        else sound.play(event.landed ? 'crystal_break' : 'crystal_fall', { gain: event.landed ? 0.9 : 0.55, pan });
         break;
       }
       case 'challenge':

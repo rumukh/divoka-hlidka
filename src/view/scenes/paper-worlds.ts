@@ -1,5 +1,6 @@
 import type { Mood } from '../scenery';
 import type { PageLook } from './paper-kit';
+import type { Print } from './paper-print';
 import type { TreeLook } from './paper-props';
 import type { PaperSkyLook } from './paper-sky';
 
@@ -16,6 +17,8 @@ export interface World {
   trees: readonly TreeLook[];
   /** Petals, heart and stem. */
   flowers: readonly (readonly [string, string, string])[];
+  /** Where the moon stands, seen from the beginning of the world: degrees to the right and upwards. */
+  moonAt?: readonly [right: number, up: number];
 }
 
 const mood = (over: Partial<Mood>): Mood => ({
@@ -70,30 +73,30 @@ const KRAFT: World = {
 
 const GARDEN: World = {
   ...MEADOW,
-  mood: mood({ ambientTop: '#6a62b0', ambientBottom: '#3c2c58', moon: '#ffe4d0', hazeLow: '#9464b4', hazeHigh: '#2c2868', hazeMoon: '#a07a80', haze: 0.0042 }),
-  sky: { tones: ['#ffe2c0', '#f2aab8', '#ba7ac2', '#7a56ae', '#4a3a8e', '#28225e'], moon: '#fff0d0', clouds: ['#c48cce', '#7c5cb2', '#443884'] },
-  page: { tone: '#5c4a96', side: '#3a3070', print: 'dots', ink: 0.16, size: 1.4 },
-  lamp: '#ffc890',
+  mood: mood({ ambientTop: '#5c54a8', ambientBottom: '#34284e', moon: '#ffdcc4', hazeLow: '#7048a0', hazeHigh: '#241f5c', hazeMoon: '#8a5a68', haze: 0.0036 }),
+  sky: { tones: ['#ffdcb4', '#ee9cac', '#ac68b8', '#6a48a0', '#3f3080', '#221c54'], moon: '#fff0d0', clouds: ['#b078c0', '#6a4aa4', '#382c78'] },
+  page: { tone: '#54428e', side: '#342a68', print: 'dots', ink: 0.16, size: 1.4 },
+  lamp: '#ffbe80',
   grass: ['#6a9a4c', '#4a7a5c', '#94b858', '#3c5c6c', '#b4cc6a'],
-  hills: ['#5a489a', '#7c5cb0', '#40388a', '#9a74c4', '#4a6a7c'],
-  trees: [{ crown: '#a8cc5c', inner: '#64944c', bark: '#5a3a6a', print: 'veins' }, { crown: '#f0a0c4', inner: '#b8648c', bark: '#5a3a6a', print: 'folk' }, { crown: '#e8dcf4', inner: '#a88cd0', bark: '#5a3a6a', print: 'dots' }],
+  hills: ['#4e3e8e', '#6c4ca4', '#382f7c', '#8a62b8', '#3f5a70'],
+  trees: [{ crown: '#a8cc5c', inner: '#64944c', bark: '#5a3a6a', print: 'veins' }, { crown: '#f0a0c4', inner: '#b8648c', bark: '#5a3a6a', print: 'folk' }, { crown: '#c8b4e8', inner: '#8a6cc0', bark: '#5a3a6a', print: 'dots' }],
 };
 
 const CLOUDS: World = {
   ...MEADOW,
-  mood: mood({ ambientTop: '#7a92dc', ambientBottom: '#5a5a9c', moon: '#fff0e0', moonPower: 0.95, hazeLow: '#a89cdc', hazeHigh: '#3c5cae', hazeMoon: '#a8806c', haze: 0.0036 }),
-  sky: { tones: ['#fff2d2', '#ffcab2', '#f29caa', '#9e88ce', '#5e7aca', '#2c4c9e'], moon: '#fff4d8', clouds: ['#ffd2c2', '#a8aae2', '#5c82ce'] },
-  page: { tone: '#4066b8', side: '#2a4a90', print: 'waves', ink: 0.3, size: 2.4 },
-  lamp: '#ffd8b0',
-  grass: ['#c8d4f4', '#94a8e4', '#f0e4f0', '#7a90d8', '#ffd8cc'],
-  hills: ['#8aa0e0', '#c0ccf4', '#6a84d0', '#e8d8f0', '#ffc8bc'],
-  trees: [{ crown: '#ffffff', inner: '#c8d4f4', bark: '#94a8e4', print: 'waves' }],
+  mood: mood({ ambientTop: '#5a72c8', ambientBottom: '#3c3c80', moon: '#ffdcc0', moonPower: 0.68, hazeLow: '#685fb0', hazeHigh: '#243c84', hazeMoon: '#70484c', haze: 0.0029, exposure: 0.9 }),
+  sky: { tones: ['#f4d09c', '#f09c84', '#d8708c', '#7c62b4', '#4058ac', '#1e387e'], moon: '#ffeabc', clouds: ['#f0a8a4', '#8a84cc', '#4668b8'] },
+  page: { tone: '#2f56a8', side: '#203e80', print: 'waves', ink: 0.34, size: 2.4 },
+  lamp: '#ffc898',
+  grass: ['#8aa4e4', '#5f7ed0', '#b8c4f0', '#4a68bc', '#e8b4b4'],
+  hills: ['#6a80cc', '#9a98d8', '#4e68b8', '#c890b8', '#e8a49c'],
+  trees: [{ crown: '#c8d4f4', inner: '#94a8e4', bark: '#6a7ac8', print: 'waves' }],
 };
 
 const FAIR: World = {
   ...MEADOW,
-  mood: mood({ ambientTop: '#8a4a9c', ambientBottom: '#4a2448', moon: '#ffe0b0', hazeLow: '#b0407c', hazeHigh: '#401c68', hazeMoon: '#a0703c', haze: 0.004 }),
-  sky: { tones: ['#ffe8a4', '#ffb25c', '#ea5c7c', '#b23c8c', '#6c2c86', '#3a1a62'], moon: '#ffeeb0', clouds: ['#da4c84', '#8a2e82', '#48206a'], rays: 1 },
+  mood: mood({ ambientTop: '#7c4494', ambientBottom: '#42203f', moon: '#ffd8a0', moonPower: 0.72, hazeLow: '#98346e', hazeHigh: '#381858', hazeMoon: '#8a5a30', haze: 0.0036 }),
+  sky: { tones: ['#f0c47c', '#f0a050', '#dc5474', '#a83886', '#662a80', '#38195e'], moon: '#eec888', clouds: ['#da4c84', '#8a2e82', '#48206a'], rays: 1 },
   page: { tone: '#7c2c76', side: '#4a1c5e', print: 'stars', ink: 0.22, size: 2 },
   lamp: '#ffc050',
   grass: ['#a83a7c', '#6a2a74', '#d85a7c', '#4a2068', '#e88a5c'],
@@ -114,7 +117,7 @@ const NIGHT: World = {
 
 const BLANK: World = {
   ...MEADOW,
-  mood: mood({ ambientTop: '#a8b4d8', ambientBottom: '#8a8ca4', moon: '#fff4e0', moonPower: 0.9, hazeLow: '#aab4d0', hazeHigh: '#5a6a98', hazeMoon: '#6a6048', haze: 0.0028, exposure: 1 }),
+  mood: mood({ ambientTop: '#a8b4d8', ambientBottom: '#8a8ca4', moon: '#fff4e0', moonPower: 0.9, hazeLow: '#aab4d0', hazeHigh: '#5a6a98', hazeMoon: '#6a6048', haze: 0.0017, exposure: 0.98 }),
   sky: { tones: ['#fffaf0', '#ece8e0', '#ccd0da', '#a4aec8', '#7a8ab2', '#50629a'], moon: '#fff8e4', clouds: ['#dcdce0', '#b4bcd0', '#8a98ba'] },
   page: { tone: '#dcd8cc', side: '#b8bccc', print: 'plain' },
   lamp: '#fff0d8',
@@ -127,7 +130,30 @@ const SHORE: World = {
   page: { tone: '#dcd0b4', side: '#a89c98', print: 'plain' },
 };
 
+/** The sheets one flies through on the way to the fair: hardly more than a colour each. */
+const between = (tone: string, side: string, print: Print, lamp: string, low: string): World => ({
+  ...CLOUDS,
+  mood: mood({ ambientTop: '#7a6ac0', ambientBottom: '#54407c', moon: '#ffe8d0', hazeLow: low, hazeHigh: '#3a3486', hazeMoon: '#a0707c', haze: 0.0036 }),
+  page: { tone, side, print, ink: 0.24, size: 2.6 },
+  lamp,
+});
+
+/** A plan on blue paper: what the book looks like before anybody has cut it out. */
+const PLAN: World = {
+  ...MEADOW,
+  mood: mood({ ambientTop: '#4a78d0', ambientBottom: '#20386c', moon: '#dce8ff', moonPower: 0.9, hazeLow: '#2c5cb0', hazeHigh: '#142c68', hazeMoon: '#5a78b0', haze: 0.0036 }),
+  sky: { tones: ['#e8f2ff', '#7aa4e0', '#3f6cb8', '#28509a', '#1c3c80', '#142c66'], moon: '#f4f8ff', clouds: ['#4a78c8', '#2c56a0', '#1c3c7c'] },
+  page: { tone: '#24539c', side: '#183a78', print: 'plan', ink: 0.7, size: 2.6 },
+  lamp: '#bcd8ff',
+  grass: ['#2a5cac', '#1f4a90', '#3468bc'],
+  hills: ['#2c60b0', '#1f4a92', '#3a70c4', '#245298'],
+  trees: [{ crown: '#2f66b8', inner: '#1f4a90', bark: '#24539c', print: 'plan' }, { crown: '#3a74c8', inner: '#24539c', bark: '#24539c', print: 'plan' }, { crown: '#28589e', inner: '#1c4284', bark: '#24539c', print: 'plan' }],
+  flowers: [['#4a84d8', '#e8f2ff', '#2f66b8']],
+};
+
 export const WORLDS = {
-  shore: SHORE, cover: MEADOW, meadow: MEADOW, woods: WOODS, cut: KRAFT, garden: GARDEN, clouds: CLOUDS, turn: CLOUDS, fair: FAIR, night: NIGHT, leafing: NIGHT, still: NIGHT, blank: BLANK,
+  shore: SHORE, cover: MEADOW, meadow: MEADOW, woods: WOODS, cut: KRAFT, garden: GARDEN, clouds: CLOUDS,
+  violet: between('#6f5cc0', '#40388a', 'stars', '#ffb8dc', '#8a78d0'), teal: between('#2f929a', '#1f5a78', 'folk', '#ffe6a0', '#5a9ab0'), rose: between('#cc4f80', '#7a2c6c', 'slant', '#ffbe5c', '#c06a94'),
+  fair: FAIR, night: NIGHT, still: PLAN, blank: BLANK,
 } as const satisfies Record<string, World>;
 export type Theme = keyof typeof WORLDS;

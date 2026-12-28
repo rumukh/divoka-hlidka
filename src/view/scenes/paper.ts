@@ -1,227 +1,319 @@
 import * as THREE from 'three';
 
-import { Random } from '../../core/rng';
 import type { Flight } from '../../game/flight';
-import type { Entity } from '../../game/types';
+import { FIGURES } from '../../game/levels/paper';
+import type { Entity, FlightEvent, Hole } from '../../game/types';
+import type { HazardHooks } from '../hazards';
+import { G } from '../globals';
 import { blendMood, LevelScenery, type SceneryContext } from '../scenery';
-import { Scatter, transform } from '../scatter';
-import { type Kind, LampMap, type Model, page, PAPER, piece, readyPaper, variantOf } from './paper-kit';
-import { bloom, combTree, flower, grassRow, hillSide, hungCloud, hungStars, small, tree, type TreeLook, type TreeShape, wayTree } from './paper-props';
+import { Book } from './paper-book';
+import { slit } from './paper-craft';
+import { Ending } from './paper-end';
+import { NightPage, Runner } from './paper-guests';
+import { PAPER, readyPaper } from './paper-kit';
+import { Land } from './paper-land';
+import { furnish } from './paper-rooms';
+import { Valley } from './paper-secret';
 import { PaperSky } from './paper-sky';
+import { Snips } from './paper-snips';
+import { dragonRing, pinwheel, thing } from './paper-things';
+import { knife, Shears } from './paper-tools';
+import { BEFORE, type Figure, Leaf, LEAN } from './paper-turn';
 import { type Theme, WORLDS } from './paper-worlds';
 
 /** Flight 3 of the library: a pop-up book as large as a hill. Everything in it is folded out of paper. */
-
-/** The page lies so far below the way. */
-const DEEP = 17;
-const VIEW = 330;
-const WIDE_VIEW = 480;
 
 /** A piece of the way in one world. */
 interface Room {
   theme: Theme;
   from: number;
   to: number;
+  /** Towards the moon of this world. */
+  moon: THREE.Vector3;
 }
 
-interface Putting {
-  y?: number;
-  turn?: number;
-  scale?: number | [number, number, number];
-  tint?: string;
-  kind?: Kind;
-  /** It throws a shadow on the page. */
-  shade?: boolean;
-  /** Large layers far away. */
-  wide?: boolean;
+/** A page that is turned: where one flies through it, and what is behind it. */
+interface Turn {
+  leaf: Leaf;
+  at: number;
+  /** It begins to rise so far ahead, and stands upright so far ahead. */
+  rises: number;
+  stands: number;
+  /** From here on it covers the whole view, and the world behind it may be there. */
+  opens: number;
+  before: Theme;
+  after: Theme;
 }
 
-export class PaperScenery extends LevelScenery {
-  private readonly rng = new Random('paper');
+/** Worlds one after another in the parts of the way in which pages are turned: in front of the first page, and behind each of them. */
+const TURNED: Readonly<Record<string, readonly Theme[]>> = {
+  turn: ['clouds', 'violet', 'teal', 'rose', 'fair'],
+  leafing: ['night', 'meadow', 'fair', 'woods', 'clouds', 'garden', 'cut', 'still'],
+  blank: ['still', 'blank'],
+};
+
+/** The book tells its own story, in letters that stand up on the page: text, place in its part of the way, x, height. */
+const TALE: Readonly<Record<string, readonly (readonly [text: string, at: number, x: number, tall: number])[]>> = {
+  meadow: [['Byl jednou jeden les.', 34, 0, 7]],
+  woods: [['Vstával, jen když', 22, -4, 6.4], ['šel někdo kolem.', 36, 4, 6.4]],
+  cut: [['Pak přišly nůžky.', 40, 0, 7.4]],
+  garden: [['Zatáhni, a uvidíš!', 40, 0, 6.8]],
+  clouds: [['A nahoře bylo moře.', 44, 0, 7]],
+  fair: [['Za stránkou hrála pouť.', 36, 0, 6.6]],
+  night: [['Pak někdo zhasl.', 42, 0, 7]],
+  blank: [['A potom', 292, 0, 8.4]],
+};
+
+const colorsOf = (...list: string[]): THREE.Color[] => list.map((tone) => new THREE.Color(tone));
+const CONFETTI = colorsOf('#ff7a5c', '#ffd24a', '#6cc8a4', '#8aa8f0', '#f4a0c8', '#f8f0dc', '#58b0b8', '#f8f0dc');
+const SHEETS = colorsOf('#fbf2dc', '#f4e8cc', '#fff8ea');
+
+const { smoothstep, smootherstep, lerp } = THREE.MathUtils;
+
+/** Angle of a page at its hinge, and how far its free end is ahead of that; `ahead`: distance to the place where one flies through it. */
+function turning(ahead: number, { rises, stands }: Turn): readonly [angle: number, curl: number] {
+  const upright = Math.PI / 2;
+  if (ahead >= rises) return [0, 0];
+  if (ahead > stands) {
+    const t = (rises - ahead) / (rises - stands);
+    return [upright * smootherstep(t, 0, 1), 1.25 * Math.sin(Math.PI * Math.min(1, t * 0.88)) ** 1.2 + 0.1 * t];
+  }
+  if (ahead > 0) {
+    const t = 1 - ahead / stands;
+    return [lerp(upright, LEAN, smoothstep(t, 0, 1)), 0.55 * (1 - t) ** 1.4];
+  }
+  if (ahead > -9) return [LEAN - ahead * 0.004, 0];
+  const t = Math.min(1, (-9 - ahead) / 34);
+  return [lerp(LEAN + 0.036, Math.PI, t * t), -0.8 * Math.sin(Math.PI * t)];
+}
+
+export class PaperScenery extends LevelScenery implements HazardHooks {
+  private readonly land: Land;
   private readonly rooms: Room[] = [];
-  private readonly back: Scatter;
-  private readonly shades: Scatter;
+  private readonly turns: Turn[] = [];
   private readonly heaven = new PaperSky();
-  private readonly map: LampMap;
-  private readonly pages: { mesh: THREE.Mesh; start: number; end: number }[] = [];
-  private theme: Theme;
+  private readonly shears: Shears;
+  private readonly book: Book | null = null;
+  private ending: Ending | null = null;
+  private readonly page: NightPage;
+  private readonly runners: Runner[] = [];
+  private readonly valley: Valley | null = null;
+  private readonly snips = new Snips();
 
   constructor(context: SceneryContext) {
-    super(context, 40, VIEW, 110);
-    const { assets, path, level } = context;
+    super(context, 40, 330, 110);
     readyPaper();
-    this.back = new Scatter(assets, 60, WIDE_VIEW, WIDE_VIEW);
-    this.shades = new Scatter(assets, 40, 200, 200);
-    this.group.add(this.back.group, this.shades.group, this.heaven.mesh);
-    level.sections.forEach(({ zone, length }, i) => {
-      const from = path.starts[i] as number;
-      const theme = zone in WORLDS ? (zone as Theme) : 'meadow';
-      const last = this.rooms.at(-1);
-      if (last?.theme === theme) last.to = from + length;
-      else this.rooms.push({ theme, from, to: from + length });
+    this.land = new Land(context, this.scatter, (model, s, place) => this.inTheWay(model, s, place));
+    this.shears = new Shears(context, (s) => this.snipped(s));
+    this.plan();
+    this.group.add(this.land.group, this.heaven.mesh, this.shears.group, this.snips.mesh);
+    for (const { leaf } of this.turns) this.group.add(leaf.mesh);
+    const { land } = this;
+    this.page = this.guests();
+    this.rooms.forEach(({ theme, from, to }, i) => {
+      if (theme === 'shore') return;
+      const cover = theme === 'cover';
+      // The book lies a little behind the place where its part of the way begins.
+      const start = cover ? from + 12 : i === 0 ? from - 160 : from;
+      const blank = theme === 'blank';
+      if (blank) {
+        this.ending = new Ending(land, WORLDS.blank.page, from, to);
+        this.group.add(this.ending.group);
+      }
+      const end = blank ? (this.ending as Ending).start : i === this.rooms.length - 1 ? to + 300 : to;
+      land.quick = to - from < 130;
+      if (cover) land.bareUntil = from + 200;
+      const small = cover || this.rooms[i - 1]?.theme === 'cover';
+      land.ground(start, end, { ...WORLDS[theme].page, ...(small ? { half: 186 } : {}) });
+      furnish(land, theme, start, end);
     });
-    this.map = this.lampMap();
-    for (const room of this.rooms) this.furnish(room);
-    this.map.build();
-    this.back.build(undefined, false);
-    this.shades.build(undefined, false);
-    this.shades.group.traverse((node) => (node.renderOrder = 2));
+    const over = this.rooms.findIndex(({ theme }) => theme === 'cover');
+    if (over > 0) {
+      this.book = new Book(land, (this.rooms[over] as Room).from);
+      this.group.add(this.book.group);
+    }
+    land.build();
+    const secret = context.level.secrets?.[0];
+    if (secret) {
+      this.valley = new Valley(context.assets, secret.sections);
+      this.group.add(this.valley.group);
+    }
+    // Paper throws its shadows itself; it is no caster for the shadow of the moon.
+    this.scatter.build(undefined, false);
     this.finish();
     context.sky.mesh.visible = false;
-    this.moonAt(1200, 16, 21);
-    this.theme = this.themeAt(0);
-    blendMood(WORLDS[this.theme].mood, 1, context.post);
-    this.heaven.blend(WORLDS[this.theme].sky, 1);
+    this.look(this.rooms[0] as Room, 1);
   }
 
-  // ----------------------------------------------------------------------------- helpers
-
-  private themeAt(s: number): Theme {
-    return (this.rooms.find((room) => s < room.to) ?? (this.rooms.at(-1) as Room)).theme;
-  }
-
-  private lampMap(): LampMap {
-    const { path } = this.c;
-    const box = new THREE.Box2();
-    for (let s = -120; s <= path.length + 260; s += 20) {
-      const f = path.frame(s, this.frame);
-      box.expandByPoint(new THREE.Vector2(f.px, f.pz));
-    }
-    return new LampMap(box.min.x - 260, box.min.y - 260, box.max.x + 260, box.max.y + 260);
-  }
-
-  /** World height of the page at a place of the way. */
-  private floor(s: number): number {
-    return this.c.path.frame(s, this.frame).py - DEEP;
-  }
-
-  private spot(s: number, x: number, y = 0): THREE.Vector3 {
-    const f = this.c.path.frame(s, this.frame);
-    const l = Math.hypot(f.rx, f.rz) || 1;
-    return new THREE.Vector3(f.px + (f.rx / l) * x, f.py - DEEP + y, f.pz + (f.rz / l) * x);
-  }
-
-  /** Puts a model on the page. */
-  private put(model: Model, s: number, x: number, o: Putting = {}): void {
-    const { y = 0, turn = 0, scale = 1, tint, kind = 'near', shade = true, wide = false } = o;
-    const p = this.spot(s, x, y);
-    const place = transform(p.x, p.y, p.z, -this.c.path.heading(s) + turn, scale);
-    const at = Math.max(0, s);
-    (wide ? this.back : this.scatter).add(model.near, at, place, { far: model.far, variant: variantOf(wide && kind === 'near' ? 'wide' : kind), ...(tint ? { color: new THREE.Color(tint) } : {}) });
-    if (shade) this.shades.add(model.far, at, place, { far: model.far, variant: variantOf(wide && kind === 'near' ? 'wide' : kind, true) });
-  }
-
-  /** A lamp between the layers. */
-  private light(s: number, x: number, radius: number, color: string, power = 1, halo = 1): void {
-    const p = this.spot(s, x);
-    const tone = new THREE.Color(color).multiplyScalar(power);
-    this.map.add(p.x, p.z, radius, tone);
-    if (halo > 0) this.glows.push({ position: p.clone().setY(p.y + radius * 0.1), size: radius * 0.95, color: tone.clone().multiplyScalar(0.3 * halo) });
-    if (Math.abs(x) < 34) this.c.lamps.add({ position: p.setY(p.y + 5), color: tone.multiplyScalar(0.8), radius: 30 });
-  }
-
-  // ------------------------------------------------------------------------------ worlds
-
-  private furnish(room: Room): void {
-    const { path } = this.c;
-    const { theme, from, to } = room;
-    const world = WORLDS[theme];
-    const start = room === this.rooms[0] ? from - 160 : from;
-    const end = room === this.rooms.at(-1) ? to + 300 : to;
-    for (const part of page(path, start, end, (s) => this.floor(s), world.page)) {
-      this.group.add(part.mesh);
-      this.pages.push(part);
-    }
-    this.rows(theme, start, end);
-    if (theme === 'meadow') this.meadow(start, end);
-    if (theme === 'woods') this.woods(start, end);
-  }
-
-  /** Grass and hills in rows, one behind the other, with lamps between them. */
-  private rows(theme: Theme, from: number, to: number): void {
-    const { rng } = this;
-    const { assets } = this.c;
-    const { grass, hills, lamp } = WORLDS[theme];
-    let k = 0;
-    for (let s = from + 5; s < to; s += 13, k++) {
-      const tint = grass[k % grass.length] as string;
-      const start = rng.range(-6, 0);
-      this.put(grassRow(assets, k % 6), s, start, { tint });
-      this.put(grassRow(assets, (k + 3) % 6), s + 1.6, start + 1, { tint: grass[(k + 1) % grass.length] as string, scale: [-1, 1, 1] });
-    }
-    k = 0;
-    for (let s = from + 12; s < to; s += 34, k++) {
-      for (const side of [-1, 1] as const) {
-        const tall = [17, 26, 12, 34, 21, 15][(k + (side > 0 ? 0 : 3)) % 6] as number;
-        const x = side * rng.range(20, 30);
-        this.put(hillSide(assets, (k * 2 + (side > 0 ? 1 : 0)) % 6, tall), s + side * 6, x, { scale: [side, 1, 1], tint: hills[(k + (side > 0 ? 2 : 0)) % hills.length] as string, wide: true });
-        this.light(s + side * 6 + 9, x + side * rng.range(4, 30), rng.range(24, 36), lamp, 1.5);
-        this.light(s + side * 6 + 10, x + side * rng.range(40, 100), rng.range(30, 44), lamp, 1.2);
+  /** Rooms and turning pages, as the script wants them. */
+  private plan(): void {
+    const { path, level } = this.c;
+    const add = (theme: Theme, from: number, to: number): void => {
+      const last = this.rooms.at(-1);
+      if (last?.theme === theme) last.to = to;
+      else this.rooms.push({ theme, from, to, moon: new THREE.Vector3() });
+    };
+    level.sections.forEach(({ zone, length, spawn = [] }, i) => {
+      const start = path.starts[i] as number;
+      const worlds = TURNED[zone];
+      const walls = spawn.filter((e) => e.kind === 'wall' && e.look in FIGURES);
+      if (!worlds || walls.length === 0) {
+        add(zone in WORLDS ? (zone as Theme) : 'meadow', start, start + length);
+        return;
       }
+      const close = zone === 'leafing';
+      let from = start;
+      walls.forEach((wall, k) => {
+        if (wall.kind !== 'wall') return;
+        const at = start + wall.at;
+        const [before, after] = [worlds[k] as Theme, worlds[k + 1] as Theme];
+        const [first, own] = [wall.holes[0] as Hole, (FIGURES[wall.look] as readonly Hole[])[0] as Hole];
+        const [rises, stands] = close ? [100, 35] : [160, 45];
+        add(before, from, at + BEFORE);
+        from = at + BEFORE;
+        const leaf = new Leaf(path, {
+          hinge: from, long: 170, half: 190, lift: 0.14 * (walls.length - k),
+          look: { ...WORLDS[before].page, light: WORLDS[after].lamp, pins: before === 'night' ? 1 : 0 },
+          figure: { kind: wall.look.slice(4) as Figure, x: first.x - own.x, y: first.y - own.y },
+        });
+        this.turns.push({ leaf, at, rises, stands, opens: stands + 14, before, after });
+      });
+      add(worlds[walls.length] as Theme, from, start + length);
+    });
+    for (const { from, moon, theme } of this.rooms) {
+      const [right, up] = WORLDS[theme].moonAt ?? [14, 21];
+      const heading = path.heading(Math.max(0, from + 90)) + THREE.MathUtils.degToRad(right);
+      const e = THREE.MathUtils.degToRad(up);
+      moon.set(Math.sin(heading) * Math.cos(e), Math.sin(e), -Math.cos(heading) * Math.cos(e));
     }
   }
 
-  private meadow(from: number, to: number): void {
-    const { rng } = this;
-    const { assets } = this.c;
-    const { trees, flowers, lamp } = WORLDS.meadow;
-    let k = 0;
-    for (let s = from + 8; s < to; s += 9, k++) {
-      const side = k % 2 ? 1 : -1;
-      const tint = (trees[k % trees.length] as TreeLook).crown as string;
-      const kind = (['round', 'layers', 'poplar', 'comb', 'round', 'layers'] as const)[k % 6] as TreeShape | 'comb';
-      const tall = [20, 24, 27, 19][k % 4] as number;
-      const x = side * rng.range(26, 56);
-      if (kind === 'comb') this.put(combTree(assets, k % 3), s, x, { scale: tall / 24, tint });
-      else this.put(tree(assets, kind, k % 4), s, x, { turn: rng.range(-0.3, 0.3), scale: tall / 30, tint });
-      for (let i = 0; i < 4; i++) this.put(flower(assets, (k * 3 + i) % 6), s + rng.range(0, 9), rng.range(-1, 1) * 24, { scale: rng.range(0.8, 1.15), turn: rng.range(-0.4, 0.4), tint: (flowers[(k + i) % flowers.length] as readonly [string, string, string])[0] });
-      if (k % 5 === 2) this.put(small(assets, (['hedgehog', 'mushroom', 'snail', 'stump'] as const)[(k / 5) % 4 | 0] as 'hedgehog'), s + 4, side * rng.range(8, 15), { turn: 0.2, scale: 1.2 });
-      if (k % 3 === 0) this.put(hungCloud(assets, k % 4, 16 + (k % 3) * 5, '#d4ece4', '#a8d8ce'), s, -side * rng.range(17, 46), { y: rng.range(28, 40), kind: 'hung', shade: false });
-      if (k % 2 === 0) this.put(hungStars(assets, k % 6, '#ffe6a0'), s + 3, side * rng.range(13, 40), { y: rng.range(24, 36), kind: 'hung', shade: false });
-      if (k % 4 === 1) this.light(s + 4, side * rng.range(4, 16), 20, lamp, 1.1);
-    }
-  }
-
-  private woods(from: number, to: number): void {
-    const { rng } = this;
-    const { assets } = this.c;
-    const { trees, lamp } = WORLDS.woods;
-    let k = 0;
-    for (let s = from + 4; s < to; s += 6.5, k++) {
-      for (const side of [-1, 1]) {
-        const kind = (['spruce', 'layers', 'round', 'spruce', 'poplar'] as const)[(k + (side > 0 ? 2 : 0)) % 5] as TreeShape;
-        const tall = [30, 36, 26, 40][(k + (side > 0 ? 1 : 0)) % 4] as number;
-        this.put(tree(assets, kind, (k + (side > 0 ? 1 : 0)) % 4), s, side * rng.range(22, 64), { turn: rng.range(-0.3, 0.3), scale: tall / 30, tint: (trees[(k + (side > 0 ? 1 : 0)) % trees.length] as TreeLook).crown as string });
+  /** The page on its line, animals that run along, slits for everything that slides, and the lines of the tale. */
+  private guests(): NightPage {
+    const { land } = this;
+    const { path, level } = this.c;
+    const readings: { from: number; to: number; hangs: boolean }[] = [];
+    const told = new Set<string>();
+    level.sections.forEach(({ zone, length, challenges = [], spawn = [] }, i) => {
+      const from = path.starts[i] as number;
+      if (challenges.some(({ skills }) => skills.some((skill) => skill.startsWith('read.')))) readings.push({ from, to: from + length, hangs: zone === 'garden' });
+      for (const e of spawn) {
+        if (e.kind !== 'post' || !e.move?.x) continue;
+        const far = Math.abs(e.move.x);
+        if (e.look === 'scarecrow' || e.look === 'stork') land.put(slit(this.c.assets, far, e.x + e.move.x > 0 ? 1 : -1), from + e.at, e.x, { shade: false });
+        // Two halves of a hedge share one slit on each side.
+        if (e.look === 'hedge' && Math.abs(e.x) < 7) land.put(slit(this.c.assets, far + 2, e.x > 0 ? 1 : -1), from + e.at, e.x + Math.sign(e.x) * 1.9, { shade: false });
       }
-      if (k % 4 === 0) this.light(s + 3, (k % 8 ? 1 : -1) * rng.range(8, 26), 30, lamp, 1.5);
-      if (k % 6 === 3) this.put(small(assets, (['mushroom', 'stump', 'hedgehog'] as const)[(k / 6) % 3 | 0] as 'mushroom'), s, (k % 12 > 5 ? 1 : -1) * rng.range(8, 17), { scale: 1.3 });
+      if (challenges.length > 0) return;
+      const tale = TALE[zone];
+      if (tale && !told.has(zone)) for (const [text, at, x, tall] of tale) land.write(text, from + at, { x, tall, tone: zone === 'blank' ? '#1c2a6c' : WORLDS[zone as Theme].lamp, ...(zone === 'night' ? { edge: '#22304c' } : {}) });
+      told.add(zone);
+    });
+    for (const { theme, from, to } of this.rooms) {
+      if (theme !== 'woods' && theme !== 'meadow') continue;
+      if (to - from < 380) continue;
+      const task = theme === 'meadow' ? 172 : 0;
+      const runner = new Runner(land, theme === 'meadow' ? 'fox' : 'deer', theme === 'meadow' ? -1 : 1, from + task + 74, from + task + 350, from + 5);
+      this.runners.push(runner);
+      this.group.add(runner.group);
     }
+    const page = new NightPage(land, readings);
+    this.group.add(page.group);
+    return page;
+  }
+
+  private roomAt(s: number): Room {
+    return this.rooms.find((room) => s < room.to) ?? (this.rooms.at(-1) as Room);
+  }
+
+  // ------------------------------------------------------------------------------ the light
+
+  /** Light, sky and moon go towards those of a room; `k` = 1 sets them at once. */
+  private look({ theme, moon }: Room, k: number): void {
+    blendMood(WORLDS[theme].mood, k, this.c.post);
+    this.heaven.blend(WORLDS[theme].sky, k);
+    G.uMoonDir.value.lerp(moon, k).normalize();
+  }
+
+  private light(s: number, dt: number): void {
+    const turn = this.turns.find(({ at, opens }) => s > at - opens && s < at + BEFORE);
+    if (turn) {
+      // Behind the page it is already another world; in front of it the light follows.
+      const { at, opens, before } = turn;
+      const room = this.roomAt(at + BEFORE + 1);
+      blendMood(WORLDS[before].mood, 1, this.c.post);
+      this.look(room, 1 - smoothstep(at - s, 4, opens));
+      this.heaven.blend(WORLDS[room.theme].sky, 1);
+      G.uMoonDir.value.copy(room.moon);
+      return;
+    }
+    const room = this.roomAt(s + 10);
+    // Where a page has not been turned yet, the light stays as it is.
+    const waits = this.turns.some(({ at }) => s < at && s + 10 >= at + BEFORE);
+    if (!waits) this.look(room, 1 - Math.exp(-dt * 1.4));
   }
 
   // --------------------------------------------------------------------------- obstacles
 
-  /** A piece of paper in the way that stands on the page. */
-  private standing(name: string, make: Parameters<typeof piece>[3]): THREE.Object3D {
-    const mesh = piece(this.c.assets, name, 'hit', make);
-    mesh.position.y = -DEEP;
-    return new THREE.Group().add(mesh);
+  override obstacle(e: Entity): THREE.Object3D | null {
+    if (e.look === 'scissors') return this.shears.model(e);
+    if (e.look === 'knife') return knife(e.high, e.radius);
+    const { theme } = this.roomAt(e.s);
+    return thing(this.c.assets, e, theme, WORLDS[theme], Math.round((Math.abs(e.baseX) - 16) / 2.7));
   }
 
-  override obstacle(e: Entity): THREE.Object3D | null {
-    const theme = this.themeAt(e.s);
-    const { trees, flowers } = WORLDS[theme];
-    const k = e.id % 3;
-    switch (e.look) {
-      case 'papertree': {
-        const look = trees[k % trees.length] as TreeLook;
-        return this.standing(`way_${theme}_${k}_${e.radius}`, (c) => wayTree(c, k, e.radius, DEEP, look));
+  hazard(e: Entity): THREE.Object3D | null {
+    if (e.kind === 'hoop' && e.look === 'dragon') return dragonRing(this.c.assets, e.long, e.radius);
+    if (e.kind === 'rotor' && e.look === 'pinwheel') return pinwheel(this.c.assets, Math.round(e.s / 22), e.long, e.radius, e.spin);
+    // Pages that are turned belong to the land.
+    if (e.kind === 'wall' && e.look in FIGURES) return new THREE.Group();
+    return null;
+  }
+
+  /** A snippet that begins at a place beside the way. */
+  private snippet(s: number, x: number, y: number, velocity: THREE.Vector3, size: number, life: number, colors: readonly THREE.Color[] = CONFETTI): void {
+    const from = new THREE.Vector3();
+    this.c.path.point(s, x, y, from);
+    this.snips.add({ from, velocity, color: colors[Math.floor(Math.random() * colors.length)] as THREE.Color, size, life });
+  }
+
+  /** The scissors have closed: what they have cut off falls down. */
+  private snipped(s: number): void {
+    const velocity = new THREE.Vector3();
+    for (let i = 0; i < 30; i++) {
+      velocity.set((Math.random() - 0.5) * 15, Math.random() * 7 - 1, (Math.random() - 0.5) * 15);
+      this.snippet(s, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 1.4, velocity, 0.14 + Math.random() * 0.22, 3 + Math.random() * 3);
+    }
+  }
+
+  /** What is in the air: confetti where the scissors are at work, loose sheets where somebody leafs through the book. */
+  private weather(flight: Flight, dt: number): void {
+    const { s, wind } = flight;
+    const zone = this.zone(s + 20);
+    const asked = flight.challenge !== null;
+    const gust = Math.hypot(wind.x, wind.y);
+    PAPER.uGust.value.set(0.4 + gust * 0.22, wind.x * 0.1);
+    const velocity = new THREE.Vector3();
+    const { path, level } = this.c;
+    const quiet = (at: number): boolean => !!level.sections[path.section(at)]?.challenges?.length;
+    if (zone === 'cut') {
+      for (let n = dt * (asked ? 14 : 30); Math.random() < n; n--) {
+        velocity.set((Math.random() - 0.5) * 4, -1.5 - Math.random() * 2, (Math.random() - 0.5) * 4);
+        const at = s + 14 + Math.random() * 70;
+        // Where something is asked it falls beside the answers, never in front of them.
+        const free = quiet(at) ? 15 : 0;
+        this.snippet(at, (Math.random() < 0.5 ? 1 : -1) * (free + Math.random() * (24 - free * 0.5)), 6 + Math.random() * 12, velocity, 0.13 + Math.random() * 0.2, 7);
       }
-      case 'bloom': {
-        const [tone, middle, green] = flowers[k % flowers.length] as readonly [string, string, string];
-        return this.standing(`bloom_${theme}_${k}_${e.radius}_${e.high}`, (c) => bloom(c, k, e.radius, DEEP, e.high, tone, middle, green));
+    } else if (zone === 'leafing' && gust > 0.6) {
+      const f = this.c.path.frame(s, this.frame);
+      for (let n = dt * 26; Math.random() < n; n--) {
+        const at = s + 10 + Math.random() * 60;
+        // The last ones have to be down before anything is asked.
+        if (quiet(at + 45)) continue;
+        const blow = wind.x * (5 + Math.random() * 5);
+        velocity.set(f.rx * blow, 2 + Math.random() * 5, f.rz * blow);
+        this.snippet(at, -Math.sign(wind.x) * (8 + Math.random() * 20), (Math.random() - 0.5) * 16, velocity, Math.random() < 0.3 ? 0.9 + Math.random() * 0.6 : 0.16 + Math.random() * 0.2, 4, Math.random() < 0.6 ? SHEETS : CONFETTI);
       }
-      default:
-        return null;
     }
   }
 
@@ -232,20 +324,57 @@ export class PaperScenery extends LevelScenery {
     const { s } = flight;
     const heading = this.c.path.heading(s);
     PAPER.uAhead.value.set(Math.sin(heading), -Math.cos(heading));
-    this.back.update(s);
-    this.shades.update(s);
-    for (const { mesh, start, end } of this.pages) mesh.visible = end > s - 40 && start < s + WIDE_VIEW;
-    const theme = this.themeAt(s + 10);
-    const k = 1 - Math.exp(-dt * 1.4);
-    this.theme = theme;
-    blendMood(WORLDS[theme].mood, k, this.c.post);
-    this.heaven.blend(WORLDS[theme].sky, k);
+    let end = 1e5;
+    let risen = 1e5;
+    for (const turn of this.turns) {
+      const { leaf, at, opens } = turn;
+      const ahead = at - s;
+      const { hinge } = leaf.spec;
+      if (ahead > opens) end = Math.min(end, hinge - s);
+      leaf.mesh.visible = ahead < 340 && ahead > -52;
+      if (!leaf.mesh.visible) continue;
+      const [angle, curl] = turning(ahead, turn);
+      leaf.pose(angle, curl, ahead < turn.rises && ahead > 4 ? Math.min(1, ahead / 40) : 0);
+      leaf.update(dt);
+    }
+    if (this.book && s < this.book.hinge + 300) {
+      const [seen, up] = this.book.update(s, G.uTime.value);
+      [end, risen] = [Math.min(end, seen - s), up - s];
+    }
+    PAPER.uEnd.value.set(end, Math.min(end, risen));
+    this.land.update(s, end, dt);
+    this.shears.update(flight);
+    this.page.update(flight, dt, G.uTime.value);
+    for (const runner of this.runners) runner.update(s, G.uTime.value);
+    this.ending?.update(s);
+    this.weather(flight, dt);
+    this.snips.update();
+    this.light(s, dt);
+  }
+
+  override event(event: FlightEvent, flight: Flight): void {
+    if (event.type === 'door' && this.valley && this.group.parent) {
+      // In the passage this scenery is hidden, so the valley moves out of it for as long as he is there.
+      if (event.phase === 'enter') this.valley.enter(this.group.parent, flight.path);
+      else {
+        this.valley.leave(this.group);
+        this.land.shine();
+      }
+    }
+    if (event.type !== 'smash') return;
+    const e = flight.entities.find(({ id }) => id === event.id);
+    const turn = this.turns.find(({ at }) => e?.kind === 'wall' && Math.abs(at - e.s) < 0.5);
+    turn?.leaf.rip(flight.x, flight.y);
   }
 
   override dispose(): void {
     super.dispose();
-    this.back.dispose();
-    this.shades.dispose();
-    this.map.dispose();
+    this.land.dispose();
+    this.snips.dispose();
+    this.book?.dispose();
+    this.ending?.dispose();
+    this.page.dispose();
+    this.valley?.dispose();
+    for (const { leaf } of this.turns) leaf.dispose();
   }
 }

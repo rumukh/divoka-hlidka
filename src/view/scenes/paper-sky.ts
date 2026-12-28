@@ -95,10 +95,10 @@ export class PaperSky {
             float bumps = abs(sin(turn * (5.0 + k * 2.0) * 0.5 + k * 1.3));
             hole[i] = uCut.x * 1.5 + uCut.y * k * (1.0 + 0.16 * k) + uCut.z * (slow * 0.13 + quick * 0.05 + 0.045 * bumps) * (0.25 + 0.3 * k);
           }
-          vec3 col = uDisc * (1.16 - away / uCut.x * 0.3);
+          vec3 col = uDisc * (1.75 - away / uCut.x * 0.45);
           float lit = 1.0;
           // Around the moon the light falls through the last hole.
-          col = mix(uDisc * 0.16 + uTones[0] * 0.72, col, smoothstep(uCut.x, uCut.x - 0.004, away));
+          col = mix(uDisc * uDisc * (0.5 + 0.5 * exp(-(away - uCut.x) * 22.0)), col, smoothstep(uCut.x, uCut.x - 0.004, away));
           if (away < uCut.x) {
             // A few craters of thinner and thicker paper.
             vec2 m = q / sin(uCut.x);
