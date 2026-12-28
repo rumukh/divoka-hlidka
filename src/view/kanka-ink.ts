@@ -454,13 +454,18 @@ export class Ink {
   private readonly u: Record<string, THREE.IUniform>;
   private readonly letters: Swimmer[] = [];
   private readonly bubbles = Array.from({ length: BUBBLES }, () => ({ at: new THREE.Vector3(0, 2, 0), size: 0, speed: 0, wait: Math.random() * 2 }));
-  /** Slope of the surface, how fast it changes, and the movement of the ball that causes it. */
+  /** Where he is in the flight: to the right, up, towards the player. The same place in the world, and how the flight lies there. */
+  readonly flown = new THREE.Vector3();
+  readonly from = new THREE.Vector3();
+  readonly frame = new THREE.Quaternion();
+  /** Slope of the surface along the axes of the flight, how fast it changes, and the movement of the ball that causes it. */
   private readonly slope = new THREE.Vector2();
   private readonly swing = new THREE.Vector2();
   private readonly place = new THREE.Vector3();
   private readonly speed = new THREE.Vector3();
   private readonly push = new THREE.Vector3();
   private readonly v = new THREE.Vector3();
+  private readonly q = new THREE.Quaternion();
   private known = false;
   private rough = 0;
   private jelly = 0;
@@ -502,25 +507,29 @@ export class Ink {
   update(dt: number, fill: number, left: number, fizz: number, yaw: number): void {
     const { slope, swing, push, v, u } = this;
     if (dt <= 0) return;
-    // How the middle of the ball is being pushed, smoothed: single pictures come unevenly.
-    this.ball.localToWorld(v.set(0, -BALL.down, 0));
+    // How the middle of the ball is being pushed, as the player sees it: that the whole company flies on, brakes or
+    // dashes is not his movement. Smoothed, because single pictures come unevenly.
+    this.ball.localToWorld(v.set(0, -BALL.down, 0)).sub(this.from).applyQuaternion(this.q.copy(this.frame).invert()).add(this.flown);
     push.set(0, 0, 0);
     if (this.known && v.distanceTo(this.place) < 12) {
       push.copy(this.speed).negate();
       this.speed.lerp(this.place.subVectors(v, this.place).divideScalar(dt), 1 - Math.exp(-dt * 14));
-      push.add(this.speed).divideScalar(dt).clampLength(0, 60);
+      push.add(this.speed).divideScalar(dt);
+      // The slope it wants to have. A gentle swing is seen from far away, and in a wild one it does not stand on its head.
+      push.multiplyScalar(0.55 / (14 + push.length()));
     } else this.speed.set(0, 0, 0);
     this.known = true;
     this.place.copy(v);
     for (let rest = dt; rest > 0; rest -= 1 / 60) {
       const h = Math.min(rest, 1 / 60);
-      swing.x += ((push.x * 0.02 - slope.x) * 46 - swing.x * 1.9) * h;
-      swing.y += ((push.z * 0.02 - slope.y) * 46 - swing.y * 1.9) * h;
+      swing.x += ((push.x - slope.x) * 46 - swing.x * 2.4) * h;
+      swing.y += ((push.z - slope.y) * 46 - swing.y * 2.4) * h;
       slope.addScaledVector(swing, h).clampLength(0, 0.75);
     }
     this.rough = damp(this.rough, 0, 1.5, dt);
     this.jelly = damp(this.jelly, 0, 3.4, dt);
-    ((u.uUp as THREE.IUniform).value as THREE.Vector3).set(slope.x, 1, slope.y).normalize();
+    const lies = this.push.set(slope.x, 0, slope.y).applyQuaternion(this.frame);
+    ((u.uUp as THREE.IUniform).value as THREE.Vector3).set(lies.x, 1 + lies.y, lies.z).normalize();
     (u.uFill as THREE.IUniform).value = fill;
     (u.uWave as THREE.IUniform).value = 0.006 + 0.075 * this.rough + Math.min(0.05, swing.length() * 0.012);
     (u.uJelly as THREE.IUniform).value = this.jelly * 0.022;
@@ -535,8 +544,8 @@ export class Ink {
       // They swim where they like, but never look out of the ink.
       const x = home.x + 0.06 * Math.sin(t * 0.7 + phase);
       const z = home.z + 0.07 * Math.cos(t * 0.6 + phase);
-      v.set(x * cos + z * sin + slope.x * 0.35, home.y + 0.05 * Math.sin(t * 0.9 + phase * 2), z * cos - x * sin + slope.y * 0.35);
-      v.y = Math.min(v.y, fill - letter.size * 0.62 + (at.x * -slope.x + at.z * -slope.y) * 0.8);
+      v.set(x * cos + z * sin + lies.x * 0.35, home.y + 0.05 * Math.sin(t * 0.9 + phase * 2), z * cos - x * sin + lies.z * 0.35);
+      v.y = Math.min(v.y, fill - letter.size * 0.62 + (at.x * -lies.x + at.z * -lies.z) * 0.8);
       speed.add(v.sub(at).multiplyScalar(dt * 7)).multiplyScalar(Math.exp(-dt * 2.1));
       at.addScaledVector(speed, dt).clampLength(0, 0.76 - letter.size * 0.35);
       (places[i] as THREE.Vector4).set(at.x, at.y, at.z, letter.size * letter.there);

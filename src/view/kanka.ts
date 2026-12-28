@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import manifest from '../audio/manifest.json';
 import type { Foe } from '../game/types';
 import { G } from './globals';
 import { Ink } from './kanka-ink';
@@ -42,8 +43,18 @@ interface Part {
 const DRINK = [1.15, 0.2] as const;
 /** One idle thing takes so many seconds. */
 const IDLE = 3.8;
-/** Beaten, he hangs in the air until he has said what he has to say. */
-const ASHAMED = [1.7, 5.9, 6.9] as const;
+/** Beaten, he whizzes about for so long. Then he hangs in the air, so long after the blow at least, and needs a moment to fly away. */
+const WHIZZ = 1.7;
+const HANGS = 7;
+const LEAVE = 1.1;
+/** The story goes on when the hero comes to the next part of the flight. So long he waits there for his line. */
+const PATIENCE = 3;
+
+/** The recorded lines. His body goes with his voice: in some of them it hiccups, after so many seconds. */
+const VOICE: Readonly<Record<string, { duration: number; who: string } | undefined>> = manifest.voice;
+const HIKS: Readonly<Record<string, number>> = { 'blot.kanka1': 4.8, 'blot.kanka3': 3, 'blot.win': 4.75 };
+/** Pause between two lines. */
+const BREATH = 0.35;
 
 const PI2 = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -69,6 +80,15 @@ export class Kanka {
   /** How eagerly he pats his belly, and whether his hand is off it. */
   private patted = 0;
   private lifted = false;
+  /** What he says, on the clock of the game, and when everybody will have said everything. */
+  private readonly speech: { from: number; to: number; hik: number }[] = [];
+  private quiet = 0;
+  private talks = false;
+  /** When somebody has comforted him, and when he may go. */
+  private comfort = Infinity;
+  private goes = 0;
+  /** He has said his last hik. */
+  private last = false;
   private readonly p = new THREE.Vector3();
   private readonly o = new THREE.Vector3();
   private readonly q = new THREE.Quaternion();
@@ -85,6 +105,43 @@ export class Kanka {
   /** He comes, perhaps in the middle of a fight: then he is as slim as it has made him, from the start. */
   arrive(): void {
     this.spent = -1;
+    this.goes = 0;
+    this.comfort = Infinity;
+    this.last = false;
+    // His first words may have begun before he is seen: what he says is not forgotten here.
+  }
+
+  /** He is at (x, y) in the flight, so far in front of the hero. `root` stands there and is not turned yet. */
+  ride({ position, quaternion }: THREE.Object3D, x: number, y: number, ahead: number): void {
+    const { flown, from, frame } = this.ink;
+    flown.set(x, y, -ahead);
+    from.copy(position);
+    frame.copy(quaternion);
+  }
+
+  /** A line of the story begins, or waits until the one before it is over. */
+  hear(line: string): void {
+    const voice = VOICE[line];
+    if (!voice) return;
+    const from = Math.max(G.uTime.value, this.quiet);
+    this.quiet = from + voice.duration + BREATH;
+    if (voice.who === 'kanka') this.speech.push({ from, to: from + voice.duration, hik: from + (HIKS[line] ?? Infinity) });
+    if (line === 'blot.win') this.goes = this.quiet + 0.4;
+    // "Nobody has to be ashamed of that." He looks up, and goes when he has heard that they will begin with A.
+    if (line === 'blot.free') {
+      this.comfort = from + 1.4;
+      this.goes = this.quiet - 0.6;
+    }
+  }
+
+  /**
+   * Seconds after the last blow at which he flies away, asked `t` seconds after it: not before he has said what he
+   * has to say. `early`: the hero is still in the part of the last task, and the story has not gone on yet.
+   */
+  stay(t: number, early: boolean): number {
+    const now = G.uTime.value;
+    this.goes = Math.max(this.goes, now - t + HANGS, early ? now + PATIENCE : 0);
+    return t + this.goes - now;
   }
 
   dispose(): void {
@@ -107,16 +164,19 @@ export class Kanka {
   /** The pose he wants to be in at this moment. `t` runs on for ever. */
   pose(w: Pose, m: Situation, t: number): void {
     const beat = (speed: number, lag = 0): number => Math.sin(t * speed + lag);
+    const now = G.uTime.value;
     this.sip = 0;
     this.open = 0;
     this.patted = 0;
+    this.talks = this.speech.some(({ from, to }) => now >= from && now < to);
     switch (m.mode) {
       case 'wait':
       case 'guard': {
         const p = (t / IDLE) % 4;
-        const what = Math.floor(p);
-        const k = p - what;
-        const on = smoothstep(k, 0, 0.12) * smoothstep(1 - k, 0, 0.12);
+        // Whoever speaks does not fall asleep: he pats what he speaks of.
+        const what = this.talks ? 0 : Math.floor(p);
+        const k = p - Math.floor(p);
+        const on = this.talks ? 1 : smoothstep(k, 0, 0.12) * smoothstep(1 - k, 0, 0.12);
         w.lean = 0.02 + 0.04 * beat(1.3);
         w.tilt = 0.07 * beat(1.05);
         w.headY = 0.1 * beat(0.8);
@@ -219,25 +279,31 @@ export class Kanka {
         break;
       }
       case 'beaten': {
-        const flying = smoothstep(ASHAMED[0] - m.t, 0, 0.4);
-        const sad = 1 - flying;
-        w.lean = -0.2 * flying + 0.1 * sad;
-        w.tilt = 0.12 * beat(1.6) * sad;
-        w.headX = -0.3 * flying + (0.36 + 0.05 * beat(1.3)) * sad;
-        w.headY = 0.22 * beat(1.9) * sad;
-        w.headZ = 0.2 * beat(2.6) * sad;
-        w.brows = 1.8;
-        w.anger = -1.1;
-        w.lids = -0.4 * flying + 0.18 * sad;
-        w.legs = 0.7 * beat(17) * flying + 0.12 * beat(2.2) * sad;
-        w.aX = lerp(0.35 + 0.05 * beat(1.7), -1.4 + 0.6 * beat(15), flying);
-        w.bX = lerp(0.35 + 0.05 * beat(1.7, 1), -1.4 + 0.6 * beat(15, 2), flying);
-        w.aZ = lerp(0.42, -0.5, flying);
-        w.bZ = lerp(-0.42, 0.5, flying);
-        this.open = lerp(-0.6, 1.2, flying);
+        const flying = smoothstep(WHIZZ - m.t, 0, 0.4);
+        const glad = smoothstep(now - this.comfort, 0, 0.8);
+        const three = (wild: number, sad: number, happy: number): number => lerp(lerp(sad, wild, flying), happy, glad);
+        w.lean = three(-0.2, 0.1, -0.1);
+        w.tilt = three(0, 0.12 * beat(1.6), 0.1 * beat(4.2));
+        // Will somebody really teach him? He nods, and nods.
+        w.headX = three(-0.3, 0.36 + 0.05 * beat(1.3), -0.06 + 0.2 * beat(9));
+        w.headY = three(0, 0.22 * beat(1.9), 0);
+        w.headZ = three(0, 0.2 * beat(2.6), 0.08 * beat(4.2));
+        w.brows = three(1.8, 1.8, 1.1);
+        w.anger = three(-1.1, -1.1, -0.5);
+        w.lids = three(-0.4, 0.18, -0.3);
+        w.legs = three(0.7 * beat(17), 0.12 * beat(2.2), 0.45 * beat(11));
+        w.aX = three(-1.4 + 0.6 * beat(15), 0.35 + 0.05 * beat(1.7), -0.9 + 0.2 * beat(9));
+        w.bX = three(-1.4 + 0.6 * beat(15, 2), 0.35 + 0.05 * beat(1.7, 1), -0.9 + 0.2 * beat(9, 0.5));
+        w.aZ = three(-0.5, 0.42, 0.25);
+        w.bZ = three(0.5, -0.42, -0.25);
+        this.open = three(1.2, -0.6, 0.12);
         break;
       }
     }
+    if (!this.talks) return;
+    w.headX += 0.06 * beat(7.3);
+    w.headZ += 0.06 * beat(4.1);
+    w.brows += 0.25 * beat(5.2);
   }
 
   /**
@@ -255,15 +321,23 @@ export class Kanka {
       this.ink.settle(1 - lost);
     }
 
-    // Hiccups come when they like, except in the middle of something.
-    this.wait -= dt;
+    // Hiccups come when they like, except in the middle of something. In his lines they come when his voice has them.
+    this.wait = Math.max(this.wait - dt, this.talks ? 0.8 : -1);
     if (this.wait < 0 && this.hop <= 0 && !ball && now !== 'hurt' && this.drink < 0.2 && m.recoil < 0.1) {
       if (now !== 'beaten') this.hik();
-      else if (m.t > 3.1 && m.t < ASHAMED[1]) {
+      else if (!this.last && this.goes - t < 1.8) {
+        // The last one, if nobody lets him speak.
         this.hik(0.5);
-        this.wait = 9;
+        this.last = true;
       }
     }
+    const [voice] = this.speech;
+    if (voice && t >= voice.hik) {
+      voice.hik = Infinity;
+      if (!ball && now !== 'hurt') this.hik(now === 'beaten' ? 0.6 : 1);
+      this.last = now === 'beaten';
+    }
+    if (voice && t >= voice.to) this.speech.shift();
     this.hop = Math.max(0, this.hop - dt / 0.42);
 
     // The belly: smaller after every hit, larger after every drink, and never quite still.
@@ -324,7 +398,9 @@ export class Kanka {
     const wow = clamp(Math.max(open, this.hop > 0.35 ? 1 : 0), 0, 1.2);
     const mouth = this.node('mouth');
     const small = clamp(-open, 0, 1);
-    mouth.scale.set(damp(mouth.scale.x, 1 - 0.45 * wow - 0.5 * small, 18, dt), damp(mouth.scale.y, 1 + 0.75 * wow + 0.45 * m.laugh - 0.35 * small, 18, dt), 1);
+    // He speaks: it opens and closes, never quite evenly.
+    const word = this.talks && this.hop <= 0 ? 0.55 + 0.75 * (0.5 + 0.5 * Math.sin(t * 21 + 2 * Math.sin(t * 5.3))) : 1;
+    mouth.scale.set(damp(mouth.scale.x, 1 - 0.45 * wow - 0.5 * small, 18, dt), damp(mouth.scale.y, (1 + 0.75 * wow + 0.45 * m.laugh - 0.35 * small * word) * word, this.talks ? 32 : 18, dt), 1);
 
     this.nib(dt, t);
     if (!gone('pot')) this.drinking(gulp);
@@ -431,20 +507,23 @@ function reach(arm: THREE.Object3D, grip: THREE.Vector3, goal: THREE.Vector3, k:
   arm.scale.setScalar(lerp(1, clamp(goal.length() / grip.length(), 0.75, 1.55), k));
 }
 
-/** Where a beaten captain is, counted like the engine does: first a balloon without its string, then a sad little mosquito. */
-export function farewell(t: number, from: { ahead: number; x: number; y: number }): { ahead: number; x: number; y: number; turn: number; size: number } {
-  const [rest, leave, end] = ASHAMED;
-  const calm = smoothstep(t, rest - 0.7, rest + 0.3);
+/**
+ * Where a beaten captain is, counted like the engine does: first a balloon without its string, then a sad little
+ * mosquito, and `stay` seconds after the last blow he flies away.
+ */
+export function farewell(t: number, stay: number, from: { ahead: number; x: number; y: number }): { ahead: number; x: number; y: number; turn: number; size: number; over: boolean } {
+  const calm = smoothstep(t, WHIZZ - 0.7, WHIZZ + 0.3);
   const wild = smoothstep(t, 0, 0.25) * (1 - calm);
+  const near = smoothstep(t, 0.2, WHIZZ);
   const a = 1 + t * 8.5;
-  const k = clamp((t - leave) / (end - leave), 0, 1);
+  const k = clamp((t - stay) / LEAVE, 0, 1);
   return {
-    ahead: lerp(from.ahead, 21, smoothstep(t, 0.2, rest)) + 70 * k * k,
-    x: lerp(from.x, 4.4, smoothstep(t, 0.2, rest)) + Math.cos(a) * 8 * wild + 5 * k,
-    y: lerp(from.y, 1.6, smoothstep(t, 0.2, rest)) + Math.sin(a * 1.37) * 5 * wild + 9 * k * k + 0.35 * Math.sin(t * 2.2) * calm,
+    ahead: lerp(from.ahead, 21, near) + 70 * k * k,
+    x: lerp(from.x, 4.4, near) + Math.cos(a) * 8 * wild + 5 * k,
+    y: lerp(from.y, 1.6, near) + Math.sin(a * 1.37) * 5 * wild + 9 * k * k + 0.35 * Math.sin(t * 2.2) * calm,
     // Twice head over heels, then upright.
-    turn: -4 * Math.PI * smoothstep(t, 0, rest),
+    turn: -4 * Math.PI * smoothstep(t, 0, WHIZZ),
     size: 1 - smoothstep(k, 0.7, 1),
+    over: k >= 1,
   };
 }
-export const FAREWELL = ASHAMED[2];

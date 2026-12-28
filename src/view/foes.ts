@@ -9,7 +9,7 @@ import type { Flash, Sparks } from './effects';
 import { filmMaterial } from './film';
 import { gearMaterial } from './gear';
 import { G, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
-import { farewell, FAREWELL, Kanka } from './kanka';
+import { farewell, Kanka } from './kanka';
 import { kankaMaterial, Letters } from './kanka-ink';
 import { place } from './place';
 import { materialName } from './surface';
@@ -249,6 +249,9 @@ class Figure {
     this.falling(dt);
     const tip = nose ?? this.part('head');
     if (tip) tip.localToWorld(this.nose.set(0, nose ? -0.3 : 0.2, nose ? 1 : 2.2));
+    // The nose of Captain Kaňka is short and points down. What he spits must not flash in the middle of his face.
+    const drop = this.kanka && this.parts.get('drop');
+    if (drop && nose) nose.localToWorld(this.nose.copy(drop.at));
   }
 
   private gone(name: string): boolean {
@@ -664,9 +667,8 @@ export class Foes {
           this.burst.fire(this.p, f.kanka ? '#5a62c8' : '#8a5a6a', 14, 0.7);
           sparks.burst({ position: this.p, count: 110, colors, spread: 20, size: 0.6, life: 1.3, radius: f.style.shield * 0.8, power: 1.2 }, now);
           if (event.phase === 'down') {
-            const { tx, ty, tz } = flight.path.frame(flight.s, this.frame);
             // Captain Kaňka stays where he is, and so does what he loses.
-            f.drop(this.group, this.q.set(tx, ty, tz).multiplyScalar(flight.speed + (f.kanka ? 4 : 24)));
+            f.drop(this.group, this.onward(flight, flight.speed + (f.kanka ? 4 : 24)));
           }
           f.kanka?.jolt(1.4);
           this.spill(f, flight, event.phase === 'down' ? 70 : 40);
@@ -674,6 +676,8 @@ export class Foes {
         default:
           break;
       }
+    } else if (event.type === 'say') {
+      figure?.kanka?.hear(event.line);
     } else if (event.type === 'answer') {
       if (!event.correct && flight.challenge?.spec.boss) moment.laugh = 1;
     } else if (event.type === 'crash') {
@@ -684,15 +688,20 @@ export class Foes {
       const shot = flight.duel.shots.find((s) => s.id === event.id);
       if (!shot || Math.abs(shot.s - flight.s - flight.duel.foe.ahead) > 2) return;
       moment.recoil = 1;
-      sparks.burst({ position: figure.nose, count: 5, colors: figure.style.sparks, spread: 6, size: 0.5, life: 0.4 }, now);
+      sparks.burst({ position: figure.nose, count: 5, colors: figure.kanka ? ['#4a52ff', '#7a4cff'] : figure.style.sparks, spread: 6, size: 0.5, life: 0.4 }, now);
     }
+  }
+
+  /** The way the whole company flies, so many units in a second. What leaves a captain has to fly along at first. */
+  private onward({ path, s }: Flight, speed: number): THREE.Vector3 {
+    const { tx, ty, tz } = path.frame(s, this.frame);
+    return this.q.set(tx, ty, tz).multiplyScalar(speed);
   }
 
   /** The letters fly out of him, together with the flight. */
   private spill({ kanka, style, root }: Figure, flight: Flight, count: number, size = 1): void {
     if (!kanka || !this.letters) return;
-    const { tx, ty, tz } = flight.path.frame(flight.s, this.frame);
-    this.letters.burst({ position: root.position, count, velocity: this.q.set(tx, ty, tz).multiplyScalar(flight.speed * 1.5), spread: 26 * size, size: 1.05, life: 2.4, radius: style.size * size }, G.uTime.value);
+    this.letters.burst({ position: root.position, count, velocity: this.onward(flight, flight.speed * 1.5), spread: 26 * size, size: 1.05, life: 2.4, radius: style.size * size }, G.uTime.value);
   }
 
   /** Seconds until the next attack in the script, or Infinity. He takes a deep breath before it. */
@@ -738,8 +747,8 @@ export class Foes {
     this.letters?.update(t);
     const { mode } = moment;
     // Captain Kaňka does not run away when he is beaten. He has to say something first.
-    const stays = figure.kanka !== null && mode === 'beaten';
-    root.visible = foe !== null || (flight.way === 0 && (stays ? moment.t < FAREWELL : this.away < 1.2 && mode !== 'beaten'));
+    const end = figure.kanka && mode === 'beaten' ? farewell(moment.t, figure.kanka.stay(moment.t, flight.section.challenges?.some((c) => c.boss) === true), this.held) : null;
+    root.visible = end ? !end.over && flight.way === 0 : foe !== null || (flight.way === 0 && this.away < 1.2 && mode !== 'beaten');
     if (!root.visible) {
       this.shield.visible = this.mark.visible = this.lane.visible = false;
       figure.update(dt, moment);
@@ -749,7 +758,7 @@ export class Foes {
     moment.breath = damp(moment.breath, mode === 'attack' && this.next(flight) < 0.5 ? 1 : 0, 9, dt);
     moment.recoil = Math.max(0, moment.recoil - dt * 5.5);
     moment.laugh = Math.max(0, moment.laugh - dt * 0.45);
-    moment.dizzy = mode === 'hurt' ? Math.max(0, 1 - moment.t / 1.7) : mode === 'beaten' ? 1 : damp(moment.dizzy, 0, 6, dt);
+    moment.dizzy = mode === 'hurt' ? Math.max(0, 1 - moment.t / 1.7) : mode === 'beaten' ? (end ? 1 - smoothstep(moment.t, 3, 4.5) : 1) : damp(moment.dizzy, 0, 6, dt);
     if (figure.kanka) moment.soon = mode === 'attack' ? this.next(flight, false) : Infinity;
 
     // Where he is. The engine counts from the hero; between two steps of it the picture goes on.
@@ -778,8 +787,9 @@ export class Foes {
     }
     let turn = mode === 'beaten' ? moment.t * 7 : 0;
     let share = mode === 'beaten' ? Math.max(0.05, 1 - moment.t / 4.8) : 1;
-    if (stays) ({ ahead, x, y, turn, size: share } = farewell(moment.t, held));
+    if (end) ({ ahead, x, y, turn, size: share } = end);
     place(root, flight.path, flight.s + step + ahead - this.behind, x, y);
+    figure.kanka?.ride(root, x, y, ahead);
 
     // He keeps an eye on the player.
     this.look.copy(camera.position).sub(root.position);
@@ -794,15 +804,15 @@ export class Foes {
     figure.flash(this.flash * 0.7);
     figure.update(dt, moment);
 
-    if (stays) this.ink(dt, figure, flight);
-    else this.trail(dt, mode, figure);
+    if (end) this.ink(dt, figure, flight);
+    else this.trail(dt, mode, figure, flight);
     if (figure.kanka?.hiccup) this.hiccup(figure, flight);
     this.guard(dt, guard, figure);
     this.warn(dt, mode, ahead, flight, step);
   }
 
   /** Sparks that belong to what he does. */
-  private trail(dt: number, mode: Mode, figure: Figure): void {
+  private trail(dt: number, mode: Mode, figure: Figure, flight: Flight): void {
     const { sparks } = this;
     const now = G.uTime.value;
     const { position } = figure.root;
@@ -816,14 +826,19 @@ export class Foes {
       figure.part('helmet')?.localToWorld(this.p.set(0.4, 0.95, -0.7));
       sparks.burst({ position: this.p, count: 1, colors: ['#bff4ff', '#7fdcff'], spread: 1.4, size: 0.75, life: 1.3, shape: 3, gravity: -5, power: 1 }, now);
     }
+    // After the second blow Captain Kaňka says that it is only his ear that drips.
+    if (figure.kanka && this.before + this.moment.hits === 2 && mode !== 'charge' && Math.random() < dt * 22) {
+      figure.part('head')?.localToWorld(this.p.set(0.5, 0.62, 0.02));
+      this.look.set(2.2, 1.2, 0).applyQuaternion(figure.root.quaternion);
+      sparks.burst({ position: this.p, count: 1, colors: ['#5a6bff', '#8f9dff'], velocity: this.onward(flight, flight.speed * 1.35).add(this.look), spread: 0.7, size: 0.62, life: 0.9, gravity: 15, power: 1.7 }, now);
+    }
   }
 
   /** What is left in him comes out while he whizzes about. */
   private ink(dt: number, figure: Figure, flight: Flight): void {
     if (this.moment.t > 1.8 || Math.random() > dt * 40) return;
     this.spill(figure, flight, 2, 0.3);
-    const { tx, ty, tz } = flight.path.frame(flight.s, this.frame);
-    this.sparks.burst({ position: figure.root.position, count: 3, colors: figure.style.sparks, velocity: this.q.set(tx, ty, tz).multiplyScalar(flight.speed), spread: 8, size: 0.6, life: 0.9, gravity: 9 }, G.uTime.value);
+    this.sparks.burst({ position: figure.root.position, count: 3, colors: figure.style.sparks, velocity: this.onward(flight, flight.speed), spread: 8, size: 0.6, life: 0.9, gravity: 9 }, G.uTime.value);
   }
 
   /** Hik! Something always comes out: a bubble, and now and then a letter. */
@@ -832,10 +847,8 @@ export class Foes {
     if (!kanka) return;
     kanka.hiccup = false;
     const now = G.uTime.value;
-    const { tx, ty, tz } = flight.path.frame(flight.s, this.frame);
-    this.q.set(tx, ty, tz).multiplyScalar(flight.speed);
-    this.sparks.burst({ position: nose, count: 4, colors: ['#8f9dff', '#c4b0ff', '#dfe6ff'], velocity: this.q, spread: 3, size: 0.85, life: 1.5, shape: 3, gravity: -5, power: 1.1 }, now);
-    if (this.moment.mode === 'beaten' || Math.random() < 0.6) this.letters?.burst({ position: nose, count: 1, velocity: this.q.multiplyScalar(1.6), spread: 2, size: 0.9, life: 2, rise: 5, radius: 0.2 }, now);
+    this.sparks.burst({ position: nose, count: 4, colors: ['#8f9dff', '#c4b0ff', '#dfe6ff'], velocity: this.onward(flight, flight.speed), spread: 3, size: 0.85, life: 1.5, shape: 3, gravity: -5, power: 1.1 }, now);
+    if (this.moment.mode === 'beaten' || Math.random() < 0.6) this.letters?.burst({ position: nose, count: 1, velocity: this.onward(flight, flight.speed * 1.6), spread: 2, size: 0.9, life: 2, rise: 5, radius: 0.2 }, now);
   }
 
   private guard(dt: number, want: number, figure: Figure): void {
@@ -894,7 +907,7 @@ export class Foes {
 }
 
 /** Tasks of a fight in the parts of the level that lie behind the hero. */
-function solved({ level, path, s }: Flight): number {
+export function solved({ level, path, s }: Flight): number {
   return level.sections.reduce((n, section, i) => n + ((path.starts[i + 1] ?? Infinity) <= s ? (section.challenges?.filter((c) => c.boss).length ?? 0) : 0), 0);
 }
 const euler = new THREE.Euler();
