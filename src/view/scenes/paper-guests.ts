@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 
 import type { Flight } from '../../game/flight';
+import type { FlightEvent } from '../../game/types';
 import { type Page, pageOf } from '../../learn';
+import { untitled } from '../labels';
 import { type Kind, piece, pictured } from './paper-kit';
 import type { Land } from './paper-land';
 import { sheet, trace } from './paper-print';
@@ -26,8 +28,8 @@ const [PX, PY] = [1100, 1000];
  */
 const LINE = { ahead: 84, x: 30, y: -4.4, half: 14.5 } as const;
 
-/** Sets a page as a printer would. Before the task has chosen one, nobody can read it from so far away. */
-function typeset(pen: CanvasRenderingContext2D, page?: Page): void {
+/** Sets a page as a printer would. Before the task has chosen one, nobody can read it from so far away. `healed`: it has its title back. */
+function typeset(pen: CanvasRenderingContext2D, page?: Page, healed = true): void {
   pen.fillStyle = '#fbf0d4';
   pen.fillRect(0, 0, PX, PY);
   pen.strokeStyle = '#b8925c';
@@ -44,7 +46,8 @@ function typeset(pen: CanvasRenderingContext2D, page?: Page): void {
   do pen.font = `bold ${size}px ${SERIF}`;
   while (pen.measureText(title).width > PX - 420 && (size -= 4) > 30);
   pen.fillStyle = '#3a2440';
-  pen.fillText(title, PX / 2, 146);
+  if (healed) pen.fillText(title, PX / 2, 146);
+  else untitled(pen, PX / 2, 150, 78);
   pen.fillStyle = '#b8925c';
   pen.fillRect(PX / 2 - 170, 176, 340, 4);
   const [left, top, wide, high] = [92, 214, PX - 184, PY - 320];
@@ -93,6 +96,8 @@ export class NightPage {
   private readonly calm: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly beating: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private shown = '';
+  /** The page whose last question has been answered. */
+  private healed: string | undefined;
   /** Where it is beside the hero: to the right, up, ahead; and its size. */
   private readonly at = new THREE.Vector3();
   private readonly goal = new THREE.Vector3();
@@ -148,6 +153,10 @@ export class NightPage {
     for (const [x, y, size] of [[0, 0, 40], [-8, 5, 22], [9, -4, 20]] as const) land.halo(s + 5, middle + x, DEEP + height + y, size, '#ffb050', 0.3);
   }
 
+  handle(event: FlightEvent, flight: Flight): void {
+    if (event.type === 'answer' && event.correct && event.last && flight.challenge?.task.skill === 'read.whole') this.healed = flight.page;
+  }
+
   update(flight: Flight, dt: number, t: number): void {
     const { s } = flight;
     const { land, calm, beating, at, goal } = this;
@@ -157,10 +166,11 @@ export class NightPage {
       this.flies = false;
       return;
     }
-    const id = flight.challenge?.task.page?.id;
-    if (id && id !== this.shown) {
-      this.shown = id;
-      typeset(this.pen, pageOf(id));
+    const id = flight.challenge?.task.page?.id ?? (this.healed === flight.page ? this.healed : undefined);
+    const state = `${id}|${this.healed}`;
+    if (id && state !== this.shown) {
+      this.shown = state;
+      typeset(this.pen, pageOf(id), this.healed === id);
       this.drawing.needsUpdate = true;
     }
     const { from, to, hangs } = part;

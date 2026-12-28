@@ -62,6 +62,14 @@ function write(c: CanvasRenderingContext2D, text: string, x: number, y: number, 
     at += c.measureText(piece).width;
   }
 }
+/** Three blots where the title of a page was, around the middle `x` on the line `y`: it is the last thing that comes back. */
+export function untitled(c: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  c.save();
+  c.font = `${size}px serif`;
+  write(c, '_ _ _', x, y, size, () => undefined);
+  c.restore();
+}
+
 const wide = (c: CanvasRenderingContext2D, text: string, size: number): number => c.measureText(text.replace(/_/g, '')).width + (text.split('_').length - 1) * size * GAP;
 
 /** A label is drawn once and kept until the flight is over; long texts get a paper plate that is wide enough. */

@@ -326,8 +326,8 @@ export class InkScenery extends LevelScenery {
     this.sea?.cue(name, flight);
   }
 
-  override event(event: FlightEvent): void {
-    this.stage.handle(event);
+  override event(event: FlightEvent, flight: Flight): void {
+    this.stage.handle(event, flight);
     if (event.type === 'door') this.store?.show(event.phase === 'enter');
     if (event.type !== 'smash') return;
     // A wall that somebody has burst through is hidden by the flight. It stays here, with a hole where he was.

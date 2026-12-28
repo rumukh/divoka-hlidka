@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { Random } from '../../core/rng';
+import { untitled } from '../labels';
 import { surface } from '../surface';
 
 /**
@@ -272,8 +273,8 @@ function wrap(pen: Pen, words: readonly string[], wide: (line: number) => number
   return lines;
 }
 
-/** A page of the Book of Nights: a picture, its title, a golden initial, and the text as large as it can be. */
-function drawPage(pen: Pen, title: string, text: readonly string[]): void {
+/** A page of the Book of Nights: a picture, its title (blots as long as it is missing), a golden initial, and the text as large as it can be. */
+function drawPage(pen: Pen, title: string | null, text: readonly string[]): void {
   const { wide: W, tall: H } = PAPER;
   pen.fillStyle = '#fdf3da';
   pen.fillRect(0, 0, W, H);
@@ -331,7 +332,8 @@ function drawPage(pen: Pen, title: string, text: readonly string[]): void {
   pen.fillStyle = '#7c1f2e';
   pen.textAlign = 'center';
   pen.textBaseline = 'alphabetic';
-  fitted(pen, title, W / 2, 512, W - 240, 72, SERIF);
+  if (title === null) untitled(pen, W / 2, 516, 78);
+  else fitted(pen, title, W / 2, 512, W - 240, 72, SERIF);
   // The initial takes its letter, and whatever stands before it, out of the first word.
   const words = text.join(' ').split(' ');
   const first = words[0] as string;
@@ -373,7 +375,7 @@ export const page = (): string =>
   );
 
 /** Puts another text on the page: the one that has to be read in the task. */
-export function rewrite(title: string, text: readonly string[]): void {
+export function rewrite(title: string | null, text: readonly string[]): void {
   const variant = page();
   const picture = (surface('cloth', variant).uniforms.uPrint as THREE.IUniform<THREE.CanvasTexture>).value;
   if (!paper) return;

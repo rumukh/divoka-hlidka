@@ -58,6 +58,8 @@ export class Stage {
   /** Where the raft is, and the page that stands on it. */
   private afloat = 0;
   private shown: string | undefined;
+  /** The page whose last question has been answered: it has its title back. */
+  private healed: string | undefined;
   private readonly p = new THREE.Vector3();
   private readonly v = new THREE.Vector3();
   private readonly m = new THREE.Matrix4();
@@ -161,8 +163,9 @@ export class Stage {
     }
   }
 
-  handle(event: FlightEvent): void {
+  handle(event: FlightEvent, flight: Flight): void {
     this.wave?.handle(event);
+    if (event.type === 'answer' && event.correct && event.last && flight.challenge?.task.skill === 'read.whole') this.healed = flight.page;
     if (event.type !== 'say') return;
     this.captain?.hear(event.line);
     if (event.line === 'ink.flood2') this.rides = 0;
@@ -297,10 +300,11 @@ export class Stage {
     node.rotateX(0.018 * Math.sin(now * 1.2));
     if (Math.random() < dt * 0.6) this.ink.drop(node.position.x, node.position.z, 0.5, now);
     const { page: id } = flight;
-    if (id === undefined || id === this.shown) return;
-    this.shown = id;
+    const state = `${id}|${this.healed}`;
+    if (id === undefined || state === this.shown) return;
+    this.shown = state;
     const read = pageOf(id);
-    if (read) rewrite(read.title.cs, read.text);
+    if (read) rewrite(this.healed === id ? read.title.cs : null, read.text);
   }
 
   /** Where the light of the raft is, or null. */

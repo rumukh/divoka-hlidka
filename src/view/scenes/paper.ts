@@ -353,6 +353,7 @@ export class PaperScenery extends LevelScenery implements HazardHooks {
   }
 
   override event(event: FlightEvent, flight: Flight): void {
+    this.page.handle(event, flight);
     if (event.type === 'door' && this.valley && this.group.parent) {
       // In the passage this scenery is hidden, so the valley moves out of it for as long as he is there.
       if (event.phase === 'enter') this.valley.enter(this.group.parent, flight.path);
