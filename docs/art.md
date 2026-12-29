@@ -84,6 +84,7 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/rounds.mjs [ids]` | the same as `world.mjs` for the rounds of world 2: length, time on the move, blows, what an explorer finds and what she leaves behind, fitting `par` and `swift`; `--trace` tells the way of the bot step by step |
 | `node tools/stops.mjs [ids]` | stands in front of every task of the rounds and reports answers that something covers or that leave the picture |
 | `node tools/post.mjs name` | plays world 2 in the real game with keyboard, mouse, gamepad and touch: title, a round with its tasks, breaking off, results, daily mail |
+| `node tools/post-journey.mjs` | the whole journey through world 2 through the real menus: the door between the worlds, staff card, story, 12 rounds, everything told between them, other ways to walk, the daily mail |
 | `node tools/post-menus.mjs` | the same as `menus.mjs` for the menus of world 2, in three sizes; it also walks to every button with the arrow keys |
 | `node tools/post-wares.mjs` | takes the pictures of everything in the wardrobe of world 2 from `squirrel.glb` (needs the development server) |
 | `node tools/hud.mjs` | shows every instrument of a flight at once (shields, captain, race, chase, banners) and measures whether they get in each other's way |

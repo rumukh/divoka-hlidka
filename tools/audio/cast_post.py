@@ -34,13 +34,13 @@ CAST_POST = {
     "babicka": role(f"en-US-Iris:{MAI}", "", 5, 1.02, 214, 4.6, 0.98, 0.5, drama=1.0),
     "zrzka": role(f"zh-HK-HiuMaan:{OMNI2}", "joking confident excited", 6, 1.03, 268, 5.2, 1.1, 0.24),
     # The hunters, and somebody who hunts on her own.
-    "nimrod": role(f"de-DE-Klaus:{MAI}", "determined excited happy", 6, 0.92, 138, 6.2, 1.06, 0.42, drama=1.6),
+    "nimrod": role(f"de-DE-Klaus:{MAI}", "determined excited happy", 6, 0.95, 138, 6.2, 1.0, 0.42, drama=1.6),
     "pytlik": role(f"es-MX-Alejo:{MAI}", "embarrassed hopeful fearful", 6, 1.05, 178, 4.6, 1.04, 0.42),
     "kuna": role(f"en-AU-Cyanspark:{OMNI}", "sarcastic secretive amused", 6, 0.98, 172, 4.4, 0.98, 0.5),
     # In the wood.
     "jezek": role(f"hu-HU-Levente:{MAI}", "", 4, 1.03, 128, 4.4, 0.98, 0.5),
     "snek": role(f"pt-BR-Rafael:{MAI}", "determined happy", 5, 0.95, 100, 4.4, 0.84, 0.75, -17),
-    "mysky": role(f"en-US-Jelly:{OMNI}", "laughing excited", 6, 1.12, 420, 5.0, 1.04, 0.24),
+    "mysky": role(f"en-US-Jelly:{OMNI}", "laughing excited", 6, 1.06, 420, 5.0, 1.0, 0.24),
     "strakapoud": role(f"zh-CN-Yunqi:{OMNI}", "confident fast serious", 6, 1.02, 154, 4.6, 1.06, 0.18),
     "vyr": role(f"en-GB-Harry:{MAI}", "educational narrator", 4, 0.88, 94, 4.6, 0.93, 0.8),
     "bobr": role("ja-JP-Masaru:DragonHDLatestNeural", "", 4, 0.87, 92, 4.4, 1.0, 0.42),
