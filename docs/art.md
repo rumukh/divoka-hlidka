@@ -44,6 +44,10 @@ as in the game. Every animal of the album was checked against its real markings.
 `tools/art/story.json` and `tools/art/world.json`. `python tools/art/pack.py <folder>` crops and packs
 them. The portraits of the eight bats (`bat-<id>.webp`) are renders from `studio.html`.
 
+The pictures of world 2 (key art, map, story pages, portraits, level cards, desk, stamps) were made in the same way, with
+painted design sheets as references. Prompts: `tools/art/post.json`; `then` lists the later passes and repairs of a picture.
+Every stamp was compared with its story in `src/round/stamps.ts`.
+
 ## Sound
 
 | Part | Made by |
@@ -69,6 +73,8 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/world.mjs [ids]` | flies all flights with the test bot, without pictures and without a server: length, time in the air, how hard for slow hands, fitting `par` and `swift`, and how long one run takes |
 | `node tools/journey.mjs` | the whole journey in a few minutes through the real menus: story, 20 flights, everything told between them, a broken-off flight, other ways to fly, the night patrol, an old save |
 | `node tools/menus.mjs` | opens every screen as a newcomer, in the middle and after everything, in four sizes and both languages, takes pictures and reports what is cut off or overlaps |
+| `node tools/post-menus.mjs` | the same for the menus of world 2, in three sizes; it also walks to every button with the arrow keys |
+| `node tools/post-wares.mjs` | takes the pictures of everything in the wardrobe of world 2 from `squirrel.glb` (needs the development server) |
 | `node tools/hud.mjs` | shows every instrument of a flight at once (shields, captain, race, chase, banners) and measures whether they get in each other's way |
 | `node tools/tour.mjs name --levels pond` | flies through flights and photographs every section, with frame times |
 | `node tools/walk.mjs name --steps title,cave` | clicks through the screens and opens tasks |

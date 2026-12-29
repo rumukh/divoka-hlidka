@@ -13,6 +13,8 @@
 
 - **Story pages, portraits, chapter pictures, level cards, the album of night animals, key art and the
   icon**: OpenAI image model on Azure, from prompts and renders of the game's own characters.
+- **World 2: key art, map, story pages, portraits, level cards, desk and stamps**: the same image model, from prompts and
+  design sheets that were made with it, too.
 - **Music**: [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), run locally.
 - **Voices**: synthetic Czech voices of Microsoft Azure Speech. No real actor was recorded.
 
