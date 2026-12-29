@@ -100,6 +100,8 @@ export class RoundShow {
       sound: options.sound ?? (() => undefined),
       quality: { mirror: quality.mirror, density: quality.density, shadows: quality.shadows },
     });
+    // Snow and rain are only outside.
+    useClimate({ clear: true });
     const { look } = this.scenery;
     const season = look.answers ?? 'autumn';
     const shadow = quality.shadows ? stage.shadow : null;

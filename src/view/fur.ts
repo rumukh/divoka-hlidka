@@ -168,13 +168,13 @@ void main() {
   light += sparkLight(vW, N) * 1.25 + lampLight(vW, N) * 0.8;
   vec3 lit = color * light * occlusion;
   // Moonlight caught in the tips of the hair.
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
   float back = smoothstep(-0.35, 0.9, dot(-V, L));
   lit += (uMoonColor * 0.42 * shadow + color * 0.75 + uAmbientTop * 0.5) * rim * (0.35 + 1.1 * back * shadow) * mix(smoothstep(0.1, 1.0, vH), 0.7, far);
   vec3 T = normalize(N + vec3(0.0, -0.25, 0.0) + (near.yzw - 0.5) * 0.3);
   float sine = sqrt(max(1.0 - pow(dot(T, normalize(L + V)), 2.0), 0.0));
   lit += uMoonColor * shadow * color * pow(sine, 26.0) * 0.28 * mix(vH, 0.5, uSleek) * uShine;
-  lit += uSheen * (0.3 * pow(1.0 - max(dot(N, V), 0.0), 1.6) * (0.4 + 0.6 * vH) + 0.02 + moon * 0.3);
+  lit += uSheen * (0.3 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 1.6) * (0.4 + 0.6 * vH) + 0.02 + moon * 0.3);
   gl_FragColor = vec4(atmosphere(lit, vW, N) * uGhost, alpha);
 }`;
 

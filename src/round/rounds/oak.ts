@@ -12,8 +12,8 @@ export const OAK: RoundDef = {
   motto: { cs: 'Vítr odnesl všechny dopisy. Běž je najít!', en: 'The wind has taken all the letters. Go and find them!' },
   music: 'oak',
   ambience: 'amb_woods',
-  par: 19700,
-  swift: 231,
+  par: 19000,
+  swift: 216,
   skills: ['number.place', 'number.compare', 'written.add', 'geometry.lines', 'story.price', 'spell.capitals', 'read.facts', 'read.whole'],
   stretches: [
     // Running, and the first letter.
@@ -38,7 +38,7 @@ export const OAK: RoundDef = {
       letter(95, 1.2, 4.4),
       trail([97, 0, 4.4], [103, 0, 0], [128, 0, 0]),
     ),
-    stop('hedge', 'jezek', { mechanic: 'pick', skills: ['number.place'] }, { how: ['oak.box', 'oak.box2'] }),
+    stop('hedge', 'jezek', { mechanic: 'pick', skills: ['number.place'] }, { say: 'oak.hedgehog', how: ['oak.box', 'oak.box2'] }),
     // Mushrooms that throw her up, chestnuts that roll down.
     part(
       'glade',
@@ -74,7 +74,7 @@ export const OAK: RoundDef = {
       stones([[230, 0.6, 0.4], [237, 0, -0.4]], 2.8, 'stone'),
       trail([240, 0, 0], [268, 0, 0]),
     ),
-    stop('snail', 'snek', { mechanic: 'tunnel', skills: ['number.compare'] }, { how: 'oak.logs' }),
+    stop('snail', 'snek', { mechanic: 'tunnel', skills: ['number.compare'] }, { say: 'oak.snail', how: 'oak.logs' }),
     // Climbing: birches, a rope, a wall of ivy, and something that hangs out of reach.
     part(
       'birches',
@@ -113,7 +113,7 @@ export const OAK: RoundDef = {
       glide([41, 1.6, 17.8], [94, 0, 0], -4, 0.45),
       trail([96, 0, 0], [118, 0, 0]),
     ),
-    stop('nursery', 'mysky', { mechanic: 'pick', skills: ['spell.capitals'], or: ['tunnel'] }, { how: 'oak.czech' }),
+    stop('nursery', 'mysky', { mechanic: 'pick', skills: ['spell.capitals'], or: ['tunnel'] }, { say: 'oak.mice', how: 'oak.czech' }),
     // Over a lake, and up with warm air.
     part(
       'valley',
@@ -147,6 +147,7 @@ export const OAK: RoundDef = {
       trunk(163, 6, 0.7, 16, 'birch'),
       side([161.6, 6, 9.4], [161.6, 6, 14.8], [163, 6, 16]),
       stamp(163, 6, 16),
+      side([161, 4, 13.4], [158, 1, 8.6]),
       glide([161, 0, 8], [212, -1, -7.4], -5, 0.5),
       trail([214, -1, -7.2], [220, 0, -5.8]),
       block(227, 0, -3.4, 2, 34, 'log', { tall: 3.4 }),
@@ -155,12 +156,12 @@ export const OAK: RoundDef = {
       block(270, 0.4, -2.4, 1.8, 24, 'log', { tall: 2.6 }),
       low(trail([266.6, 2, 0.6], [270, 1, 2.4], [274, 0, 0.4], [286, -2, 0], [300, 0, 0])),
     ),
-    stop('pool', 'rosnicka', { mechanic: 'lock', skills: ['written.add'] }, { how: 'oak.scales' }),
+    stop('pool', 'rosnicka', { mechanic: 'lock', skills: ['written.add'] }, { say: 'oak.frog', how: 'oak.scales' }),
     // Hunters: hide, throw a cone, or go above their heads.
     part(
       'thicket',
       300,
-      { width: 13, turn: -32, tip: 'hide', say: 'oak.hunters', lines: [{ at: 88, line: 'oak.trap' }, { at: 196, line: 'oak.dog' }] },
+      { width: 13, turn: -32, tip: 'hide', say: 'oak.hunters', lines: [{ at: 88, line: 'oak.trap' }, { at: 126, line: 'oak.nimrod' }, { at: 138, line: 'oak.pytlik' }, { at: 196, line: 'oak.dog' }] },
       trail([4, 0, 0], [28, 0, 0]),
       cover(38, -4, 'leaves', 7, 6),
       cover(56, 4.4, 'leaves', 7, 6),
@@ -195,7 +196,7 @@ export const OAK: RoundDef = {
       glide([242, 0, 9.8], [272, 0, 0]),
       trail([274, 0, 0], [296, 0, 0]),
     ),
-    stop('squirrel', 'zrzka', { mechanic: 'hunt', skills: ['number.compare'] }, { how: 'oak.whirl' }),
+    stop('squirrel', 'zrzka', { mechanic: 'hunt', skills: ['number.compare'] }, { say: 'oak.zrzka', how: 'oak.whirl' }),
     // Between the roots of the oak: chestnuts from above, chestnuts rolling along a root, a raft.
     part(
       'roots',
@@ -210,18 +211,16 @@ export const OAK: RoundDef = {
       { kind: 'danger', at: 50, x: -2.4, look: 'chestnut', shape: 'ball', size: 0.9, drop: 11 },
       { kind: 'danger', at: 57, x: 3.4, look: 'chestnut', shape: 'ball', size: 0.9, drop: 11 },
       { kind: 'danger', at: 71, x: 0.4, look: 'chestnut', shape: 'ball', size: 0.9, drop: 11 },
-      cones(76, -4),
+      cones(53, 0),
       letter(66, -5.4, 5.8, true),
       steps(86, 3, { far: 4.6, high: 1.7, swing: 1, look: 'stump' }),
       block(126, 0, 5.6, 58, 3.6, 'root', { tall: 3 }),
-      { kind: 'danger', at: 154, x: 0, y: 6.4, look: 'chestnut', shape: 'ball', size: 0.8, run: { s: -56, speed: 7, every: 2.7 } },
+      { kind: 'danger', at: 154, x: 0, y: 6.4, look: 'chestnut', shape: 'ball', size: 0.8, run: { s: -56, speed: 6, every: 3.4 } },
       trail([99, 0, 5.6], [125, 0.4, 5.6]),
       letter(126, 1, 5.6),
       trail([128, 0, 5.6], [152, 0, 5.6], [160, 0, 0]),
       block(177, 0, 0.1, 5.4, 4.6, 'raft', { tall: 0.8, move: { s: 7.4, period: 7 } }),
       trail([162, 0, 0], [170, 0, 0.6], [177, 0, 0.6], [184, 0, 0.6], [193, 0, 0]),
-      side([198, 5, 0], [203, 8.4, 0], [207, 9.4, 0]),
-      stamp(207.4, 9.4, 0),
       steps(212, 4, { far: 5, high: 1.4, swing: 1.6, look: 'stump' }),
       block(238, 0, 5.2, 14, 9, 'rock', { tall: 7 }),
       trail([232, 0, 5.2], [237, 2, 5.2]),
@@ -249,7 +248,7 @@ export const OAK: RoundDef = {
       { kind: 'danger', at: 57.2, x: 1.4, y: 38.4, look: 'shutter', shape: 'box', size: [1.1, 1.3, 1], cycle: { period: 2.8, on: 1, phase: 0.7 } },
       trail([76, 0, 44], [81, 0, 44]),
     ),
-    stop('crown', 'strakapoud', { mechanic: 'gates', skills: ['geometry.lines'], or: ['tunnel'] }, { how: 'oak.doors', country: [[0, -44]], deck: 'crown' }),
+    stop('crown', 'strakapoud', { mechanic: 'gates', skills: ['geometry.lines'], or: ['tunnel'] }, { say: 'oak.doctor', how: 'oak.doors', country: [[0, -44]], deck: 'crown' }),
     // From the crown over the whole valley.
     part(
       'flight',

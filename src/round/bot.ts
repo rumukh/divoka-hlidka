@@ -31,7 +31,11 @@ interface Mark {
   y: number;
   /** Not only a sign on the way: something to be taken. It cannot be left out. */
   goal: boolean;
+  /** What it is, and whether it is still there. */
+  what?: { readonly alive: boolean };
 }
+/** So near she has to come to take something. */
+const TAKES = 1;
 
 /** One way to go on: when to jump, and until when to hold the button. */
 interface Plan {
@@ -57,6 +61,8 @@ const PLANS: readonly Plan[] = [
   { jump: Infinity, hold: 0, wait: 0.4, far: 1.6 },
   { jump: Infinity, hold: 0, wait: 0.9, far: 2.1 },
 ];
+/** Those that keep her where she is. */
+const WAITS = PLANS.filter((plan) => plan.jump === Infinity);
 /** Steps of the round between two decisions. */
 const EVERY = 6;
 /** A mark is reached when she is so near. */
@@ -114,7 +120,9 @@ export class Bot {
       return;
     }
     this.later.push(input);
-    this.round.step(this.later.length > this.delay ? (this.later.shift() as WalkInput) : STAND_STILL);
+    const now = this.later.length > this.delay ? (this.later.shift() as WalkInput) : STAND_STILL;
+    // Even slow hands do not let go of a trunk by mistake.
+    this.round.step(now.jump && this.upwards() ? { ...now, jump: false, hold: false } : now);
   }
 
   private decide(): WalkInput {
@@ -159,15 +167,19 @@ export class Bot {
   private progress(): void {
     const { round, route } = this;
     if (this.explore) {
-      for (const { id, alive, since, kind, s, x, y } of round.current.items) {
-        if (kind === 'cones' || since < 0 || !alive || this.fallen.has(id)) continue;
+      for (const item of round.current.items) {
+        const { id, s, x, y } = item;
+        if (item.kind === 'cones' || item.since < 0 || !item.alive || this.fallen.has(id)) continue;
         this.fallen.add(id);
         const floor = round.land.floor(s, x, y, round.clock, 0.2, 0.2, { y: 0, solid: null })?.y ?? y;
-        route.splice(this.next[round.way] as number, 0, { s, x, y: floor + 0.7, goal: true });
+        // It is fetched when she comes by.
+        let place = this.next[round.way] as number;
+        while (place < route.length && (route[place] as Mark).s < s - 1) place++;
+        route.splice(place, 0, { s, x, y: floor + 0.7, goal: true, what: item });
       }
     }
     const at = this.next[round.way] as number;
-    const now = reached(route, at, round.body.s, round.body.x, round.body.y);
+    const now = reached(route, at, round.body, !this.explore, true);
     this.idle = now > at ? 0 : this.idle + STEP;
     this.next[round.way] = now;
     if (this.idle < STUCK || at >= route.length) return;
@@ -256,6 +268,14 @@ export class Bot {
     return null;
   }
 
+  /** Is she on a trunk, and the next mark farther up or down on it? */
+  private upwards(): boolean {
+    const { body } = this.round;
+    const mark = this.route[this.next[this.round.way] as number];
+    if (body.mode !== 'climb' || !body.on || !mark || this.idle > STUCK) return false;
+    return Math.abs(mark.y - 0.7 - body.y) > 0.6 && Math.abs(mark.s - body.on.s) < body.on.halfS + 1.8 && Math.abs(mark.x - body.on.x) < body.on.halfX + 1.8;
+  }
+
   private choose(): void {
     const { round } = this;
     // A jump that has begun is carried through, unless it leads nowhere.
@@ -269,7 +289,7 @@ export class Bot {
     // As long as running is enough nothing else is needed, and whoever climbs does not leap off without a reason.
     const climbs = round.body.mode === 'climb';
     if (most < (climbs ? 0.8 : 2.4) || this.idle > 0.5) {
-      for (const plan of PLANS) {
+      for (const plan of this.upwards() ? WAITS : PLANS) {
         const value = this.rate(plan, 0) - (climbs ? 1.5 : 0);
         if (value > most + 0.4) {
           most = value;
@@ -297,7 +317,7 @@ export class Bot {
       const then = clock;
       clock += STEP * round.pace;
       move(b, this.carry(b, k, plan, t), around, clock, then, STEP);
-      const now = reached(route, k, b.s, b.x, b.y);
+      const now = reached(route, k, b, !this.explore);
       if (now > k) {
         k = now;
         last = i;
@@ -376,14 +396,25 @@ export class Bot {
   }
 }
 
-/** The first mark that has not been reached yet. Whoever comes to a later one has left out those before it. */
-function reached(route: readonly Mark[], from: number, s: number, x: number, y: number): number {
+/**
+ * The first mark that has not been reached yet. Whoever comes to a later one has left out those before it. `over`: in a glide nobody turns
+ * round for a nut that is right below.
+ */
+function reached(route: readonly Mark[], from: number, { s, x, y, mode }: Body, over: boolean, real = false): number {
   let last = from;
   const end = Math.min(route.length, from + AHEAD) - 1;
   while (last < end && !(route[last] as Mark).goal) last++;
   for (let k = last; k >= from && k < route.length; k--) {
     const mark = route[k] as Mark;
-    if (Math.abs(mark.s - s) < NEAR && Math.abs(mark.x - x) < NEAR && Math.abs(mark.y - 0.7 - y) < HIGH) return k + 1;
+    if (real && mark.what && !mark.what.alive) return k + 1;
+    if (Math.abs(mark.s - s) > NEAR) continue;
+    const high = y - mark.y + 0.7;
+    if (mark.goal) {
+      if ((!real || !mark.what) && Math.hypot(mark.s - s, mark.x - x, high) < TAKES) return k + 1;
+      continue;
+    }
+    if (Math.abs(mark.x - x) < NEAR && Math.abs(high) < HIGH) return k + 1;
+    if (over && mode === 'glide' && high > 0 && Math.abs(mark.x - x) < 5) return k + 1;
   }
   return from;
 }
@@ -391,7 +422,10 @@ function reached(route: readonly Mark[], from: number, s: number, x: number, y: 
 /** The nuts of a way in the order of the script. For an explorer also the side trails, and what they lead to. */
 function routeOf({ items, hollows }: Way, explore: boolean): Mark[] {
   const wanted = items.filter((item) => (item.kind === 'nut' ? explore || !item.side : explore && item.kind !== 'cones' && !item.stuck));
-  const all = [...wanted.map(({ id, kind, s, x, y }) => ({ id, s, x, y, goal: kind !== 'nut' })), ...(explore ? hollows.map(({ id, s, x, y }) => ({ id, s, x, y: y + 0.7, goal: true })) : [])];
+  const all = [
+    ...wanted.map((item): Mark & { id: number } => ({ id: item.id, s: item.s, x: item.x, y: item.y, goal: item.kind !== 'nut', ...(item.kind === 'nut' ? {} : { what: item }) })),
+    ...(explore ? hollows : []).map((hollow): Mark & { id: number } => ({ id: hollow.id, s: hollow.s, x: hollow.x, y: hollow.y + 0.7, goal: true, what: hollow })),
+  ];
   return all.sort((a, b) => a.id - b.id);
 }
 

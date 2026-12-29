@@ -41,7 +41,9 @@ function walk(def, seed, options, loud = false) {
       console.log(`${round.time.toFixed(1).padStart(6)} ${round.stretch.zone.padEnd(9)} ${body.mode.padEnd(6)} s ${body.s.toFixed(1)} (${(body.s - round.path.starts[round.land.stretch(body.s)]).toFixed(1)}) x ${body.x.toFixed(1)} y ${body.y.toFixed(1)}  -> ${mark ? `${mark.s.toFixed(1)} ${mark.x.toFixed(1)} ${(mark.y - 0.7).toFixed(1)}` : 'end'}`);
     }
   }
-  return { ...round.result(), finished: round.finished, where: round.body, length: round.ways[0].land.path.length, skipped: bot.skipped, zones, troubles, stamps_all: round.ways[0].items.filter((item) => item.kind === 'stamp').length };
+  const { land, items } = round.ways[0];
+  const left = items.filter((item) => item.alive && (item.kind === 'letter' || item.kind === 'stamp')).map((item) => `${item.kind} ${land.stretches[land.stretch(item.s)].zone} ${(item.s - land.path.starts[land.stretch(item.s)]).toFixed(0)}`);
+  return { ...round.result(), left, finished: round.finished, where: round.body, length: round.ways[0].land.path.length, skipped: bot.skipped, zones, troubles, stamps_all: round.ways[0].items.filter((item) => item.kind === 'stamp').length };
 }
 /** The same trouble at the same place only once, with its number. */
 function grouped(list) {
@@ -89,7 +91,7 @@ for (const [id, def] of Object.entries(ROUNDS)) {
   console.log(`\n${id}: ${Math.round(careful[0].length)} units, ${careful[0].answers} tasks, ${swift} s on the move${careful.every((r) => r.finished) ? '' : `  NOT FINISHED at ${careful.map((r) => r.where.s.toFixed(0))}`}`);
   console.log(`  bumps/nets/falls  careful ${careful.map(hits).join(' ')}   child ${child.map(hits).join(' ')}   medals of the child ${child.map((r) => r.medal).join(' ')}`);
   console.log(`  par ${def.par} -> ${par}   swift ${def.swift} -> ${swift}   glided ${careful[0].glided} (farthest ${careful[0].farthest}), climbed ${careful[0].climbed}`);
-  console.log(`  explorer: letters ${explorer.letters}/${explorer.lettersAll}, stamps ${explorer.stamps}/${explorer.stamps_all}, hollows ${explorer.secrets.length}/${def.secrets?.length ?? 0}${explorer.finished ? '' : '  NOT FINISHED'}`);
+  console.log(`  explorer: letters ${explorer.letters}/${explorer.lettersAll}, stamps ${explorer.stamps}/${explorer.stamps_all}, hollows ${explorer.secrets.length}/${def.secrets?.length ?? 0}${explorer.finished ? '' : '  NOT FINISHED'}${explorer.left.length > 0 ? `  left behind: ${explorer.left.join(', ')}` : ''}`);
   for (const [who, r] of [['careful', careful[0]], ['explorer', explorer]]) if (r.skipped.length > 0) console.log(`  marks ${who} could not reach: ${clusters(r.skipped)}`);
   if (careful[0].troubles.length > 0) console.log(`  careful: ${grouped(careful[0].troubles)}`);
   console.log(`  child: ${grouped(child[0].troubles) || 'nothing'}`);

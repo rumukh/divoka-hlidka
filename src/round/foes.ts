@@ -88,6 +88,8 @@ export interface Foe {
   /** He has seen her at least once, and she has passed him. */
   spotted: boolean;
   passed: boolean;
+  /** How often he has caught her. */
+  catches: number;
 }
 
 /** What they can know about her. */
@@ -139,6 +141,7 @@ export function foeOf(thing: Extract<Thing, { kind: 'foe' }>, from: number, to: 
     high: to - 1,
     spotted: false,
     passed: false,
+    catches: 0,
   };
 }
 
@@ -240,11 +243,13 @@ export function hitFoe(f: Foe, s: number, x: number): void {
   enter(f, f.who === 'burt' ? 'fetch' : 'dizzy');
 }
 
-/** Whoever has caught her falls over himself afterwards. */
+/** Whoever has caught her falls over himself afterwards. The more often it happens, the longer she has to get away. */
 export function stumble(f: Foe): void {
   f.sure = 0;
   f.net = null;
+  f.catches = Math.min(3, f.catches + 1);
   enter(f, 'dizzy');
+  f.t = DIZZY - 1 - 3.4 * f.catches;
 }
 
 /** One step of a foe. `quiet`: how much longer than usual he needs to be sure. */

@@ -25,7 +25,7 @@ export interface PostLook {
 
 /** The last four belong to her colleagues by nature. */
 export const POST_FURS: Record<string, FurLook> = {
-  silver: { base: '#a49c95', belly: '#f8ecda', dark: '#665b55', ear: '#ee9b8c', iris: '#a05a1e' },
+  silver: { base: '#ac978b', belly: '#f7e6d4', dark: '#57443b', ear: '#dfa594', iris: '#a85f1e' },
   cocoa: { base: '#80533a', belly: '#f5dcbc', dark: '#452a20', ear: '#ea9c88', iris: '#d2902c' },
   honey: { base: '#dda046', belly: '#fff1d0', dark: '#8f5b27', ear: '#ffb497', iris: '#38a287' },
   snow: { base: '#dfe6f0', belly: '#ffffff', dark: '#a3b1ca', ear: '#ffbcc0', iris: '#3f8fe0' },
@@ -33,10 +33,10 @@ export const POST_FURS: Record<string, FurLook> = {
   bilberry: { base: '#6872b8', belly: '#e0e5fc', dark: '#393e7c', ear: '#e4a4d6', iris: '#4fc4f0' },
   lynx: { base: '#c99b63', belly: '#fcf1de', dark: '#5b3d29', ear: '#f0ac94', iris: '#6fae3a', marks: 'spots' },
   aurora: { base: '#3f9c94', belly: '#e2fbef', dark: '#3c3f86', ear: '#e8a2d2', iris: '#8a5cff', sheen: '#5a48c8' },
-  assapan: { base: '#ab8461', belly: '#fcefdc', dark: '#6b4a35', ear: '#f3a996', iris: '#a05a20' },
+  assapan: { base: '#a08468', belly: '#fbeedb', dark: '#66503e', ear: '#eea593', iris: '#a05a20' },
   vakoveverka: { base: '#9a9da5', belly: '#f6f1ea', dark: '#26252b', ear: '#efab9f', iris: '#9a5a26' },
-  poletucha: { base: '#9b4526', belly: '#fde8d0', dark: '#5a2318', ear: '#ef9883', iris: '#a5621f' },
-  zrzka: { base: '#d95a1b', belly: '#fde9d4', dark: '#96370f', ear: '#e68770', iris: '#3fa038' },
+  poletucha: { base: '#94543a', belly: '#f9e6cf', dark: '#5a3122', ear: '#e79683', iris: '#a5621f' },
+  zrzka: { base: '#c96c38', belly: '#fbead6', dark: '#84431f', ear: '#dd8a72', iris: '#4a9440' },
 };
 
 /**

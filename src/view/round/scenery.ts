@@ -12,7 +12,7 @@ import type { Post, PostSettings } from '../post';
 import { blendMood, type Mood } from '../scenery';
 import { Scatter, transform } from '../scatter';
 import { NIGHT_SKY, type Sky, type SkyLook } from '../sky';
-import { dress, type Lamps, type MoonShadow } from '../surface';
+import { type Climate, dress, type Lamps, type MoonShadow, useClimate } from '../surface';
 import type { Season as AnswerSeason } from './answers-board';
 import { Country, type CountryLook, FOREST } from './country';
 import { type DayLook, DaySky, MORNING } from './day';
@@ -60,6 +60,8 @@ export interface RoundMood extends Mood {
 export interface RoundLook {
   country: CountryLook;
   season: Season;
+  /** Snow or rain on all surfaces. */
+  climate?: Pick<Climate, 'snow' | 'wet'>;
   /** Height of the hills beside the way, `out` units beyond its edge. */
   hills: (s: number, out: number, side: -1 | 1) => number;
   /** Looks of things that only this round has: what she stands on, and what hurts. */
@@ -135,6 +137,7 @@ export abstract class RoundScenery {
     readonly look: RoundLook,
   ) {
     const { land, assets } = c;
+    useClimate({ clear: true, ...look.climate });
     this.random = new Random(`${c.def.id} scenery`);
     this.trees = new Scatter(assets, 60, FAR, 90);
     this.plants = new Scatter(assets, 30, 120, 120);

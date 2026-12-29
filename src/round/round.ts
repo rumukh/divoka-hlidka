@@ -4,7 +4,7 @@ import type { Challenge, TaskSource } from '../game/types';
 import { type Around, type Body, FOOT, type Mode, type Moment, move, newBody, RUN } from './body';
 import { Counter } from './counter';
 import { awayFrom, type Danger, dangerOf, falls, gapTo, powerAt } from './dangers';
-import { DIZZY, type Foe, foeOf, hitFoe, type Prey, stumble, updateFoe } from './foes';
+import { type Foe, foeOf, hitFoe, type Prey, stumble, updateFoe } from './foes';
 import { type Floor, Land } from './land';
 import { type PostPerks, POSTWOMAN } from './perks';
 import type { Hit, RoundDef, RoundEvent, RoundResult, Stop, Stretch, Thing, WalkInput } from './types';
@@ -996,7 +996,6 @@ export class Round {
           else {
             this.catch(f.who);
             stumble(f);
-            f.t = DIZZY - 4.4;
           }
         } else if (what === 'net') this.events.push({ type: 'net', id: f.id });
         else {

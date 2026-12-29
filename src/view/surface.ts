@@ -88,7 +88,8 @@ void clearing(vec3 p) {
   d /= far;
   float along = dot(q, d);
   float off = length(q - d * along);
-  float hides = smoothstep(2.7, 1.3, off - 0.05 * max(far - along, 0.0)) * smoothstep(0.0, 1.0, along) * (1.0 - smoothstep(far - 2.4, far - 1.5, along));
+  // What lies at her feet does not hide her.
+  float hides = smoothstep(2.7, 1.3, off - 0.05 * max(far - along, 0.0)) * smoothstep(0.0, 1.0, along) * (1.0 - smoothstep(far - 2.4, far - 1.5, along)) * smoothstep(0.1, 0.8, p.y - uHeroPos.y);
   float close = 1.0 - smoothstep(1.0, 2.8, length(q));
   float open = max(hides * 0.86, close);
   if (open > 0.0 && open > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
