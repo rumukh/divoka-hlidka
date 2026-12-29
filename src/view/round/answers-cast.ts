@@ -569,6 +569,8 @@ export class Airmail extends Actor {
   private readonly crumple: THREE.Object3D;
   private readonly away = new THREE.Vector3();
   private readonly start = new THREE.Vector3();
+  /** So far below it is the ground. */
+  private high = 0;
 
   constructor(
     kit: Kit,
@@ -596,6 +598,7 @@ export class Airmail extends Actor {
     this.frame.half.set(wide / 2 + 0.05, SHEET.high / 2 + 0.05);
     this.paper.visible = true;
     this.crumple.visible = false;
+    this.high = option.y;
     this.away.set((this.index % 2 ? 1 : -1) * (5 + (this.index % 3)), 5 + (this.index % 4), -3);
   }
 
@@ -657,9 +660,8 @@ export class Airmail extends Actor {
     crumple.visible = k > 0.25;
     crumple.scale.setScalar(lerp(0.4, 1, k));
     if (this.passes(0.3, dt)) this.kit.bits.blow({ position: body.getWorldPosition(at), count: 9, bit: 2, colors: ['#fff4d8', '#e8d8b4'], size: 0.11, radius: 0.4, spread: 3, up: 1.5, life: 1 });
-    // The root stands in the air; the ground is so far below it.
     const fall = Math.max(0, t - 0.36);
-    const deep = this.root.position.y - this.floor - 0.42;
+    const deep = this.high - 0.42;
     const down = 9 * fall * fall;
     const touch = Math.sqrt(deep / 9);
     const hop = fall > touch ? 0.7 * hump(fall, touch, touch + 0.4) + 0.2 * hump(fall, touch + 0.4, touch + 0.62) : 0;
@@ -672,9 +674,6 @@ export class Airmail extends Actor {
     }
     return 1 - smoothstep(t, touch + 1.2, touch + 1.5);
   }
-
-  /** Height of the ground below it. */
-  floor = 0;
 
   protected writings(): { dispose(): void }[] {
     return [this.board];

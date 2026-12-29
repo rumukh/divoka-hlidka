@@ -75,7 +75,7 @@ function lensMaterial(): THREE.ShaderMaterial {
       void main() {
         vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
         if (dot(N, V) < 0.0) N = -N;
-        float edge = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+        float edge = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
         vec3 H = normalize(uMoonDir + V);
         float spark = pow(max(dot(N, H), 0.0), 90.0);
         // Light shines through from both sides.

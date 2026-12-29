@@ -519,7 +519,7 @@ export class Debris {
             vec3 light = uMoonColor * max(dot(N, uMoonDir), 0.0) * 1.2 + ambientLight(N) * 1.7 + sparkLight(vW, N) + lampLight(vW, N) * 0.7 + vec3(0.26, 0.25, 0.34) * (0.4 + 0.6 * max(dot(N, V), 0.0));
             vec3 c = vC * light;${round ? `
             // Wet: a window mirrored in it, and light around the edge.
-            c += vec3(0.9, 0.92, 1.0) * pow(max(dot(N, normalize(V + vec3(-0.35, 0.75, 0.1))), 0.0), 60.0) + (vC + 0.12) * pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.9;` : ''}
+            c += vec3(0.9, 0.92, 1.0) * pow(max(dot(N, normalize(V + vec3(-0.35, 0.75, 0.1))), 0.0), 60.0) + (vC + 0.12) * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0) * 0.9;` : ''}
             gl_FragColor = vec4(atmosphere(c, vW, N), 1.0);
           }`,
       }),

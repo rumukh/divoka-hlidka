@@ -87,7 +87,7 @@ function earMaterial(look: FurLook) {
         float through = pow(max(dot(-V, L), 0.0), 2.0) + max(dot(-N, L), 0.0) * 0.5;
         float vein = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vLocal.xy * vec2(0.9, 0.5)).r - 0.5));
         lit += uIn * uIn * vec3(1.35, 0.62, 0.55) * uMoonColor * through * 0.62 * (1.0 - 0.45 * vein) * (1.0 - 0.6 * vMask.g);
-        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+        float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.4);
         lit += uMoonColor * rim * 0.5 * (0.5 + 0.7 * velvet);
         gl_FragColor = vec4(atmosphere(lit, vW, N), 1.0);
       }`,
@@ -136,7 +136,7 @@ function eyeMaterial(look: FurLook) {
         // Shading under the upper lid, wet shine and catch lights.
         col *= mix(0.55, 1.0, smoothstep(0.95, 0.35, n.y));
         vec3 R = reflect(-V, N);
-        col += hazeColor(R) * 0.35 * (0.2 + 0.8 * pow(1.0 - max(dot(N, V), 0.0), 3.0));
+        col += hazeColor(R) * 0.35 * (0.2 + 0.8 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0));
         vec3 up = vec3(0.0, 1.0, 0.0);
         vec3 right = normalize(cross(V, up));
         vec3 top = cross(right, V);

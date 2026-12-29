@@ -10,17 +10,18 @@ import { Actor, type Frame, type Kit } from './answers-cast';
 
 type LockName = 'mail_scales' | 'mail_safe' | 'mail_doorbell';
 
-/** Room for the number: half its width and height, and its place on the dial. */
-const FACE: Readonly<Record<LockName, { half: readonly [number, number]; y: number; ring: number }>> = {
-  mail_scales: { half: [0.8, 0.33], y: -0.62, ring: 1.7 },
-  mail_safe: { half: [0.62, 0.36], y: 0, ring: 1.3 },
-  mail_doorbell: { half: [0.5, 0.3], y: 0, ring: 1.28 },
+/** Room for the number: half its width and height, and its place on the dial. `size`: so large that it stays below the card. */
+const FACE: Readonly<Record<LockName, { half: readonly [number, number]; y: number; ring: number; size: number }>> = {
+  mail_scales: { half: [0.8, 0.33], y: -0.62, ring: 1.7, size: 0.93 },
+  mail_safe: { half: [0.62, 0.36], y: 0, ring: 1.3, size: 1 },
+  mail_doorbell: { half: [0.5, 0.3], y: 0, ring: 1.28, size: 0.89 },
 };
 
 const at = new THREE.Vector3();
 
 export class Lock extends Actor {
   readonly frame: Frame;
+  readonly fits: number;
   private readonly board: Board;
   private readonly parts: Record<'sign' | 'needle' | 'pan' | 'door' | 'wheel' | 'dial' | 'bell', THREE.Object3D | undefined>;
   private readonly home = new THREE.Vector3();
@@ -40,6 +41,7 @@ export class Lock extends Actor {
     this.parts = { sign: part('sign'), needle: part('needle'), pan: part('pan'), door: part('door'), wheel: part('wheel'), dial: part('dial'), bell: part('bell') };
     if (this.parts.pan) this.home.copy(this.parts.pan.position);
     const face = FACE[name];
+    this.fits = face.size;
     this.board = new Board({ half: face.half, round: 0.13, paper: '#fffbee' });
     this.board.mesh.position.set(0, face.y, 0.03);
     const sign = this.parts.sign as THREE.Object3D;

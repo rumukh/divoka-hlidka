@@ -205,7 +205,8 @@ vec3 lightSurface(vec3 color, vec3 p, vec3 N, float ao, Look f) {
   vec3 H = normalize(L + V);
   vec3 tint = mix(vec3(1.0), color * 1.6, f.metal);
   lit += tint * uMoonColor * pow(max(dot(N, H), 0.0), f.gloss) * f.shine * shadow * step(0.0, facing + 0.1);
-  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.5);
+  // Rounding can make the product a little larger than 1, and a power of less than nothing is no number.
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.5);
   lit += tint * hazeColor(reflect(-V, N)) * f.mirror * (0.3 + 1.4 * fresnel) * ao;
   lit += (uMoonColor * 0.55 * (0.3 + 0.7 * shadow) + uAmbientTop * 0.4) * fresnel * f.rim * ao;
   float through = pow(max(dot(-V, L), 0.0), 3.0) * 1.2 + max(-facing, 0.0) * 0.55;
@@ -375,7 +376,7 @@ void main() {
     vec3 inside = refract(-V, N, 0.72);
     float n1 = noise3(vLocal * 1.6 + inside * 2.4);
     float n2 = noise3(vLocal * 4.5 - inside * 3.0);
-    float face = pow(1.0 - max(dot(N, V), 0.0), 2.0);
+    float face = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.0);
     color *= 0.55 + 0.9 * n1;
     color += vC * uTint * smoothstep(0.62, 0.95, n2) * 0.9;
     f.glow *= 0.55 + 0.9 * n1 + 0.7 * face;
@@ -415,17 +416,29 @@ void main() {
       // It lies on what faces up, a little higher where the noise wants it, and glitters.
       float drift = texture2D(uNoise, vW.xz * 0.06).r * 0.35 + texture2D(uNoise, vW.xz * 0.31 + vW.y * 0.1).g * 0.3;
       float lies = smoothstep(0.42, 0.62, normalize(vN).y * 0.75 + N.y * 0.1 + drift - 0.22) * uSnow;
-      color = mix(color, vec3(0.86, 0.91, 1.0), lies);
-      N = normalize(mix(N, normalize(vN + vec3(0.0, 0.35, 0.0)), lies * 0.8));
+      vec3 fresh = vec3(0.86, 0.91, 1.0), soft = normalize(vN + vec3(0.0, 0.35, 0.0));
+      #ifdef GROUND
+        // On the ground the relief of the snow stays, with soft waves that the wind has made.
+        vec2 at = vW.xz * 0.034 + texture2D(uNoise, vW.xz * 0.012).rg * 0.35;
+        float here = texture2D(uNoise, at).r;
+        vec2 wave = vec2(texture2D(uNoise, at + vec2(0.014, 0.0)).r - here, texture2D(uNoise, at + vec2(0.0, 0.014)).r - here);
+        soft = normalize(mix(soft, N, 0.62) - vec3(wave.x, 0.0, wave.y) * 2.6);
+        fresh = mix(vec3(0.78, 0.86, 1.0), vec3(0.93, 0.95, 1.0), smoothstep(0.3, 0.7, here));
+      #endif
+      color = mix(color, fresh, lies);
+      N = normalize(mix(N, soft, lies * 0.86));
       ao = mix(ao, 1.0, lies * 0.7);
       f.gloss = mix(f.gloss, 24.0, lies);
       f.shine = mix(f.shine, 0.18, lies);
       f.mirror *= 1.0 - lies;
       f.through = mix(f.through, 0.35, lies);
       f.glow *= 1.0 - lies;
-      vec3 grain = floor(vW * 14.0);
-      float star = step(0.985, hash13(grain)) * pow(max(sin(hash13(grain + 7.0) * 90.0 + dot(normalize(cameraPosition - vW), hash33(grain) * 24.0)), 0.0), 30.0);
-      glowing += uMoonColor * star * lies * 0.9 * smoothstep(40.0, 6.0, distance(cameraPosition, vW));
+      // Crystals: each of them sends the light to one place only, so they flash up while she runs.
+      vec3 grid = vW * 7.0, grain = floor(grid), one = hash33(grain);
+      float far = distance(cameraPosition, vW);
+      float star = step(0.9, hash13(grain + 7.0)) * smoothstep(0.34, 0.06, length(fract(grid) - 0.5 - (one - 0.5) * 0.4));
+      star *= pow(max(sin(one.x * 90.0 + dot(normalize(cameraPosition - vW), one * 44.0 - 22.0)), 0.0), 26.0);
+      glowing += (uMoonColor * 1.6 + uAmbientTop) * star * lies * 1.5 * smoothstep(34.0, 8.0, far);
     }
   #endif
   vec3 lit = lightSurface(color, vW, N, ao, f) + glowing;

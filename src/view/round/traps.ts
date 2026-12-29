@@ -554,11 +554,17 @@ class Hideout implements Contraption {
   private peephole(camera: THREE.Camera): THREE.Vector3 | null {
     const { origin, direction } = ray.ray;
     origin.setFromMatrixPosition(camera.matrixWorld);
-    this.root.localToWorld(direction.copy(this.hero).setY(this.look.eyes * this.size.y)).sub(origin);
-    ray.far = direction.length();
-    direction.normalize();
-    const hit = ray.intersectObjects(this.body, false)[0];
-    return hit ? at.copy(hit.point).addScaledVector(direction, -this.look.out) : null;
+    this.root.localToWorld(to.copy(this.hero).setY(this.look.eyes * this.size.y)).sub(origin);
+    ray.far = to.length();
+    to.normalize();
+    // Straight ahead there may be the slit between the two halves: then what is beside it counts.
+    for (const aside of [0, 0.07, -0.07]) {
+      direction.copy(to).applyAxisAngle(UP, aside);
+      const hit = ray.intersectObjects(this.body, false)[0];
+      // The leaves of a large heap stand out farther.
+      if (hit) return at.copy(origin).addScaledVector(to, hit.distance - this.look.out * Math.max(1, this.size.x, this.size.z));
+    }
+    return null;
   }
 }
 // ---------------------------------------------------------------------------------------- switches

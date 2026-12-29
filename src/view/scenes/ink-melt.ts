@@ -73,7 +73,7 @@ void main() {`,
   if (${is('crystal')}) {
     // The same cheap look into the glass as in surface.ts.
     vec3 V = normalize(cameraPosition - vW), inside = refract(-V, N, 0.72);
-    float n1 = noise3(vLocal * 1.6 + inside * 2.4), n2 = noise3(vLocal * 4.5 - inside * 3.0), face = pow(1.0 - max(dot(N, V), 0.0), 2.0);
+    float n1 = noise3(vLocal * 1.6 + inside * 2.4), n2 = noise3(vLocal * 4.5 - inside * 3.0), face = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.0);
     color = color * (0.55 + 0.9 * n1) + vC * tint * smoothstep(0.62, 0.95, n2) * 0.9;
     f.glow *= 0.55 + 0.9 * n1 + 0.7 * face;
   }

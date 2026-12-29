@@ -120,7 +120,7 @@ function printing(): THREE.ShaderMaterial {
         if (dot(N, V) < 0.0) N = -N;
         vec3 light = ambientLight(N) * 1.5 + uMoonColor * max(dot(N, uMoonDir), 0.0) * 1.2 + lampLight(vW, N) + sparkLight(vW, N);
         vec3 c = vC * light + vC * vWet * 0.55;
-        c += (uMoonColor * 0.35 + uAmbientTop * 0.5) * pow(1.0 - max(dot(N, V), 0.0), 3.0) * vWet;
+        c += (uMoonColor * 0.35 + uAmbientTop * 0.5) * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0) * vWet;
         gl_FragColor = vec4(atmosphere(c, vW, N), min(a, 1.0) * 0.94);
       }`,
   });

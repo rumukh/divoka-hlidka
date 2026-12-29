@@ -30,7 +30,7 @@ vec3 gearLight(vec3 color, vec3 p, vec3 N, Finish f) {
   vec3 H2 = normalize(normalize(uSparkPos - p) + V);
   float near = 1.0 / (1.0 + 0.32 * dot(uSparkPos - p, uSparkPos - p));
   lit += tint * uSparkColor * uSparkPower * pow(max(dot(N, H2), 0.0), f.gloss) * f.shine * near;
-  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
   vec3 R = reflect(-V, N);
   lit += tint * hazeColor(R) * f.mirror * (0.35 + 1.6 * fresnel);
   // Helmets and armour of the bosses mirror a bright sky and a warm horizon, so that brass looks like brass.

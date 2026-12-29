@@ -115,7 +115,8 @@ export class Board {
             vec4 ink = texture2D(tMap, clamp(t * 0.5 + 0.5, 0.0, 1.0)) * step(max(abs(t.x), abs(t.y)), 1.0);
             vec3 light = signLight(vW, normalize(vN));
             vec3 paper = mix(uPaper, vec3(1.0, 0.16, 0.1), uAlarm * 0.85) * light * (1.0 - 0.12 * smoothstep(-0.35, 0.0, d));
-            paper += vec3(1.0, 0.74, 0.3) * uGlow * (0.12 + 0.4 * smoothstep(-0.3, 0.0, d));
+            // A coloured sign shines in its own colour.
+            paper += mix(vec3(1.0, 0.74, 0.3), uPaper * 1.3, uDye) * uGlow * (0.12 + 0.4 * smoothstep(-0.3, 0.0, d));
             vec3 c = mix(paper, mix(ink.rgb, uInk, uDye) * mix(1.0, dot(light, vec3(0.333)), uDye), ink.a);
             c = mix(c, vec3(dot(c, vec3(0.333))) * 0.62, uGrey);
             gl_FragColor = vec4(c, a);
@@ -397,7 +398,10 @@ export class Bits {
             float fall = soft ? 0.0 : max(age - 0.25, 0.0) * (1.1 + vSeed);
             p.y = max(p.y - fall, min(p.y, aKind.z + 0.03));
             if (!soft) p.xz += vec2(sin(age * 4.0 + vSeed * 40.0), cos(age * 3.3 + vSeed * 70.0)) * 0.22 * min(age, 1.0);
-            vC = vec4(aTone.rgb, 1.0 - smoothstep(soft ? 0.25 : 0.75, 1.0, t));
+            // What flies right in front of the camera would fill the picture.
+            float near = smoothstep(2.6, 4.2, -(viewMatrix * vec4(p, 1.0)).z);
+            if (near <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+            vC = vec4(aTone.rgb, near * (1.0 - smoothstep(soft ? 0.25 : 0.75, 1.0, t)));
             float size = aTone.w * (soft ? 0.45 + 0.9 * sqrt(t) : smoothstep(0.0, 0.12, t));
             if (soft) {
               vec4 m = viewMatrix * vec4(p, 1.0);

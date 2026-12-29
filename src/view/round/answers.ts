@@ -41,6 +41,8 @@ export interface AnswerHooks {
 const BEHIND: Readonly<Record<Mechanic, number>> = { pick: 1.9, gates: 0, tunnel: 0.4, chain: 0, hunt: 0, lock: 0.6 };
 /** Room that one of them needs from side to side. */
 const ROOM: Readonly<Record<Mechanic, number>> = { pick: 3.72, gates: 7.75, tunnel: 4.6, chain: 2.9, hunt: 3.6, lock: 0 };
+/** The largest size at which all writing stays below the card with the question. The camera counts on these heights, see `TALL` in eye.ts. */
+const MOST: Readonly<Record<Mechanic, number>> = { pick: 1.06, gates: 1, tunnel: 0.93, chain: 1.07, hunt: 1, lock: 1 };
 
 /** The frame around the answer she aims at: the stripes of an airmail letter, running slowly. */
 class Aim {
@@ -170,18 +172,17 @@ export class Answers {
     if (mechanic === 'lock') {
       this.lock = this.locks[this.lockNames.indexOf(lockFor(c, this.hooks.season))] as Lock;
       this.stand(this.lock, c, 0, 0);
-      this.lock.show({ label: '', good: true, x: 0, y: 0, gone: false }, 0.05);
+      this.lock.show({ label: '', good: true, x: 0, y: 0, gone: false }, 0.05, this.lock.fits);
       return;
     }
     const [first, second] = c.options;
     const gap = first && second && mechanic !== 'hunt' ? Math.abs(second.x - first.x) : Infinity;
-    const size = clamp(gap / ROOM[mechanic], 0.6, 1.07);
+    const size = clamp(gap / ROOM[mechanic], 0.6, MOST[mechanic]);
     const cast = this.casting(this.casts[mechanic], c);
     const quick = c.row > 0;
     this.active = c.options.map((option, i) => {
       const actor = cast[i] as Actor;
       this.stand(actor, c, option.x, mechanic === 'hunt' ? option.y : 0);
-      if (actor instanceof Airmail) actor.floor = this.floor;
       actor.show(option, i * (quick ? 0.03 : 0.09), size, quick ? 0.34 : 0.6);
       return actor;
     });

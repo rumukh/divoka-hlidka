@@ -123,7 +123,7 @@ function mapOf(): THREE.DataTexture {
 const GLSL_WET = /* glsl */ `
 vec3 wet(vec3 N, vec3 V, float thin) {
   vec3 R = reflect(V, N), lamp = normalize(vec3(-uMoonDir.x * 0.7 - 0.3, 0.75, -uMoonDir.z * 0.8));
-  float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(N, -V), 0.0), 5.0), spot = max(dot(R, lamp), 0.0);
+  float fresnel = 0.05 + 0.95 * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 5.0), spot = max(dot(R, lamp), 0.0);
   vec3 body = mix(vec3(0.004, 0.006, 0.03), vec3(0.05, 0.09, 0.55), thin);
   return body + hazeColor(vec3(R.x, abs(R.y), R.z)) * fresnel * 0.8 + vec3(0.75, 0.84, 1.0) * (pow(spot, 90.0) * 1.7 + pow(spot, 14.0) * 0.16);
 }
@@ -201,7 +201,7 @@ function inkMaterial(): THREE.ShaderMaterial {
         return c * (0.75 + 0.25 * smoothstep(-3.0, 1.0, p.y)) * (0.45 + 0.55 * smoothstep(-0.2, 1.4, lid - p.y + 0.6));
       }
       vec3 wet(vec3 p, vec3 N, vec3 V, float thin) {
-        float fresnel = 0.075 + 0.925 * pow(1.0 - max(dot(N, -V), 0.0), 5.0);
+        float fresnel = 0.075 + 0.925 * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 5.0);
         return mix(INK, vec3(0.05, 0.09, 0.55), thin) + around(p, reflect(V, N)) * fresnel;
       }
       void main() {
@@ -272,7 +272,7 @@ function dropMaterial(): THREE.ShaderMaterial {
       ${GLSL_WET}
       void main() {
         vec3 N = normalize(vN), V = normalize(vW - cameraPosition);
-        gl_FragColor = vec4(atmosphere(wet(N, V, 0.35 * pow(1.0 - max(dot(N, -V), 0.0), 2.0)), vW, N), 1.0);
+        gl_FragColor = vec4(atmosphere(wet(N, V, 0.35 * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 2.0)), vW, N), 1.0);
       }`,
   });
 }

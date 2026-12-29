@@ -373,7 +373,7 @@ function sea(): THREE.Mesh {
         float h = swell(vW.xz);
         vec3 N = normalize(vec3((h - swell(vW.xz + vec2(e, 0.0))) / e * 1.5, 1.0, (h - swell(vW.xz + vec2(0.0, e))) / e * 1.5));
         vec3 R = reflect(V, N);
-        float fresnel = 0.06 + 0.94 * pow(1.0 - max(dot(N, -V), 0.0), 5.0);
+        float fresnel = 0.06 + 0.94 * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 5.0);
         vec3 sky = hazeColor(vec3(R.x, abs(R.y), R.z));
         float moon = max(dot(R, uMoonDir), 0.0);
         vec3 col = vec3(0.006, 0.008, 0.03) + sky * (0.1 + fresnel) + uMoonColor * (pow(moon, 340.0) * 5.0 + pow(moon, 40.0) * 0.34);

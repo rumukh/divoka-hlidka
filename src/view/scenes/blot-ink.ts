@@ -29,7 +29,7 @@ vec3 candles(vec3 p, vec3 R, float sharp) {
 }
 vec3 inky(vec3 p, vec3 N, float thin, vec3 dye) {
   vec3 V = normalize(cameraPosition - p), R = reflect(-V, N);
-  float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
+  float fresnel = 0.05 + 0.95 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
   vec3 lamps = lampLight(p, N);
   vec3 c = vec3(0.006, 0.008, 0.045) * (0.6 + ambientLight(N) * 1.6 + lamps + sparkLight(p, N));
   c += dye * thin * (0.34 + 0.22 * dot(lamps, vec3(0.4)));
@@ -40,7 +40,7 @@ vec3 inky(vec3 p, vec3 N, float thin, vec3 dye) {
 }
 vec3 molten(vec3 p, vec3 N, float heat) {
   vec3 V = normalize(cameraPosition - p), R = reflect(-V, N);
-  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
   vec3 cold = vec3(0.3, 0.012, 0.022), light = ambientLight(N) * 1.2 + uMoonColor * max(dot(N, uMoonDir), 0.0) * 0.8 + lampLight(p, N) + sparkLight(p, N);
   vec3 c = cold * light + candles(p, R, 0.5) * 0.35 * (1.0 - heat);
   vec3 glow = mix(vec3(0.62, 0.012, 0.012), vec3(1.25, 0.16, 0.02), smoothstep(0.15, 0.55, heat));
@@ -267,7 +267,7 @@ export class Drops {
             if (vS.x > 0.01) c = molten(vW, N, clamp(vS.x * (1.05 - vS.y * 0.7), 0.0, 1.0));
             else {
               c = inky(vW, N, 0.35 + 0.5 * vS.z, vec3(0.05, 0.13, 1.0));
-              c += vec3(0.2, 0.3, 1.0) * pow(1.0 - max(dot(N, normalize(cameraPosition - vW)), 0.0), 2.0) * 0.6;
+              c += vec3(0.2, 0.3, 1.0) * pow(1.0 - clamp(dot(N, normalize(cameraPosition - vW)), 0.0, 1.0), 2.0) * 0.6;
             }
             gl_FragColor = vec4(atmosphere(c, vW, N), 1.0);
           }`,

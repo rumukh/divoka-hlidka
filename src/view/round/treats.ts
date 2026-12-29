@@ -109,7 +109,7 @@ export class Glows {
               float up = vP.y * 0.5 + 0.5, x = abs(vP.x);
               float streaks = texture2D(uNoise, vec2(vP.x * 0.16 + vLook.y, uTime * 0.021 + vLook.y)).r;
               float dust = smoothstep(0.62, 0.8, texture2D(uNoise, vec2(vP.x * 0.3 + vLook.y, up * 1.6 - uTime * 0.07)).g);
-              a = exp(-x * x * 4.5) * smoothstep(1.0, 0.7, x) * pow(1.0 - up, 1.25) * (0.55 + 0.9 * streaks + 0.5 * dust);
+              a = exp(-x * x * 4.5) * smoothstep(1.0, 0.7, x) * pow(max(1.0 - up, 0.0), 1.25) * (0.55 + 0.9 * streaks + 0.5 * dust);
               white = exp(-x * x * 22.0) * 0.7;
             } else {
               float r = length(vP);
@@ -491,8 +491,8 @@ export class Treats {
     const time = G.uTime.value;
     if (kind === 'nut') {
       this.nuts.add(id, position, time, options.pulled ? 1.2 : 1);
-      this.glows.add(0, position, 0.72, this.season === 'winter' ? '#ff9a30' : '#ffc860', 0.3 + (options.pulled ? 0.4 : 0), id);
-      if (options.pulled && Math.random() < this.dt * 26) this.spark(position, 1, 0.5, 0.26);
+      // One that flies to her does not shine: many of them would hide her.
+      if (!options.pulled) this.glows.add(0, position, 0.72, this.season === 'winter' ? '#ff9a30' : '#ffc860', 0.3, id);
       return;
     }
     if (kind === 'cone') this.throw(id, position, time);
@@ -571,11 +571,11 @@ export class Treats {
 
   // -------------------------------------------------------------------------------- what is taken
 
-  /** She has it: it flies to her, and into her bag. `to` is where she is; it may move. */
-  take(id: number, to: THREE.Vector3): void {
+  /** She has it: it flies to her, and into her bag. `to` is where she is; it may move. `run`: how many nuts she has taken in a row. */
+  take(id: number, to: THREE.Vector3, run = 0): void {
     const treat = this.singles.get(id);
     if (!treat) {
-      this.spark(at.copy(to).add(from.set(0, 0.9, 0)), 7, 3.6, 0.26);
+      this.twinkle(to, run);
       return;
     }
     if (treat.kind === 'cones') {
@@ -588,6 +588,13 @@ export class Treats {
     treat.to = to;
     treat.start.copy(treat.root.position);
     this.spark(treat.start, treat.kind === 'letter' ? 9 : 26, treat.kind === 'letter' ? 5 : 8, 0.32);
+  }
+
+  /** She takes a nut every moment, so a single one is only a tiny flash above her head; every tenth in a row is worth some stars. */
+  private twinkle(to: THREE.Vector3, run: number): void {
+    at.copy(to).add(from.set(0, 1.35, 0));
+    if (run > 0 && run % 10 === 0) this.spark(at, 8, 4.5, 0.26);
+    else this.sparks.burst({ position: at, count: 2 + (run % 2), colors: ['#ffc24a', '#ffdf8a'], spread: 1.9, size: 0.12, life: 0.34, radius: 0.3, power: 0.8 }, G.uTime.value);
   }
 
   private carry(id: number, treat: Treat): void {
@@ -730,7 +737,8 @@ export class Treats {
   }
 
   handle(event: RoundEvent): void {
-    if (event.type === 'nut' || event.type === 'letter' || event.type === 'stamp' || event.type === 'cones') this.take(event.id, G.uHeroPos.value);
+    if (event.type === 'nut') this.take(event.id, G.uHeroPos.value, event.run);
+    else if (event.type === 'letter' || event.type === 'stamp' || event.type === 'cones') this.take(event.id, G.uHeroPos.value);
   }
 
   dispose(): void {

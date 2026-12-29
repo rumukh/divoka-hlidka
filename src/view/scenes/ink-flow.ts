@@ -399,7 +399,7 @@ export class Drops {
           void main() {
             vec3 N = normalize(vN), dye = vS < 0.12 ? vec3(0.95, 0.02, 0.09) : vS < 0.24 ? vec3(0.01, 0.62, 0.3) : vec3(1.0, 0.44, 0.03);
             vec3 c = lacquer(vW, N, 0.5 + 0.5 * vS, vec4(dye, 0.75 * step(vS, 0.34)));
-            c += vec3(0.2, 0.28, 1.0) * pow(1.0 - max(dot(N, normalize(cameraPosition - vW)), 0.0), 2.0) * 0.6;
+            c += vec3(0.2, 0.28, 1.0) * pow(1.0 - clamp(dot(N, normalize(cameraPosition - vW)), 0.0, 1.0), 2.0) * 0.6;
             gl_FragColor = vec4(atmosphere(c, vW, N), 1.0);
           }`,
       }),
