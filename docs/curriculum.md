@@ -217,6 +217,8 @@ million. For written calculation the child may take pencil and paper, and the le
 | `story.price` Prices and postage | Reading a price list, adding. | Several pieces, the change. | The cheaper of two ways; how many at most. | 3, 4, 4 | pick, tunnel, lock |
 
 The old skills come back there with the same maths and other stories: letters, nuts and jays instead of mosquitoes and bats.
+Where a stop could ask for either, the new skill goes first until it is mastered, though never twice within a few tasks. After
+that they take turns again, whichever was practised longest ago.
 
 Where schools and textbooks differ, the game keeps to one way:
 

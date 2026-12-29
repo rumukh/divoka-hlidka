@@ -347,6 +347,36 @@ describe('state', () => {
   });
 });
 
+describe('the skills of world 2', () => {
+  const both = { skills: ['written.times', 'calc.order'], mechanic: 'lock', world: 2 } as const satisfies TaskRequest;
+  const other = { skills: ['unknown.box'], mechanic: 'lock', world: 2 } as const satisfies TaskRequest;
+
+  it('come before what is known since world 1, but not twice within a few tasks', () => {
+    const learner = learnerOn(5);
+    play(learner, 'calc.order', '+');
+    report(learner, learner.next({ skills: ['written.times'], mechanic: 'lock', world: 2 }), 'wrong');
+    // Just asked: now it is the turn of the other one.
+    expect(report(learner, learner.next(both), 'right') && learner.state.history.at(-1)).toMatch(/^calc\.order/);
+    for (let i = 0; i < 4; i++) report(learner, learner.next(other), 'right');
+    report(learner, learner.next(both), 'right');
+    expect(learner.state.history.at(-1)).toMatch(/^written\.times/);
+  });
+
+  it('make room for the others as soon as they are mastered', () => {
+    const learner = learnerOn(5);
+    play(learner, 'calc.order', '+');
+    for (let i = 0; i < 7; i++) report(learner, learner.next({ skills: ['written.times'], mechanic: 'lock', world: 2 }), 'right');
+    expect(learner.state.skills['written.times']?.stars[3]).toBe(3);
+    report(learner, learner.next(other), 'right');
+    const turns = Array.from({ length: 4 }, () => {
+      const task = learner.next(both);
+      report(learner, task, 'right');
+      return task.skill;
+    });
+    expect(turns).toEqual(['calc.order', 'written.times', 'calc.order', 'written.times']);
+  });
+});
+
 // ---------------------------------------------------------------------------------------------
 // Whole childhoods
 // ---------------------------------------------------------------------------------------------

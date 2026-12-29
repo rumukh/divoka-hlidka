@@ -26,6 +26,8 @@ const HISTORY = 40;
 const MOUNTAIN = 24;
 /** Attempts to find a task that has not come up lately. */
 const FRESH_TRIES = 20;
+/** A skill that is growing comes back after so many other tasks at the earliest. */
+const PAUSE = 4;
 /** After so many skills in which the last answer went wrong no new one is opened. */
 const SHAKY_LIMIT = 3;
 /** Thinking times outside these limits say nothing (a lucky dash, a phone call). */
@@ -204,7 +206,17 @@ export class Learner {
       // A new skill that was asked for but never answered waits until the others have had a turn.
       return first(unseen, (skill) => this.turn(skill));
     }
-    return first(met, (skill) => this.turn(skill));
+    const growing = met.filter((skill) => this.isGrowing(skill, request.world));
+    return first(growing.length > 0 ? growing : met, (skill) => this.turn(skill));
+  }
+
+  /**
+   * Is this something that world 2 brings and that is not mastered yet? Then it goes before what the child has known since world 1: that was
+   * practised longer ago and would win every time. Not twice within a few tasks, though.
+   */
+  private isGrowing(skill: SkillId, world: WorldNumber = 1): boolean {
+    if (world === 1 || SKILL_INFO[skill].world !== world || this.skill(skill).stars[this.settings.maxTier] === STARS) return false;
+    return !this.current.history.slice(-PAUSE).some((key) => key.startsWith(`${skill}|`));
   }
 
   /** Skill of the n-th last task. */
