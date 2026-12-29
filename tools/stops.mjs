@@ -1,8 +1,8 @@
 /**
- * Can everything be seen where letters are delivered? Opens every stop of the rounds of world 2 with all six ways to answer, lets the camera
- * come to rest, and reports answers that lie outside of the picture or behind something, a heroine who cannot be seen, and somebody who waits
+ * Can everything be seen where letters are delivered? Opens every stop of the rounds of world 2 with each way to answer that can come up
+ * there (`--all`: with all six), lets the camera come to rest, and reports answers that lie outside of the picture or behind something, a heroine who cannot be seen, and somebody who waits
  * for his letter in front of an answer or in the middle of a tree.
- *   node tools/stops.mjs [oak,brook] [--url http://127.0.0.1:4340]
+ *   node tools/stops.mjs [oak,brook] [--all] [--url http://127.0.0.1:4340]
  */
 import { openBrowser } from './common.mjs';
 
@@ -19,7 +19,7 @@ for (const id of only) {
   page.on('pageerror', (error) => console.log(`[pageerror] ${String(error).slice(0, 300)}`));
   await page.goto(`${url}/walk.html?round=${id}&s=6`, { timeout: 180000 });
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
-  const found = await page.evaluate(() => {
+  const found = await page.evaluate((all) => {
     const { stage, round, show, walk } = window;
     const { THREE } = walk;
     const ray = new THREE.Raycaster();
@@ -60,7 +60,8 @@ for (const id of only) {
       return null;
     };
     for (const [n, stop] of stops.entries()) {
-      for (const mechanic of ['pick', 'gates', 'tunnel', 'chain', 'hunt', 'lock']) {
+      const planned = new Set(stop.stop.tasks.flatMap((task) => [task.mechanic, ...(task.or ?? [])]));
+      for (const mechanic of ['pick', 'gates', 'tunnel', 'chain', 'hunt', 'lock'].filter((each) => all || planned.has(each))) {
         round.ways[0].stops = [{ ...stop, stop: { ...stop.stop, tasks: [{ mechanic, skills: ['calc.addsub'] }] } }];
         walk.jump(stop.s - 6);
         for (let i = 0; i < 60 * 9 && !(round.challenge?.phase === 'think' && i > 200); i++) {
@@ -112,7 +113,7 @@ for (const id of only) {
       }
     }
     return report;
-  });
+  }, args.includes('--all'));
   console.log(`${id}: ${found.length === 0 ? 'everything can be seen' : `${found.length} troubles`}`);
   for (const line of found) console.log(`  ${line}`);
   bad += found.length;

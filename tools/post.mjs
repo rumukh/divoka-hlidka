@@ -466,8 +466,8 @@ for (const id of rounds) {
     if (after.nuts <= before.nuts) problem(`${device}: no nuts were booked`);
     if (after.pause) problem(`${device}: a finished round still waits`);
     const middle = gaps.sort((a, b) => a - b);
-    const { round, left } = await page.evaluate(() => ({ round: window.game.post.run.round.result(), left: window.driver.left }));
-    console.log(`${id} with ${device}: medal ${round.medal}, ${round.points} points, ${round.firstTry}/${round.answers} at the first try, letters ${round.letters}/${round.lettersAll}, stamps ${round.stamps}, ${round.falls} falls, ${round.bumps} bumps, caught ${round.caught}×, gave up ${left} times, ${Math.round(round.seconds)} s in the game, ${Math.round((Date.now() - began) / 1000)} s here${speed === 1 ? `, a picture every ${middle[Math.floor(middle.length / 2)]?.toFixed(1)} ms, 1 of 100 above ${middle[Math.floor(middle.length * 0.99)]?.toFixed(1)}` : ''}`);
+    const { round, left, air } = await page.evaluate(() => ({ round: window.game.post.run.round.result(), left: window.driver.left, air: window.game.post.run.round.air }));
+    console.log(`${id} with ${device}: medal ${round.medal}, ${round.points} points, ${round.firstTry}/${round.answers} at the first try, letters ${round.letters}/${round.lettersAll}, stamps ${round.stamps}, ${round.falls} falls, ${round.bumps} bumps, caught ${round.caught}×, gave up ${left} times, ${Math.round(round.seconds)} s in the game (${Math.round(air)} on the move), ${Math.round((Date.now() - began) / 1000)} s here${speed === 1 ? `, a picture every ${middle[Math.floor(middle.length / 2)]?.toFixed(1)} ms, 1 of 100 above ${middle[Math.floor(middle.length * 0.99)]?.toFixed(1)}` : ''}`);
     await page.evaluate(() => window.game.post.goHome());
     await page.waitForFunction(() => window.game.post.home && !window.game.post.run, null, { timeout: 30000 });
   }

@@ -504,6 +504,11 @@ def reshape(x: np.ndarray, role: dict) -> np.ndarray:
     target = middle ** (1 - role["pull"]) * role["pitch"] ** role["pull"]
     stretch = float(np.clip(role["lively"] / max(spread, 0.5), 0.9, 1.4))
     sound = parselmouth.Sound(x, SR)
+    # A stretched melody must not reach zero where the voice creaks: there Praat would look for the end of a wave for ever.
+    f0 = sound.to_pitch(0.8 / 75, 75, 700).selected_array["frequency"]
+    deepest = float(f0[f0 > 0].min()) / middle
+    if deepest < 1:
+        stretch = min(stretch, max((1 - 50 / target) / (1 - deepest), 0.3))
     for lowest, highest in ((75, 700), (85, 800), (65, 600)):
         try:
             return call(sound, "Change gender", lowest, highest, role["formant"], target, stretch, 1 / role["speed"]).values[0]
