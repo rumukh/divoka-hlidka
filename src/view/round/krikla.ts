@@ -28,7 +28,7 @@ type Trick = 'loop' | 'roll' | 'joy';
 /** Seconds that a trick takes. */
 const LONG: Record<Trick, number> = { loop: 1.25, roll: 0.75, joy: 1.5 };
 /** So far she keeps away from the line between the camera and the heroine. */
-const CLEAR = 1.35;
+const CLEAR = 1.65;
 /** Height of her middle above her feet. */
 const MIDDLE = 0.5;
 
@@ -48,6 +48,9 @@ export class Krikla {
   private readonly pushed = new THREE.Vector3();
   private readonly goal = new THREE.Vector3();
   private readonly seat = new THREE.Vector3();
+  /** Where she would like to sit now, and where that was when she chose her seat. */
+  private readonly wish = new THREE.Vector3();
+  private readonly chosen = new THREE.Vector3();
   private readonly last = new THREE.Vector3();
   private readonly heroSpeed = new THREE.Vector3();
   private readonly looks = new THREE.Vector3();
@@ -98,28 +101,31 @@ export class Krikla {
   update(dt: number, hero: THREE.Vector3, ahead: THREE.Vector3, state: KriklaState, camera: THREE.Camera): void {
     Rig.light();
     const step = Math.min(dt, 0.05);
-    if (!this.started) this.appear(hero, ahead);
-    this.follow(step, hero);
     this.right.crossVectors(ahead, UP).normalize();
+    if (!this.started) this.appear(hero, ahead);
+    this.follow(step, hero, ahead);
     this.decide(step, state, hero, ahead, camera);
     this.fly(step, hero, ahead, state, camera);
     this.act(step, hero, ahead, state);
   }
 
+  /** At the start, and whenever the heroine has been put somewhere else, she is beside her at once. */
   private appear(hero: THREE.Vector3, ahead: THREE.Vector3): void {
     this.started = true;
     this.last.copy(hero);
-    this.root.position.copy(hero).addScaledVector(ahead, 2).add(v.set(0, 2.6, 0));
+    this.root.position.copy(hero).addScaledVector(this.right, this.side * 2.15).addScaledVector(ahead, 1.7).y += 2.15;
     this.yaw = Math.atan2(ahead.x, ahead.z);
+    this.speed.set(0, 0, 0);
+    this.seated = 0;
+    this.hasSeat = false;
   }
 
   /** She travels with the heroine; only the rest is smoothed. Otherwise a fast run would leave her behind. */
-  private follow(dt: number, hero: THREE.Vector3): void {
+  private follow(dt: number, hero: THREE.Vector3, ahead: THREE.Vector3): void {
     v.subVectors(hero, this.last);
     this.last.copy(hero);
     if (v.lengthSq() > 36) {
-      this.root.position.add(v);
-      this.hasSeat = false;
+      this.appear(hero, ahead);
       return;
     }
     if (dt > 0) this.heroSpeed.lerp(w.copy(v).divideScalar(dt), 1 - Math.exp(-dt * 8));
@@ -135,9 +141,8 @@ export class Krikla {
       this.plan = plan;
     }
     if (plan === 'task' || plan === 'perch') {
-      // The heroine has gone on a few steps, or the camera has turned: another seat.
-      const far = this.hasSeat && this.seat.distanceTo(hero) > 6.5;
-      if (!this.hasSeat || far) this.choose(hero, ahead, camera);
+      this.wishSeat(hero, ahead, camera);
+      if (!this.hasSeat || !this.sitsWell(hero, camera)) this.choose(hero);
       return;
     }
     this.boredom -= dt;
@@ -149,18 +154,34 @@ export class Krikla {
     }
   }
 
-  /** A place to sit: during a task at the edge of the picture, otherwise beside the heroine. */
-  private choose(hero: THREE.Vector3, ahead: THREE.Vector3, camera: THREE.Camera): void {
-    const { seat } = this;
-    if (this.plan === 'task') {
-      v.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
-      const deep = w.subVectors(hero, camera.position).dot(u.setFromMatrixColumn(camera.matrixWorld, 2).negate());
-      const wide = camera instanceof THREE.PerspectiveCamera ? Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * deep : 4;
-      // On the left: whoever gets the letter stands on the right.
-      seat.copy(hero).addScaledVector(v, -clamp(wide * 0.84, 1.3, 4.6)).addScaledVector(ahead, 0.3);
-    } else seat.copy(hero).addScaledVector(this.right, this.side * 1.7).addScaledVector(ahead, 1.3);
-    if (!this.perch?.(seat, w)) w.copy(seat).setY(hero.y);
-    seat.copy(w);
+  /** Where she would like to sit: during a task at the edge of the picture, otherwise beside the heroine. */
+  private wishSeat(hero: THREE.Vector3, ahead: THREE.Vector3, camera: THREE.Camera): void {
+    const wish = this.wish.copy(hero);
+    if (this.plan !== 'task') {
+      wish.addScaledVector(this.right, this.side * 1.7).addScaledVector(ahead, 1.3);
+      return;
+    }
+    v.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
+    const deep = w.subVectors(hero, camera.position).dot(u.setFromMatrixColumn(camera.matrixWorld, 2).negate());
+    const wide = camera instanceof THREE.PerspectiveCamera ? Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * deep : 4;
+    // On the left: whoever gets the letter stands on the right.
+    wish.addScaledVector(v, -clamp(wide * 0.84, 1.3, 4.6)).addScaledVector(ahead, 0.3);
+  }
+
+  /**
+   * In the air her seat moves with the camera, which still turns when a task begins. Once she sits she stays, unless the heroine has gone on
+   * or the camera has turned so far that she is out of the picture or in the middle of it.
+   */
+  private sitsWell(hero: THREE.Vector3, camera: THREE.Camera): boolean {
+    if (this.seated < 0.5) return this.chosen.distanceTo(this.wish) < 0.3;
+    if (this.seat.distanceTo(hero) > 6.5) return false;
+    v.copy(this.seat).project(camera);
+    return this.plan !== 'task' || (Math.abs(v.x) > 0.4 && v.z < 1);
+  }
+
+  private choose(hero: THREE.Vector3): void {
+    this.chosen.copy(this.wish);
+    if (!this.perch?.(this.wish, this.seat)) this.seat.copy(this.wish).setY(hero.y);
     this.hasSeat = true;
   }
 
@@ -176,11 +197,21 @@ export class Krikla {
     if (sits) {
       goal.copy(this.seat).y += MIDDLE;
       const far = Math.hypot(root.position.x - goal.x, root.position.z - goal.z);
-      goal.y += clamp((far - 0.15) * 0.7, 0, 1.3);
+      goal.y += clamp((far - 0.15) * 0.7, 0, plan === 'task' ? 0.3 : 1.3);
       stiff = 30;
       slow = 10;
-      const there = root.position.distanceTo(goal) < 0.09 && speed.length() < 1.2;
-      if (there || this.seated > 0.5) this.seated = Math.min(1, this.seated + dt * 6);
+      if (plan === 'task') {
+        // First down, then across behind the heroine: high up she would pass in front of the answers.
+        goal.addScaledVector(ahead, 2 * smoothstep(far, 0.8, 2.4));
+        const high = smoothstep(root.position.y - this.seat.y, 1, 1.6);
+        goal.x = lerp(goal.x, root.position.x, high);
+        goal.z = lerp(goal.z, root.position.z, high);
+        if (high > 0) stiff = 60;
+      }
+      const off = root.position.distanceTo(goal);
+      // When the seat is another one now she gets up and flies over.
+      if (off > 0.7) this.seated = Math.max(0, this.seated - dt * 9);
+      else if (this.seated > 0.5 || (off < 0.09 && speed.length() < 1.2)) this.seated = Math.min(1, this.seated + dt * 6);
     } else if (plan === 'point' && state.point) {
       const a = t * 2.5;
       goal.copy(state.point).add(v.set(Math.cos(a) * 1.25, 1.25 + 0.2 * Math.sin(t * 3.7), Math.sin(a) * 1.25));
@@ -188,7 +219,7 @@ export class Krikla {
       slow = 6;
     } else {
       goal.copy(hero)
-        .addScaledVector(this.right, this.side * (1.95 + 0.4 * Math.sin(t * 0.9) - 0.35 * alarm))
+        .addScaledVector(this.right, this.side * (2.15 + 0.4 * Math.sin(t * 0.9) - 0.25 * alarm))
         .addScaledVector(ahead, 1.7 + 0.7 * Math.sin(t * 0.63 + 1));
       goal.y += 2.15 + 0.35 * Math.sin(t * 1.27) + 0.35 * alarm;
       if (alarm > 0) goal.add(v.set(Math.sin(t * 9.1), Math.sin(t * 11.3 + 1), Math.sin(t * 8.3 + 2)).multiplyScalar(0.32 * alarm));

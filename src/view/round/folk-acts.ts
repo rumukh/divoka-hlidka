@@ -24,6 +24,8 @@ export interface Manner {
   group: ModelGroup;
   /** Height of the head. */
   tall: number;
+  /** How much larger than the model somebody is; all other lengths here are those of the model. */
+  size?: number;
   body: BodyOptions;
   /** The figures, where they stand and where they look, if it is not one with the name of the id. */
   cast?: readonly { model: string; at: readonly [x: number, z: number]; turn: number }[];
@@ -33,6 +35,8 @@ export interface Manner {
   high?: readonly [x: number, y: number, z: number];
   /** What the letter hangs on, if not on the chest. */
   mail?: string;
+  /** How he stands with what he holds, if there is anything. */
+  rest?: Act;
   moods: Readonly<Record<FolkMood, Act>>;
   /** Parts that only this one has, moved by the channels `one`, `two` and `three`. */
   extra?: (body: Body, time: number) => void;
@@ -156,6 +160,24 @@ export function frisk({ g, t }: Moment, { high = 0.3, jumps = 3, spin = 1, long 
   g.tip = 0.18 * wave(t, 2.4) * calm + 0.12 * wave(t, 11) * wild;
   g.tilt += 0.06 * wave(t, 2.4, 0.5) * calm;
   g.nod += 0.12 * calm;
+}
+
+/** The answer was right, but the letter is still to come: yes! Two hops and a nod; whatever he holds stays in his hands. */
+export function cheer(m: Moment): void {
+  const { g, who, i } = m;
+  who.rest?.(m);
+  const t = m.t - 0.09 * i;
+  const glad = span(t, 0, 0.15, 1.5, 2.1);
+  for (const at of [0.12, 0.5]) {
+    g.hop += who.tall * 0.075 * leap(t, at, 0.3);
+    g.squash += 0.1 * span(t, at - 0.12, at - 0.03, at, at + 0.06);
+  }
+  g.squash += 0.1 * span(t, 0.76, 0.82, 0.86, 1.05);
+  g.nod += 0.2 * Math.max(0, wave(t - 0.9, 8)) * span(t, 0.85, 1, 1.7, 1.9);
+  g.smile = Math.max(g.smile, 0.85 * span(t, 0.6, 0.9, 1.6, 2.1));
+  g.jaw = Math.max(g.jaw, 0.75 * span(t, 0.05, 0.2, 0.9, 1.4));
+  g.shrug += 0.4 * glad;
+  g.brow = g.perk = g.wag = glad;
 }
 
 /** Waves with the left hand and says something nice. `at`: where the hand is then. */

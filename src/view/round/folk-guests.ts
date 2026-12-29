@@ -18,6 +18,7 @@ import { leap, rise, span, wave } from './folk-moves';
 interface Pose {
   mood: FolkMood;
   t: number;
+  given?: boolean;
   gaze?: THREE.Vector3;
 }
 
@@ -50,6 +51,47 @@ function pop(letter: THREE.Object3D, wanted: boolean, size: number, dt: number):
   letter.visible = now > 0.02;
 }
 
+const LIT = ['uMoonColor', 'uAmbientTop', 'uAmbientBottom'] as const;
+/** How much of the light of lamps they get. */
+const LAMPS = 0.4;
+
+/**
+ * World 1 knows only the moon. In the sun of World 2 its white fur and its paper would glow, so its people get a softer light:
+ * by day about half of it, at night all of it, and never the full light of a lamp. Only copies of the materials are changed.
+ */
+class SoftLight {
+  private readonly dim = Object.fromEntries(LIT.map((name) => [name, { value: new THREE.Color() }])) as Record<(typeof LIT)[number], { value: THREE.Color }>;
+  private readonly lamps = { value: G.uLampColor.value.map(() => new THREE.Color()) };
+  private readonly own = new Map<THREE.Material, THREE.ShaderMaterial>();
+
+  constructor(root: THREE.Object3D) {
+    root.traverse((node) => {
+      if (node instanceof THREE.Mesh && node.material instanceof THREE.ShaderMaterial) node.material = this.copy(node.material);
+    });
+  }
+
+  private copy(material: THREE.ShaderMaterial): THREE.ShaderMaterial {
+    let own = this.own.get(material);
+    if (!own) {
+      own = material.clone();
+      own.uniforms = { ...material.uniforms, ...this.dim, uLampColor: this.lamps };
+      this.own.set(material, own);
+    }
+    return own;
+  }
+
+  update(): void {
+    const power = ({ r, g, b }: THREE.Color): number => 0.3 * r + 0.6 * g + 0.1 * b;
+    const k = Math.min(1, 1.05 / (power(G.uMoonColor.value) + 1.3 * power(G.uAmbientTop.value)));
+    for (const name of LIT) this.dim[name].value.copy(G[name].value).multiplyScalar(k);
+    G.uLampColor.value.forEach((color, i) => this.lamps.value[i]?.copy(color).multiplyScalar(LAMPS));
+  }
+
+  dispose(): void {
+    for (const material of this.own.values()) material.dispose();
+  }
+}
+
 /** Grandmother Echo with her glasses. She does not stand, she hovers in front of her door, and carries letters with her feet. */
 class Echo {
   readonly root = new THREE.Group();
@@ -58,17 +100,24 @@ class Echo {
   private readonly pose: HeroPose = { ...IDLE_POSE, speed: 0 };
   private readonly gaze = new THREE.Vector3();
   private readonly beat = Math.random() * 20;
+  private readonly lids: THREE.Object3D[] = [];
+  private readonly light: SoftLight;
   private turn = 0;
+  private asleep = 0;
 
   constructor(assets: Assets, shells: number) {
     this.hero = new Hero(assets.scene('hero'), { look: DEFAULT_LOOK, fur: ECHO_FUR, glasses: true, shells, density: 52 });
     // As upright as on her portrait.
     this.hero.root.rotation.x = -0.62;
     this.letter.position.set(0, -0.62, 0.02);
+    this.hero.root.traverse((node) => {
+      if (/^lid_/.test(node.name)) this.lids.push(node);
+    });
+    this.light = new SoftLight(this.hero.root);
     this.root.add(this.hero.root, this.letter);
   }
 
-  update(dt: number, { mood, t, gaze }: Pose): void {
+  update(dt: number, { mood, t, given = true, gaze }: Pose): void {
     const { pose, hero } = this;
     const time = G.uTime.value + this.beat;
     const happy = mood === 'happy' ? 1 : 0;
@@ -86,12 +135,16 @@ class Echo {
     hero.root.rotation.set(-0.62, 0, loop);
     hero.root.position.set(0.12 * wave(time, 0.9), 1.45 + 0.1 * wave(time, 1.7) + happy * 0.35 * Math.abs(wave(t, 5.5)) - (mood === 'sleep' ? 0.25 * rise(t, 0, 2) : 0), 0);
     hero.update(dt, pose);
-    pop(this.letter, happy > 0, 0.85, dt);
+    this.light.update();
+    this.asleep = damp(this.asleep, mood === 'sleep' ? 1 : 0, 3, dt);
+    for (const lid of this.lids) lid.rotation.x += (0.83 - lid.rotation.x) * this.asleep;
+    pop(this.letter, happy > 0 && given, 0.85, dt);
     this.letter.position.set(hero.root.position.x + 0.04 * wave(time, 3), hero.root.position.y - 0.72, 0.16);
     this.letter.rotation.set(-0.12, 0.2 * wave(time, 1.3), 0.12 * wave(time, 2.1) + loop * 0.2);
   }
 
   dispose(): void {
+    this.light.dispose();
     this.hero.dispose();
     this.root.removeFromParent();
   }
@@ -114,6 +167,7 @@ class Captain {
   private readonly letter = envelope();
   private readonly situation: Situation = { mode: 'wait', t: 0, recoil: 0, laugh: 0, dizzy: 0, spent: 0.3, soon: Infinity, words: 1 };
   private readonly beat = Math.random() * 6;
+  private readonly light: SoftLight;
 
   constructor(assets: Assets) {
     this.model = assets.clone('kanka');
@@ -124,6 +178,7 @@ class Captain {
       node.material = kankaMaterial(name) ?? (name === 'film' ? filmMaterial() : gearMaterial(name, 'folk'));
       node.frustumCulled = false;
     });
+    this.light = new SoftLight(this.model);
     this.root.add(this.model, this.letter);
     this.kanka = new Kanka(this.parts);
     this.kanka.arrive();
@@ -136,8 +191,9 @@ class Captain {
     part.node.position.set(part.at.x, part.at.y + up, part.at.z);
   }
 
-  update(dt: number, { mood, t, gaze }: Pose): void {
+  update(dt: number, { mood, t, given = true, gaze }: Pose): void {
     const { now, want, situation: m, model } = this;
+    this.light.update();
     const time = G.uTime.value + this.beat;
     for (const a of ANGLES) want[a] = 0;
     m.t = time;
@@ -174,12 +230,13 @@ class Captain {
     this.kanka.ride(this.root, 0, hop, 0);
     this.kanka.move(dt, m, model, () => false);
     // His belly is his table: there the letter lies under his hand.
-    pop(this.letter, mood === 'happy', 1.15, dt);
+    pop(this.letter, mood === 'happy' && given, 1.15, dt);
     this.letter.position.set(0.44, (FEET - 0.06) * SIZE + hop, 1.02);
     this.letter.rotation.set(-0.16, 0.42, 0.1 + 0.06 * wave(t, 6));
   }
 
   dispose(): void {
+    this.light.dispose();
     this.kanka.dispose();
     this.root.removeFromParent();
   }

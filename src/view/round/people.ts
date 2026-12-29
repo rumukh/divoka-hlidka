@@ -7,6 +7,7 @@ import { OWL, type Round, type Switch } from '../../round/round';
 import type { FolkId, RoundEvent } from '../../round/types';
 import type { Assets } from '../assets';
 import type { MoonShadow } from '../surface';
+import type { FoeBody } from './foes-kit';
 import { Folk, type FolkMood } from './folk';
 import { lendHunters } from './folk-hunters';
 import { Krikla } from './krikla';
@@ -170,6 +171,7 @@ function dive(t: number, out: { s: number; x: number; y: number }): void {
 
 /** Somebody who gets a letter. */
 interface Resident {
+  who: FolkId;
   way: number;
   s: number;
   x: number;
@@ -187,6 +189,8 @@ export interface PeopleOptions {
   shadow: MoonShadow | null;
   /** Bodies for what comes from behind, by the look in the script. */
   chasers: Readonly<Record<string, ChaserMaker>>;
+  /** Who hunts from above instead of the owl. */
+  raptor?: () => FoeBody;
   /** Height of whatever is below a place on the main way. */
   floor(s: number, x: number): number;
 }
@@ -196,7 +200,7 @@ export class People {
   readonly jay: Krikla;
   private readonly residents: Resident[];
   private readonly prints = new Footprints();
-  private readonly owl: Owl | null = null;
+  private readonly owl: FoeBody | null = null;
   /** The owl comes from the right or from the left. */
   private wing: 1 | -1 = 1;
   private readonly chasers = new Map<string, ChaserBody>();
@@ -232,17 +236,17 @@ export class People {
       way.stops.map(({ s, stop }): Resident => {
         const first = (stop.tasks[0] as { mechanic: Mechanic }).mechanic;
         // On something narrow there is only its edge to stand on.
-        const built = way.land.ground(s) - way.land.country(s) > 1.2;
+        const built = way.land.ground(s) - way.land.country(s) > 0.6;
         const x = built ? Math.min(BESIDE[first], way.land.width(s) - 0.9) : BESIDE[first];
         if (!Folk.has(stop.who)) console.warn(`No body for ${stop.who}`);
         const body = add(new Folk(assets, Folk.has(stop.who) ? stop.who : 'razitko', Math.min(24, shells)));
         const at = s + Math.min(3.4, AHEAD[first] * 0.45);
         body.root.rotation.y = -way.land.path.heading(at);
-        return { way: i, s: at, x, y: built || i > 0 ? way.land.ground(s) : null, body, mood: 'wait', t: 0, done: false };
+        return { who: stop.who, way: i, s: at, x, y: built || i > 0 ? way.land.ground(s) : null, body, mood: 'wait', t: 0, done: false };
       }),
     );
     const { stretches } = round.def;
-    if (stretches.some((stretch) => stretch.owl)) this.owl = add(new Owl(assets, Math.min(20, shells)));
+    if (stretches.some((stretch) => stretch.owl)) this.owl = add(options.raptor?.() ?? new Owl(assets, Math.min(20, shells)));
     for (const { chase } of stretches) if (chase && !this.chasers.has(chase.look)) this.chasers.set(chase.look, add((options.chasers[chase.look] ?? marten)(assets, shells)));
     if (stretches.some((stretch) => stretch.race)) this.rival = add(new Squirrel(assets.scene('squirrel'), { look: COLLEAGUE_LOOKS.zrzka, who: 'zrzka', shells: Math.min(24, shells) }));
   }
@@ -330,7 +334,7 @@ export class People {
     const here = challenge ? this.nearest() : null;
     for (const each of this.residents) {
       const { root } = each.body;
-      root.visible = each.way === way && each.s - body.s < VIEW && body.s - each.s < PAST;
+      root.visible = each.way === way && each.s - body.s < VIEW && body.s - each.s < PAST && !this.elsewhere(each);
       if (!root.visible) continue;
       round.path.point(each.s, each.x, each.y ?? options.floor(each.s, each.x), root.position);
       each.t += dt;
@@ -344,6 +348,16 @@ export class People {
       each.body.update(dt, { mood: each.mood, t: each.t, given: each.done, gaze: root.worldToLocal(v.copy(hero).setY(hero.y + 0.8)) });
     }
   }
+
+  /** Does he still sit in a cage, or carry her? Then he does not stand at his stop. */
+  private elsewhere({ who, s }: Resident): boolean {
+    const { round } = this;
+    if (this.carrier === who) return true;
+    const cage = round.current.switches.find((each) => each.frees === who && each.s < s);
+    return cage !== undefined && round.body.s < s - 24 && (cage.rung < 0 || round.clock - cage.rung < 2.6);
+  }
+  /** Whoever carries her just now. */
+  carrier: FolkId | null = null;
 
   /** The owl comes down where her shadow is, and off again to the other side. */
   private hunt(dt: number, hero: THREE.Vector3): void {

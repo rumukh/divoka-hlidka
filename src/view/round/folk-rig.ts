@@ -101,13 +101,11 @@ export class Rig {
   private readonly furs: ReturnType<typeof furMaterial>['uniforms'][] = [];
   private readonly eyes: { node: THREE.Object3D; uniforms: ReturnType<typeof eyeMaterial>['uniforms']; tear: THREE.Mesh; side: number }[] = [];
   private readonly pupil: number;
-  private readonly look: Look;
 
   constructor(assets: Assets, id: string, layers: number) {
     this.model = clone(assets.get(id));
     this.model.position.set(0, 0, 0);
     const look = this.model.userData as Look;
-    this.look = look;
     this.pupil = look.pupil ?? 0.44;
     const skins: THREE.SkinnedMesh[] = [];
     this.model.traverse((node) => {
@@ -115,7 +113,7 @@ export class Rig {
       else if (node.name.startsWith(`${id}_`)) this.joints.set(node.name.slice(id.length + 1), { name: node.name.slice(id.length + 1), node, at: node.position.clone() });
     });
     for (const skin of skins) this.dress(skin, look, layers);
-    for (const side of ['eye_l', 'eye_r', 'eye2_l', 'eye2_r']) this.addEye(side, look);
+    for (const side of ['eye_l', 'eye_r']) this.addEye(side, look);
   }
 
   private dress(skin: THREE.SkinnedMesh, look: Look, layers: number): void {
@@ -200,15 +198,6 @@ export class Rig {
   /** Once for every picture, for all bodies together. */
   static light(): void {
     adaptKey();
-  }
-
-  setShells(count: number): void {
-    for (const uniforms of this.furs) uniforms.uShells.value = count;
-    for (const shell of this.shells) shell.instanceCount = count;
-  }
-
-  get hair(): number {
-    return this.look.hair;
   }
 
   dispose(): void {

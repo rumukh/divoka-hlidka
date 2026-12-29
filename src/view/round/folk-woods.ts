@@ -17,7 +17,8 @@ function onDuty({ g, t }: Moment): void {
 
 const razitko: Manner = {
   group: 'folkwoods',
-  tall: 2.15,
+  tall: 2.0,
+  size: 1.07,
   body: {
     trunk: [-0.12, 0.04, 0.68, 0.7, 0.62],
     loose: [['ear_l', 260, 0.35], ['ear_r', 260, 0.35], ['tail', 60, 0.9], ['bag', 60, 0.35]],
@@ -29,6 +30,7 @@ const razitko: Manner = {
     const slid = body.value('one');
     body.set('glasses', 0.16 * slid, 0, 0, 0, -0.045 * slid, 0.05 * slid);
   },
+  rest: onDuty,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -126,6 +128,7 @@ const jezek: Manner = {
   },
   front: [-0.02, 0.52, 0.2],
   high: [0.52, 0.56, 0.12],
+  rest: shopping,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -213,6 +216,7 @@ const bobr: Manner = {
     const tail = body.rig.joint('tail').node;
     tail.rotation.z -= 0.5 * body.value('one');
   },
+  rest: onSite,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -301,6 +305,7 @@ const vydra: Manner = {
   },
   front: [0.0, 0.52, 0.22],
   high: [0.62, 0.66, 0.12],
+  rest: ashore,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -393,6 +398,7 @@ const rosnicka: Manner = {
   },
   front: [-0.03, 0.4, 0.18],
   high: [0.42, 0.5, 0.1],
+  rest: forecast,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -471,15 +477,21 @@ const PLATE = { x: -0.12, y: -0.02, z: 0.7 };
 
 // ----------------------------------------------------------------------------------- the snail
 
-/** The eyes on their stalks: `one` draws them in, `two` lets the left one hang, and they always lag behind a little. */
+/**
+ * His eyes are at the ends of the feelers, and they do all the acting: `one` draws them in, `two` lets the left one hang with a heavy
+ * lid, and they always lag behind a little. He has no brows; instead the lids open wide and the feelers stretch.
+ */
 function stalks(body: Body, time: number): void {
   const t = time + body.beat;
   const inside = body.value('one');
+  const up = body.value('brow') * (1 - inside);
   for (const [name, s] of [['l', 1], ['r', -1]] as const) {
     const droop = s > 0 ? body.value('two') : 0;
-    const x = 0.035 * Math.sin(t * 1.7 + s) - 0.3 * body.value('tilt') - 0.05 * s * inside;
-    body.set(`tip_${name}`, 0.5 * droop, 0, -s * 0.3 * droop, x + s * 0.09 * droop, -0.3 * inside - 0.17 * droop + 0.03 * Math.sin(t * 2.3 + s * 2) - 0.25 * body.value('squash'), 0.02 * Math.sin(t * 1.9 - s) - 0.25 * body.value('lean') + 0.08 * inside);
+    const x = 0.035 * Math.sin(t * 1.7 + s) - 0.3 * body.value('tilt') + 0.015 * s * inside;
+    body.set(`tip_${name}`, 0.5 * droop, 0, -s * 0.3 * droop, x + s * 0.09 * droop, 0.05 * up - 0.15 * inside - 0.17 * droop + 0.03 * Math.sin(t * 2.3 + s * 2) - 0.25 * body.value('squash'), 0.02 * Math.sin(t * 1.9 - s) - 0.25 * body.value('lean') + 0.02 * inside);
   }
+  body.rig.joint('lid_l').node.rotation.x += 0.62 * body.value('two') - 0.2 * up;
+  body.rig.joint('lid_r').node.rotation.x -= 0.2 * up;
   body.set('goggles', -0.5 * body.value('three'), 0, 0, 0, 0.05 * body.value('three'), 0);
 }
 
@@ -489,7 +501,7 @@ const snek: Manner = {
   // He stands a little sideways: his shell is the best of him.
   cast: [{ model: 'snek', at: [0, 0], turn: -0.62 }],
   body: { loose: [['shell', 120, 0.12], ['bag', 80, 0.5]], breath: [0.36, 0.02], letter: 0.62, neck: 1.25 },
-  front: [0.0, 0.42, 0],
+  front: [-0.1, 0.4, 0],
   mail: 'head',
   extra: stalks,
   moods: {
@@ -531,6 +543,7 @@ const snek: Manner = {
       g.reach = 0.05 * on;
       g.tip = 0.24 * on * (wave(t, 1.3) > 0 ? 1 : -1);
       g.wide = 0.6 * on;
+      g.brow = on;
       g.two = 0.5 * on * Math.max(0, wave(t, 1.3));
     },
     happy(m) {
@@ -567,8 +580,8 @@ const snek: Manner = {
       const { g, t } = m;
       // Nearly at home.
       g.one = rise(t, 0.4, 1.6);
-      g.bow = 0.5 * rise(t, 0.4, 1.6);
-      g.squash += 0.12 * rise(t, 0.4, 1.6);
+      g.bow = 0.22 * rise(t, 0.4, 1.6);
+      g.squash += 0.14 * rise(t, 0.4, 1.6);
     },
   },
 };
@@ -603,6 +616,7 @@ const mysky: Manner = {
   },
   front: [0.0, 0.2, 0.09],
   high: [0.17, 0.3, 0.06],
+  rest: goodPupil,
   moods: {
     wait(m) {
       const { g, t, i } = m;
@@ -753,6 +767,7 @@ const strakapoud: Manner = {
   },
   front: [-0.1, 0.42, 0.2],
   high: [0.5, 0.5, 0.1],
+  rest: atWork,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -835,6 +850,7 @@ const vyr: Manner = {
     const lifted = body.value('one');
     body.set('hat', -0.35 * lifted, 0, 0.25 * lifted, 0.05 * lifted, 0.24 * lifted, 0);
   },
+  rest: lecture,
   moods: {
     wait(m) {
       const { g, t } = m;

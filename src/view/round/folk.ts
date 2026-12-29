@@ -5,7 +5,7 @@ import type { Assets, ModelGroup } from '../assets';
 import { G } from '../globals';
 import { materialName } from '../surface';
 import { foeMaterial } from './foes-looks';
-import type { FolkMood, Manner } from './folk-acts';
+import { cheer, type FolkMood, type Manner } from './folk-acts';
 import { GUESTS } from './folk-guests';
 import { Body } from './folk-moves';
 import { PEAKS } from './folk-peaks';
@@ -21,7 +21,7 @@ export interface FolkPose {
   mood: FolkMood;
   /** Seconds in this mood. */
   t: number;
-  /** She has brought the letter. */
+  /** She has brought the letter. False: he is only glad about a right answer. */
   given?: boolean;
   /** A place in model space, usually the heroine. */
   gaze?: THREE.Vector3;
@@ -92,7 +92,8 @@ class Member {
     const { body, manner, index, holder } = this;
     const g = body.clear();
     g.mail.at.set(0, manner.front[0], manner.front[1]);
-    manner.moods[pose.mood]({ g, t: pose.t, who: manner, body, i: index });
+    const act = pose.mood === 'happy' && pose.given === false ? cheer : manner.moods[pose.mood];
+    act({ g, t: pose.t, who: manner, body, i: index });
     body.move(dt, this.eyes.copy(pose.gaze ?? AHEAD).sub(holder.position).applyAxisAngle(UP, -holder.rotation.y).divide(holder.scale));
     manner.extra?.(body, G.uTime.value);
   }

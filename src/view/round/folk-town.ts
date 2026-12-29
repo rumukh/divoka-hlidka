@@ -28,6 +28,7 @@ const pekarka: Manner = {
   },
   front: [0.06, 0.98, 0.33],
   high: [0.95, 0.95, 0.2],
+  rest: atTray,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -119,6 +120,7 @@ const kominice: Manner = {
     const off = body.value('one');
     body.set('hat', -0.35 * off, 0, 0.25 * off, -0.06 * off, 0.24 * off, 0.12 * off);
   },
+  rest: onRoof,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -200,7 +202,8 @@ function withFlowers({ g, t }: Moment): void {
 
 const kvetinarka: Manner = {
   group: 'folktown',
-  tall: 3.2,
+  tall: 3.05,
+  size: 1.05,
   body: {
     trunk: [-0.1, 0, 0.3, 0.55, 0.26],
     loose: [['hat', 170, 0.3], ['tail', 45, 0.7], ['toy', 120, 0.12]],
@@ -211,6 +214,7 @@ const kvetinarka: Manner = {
   extra: (body) => {
     body.set('hat', -0.22 * body.value('one'), 0, 0.1 * body.value('one'), 0, 0.03 * body.value('one'), 0);
   },
+  rest: withFlowers,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -321,6 +325,7 @@ const BARS = [[0, -0.1], [0.24, 0.02], [-0.2, 0.05], [0, 0.42]] as const;
 const kapelnik: Manner = {
   group: 'folktown',
   tall: 3.35,
+  size: 0.97,
   body: {
     trunk: [-0.3, 0.02, 0.68, 0.9, 0.68],
     loose: [['plume', 60, 0.7], ['whisk_l', 240, 0.6], ['whisk_r', 240, 0.6]],
@@ -335,6 +340,7 @@ const kapelnik: Manner = {
     const up = 0.3 * body.value('one') + 0.22 * body.value('smile') + 0.1 * body.value('jaw');
     for (const [name, s] of [['whisk_l', 1], ['whisk_r', -1]] as const) body.rig.joint(name).node.rotation.z += s * up;
   },
+  rest: onParade,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -418,7 +424,8 @@ function atNight({ g, t }: Moment): void {
 
 const hvezdar: Manner = {
   group: 'folktown',
-  tall: 3.3,
+  tall: 3.1,
+  size: 1.07,
   body: {
     trunk: [-0.2, 0, 0.46, 0.8, 0.42],
     loose: [['scarf', 50, 0.7], ['bag', 50, 0.9]],
@@ -431,6 +438,7 @@ const hvezdar: Manner = {
     const slid = body.value('one');
     body.set('glasses', 0.14 * slid, 0, 0, 0, -0.05 * slid, 0.045 * slid);
   },
+  rest: atNight,
   moods: {
     wait(m) {
       const { g, t } = m;
@@ -534,6 +542,7 @@ const vypravci: Manner = {
   },
   front: [0.12, 0.52, 0.25],
   high: [0.58, 1.05, 0.16],
+  rest: onPlatform,
   moods: {
     wait(m) {
       const { g, t } = m;

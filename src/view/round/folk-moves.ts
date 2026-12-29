@@ -220,6 +220,8 @@ export interface BodyOptions {
 }
 
 const CLOSED = 0.34;
+/** Lids that slope outwards a little look friendly. */
+const KIND = 0.3;
 
 export class Body {
   readonly gesture: Gesture;
@@ -317,6 +319,7 @@ export class Body {
       const { hop } = g;
       this.set(name, 0.9 * up + 0.5 * smoothstep(hop, 0, 0.4), 0, 0, 0, up, 0.2 * up);
     }
+    for (const name of ['hind_l', 'hind_r']) this.set(name, -0.4 * smoothstep(g.hop, 0, 0.4), 0, 0);
     if (this.mail) this.carry(this.mail, dt, stiff);
     this.swing(dt, t);
     this.first = false;
@@ -374,15 +377,13 @@ export class Body {
     this.shut = Math.max(0, this.shut - dt * 6.2);
     const blinked = Math.sin(Math.min(1, this.shut) * Math.PI);
     const laugh = clamp(v('smile'), 0, 1);
-    const closed = clamp(Math.max(blinked * (1 - laugh * 0.6), v('lids')), -0.2, 1);
+    const closed = clamp(Math.max(blinked * (1 - laugh * 0.6), v('lids')), -0.7, 1);
     // Laughing eyes are closed from below, tired ones from above.
     const upper = lerp(lerp(options.lids, CLOSED, closed), -0.46, laugh * laugh);
     const lower = lerp(lerp(options.low, 0.3, closed), -0.43, laugh);
     for (const [s, name] of [[1, 'l'], [-1, 'r']] as const) {
-      for (const pair of ['', '2']) {
-        this.set(`lid${pair}_${name}`, upper, 0, -s * v('sad') * 0.42);
-        this.set(`low${pair}_${name}`, lower, 0, 0);
-      }
+      this.set(`lid_${name}`, upper, 0, -s * (v('sad') + KIND) * 0.42);
+      this.set(`low_${name}`, lower, 0, 0);
       this.set(`brow_${name}`, 0, 0, -s * v('sad') * 0.35, 0, 0.07 * v('brow'));
       const ear = rig.has(`ear_${name}`) ? rig.joint(`ear_${name}`) : null;
       if (ear) ear.node.userData.lift = v('perk') * -0.35;
