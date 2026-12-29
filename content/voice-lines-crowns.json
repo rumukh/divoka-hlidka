@@ -26,7 +26,7 @@
     {"id": "crowns.tube", "who": "krikla", "cs": "Dutý kmen! Až dolů! Nejdelší klouzačka v celém lese! Já letím první!", "en": "A hollow trunk! All the way down! The longest slide in the whole forest! I am going first!"},
     {"id": "crowns.fungi", "who": "razitko", "cs": "Ty houby opravdu svítí. V přírodě to umí třeba podhoubí václavky. Žádná kouzla.", "en": "Those mushrooms really do glow. In nature the threads of the honey fungus can do it, for example. No magic."},
     {"id": "crowns.badger", "who": "razitko", "cs": "Kontrola pošty v korunách! Výšek se nebojím. Jen se nemůžu pustit.", "en": "Inspection of the treetop post! I am not afraid of heights. I just cannot let go."},
-    {"id": "crowns.marten", "who": "krikla", "cs": "Ty oči! Viděla jsi ty oči? To je Kuna! Utíkej! Rovnou za světýlky!", "en": "Those eyes! Did you see those eyes? That is Kuna the marten! Run! Straight along the lights!"},
+    {"id": "crowns.marten", "who": "krikla", "cs": "Ty oči! Vidíš ty oči? To je Kuna! Utíkej! Rovnou za světýlky!", "en": "Those eyes! Did you see those eyes? That is Kuna the marten! Run! Straight along the lights!"},
     {"id": "crowns.climb", "who": "razitko", "cs": "Nahoru po kmeni! Kuna umí lézt taky, ale ty jsi lehčí. Neohlížej se.", "en": "Up the trunk! The marten can climb, too, but you are lighter. Do not look back."},
     {"id": "crowns.bridge", "who": "krikla", "cs": "Ten most drží jenom ze zvyku! Prkna padají! Hlavně se nezastavuj!", "en": "That bridge only holds out of habit! The boards are falling! Whatever you do, do not stop!"},
     {"id": "crowns.leap", "who": "razitko", "cs": "Konec větve. Skoč, roztáhni se a plachti. Kuna plachtit neumí.", "en": "End of the branch. Jump, spread yourself and glide. Martens cannot glide."},
@@ -34,6 +34,6 @@
     {"id": "crowns.echo", "who": "echo", "cs": "Vítej, maličká. Slyšela jsem tě už z dálky. A Křiklu ještě dřív.", "en": "Welcome, little one. I heard you from far away. And Křikla even sooner."},
     {"id": "crowns.end", "who": "krikla", "cs": "Doručeno! A já jsem se vůbec nebála! Jenom jsem křičela! Radostí!", "en": "Delivered! And I was not scared at all! I was only screaming! For joy!"},
     {"id": "crowns.store", "who": "krikla", "cs": "Páni! Tolik oříšků! Někdo tu má schovanou celou zimu!", "en": "Wow! So many nuts! Somebody has hidden a whole winter in here!"},
-    {"id": "crowns.zrzka", "who": "zrzka", "cs": "Nic jsi neviděla! To nejsou oříšky. To jsou, ehm, kamínky.", "en": "You have seen nothing! Those are not nuts. Those are, um, pebbles."}
+    {"id": "crowns.zrzka", "who": "zrzka", "cs": "Nic nevidíš! To nejsou oříšky. To jsou, ehm, kamínky.", "en": "You have seen nothing! Those are not nuts. Those are, um, pebbles."}
   ]
 }

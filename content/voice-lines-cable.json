@@ -35,7 +35,7 @@
     {"id": "cable.wave", "who": "krikla", "cs": "Lavina! Utíkej a neohlížej se! Já se ohlédla za tebe a už to nikdy neudělám!", "en": "An avalanche! Run and do not look back! I looked back for you, and I will never do it again!"},
     {"id": "cable.edge", "who": "razitko", "cs": "Před tebou je sráz. Neboj se, skoč a leť. Sníh spadne dolů pod tebe.", "en": "There is a cliff ahead. Do not be afraid, jump and glide. The snow will fall down below you."},
     {"id": "cable.hush", "who": "krikla", "cs": "Slyšíš to? Nic. Vůbec nic. Ani já nemluvím. Teda… teď už zase ano.", "en": "Do you hear that? Nothing. Nothing at all. Even I am not talking. Well… now I am again."},
-    {"id": "cable.rescue", "who": "bernardyn", "cs": "Haf! Hledám zasypané! Ty nejsi zasypaná? Škoda. Teda… výborně!", "en": "Woof! I am looking for somebody under the snow! You are not under it? What a pity. I mean… excellent!"},
+    {"id": "cable.rescue", "who": "bernardyn", "cs": "Haf! Hledám zasypané! Tebe to nezasypalo? Škoda. Teda… výborně!", "en": "Woof! I am looking for somebody under the snow! You are not under it? What a pity. I mean… excellent!"},
     {"id": "cable.end", "who": "krikla", "cs": "Všechno doručeno! Nad mraky i pod nimi! A lovci koukají ze sněhu jako dvě mrkve!", "en": "Everything delivered! Above the clouds and below them! And the hunters stick out of the snow like two carrots!"},
     {"id": "cable.grotto", "who": "krikla", "cs": "Ledová jeskyně! Modrá jako moje nejhezčí pírko! A někdo tu čeká na poštu!", "en": "An ice cave! As blue as my prettiest feather! And somebody is waiting for the mail in here!"}
   ]
