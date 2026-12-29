@@ -182,10 +182,10 @@ export class Patagium {
 
 /** Grey like her back near the body and the limbs, cream where the light shines through; long hair only at the edges. */
 function tone(u: number, v: number, under: boolean): [light: number, dark: number, long: number, shade: number] {
-  const inside = smooth(u, 0.16, 0.62) * smooth(v, 0.02, 0.24) * smooth(1 - v, 0.02, 0.26);
+  const inside = smooth(u, 0.08, 0.46) * smooth(v, 0.02, 0.18) * smooth(1 - v, 0.02, 0.2);
   const rim = smooth(u, 0.86, 1);
   const root = 1 - smooth(Math.min(u * 1.3, v, 1 - v), 0.02, 0.16);
   const long = 0.1 + 0.2 * root + 0.16 * rim;
   if (under) return [0.95 - 0.12 * rim, 0, long, 0.72 + 0.28 * smooth(u, 0, 0.35)];
-  return [0.64 * inside * (1 - 0.45 * rim), 0.3 * rim + 0.12 * (1 - inside), long, 0.85 + 0.15 * smooth(u, 0, 0.3)];
+  return [0.64 * inside * (1 - 0.3 * rim), 0.2 * rim + 0.1 * (1 - inside), long, 0.85 + 0.15 * smooth(u, 0, 0.3)];
 }

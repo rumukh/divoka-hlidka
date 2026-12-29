@@ -11,7 +11,8 @@ it('has every sound that the code asks for by name', () => {
   const missing = new Set<string>();
   for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
     if (!file.endsWith('.ts')) continue;
-    for (const [, id] of readFileSync(join('src', file), 'utf8').matchAll(/(?:\bsound|\.play)\(\s*'([a-z0-9_]+)'/g)) {
+    // `hero.play` is a gesture, not a sound.
+    for (const [, id] of readFileSync(join('src', file), 'utf8').matchAll(/(?:\bsound|(?<!\bhero|\bbody)\.play)\(\s*'([a-z0-9_]+)'/g)) {
       if (!have.has(id as string)) missing.add(`${id} in ${file}`);
     }
   }

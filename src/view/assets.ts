@@ -4,11 +4,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import tileInfo from '../../public/textures/textures.json';
 import { patiently } from '../core/patience';
 import { G, makeNoiseTexture } from './globals';
-import { type TextureLibrary, type TileSet, useTextures } from './surface';
+import { moreTextures, type TextureLibrary, type TileSet, useTextures } from './surface';
 
 /** Loads models and textures. Models are kept by the names of their top-level objects. */
 
-export type ModelGroup = 'hero' | 'bugs' | 'props' | 'cave' | 'trees' | 'pond' | 'town' | 'storm' | 'hazards' | 'bosses' | 'isles' | 'fleet' | 'court' | 'books' | 'ink' | 'paper' | 'den' | 'kanka';
+export type ModelGroup = 'hero' | 'bugs' | 'props' | 'cave' | 'trees' | 'pond' | 'town' | 'storm' | 'hazards' | 'bosses' | 'isles' | 'fleet' | 'court' | 'books' | 'ink' | 'paper' | 'den' | 'kanka' | 'folkwoods' | 'folktown' | 'folkpeaks' | 'mail' | 'squirrel' | 'hunters' | 'beasts';
+
+const SETS = tileInfo.sets as Record<string, { size: number; world?: number }>;
 
 /** Address of a file of the game, on any base path. */
 export const url = (path: string): string => new URL(path, document.baseURI).href;
@@ -59,10 +61,8 @@ export class Assets {
     this.core ??= (async () => {
       G.uNoise.value = makeNoiseTexture();
       const tiles: Record<string, TileSet> = {};
-      const sets = tileInfo.sets as Record<string, { size: number }>;
-      const jobs = Object.entries(sets).map(async ([name, info]) => {
-        const [c, n, m] = await Promise.all([this.texture(`${name}_c.webp`, true), this.texture(`${name}_n.webp`, false), this.texture(`${name}_m.webp`, false)]);
-        tiles[name] = { c, n, m, size: info.size };
+      const jobs = Object.keys(SETS).filter((name) => SETS[name]?.world === undefined).map(async (name) => {
+        tiles[name] = await this.tile(name);
       });
       const [leaves, water, moon] = await Promise.all([
         // The UVs of the models count from the top, as glTF wants it.
@@ -82,6 +82,28 @@ export class Assets {
       useTextures(library);
     })();
     return this.core;
+  }
+
+  private async tile(name: string): Promise<TileSet> {
+    const [c, n, m] = await Promise.all([this.texture(`${name}_c.webp`, true), this.texture(`${name}_n.webp`, false), this.texture(`${name}_m.webp`, false)]);
+    return { c, n, m, size: (SETS[name] as { size: number }).size };
+  }
+
+  private readonly later = new Map<string, Promise<void>>();
+
+  /** Surfaces that only some scenes need, each loaded once. */
+  async tiles(names: readonly string[]): Promise<void> {
+    await this.loadCore();
+    await Promise.all(
+      names.map((name) => {
+        let found = this.later.get(name);
+        if (!found) {
+          found = this.tile(name).then((set) => moreTextures({ [name]: set }));
+          this.later.set(name, found);
+        }
+        return found;
+      }),
+    );
   }
 
   /** Loads a group of models once. */

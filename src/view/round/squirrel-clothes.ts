@@ -34,6 +34,9 @@ const EARS: Record<string, readonly [apart: number, back: number]> = {
 
 /** Height over its rim from which a hat presses the hair, at an angle around the head (0 = in front). */
 const rimOf = (hat: string, angle: number): number => {
+  // Below a brim nothing may stand up.
+  if (hat === 'straw' || hat === 'ranger') return -0.05;
+  if (hat === 'post' || hat === 'red') return -0.035 * smooth(1.25, 0.95, Math.abs(angle));
   if (hat !== 'pilot') return 0;
   const a = Math.abs(angle);
   return -0.105 + 0.115 * smooth(1.35, 0.7, a) + 0.1 * Math.exp(-(((a - 1.62) / 0.42) ** 2));
@@ -74,49 +77,116 @@ interface Anchor {
   shares: Shares;
 }
 
-/** A strap: its places are carried along with the skin for every picture. */
+/** The joints of the trunk below a place. Arms and legs do not count: they would pull a strap along with them. */
+function below(skin: Skin, place: V3, out: Shares): Shares {
+  const { position, joints, weights } = skin.geometry.attributes as Record<'position' | 'joints' | 'weights', THREE.BufferAttribute>;
+  const sums = [1e-6, 0, 0];
+  skin.parts.forEach((part, i) => {
+    if (part === 'head' || part.startsWith('ear') || part.startsWith('tail')) return;
+    const d = (position.getX(i) - place.x) ** 2 + (position.getY(i) - place.y) ** 2 + (position.getZ(i) - place.z) ** 2;
+    if (d > REACH * REACH) return;
+    for (let k = 0; k < 4; k++) {
+      const joint = joints.getComponent(i, k);
+      if (joint < sums.length) sums[joint] = (sums[joint] as number) + Math.exp(-d / (0.3 * REACH) ** 2) * weights.getComponent(i, k);
+    }
+  });
+  const all = sums.reduce((sum, w) => sum + w, 0);
+  sums.forEach((w, joint) => {
+    out.joints[joint] = joint;
+    out.weights[joint] = w / all;
+  });
+  return out;
+}
+/** How far around a place its skin is looked for. */
+const REACH = 0.075;
+
+/** Cross-section of a strap: across and out, and the direction in which each of its six places looks. */
+const SECTION = [[-1, -0.4, -1, 0], [-0.92, 0.6, -0.7, 0.7], [-0.7, 1, -0.2, 1], [0.7, 1, 0.2, 1], [0.92, 0.6, 0.7, 0.7], [1, -0.4, 1, 0]] as const;
+const WIDE = 0.0178;
+const THICK = 0.007;
+
+/** One step along the middle of a strap. */
+interface Link {
+  rest: V3;
+  restNormal: V3;
+  at: V3;
+  normal: V3;
+  shares: Shares;
+  before: number;
+  after: number;
+}
+
+/** A strap. Its middle follows the trunk; around it the band is laid anew for every picture, so that it stays equally wide. */
 class Strap {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   readonly rest: THREE.BufferAttribute;
   private readonly restNormal: THREE.BufferAttribute;
-  private readonly shares: Shares[] = [];
+  private readonly links: Link[] = [];
+  /** For every place of the band: its link and its place in the cross-section. */
+  private readonly places: (readonly [link: number, section: number])[] = [];
 
-  constructor(source: THREE.Mesh, rig: Rig, colour: string) {
+  constructor(source: THREE.Mesh, skin: Skin, colour: string) {
     const from = source.geometry as THREE.BufferGeometry;
     this.rest = from.getAttribute('position') as THREE.BufferAttribute;
     this.restNormal = from.getAttribute('normal') as THREE.BufferAttribute;
-    const geometry = new THREE.BufferGeometry();
-    const count = this.rest.count;
-    const greys = from.getAttribute('color');
+    const notes = from.getAttribute('color');
     const tone = new THREE.Color(colour);
-    const colors = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      colors.set([greys.getX(i) * tone.r, greys.getX(i) * tone.g, greys.getX(i) * tone.b], i * 3);
-      const shares = noShares();
-      rig.bind('chest', v1.fromBufferAttribute(this.rest, i), shares);
-      this.shares.push(shares);
+    const colors: number[] = [];
+    const found = new Map<number, number>();
+    for (let i = 0; i < this.rest.count; i++) {
+      const step = Math.round(notes.getY(i) * 128);
+      const section = Math.round(notes.getZ(i) * 8);
+      colors.push(notes.getX(i) * tone.r, notes.getX(i) * tone.g, notes.getX(i) * tone.b);
+      let link = found.get(step);
+      if (link === undefined) {
+        found.set(step, (link = this.links.length));
+        this.links.push({ rest: new THREE.Vector3(), restNormal: new THREE.Vector3(), at: new THREE.Vector3(), normal: new THREE.Vector3(), shares: noShares(), before: 0, after: 0 });
+      }
+      this.places.push([link, section]);
+      // The two outer places in the middle of the band say where it lies.
+      if (section !== 2 && section !== 3) continue;
+      const { rest, restNormal } = this.links[link] as Link;
+      rest.addScaledVector(v1.fromBufferAttribute(this.rest, i), 0.5);
+      restNormal.add(v1.fromBufferAttribute(this.restNormal, i));
     }
+    // A rucksack has two loops; the steps of the second one begin at 64.
+    for (const [step, link] of found) {
+      const one = this.links[link] as Link;
+      const loop = step & 64;
+      let long = 0;
+      while (found.has(loop + long)) long++;
+      one.before = found.get(loop + ((step - loop + long - 1) % long)) as number;
+      one.after = found.get(loop + ((step - loop + 1) % long)) as number;
+      one.rest.addScaledVector(one.restNormal.normalize(), -THICK);
+      below(skin, one.rest, one.shares);
+    }
+    const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', this.rest.clone().setUsage(THREE.DynamicDrawUsage));
     geometry.setAttribute('normal', this.restNormal.clone().setUsage(THREE.DynamicDrawUsage));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     geometry.setIndex(from.index);
     this.mesh = new THREE.Mesh(geometry, gearMaterial('skin', GEAR));
     this.mesh.frustumCulled = false;
   }
 
   follow(rig: Rig): void {
+    for (const { rest, restNormal, at, normal, shares } of this.links) rig.follow(at.copy(rest), normal.copy(restNormal), shares);
     const place = this.mesh.geometry.getAttribute('position');
-    const normal = this.mesh.geometry.getAttribute('normal');
-    this.shares.forEach((shares, i) => {
-      rig.follow(v1.fromBufferAttribute(this.rest, i), v2.fromBufferAttribute(this.restNormal, i), shares);
-      place.setXYZ(i, v1.x, v1.y, v1.z);
-      normal.setXYZ(i, v2.x, v2.y, v2.z);
+    const looks = this.mesh.geometry.getAttribute('normal');
+    this.places.forEach(([link, section], i) => {
+      const { at, normal, before, after } = this.links[link] as Link;
+      const [x, y, nx, ny] = SECTION[section] as (typeof SECTION)[number];
+      v1.subVectors((this.links[after] as Link).at, (this.links[before] as Link).at).cross(normal).normalize();
+      v2.copy(at).addScaledVector(v1, x * WIDE).addScaledVector(normal, y * THICK);
+      place.setXYZ(i, v2.x, v2.y, v2.z);
+      v2.set(0, 0, 0).addScaledVector(v1, nx).addScaledVector(normal, ny).normalize();
+      looks.setXYZ(i, v2.x, v2.y, v2.z);
     });
-    place.needsUpdate = normal.needsUpdate = true;
+    place.needsUpdate = looks.needsUpdate = true;
   }
 
   /** The middle of what lies near an angle of the loop: 0 = at her left hip, 90 = in front, -90 = on her back. */
-  anchor(angle: number, rig: Rig): Anchor {
+  anchor(angle: number, skin: Skin): Anchor {
     const place = new THREE.Vector3();
     const normal = new THREE.Vector3();
     let sum = 0;
@@ -130,9 +200,7 @@ class Strap {
       sum += w;
     }
     place.divideScalar(sum);
-    const shares = noShares();
-    rig.bind('chest', place, shares);
-    return { place, normal: normal.normalize(), shares };
+    return { place, normal: normal.normalize(), shares: below(skin, place, noShares()) };
   }
 }
 
@@ -168,15 +236,16 @@ export class Clothes {
     private readonly look: PostLook,
     private readonly build: Build,
     private readonly rig: Rig,
+    skin: Skin,
   ) {
     this.hat = look.hat ? this.fitted(`post_hat_${look.hat}`, build.hat, CROWN, rig.joints.head.home) : null;
     const [apart, back] = EARS[look.hat ?? ''] ?? [0, 0];
     this.ears.set(THREE.MathUtils.degToRad(Math.max(0, apart - build.apart)), back);
     const strap = look.bag ? (STRAPS[look.bag] ?? null) : null;
-    this.strap = strap ? this.fasten(strap) : null;
+    this.strap = strap ? this.fasten(strap, skin) : null;
     this.bag = look.bag ? gearOf(model, `post_bag_${look.bag}`) : null;
     if (this.bag) this.group.add(this.bag);
-    this.anchors = this.strap && strap?.part === 'strap' ? [24, -20, -46].map((angle) => (this.strap as Strap).anchor(angle, rig)) : [];
+    this.anchors = this.strap && strap?.part === 'strap' ? [42, -20, -46].map((angle) => (this.strap as Strap).anchor(angle, skin)) : [];
     this.slung = this.anchors.length > 0;
     this.neck = look.neck ? this.fitted(`post_neck_${look.neck}`, build.neck, THROAT, THROAT) : null;
     if (this.neck) this.group.add(this.neck);
@@ -190,10 +259,10 @@ export class Clothes {
     return node;
   }
 
-  private fasten({ part, colour }: { part: string; colour: string }): Strap | null {
+  private fasten({ part, colour }: { part: string; colour: string }, skin: Skin): Strap | null {
     const source = this.model.getObjectByName(`${this.who}_${part}`);
     if (!(source instanceof THREE.Mesh)) return null;
-    const strap = new Strap(source, this.rig, colour);
+    const strap = new Strap(source, skin, colour);
     this.group.add(strap.mesh);
     return strap;
   }
@@ -249,8 +318,9 @@ export class Clothes {
     const lies = clamp(s.more.z, 0, 1);
     const out = v4;
     if (this.anchors.length === 0) {
-      // A rucksack is always on her back.
-      chest.carry(v1.set(0, 0.655, -0.142), bag.position);
+      // A rucksack is always on her back; on all fours it lies farther back and higher, over the arch of her spine.
+      const flat = smooth(0.35, 0.95, 1 - up.y);
+      chest.carry(v1.set(0, 0.655 - 0.03 * flat, -0.142 - 0.07 * flat), bag.position);
       out.set(0, 0, -1).applyQuaternion(chest.turn);
     } else {
       const at = clamp(s.more.y, 0, 1) * (this.anchors.length - 1);

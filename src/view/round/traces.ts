@@ -22,6 +22,7 @@ const RUSTLE: Readonly<Record<string, readonly [Bit, readonly string[]]>> = {
   hay: [3, ['#e8c860', '#d9b048', '#f2dc8a']],
   straw: [3, ['#e8c860', '#d9b048', '#f2dc8a']],
   snow: [0, ['#ffffff', '#e4f0ff']],
+  bigdrift: [0, ['#ffffff', '#e4f0ff']],
   flowers: [4, ['#ff9ab4', '#ffd257', '#ffffff', '#c78aff']],
   bush: [1, ['#7f9c4a', '#a3b85a', '#5f7f3a']],
 };
@@ -129,7 +130,7 @@ export class Traces {
         break;
       case 'charged':
         rings.celebrate(['#9fd8ff', 1]);
-        stars(16, 6, 0.4, this.trail.colors, this.trail.shape < 7 ? this.trail.shape : 0);
+        stars(16, 6, 0.4, this.trail.colors, this.trail.shape);
         break;
       case 'express':
         if (!event.on) break;

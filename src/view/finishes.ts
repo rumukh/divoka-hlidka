@@ -40,4 +40,6 @@ export const FINISHES: Record<string, Finish> = {
   wood: { ...matte, gloss: 14, shine: 0.12 },
   bark: { ...matte, rim: 0.3 },
   merged: { ...matte, rim: 0.28 },
+  // Snow that lies on twigs. It throws no shadow of its own: the twigs do.
+  snowcap: { ...matte, gloss: 24, shine: 0.16, through: 0.35, rim: 0.2 },
 };

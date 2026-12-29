@@ -24,16 +24,21 @@ export const partOf = (name: string, who: string): string => name.slice(who.leng
 export const kindOf = (mesh: THREE.Mesh): string => (mesh.material as THREE.Material).name.replace(/\.\d+$/, '');
 
 /** Which way the hair lies at a place of the resting pose. */
-function comb(rig: Rig, part: string, at: V3, out: V3): V3 {
+function comb(rig: Rig, part: string, at: V3, normal: V3, out: V3): V3 {
   if (part === 'head') {
     // From the nose to all sides, on the cheeks also down.
     out.subVectors(at, NOSE);
     out.z -= 0.12;
     return out.normalize().setY(out.y - 0.35 * smooth(0.12, 0.26, Math.abs(at.x)) * smooth(0.98, 0.84, at.y));
   }
-  if (part.startsWith('ear_')) return out.subVectors(at, rig.joints[part as JointName].home).setY(out.y + 0.2).normalize();
+  if (part.startsWith('ear_')) {
+    const { home } = rig.joints[part as JointName];
+    // The fringe in front hangs inwards over the edge of the bare skin.
+    return normal.z > 0.15 ? out.subVectors(home, at).setZ(0.12).normalize() : out.subVectors(at, home).setY(out.y + 0.2).normalize();
+  }
   if (part.startsWith('tail_')) {
-    const wide = Math.min(1, Math.abs(at.x) / 0.16);
+    // Close to the body it lies along the tail, farther out it spreads to both sides.
+    const wide = Math.min(1, Math.abs(at.x) / 0.16) * smooth(0.12, 0.34, rig.joints.tail_1.home.z - at.z);
     return out.set(Math.sign(at.x) * (0.25 + 0.85 * wide), 0, -1).normalize();
   }
   const side: Side = at.x > 0 ? 'l' : 'r';
@@ -72,7 +77,7 @@ export function makeSkin(model: THREE.Object3D, who: string, rig: Rig): Skin {
         position.push(p.x, p.y, p.z);
         normal.push(n.x, n.y, n.z);
         color.push(colors.getX(i), colors.getY(i), colors.getZ(i), colors.getW(i));
-        comb(rig, part, p, lie);
+        comb(rig, part, p, n, lie);
         combs.push(lie.x, lie.y, lie.z, 1);
         rig.bind(part, p, shares);
         joints.push(...shares.joints);

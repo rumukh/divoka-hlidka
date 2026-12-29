@@ -50,7 +50,26 @@ float shape(vec2 p, float kind) {
     return head + stem + flag;
   }
   // Streak along the direction of flight.
-  return exp(-p.x * p.x * 34.0) * smoothstep(1.0, 0.1, abs(p.y)) * 1.4;
+  if (kind < 6.5) return exp(-p.x * p.x * 34.0) * smoothstep(1.0, 0.1, abs(p.y)) * 1.4;
+  if (kind < 7.5) {
+    float wide = 0.4 * (1.0 - p.y * p.y / 0.6) * (1.0 - 0.3 * p.y);
+    float leaf = smoothstep(0.05, -0.03, abs(p.x) - wide) * step(abs(p.y), 0.77);
+    float vein = smoothstep(0.06, 0.01, abs(p.x)) + 0.6 * smoothstep(0.05, 0.0, abs(fract((p.y - abs(p.x) * 0.9) * 4.0) - 0.5) * 0.25);
+    float stem = smoothstep(0.06, 0.03, abs(p.x - 0.12 * (p.y + 0.75))) * step(-0.98, p.y) * step(p.y, -0.6);
+    return leaf * (0.95 - 0.5 * min(vein, 1.0)) + stem * 0.7;
+  }
+  if (kind < 8.5) {
+    float x = p.x - 0.22 * p.y * p.y + 0.06;
+    float up = (p.y - 0.12) / 0.8;
+    float vane = smoothstep(0.04, -0.03, abs(x) - 0.25 * sqrt(max(1.0 - up * up, 0.0)) * smoothstep(-0.7, -0.2, p.y));
+    float barbs = 0.8 + 0.2 * sin((p.y - abs(x) * 0.8) * 44.0);
+    float quill = smoothstep(0.045, 0.015, abs(x)) * step(-0.95, p.y) * step(p.y, 0.7);
+    return vane * barbs * 0.8 + quill * 0.6;
+  }
+  float paper = smoothstep(0.03, -0.02, max(abs(p.x) - 0.7, abs(p.y) - 0.47));
+  float flap = smoothstep(0.06, 0.02, abs(p.y - 0.47 + (0.7 - abs(p.x)) * 0.75)) * step(-0.05, p.y);
+  float seal = smoothstep(0.17, 0.12, length(p - vec2(0.0, -0.04)));
+  return paper * (0.8 - 0.55 * max(flap, seal));
 }
 `;
 
@@ -63,7 +82,7 @@ export interface Burst {
   life?: number;
   size?: number;
   colors: readonly THREE.ColorRepresentation[];
-  /** 0 spark, 1 star, 2 heart, 3 bubble, 4 snowflake, 5 note, 6 streak. */
+  /** 0 spark, 1 star, 2 heart, 3 bubble, 4 snowflake, 5 note, 6 streak, 7 leaf, 8 feather, 9 letter. */
   shape?: number;
   gravity?: number;
   /** Start positions scattered in this radius. */
@@ -123,7 +142,7 @@ export class Sparks {
           vTone.a *= near;
           size *= 0.35 + 0.65 * near;
           vec2 q = position.xy;
-          if (aKind.z > 5.5) {
+          if (aKind.z > 5.5 && aKind.z < 6.5) {
             vec3 vv = (viewMatrix * vec4(v * exp(-drag * age), 0.0)).xyz;
             vec2 d = normalize(vv.xy + vec2(1e-4, 0.0));
             q = vec2(q.x * d.y + q.y * d.x * 1.0, -q.x * d.x + q.y * d.y) * vec2(1.0);
@@ -131,7 +150,8 @@ export class Sparks {
             m.xy += (position.x * vec2(d.y, -d.x) * 0.5 + position.y * d * (1.0 + length(vv.xy) * 0.06)) * size;
           } else {
             float a = seed * 6.28 + age * (seed - 0.5) * 5.0;
-            if (aKind.z < 0.5 || aKind.z > 4.5) a = 0.0;
+            if (aKind.z < 0.5 || (aKind.z > 4.5 && aKind.z < 5.5)) a = 0.0;
+            if (aKind.z > 8.5) a = sin(a) * 0.5;
             m.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * q * size;
           }
           gl_Position = projectionMatrix * m;

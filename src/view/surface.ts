@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { FINISHES, type Finish } from './finishes';
-import { G, GLSL_ATMOSPHERE, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
+import { G, GLSL_ATMOSPHERE, GLSL_NOISE, GLSL_SHARED, LAMP_COUNT, shared } from './globals';
 
 /**
  * Materials of the scenery. Models carry only material names; the names map to these shaders:
@@ -233,6 +233,17 @@ uniform float uSnow;
 #ifdef WET
 uniform float uWet;
 uniform sampler2D tRain;
+/** What a wet surface shows of the lamps around it. */
+vec3 lampGlints(vec3 p, vec3 N, float gloss) {
+  vec3 V = normalize(cameraPosition - p), sum = vec3(0.0);
+  for (int i = 0; i < LAMPS; i++) {
+    vec3 d = uLampPos[i].xyz - p;
+    float far = length(d), k = clamp(1.0 - far / (uLampPos[i].w * 1.7), 0.0, 1.0);
+    if (k <= 0.0) continue;
+    sum += uLampColor[i] * pow(max(dot(N, normalize(d / far + V)), 0.0), gloss) * k;
+  }
+  return sum;
+}
 #endif
 #ifdef WAYS
 varying float vWay;
@@ -394,6 +405,16 @@ void main() {
       f.gloss = mix(f.gloss, 90.0, 0.75 * uWet);
       f.shine += 0.75 * uWet;
       f.mirror += (0.1 + 0.3 * up) * uWet;
+      // Drops stand on everything that looks up, each of them a small lens.
+      float close = smoothstep(26.0, 7.0, distance(cameraPosition, vW)) * smoothstep(0.35, 0.75, normalize(vN).y) * uWet;
+      if (close > 0.0) {
+        vec2 grid = vW.xz * 2.6 + texture2D(uNoise, vW.xz * 0.05).rg * 3.0, own = floor(grid);
+        vec3 seed = hash33(vec3(own, 5.0));
+        vec2 to = fract(grid) - 0.5 - (seed.xy - 0.5) * 0.78;
+        float size = 0.04 + 0.15 * seed.z * seed.z, bead = smoothstep(size, size * 0.3, length(to)) * step(0.3, seed.z);
+        N = normalize(N + vec3(to.x, 0.0, to.y) * bead * close * 5.0);
+        color *= 1.0 + 0.5 * bead * close;
+      }
       // Puddles where it is level, with rings of the drops.
       float hollow = texture2D(uNoise, vW.xz * 0.021).r * 0.7 + texture2D(uNoise, vW.xz * 0.09).r * 0.3;
       float puddle = smoothstep(0.52, 0.6, hollow) * smoothstep(0.955, 0.985, normalize(vN).y) * uWet;
@@ -409,6 +430,7 @@ void main() {
         f.shine += 1.4 * puddle;
         f.mirror += 0.85 * puddle;
       }
+      glowing += lampGlints(vW, N, f.gloss) * mix(vec3(1.0), color * 1.6, f.metal * 0.6) * (0.35 + 0.65 * up) * uWet;
     }
   #endif
   #ifdef SNOW
@@ -467,7 +489,7 @@ export function surface(name: string, variant = ''): THREE.ShaderMaterial {
   const tiled = TILED[name];
   const leaf = name === 'leaf';
   const finish = FINISHES[name] ?? matte;
-  const defines: Record<string, number> = { ...climateDefines };
+  const defines: Record<string, number> = { ...climateDefines, ...('WET' in climateDefines ? { LAMPS: LAMP_COUNT } : {}) };
   const uniforms: Record<string, THREE.IUniform> = {
     ...shared(),
     uFinishA: { value: new THREE.Vector4(finish.gloss, tiled ? tiled.shine : finish.shine, finish.mirror, finish.glow) },

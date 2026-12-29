@@ -87,6 +87,16 @@ ${GLSL_BEND}
 #endif
 uniform float uShells, uLength;
 uniform vec3 uBend;
+#ifdef BENT
+uniform vec4 uLips;
+/** The hair makes room for the open mouth: 0 inside of it, 1 a little way off. */
+float room(vec3 at) {
+  float k = min(1.0, abs(at.x) / max(uLips.y, 1e-4));
+  float down = uLips.x - at.y;
+  float off = max(max(0.007 - down, down - uLips.z * pow(1.0 - pow(k, 2.3), 0.7)), abs(at.x) - uLips.y);
+  return at.z < uLips.w ? 1.0 : smoothstep(0.0, 0.024, off);
+}
+#endif
 varying vec3 vBase, vLocalN, vN, vW, vMask, vHair, vLie;
 varying float vH, vShade, vSun;
 void main() {
@@ -98,6 +108,9 @@ void main() {
     float hairy = color.a;
   #else
     float hairy = color.b;
+  #endif
+  #ifdef BENT
+    hairy *= room(position);
   #endif
   float len = uLength * hairy * comb.w * (0.8 + 0.55 * noise3(rest * 7.0 + 11.0));
   vec3 lie = comb.xyz + tuft * 0.95;
@@ -124,11 +137,11 @@ void main() {
   vHair = mat3(modelMatrix) * along;
   vW = w.xyz;
   #ifdef PAINTED
-    vMask = vec3(0.0, 0.0, color.a);
+    vMask = vec3(0.0, 0.0, hairy);
     vPaint = color.rgb;
     vShade = 1.0;
   #else
-    vMask = color.rgb;
+    vMask = vec3(color.rg, hairy);
     vShade = color.a;
   #endif
   vSun = sunAt(w.xyz);
@@ -188,7 +201,12 @@ void main() {
   // Where two colours meet, their hairs mingle.
   float patches = noise3(vBase * 9.0);
   float mingle = (near.w - 0.5) * 0.3 * (1.0 - far);
-  vec3 color = mix(uFur, uBelly, smoothstep(0.1, 0.8, vMask.r + (patches - 0.5) * 0.2 + mingle * step(0.02, vMask.r)));
+  #ifdef RESTED
+    // The stretched skin has one even colour.
+    vec3 color = mix(uFur, uBelly, vMask.r);
+  #else
+    vec3 color = mix(uFur, uBelly, smoothstep(0.1, 0.8, vMask.r + (patches - 0.5) * 0.2 + mingle * step(0.02, vMask.r)));
+  #endif
   color = mix(color, uDark, clamp(vMask.g * (1.0 + mingle), 0.0, 1.0));
   #ifdef PAINTED
     // Between two colours the values can slip below zero at the edge of a triangle.
@@ -206,7 +224,11 @@ void main() {
     color = mix(color, uDark, 0.88 * smoothstep(0.2, 0.6, wave - 1.1 * vMask.r));
   }
   // Every hair has its own shade; light tips over a darker undercoat.
-  float lock = strands(vBase, vLie, 0.03);
+  #ifdef RESTED
+    float lock = 0.5;
+  #else
+    float lock = strands(vBase, vLie, 0.03);
+  #endif
   float fine = strands(vBase, vLie, 0.0085);
   color *= mix(0.9 + 0.2 * near.z, 1.0, far) * (0.84 + 0.32 * lock) * mix(0.8 + 0.4 * fine, 1.0, smoothstep(0.3, 0.9, far));
   color *= mix(1.0, 0.84 + 0.24 * barb, barbed * smoothstep(0.015, 0.05, side));
@@ -286,6 +308,8 @@ export function coatMaterial(options: CoatOptions) {
     uFeather: { value: options.feather ?? 0 },
     uBend: { value: new THREE.Vector3() },
     ...(rig ? { uTurns: { value: rig.turns }, uHomes: { value: rig.homes } } : {}),
+    /** Height of her upper lip, half width and depth of the open mouth, and how far in front it is. */
+    uLips: { value: new THREE.Vector4() },
   };
   const material = new THREE.ShaderMaterial({
     defines: { ...(rig ? { BENT: 1 } : {}), ...(options.rested ? { RESTED: 1 } : {}), ...(options.length === 0 ? { BALD: 1 } : {}), ...(options.painted ? { PAINTED: 1 } : {}) },

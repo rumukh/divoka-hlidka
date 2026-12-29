@@ -25,7 +25,7 @@ export interface PostLook {
 
 /** The last four belong to her colleagues by nature. */
 export const POST_FURS: Record<string, FurLook> = {
-  silver: { base: '#ac978b', belly: '#f7e6d4', dark: '#57443b', ear: '#dfa594', iris: '#a85f1e' },
+  silver: { base: '#b9a69c', belly: '#f8e8d8', dark: '#64524a', ear: '#e3ab9b', iris: '#96581f' },
   cocoa: { base: '#80533a', belly: '#f5dcbc', dark: '#452a20', ear: '#ea9c88', iris: '#d2902c' },
   honey: { base: '#dda046', belly: '#fff1d0', dark: '#8f5b27', ear: '#ffb497', iris: '#38a287' },
   snow: { base: '#dfe6f0', belly: '#ffffff', dark: '#a3b1ca', ear: '#ffbcc0', iris: '#3f8fe0' },

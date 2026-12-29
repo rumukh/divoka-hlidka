@@ -4,7 +4,7 @@ import type { FurLook } from '../../game/looks';
 import { GLSL_ATMOSPHERE, GLSL_NOISE, GLSL_SHARED, shared } from '../globals';
 import { GLSL_SUN, GLSL_UNIT, LEVELS } from './squirrel-fur';
 
-/** Eyes and ears of the postwoman: what one looks at first. */
+/** Eyes, mouth and ears of the postwoman: what one looks at first. */
 
 const VERTEX = /* glsl */ `
 attribute vec3 color;
@@ -30,7 +30,7 @@ export function eyeMaterial(look: FurLook) {
     uIris: { value: new THREE.Color(look.iris) },
     uGaze: { value: new THREE.Vector3(0, 0, 1) },
     /** Half angles of iris and pupil. */
-    uSize: { value: new THREE.Vector2(0.86, 0.6) },
+    uSize: { value: new THREE.Vector2(0.8, 0.605) },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -61,7 +61,7 @@ export function eyeMaterial(look: FurLook) {
         vec3 ring = uIris * mix(0.32, 1.25, smoothstep(0.0, 0.75, k)) * fibres;
         ring *= 0.62 + 0.95 * smoothstep(0.35, -0.75, dot(n, above) * 1.5);
         ring *= 1.0 - 0.72 * smoothstep(0.78, 1.0, k);
-        vec3 white = mix(vec3(0.88, 0.84, 0.8), vec3(0.7, 0.55, 0.5), smoothstep(0.35, 1.2, a - uSize.x + 0.3) * 0.5);
+        vec3 white = mix(vec3(0.87, 0.8, 0.74), vec3(0.7, 0.53, 0.47), smoothstep(0.35, 1.2, a - uSize.x + 0.3) * 0.5);
         vec3 color = mix(white * mix(0.72, 1.0, smoothstep(0.0, 0.12, a - uSize.x)), ring, iris);
         color = mix(color, vec3(0.006, 0.004, 0.005), pupil);
 
@@ -90,6 +90,39 @@ export function eyeMaterial(look: FurLook) {
   return { material, uniforms };
 }
 export type Eyes = ReturnType<typeof eyeMaterial>;
+
+/** Her open mouth: two shapes that both lie on her face, hardly open and laughing, and everything between them. */
+export class Mouth {
+  /** Half width and depth of the opening now. */
+  readonly size = new THREE.Vector2();
+  private readonly shapes: { now: THREE.BufferAttribute; ajar: THREE.BufferAttribute; wide: THREE.BufferAttribute }[] = [];
+  private last = -1;
+
+  /** A piece of it that can change, made of the same piece in both shapes. */
+  piece(ajar: THREE.BufferGeometry, wide: THREE.BufferGeometry): THREE.BufferGeometry {
+    const [from, to] = [ajar.getAttribute('position'), wide.getAttribute('position')] as [THREE.BufferAttribute, THREE.BufferAttribute];
+    if (from.count !== to.count) throw new Error('The two shapes of the mouth do not fit together');
+    const now = new THREE.Float32BufferAttribute(new Float32Array(to.count * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    this.shapes.push({ now, ajar: from, wide: to });
+    return wide.clone().setAttribute('position', now);
+  }
+
+  /** 0 = hardly open, 1 = laughing. */
+  open(t: number): void {
+    if (Math.abs(t - this.last) < 1e-3) return;
+    this.last = t;
+    this.size.set(0, 0);
+    for (const { now, ajar, wide } of this.shapes) {
+      for (let i = 0; i < now.count; i++) {
+        const [x, y, z] = [ajar.getX(i), ajar.getY(i), ajar.getZ(i)];
+        now.setXYZ(i, x + (wide.getX(i) - x) * t, y + (wide.getY(i) - y) * t, z + (wide.getZ(i) - z) * t);
+        this.size.x = Math.max(this.size.x, now.getX(i));
+        this.size.y = Math.max(this.size.y, -now.getY(i));
+      }
+      now.needsUpdate = true;
+    }
+  }
+}
 
 /** The bare inner side of the ears: soft skin through which the light shines. */
 export function earMaterial(look: FurLook): THREE.ShaderMaterial {

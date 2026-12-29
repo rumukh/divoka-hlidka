@@ -6,9 +6,9 @@ import { gearMaterial } from '../gear';
 import { type Build, BUILDS } from './squirrel-builds';
 import { Clothes, gearOf } from './squirrel-clothes';
 import { CASTER, kindOf, makeSkin, partOf, Silhouette, type Skin } from './squirrel-coat';
-import { earMaterial, eyeMaterial, type Eyes } from './squirrel-face';
+import { earMaterial, eyeMaterial, type Eyes, Mouth } from './squirrel-face';
 import { type Coat, coatMaterial, GEAR, layered, tuneLight } from './squirrel-fur';
-import { type JointName, looking, Rig, SIDES, Spring, TAIL_PIECES } from './squirrel-rig';
+import { type JointName, looking, Rig, SIDES, smooth, Spring, TAIL_PIECES } from './squirrel-rig';
 import { Patagium } from './squirrel-sail';
 import * as ways from './squirrel-stances';
 import { ease, type Gesture, GESTURES, type Motion, Stance } from './squirrel-stances';
@@ -65,6 +65,8 @@ export interface SquirrelOptions {
 const HAIR = 0.115;
 /** Layers of the brows. */
 const TUFT = 9;
+/** Both eyes look a little towards the nose: at the one in front of her, with the white on the outer sides. */
+const INWARDS = 0.1;
 /** Speed of a jump and of a run in units per second. */
 const JUMP = 15.6;
 
@@ -85,12 +87,37 @@ const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
 const v3 = new THREE.Vector3();
 const wanted = new THREE.Vector3();
+const eye = new THREE.Vector3();
+const seenFrom = new THREE.Vector3();
 const euler = new THREE.Euler();
 /** Turns are applied in this order: forward, then to the side, then the lean of the whole body. */
 const turnOf = (v: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion => out.setFromEuler(euler.set(v.x, v.y, v.z, 'ZYX'));
 
+/** How much of the turn every piece of the tail takes part in: less at its root. */
+const ROLL = [0.5, 0.76, 0.93, 1, 1, 1] as const;
+
+/** Direction and upper side of a piece of the tail that rises by `a` and swings to her left by `b`. */
+function lying(a: number, b: number, along: THREE.Vector3, up: THREE.Vector3): void {
+  along.set(Math.sin(b) * Math.cos(a), Math.sin(a), -Math.cos(b) * Math.cos(a));
+  up.set(-Math.sin(b) * Math.sin(a), Math.cos(a), Math.cos(b) * Math.sin(a));
+}
+
+/**
+ * The turn around `axis` that shows the flat side `up` to somebody, the one nearest to `now`: both sides are alike. Leaves in
+ * `to` only what points away from the axis.
+ */
+function broadside(axis: THREE.Vector3, up: THREE.Vector3, to: THREE.Vector3, now: number): number {
+  to.addScaledVector(axis, -to.dot(axis));
+  const angle = Math.atan2(across.crossVectors(up, to).dot(axis), up.dot(to));
+  const near = angle + Math.PI * Math.round((now - angle) / Math.PI);
+  return Math.abs(near) > 1.9 ? near - Math.PI * Math.sign(near) : near;
+}
+const across = new THREE.Vector3();
+
 export class Squirrel {
   readonly root = new THREE.Group();
+  /** From where she is seen, in world space; kept by itself while she is drawn. */
+  readonly viewer = new THREE.Vector3(0, 4, -9);
   /** Turns and squashes as a whole. */
   private readonly body = new THREE.Group();
   private readonly head = new THREE.Group();
@@ -98,9 +125,10 @@ export class Squirrel {
   private readonly coat: Coat;
   private readonly plain: Coat;
   private readonly tuft: Coat;
-  private readonly layers: THREE.InstancedBufferGeometry[] = [];
+  private readonly layers: THREE.BufferGeometry[] = [];
   private readonly own: THREE.Material[] = [];
   private readonly eyes: Eyes;
+  private readonly mouth = new Mouth();
   private readonly sail: Patagium | null;
   private readonly silhouette: Silhouette;
   private readonly clothes: Clothes;
@@ -114,7 +142,9 @@ export class Squirrel {
   private readonly stance = new Stance();
   private readonly other = new Stance();
   private readonly shares: Record<Way, number> = { stand: 1, walk: 0, run: 0, air: 0, glide: 0, climb: 0, ride: 0, caught: 0 };
-  private readonly tail = Array.from({ length: TAIL_PIECES }, () => ({ up: new Spring(), side: new Spring(), turn: new Spring() }));
+  private readonly tail = Array.from({ length: TAIL_PIECES }, () => ({ up: new Spring(), side: new Spring() }));
+  /** How far the tail as a whole is turned to show its broad side. */
+  private readonly broad = new Spring();
   private readonly ears = [0, 1].map(() => ({ back: new Spring(), apart: new Spring() }));
   private readonly surge = new Spring();
   private readonly bounce = new Spring();
@@ -138,7 +168,6 @@ export class Squirrel {
   private open = 0;
   /** She stands with one paw on her umbrella. */
   private leans = false;
-  private lipZ = 0;
   /** Seconds until her mouth closes to a smile, or opens again. */
   private mood = 6;
   private smiling = false;
@@ -170,13 +199,15 @@ export class Squirrel {
     this.eyes = eyeMaterial(fur);
     const ear = earMaterial(fur);
     this.own.push(this.coat.material, this.plain.material, this.tuft.material, this.eyes.material, ear);
-    this.clothes = new Clothes(model, who, options.look, this.build, this.rig);
+    this.clothes = new Clothes(model, who, options.look, this.build, this.rig, skin);
     this.body.add(this.clothes.group);
     if (this.clothes.hat) this.head.add(this.clothes.hat);
     const layers = layered(skin.geometry, shells);
     layers.setAttribute('comb', this.clothes.press(skin));
     this.layers.push(layers);
-    this.body.add(this.still(new THREE.Mesh(layers, this.coat.material)));
+    const fell = this.still(new THREE.Mesh(layers, this.coat.material));
+    fell.onBeforeRender = (_renderer, _scene, camera) => this.viewer.setFromMatrixPosition(camera.matrixWorld);
+    this.body.add(fell);
     this.sail = this.build.umbrella ? null : new Patagium(fur, shells, HAIR, density);
     this.umbrella = this.build.umbrella ? new Umbrella(model) : null;
     if (this.umbrella) this.body.add(this.umbrella.group);
@@ -194,7 +225,8 @@ export class Squirrel {
     }
     for (const coat of [this.coat, this.tuft, this.sail?.coat]) if (coat) coat.uniforms.uBend.value = this.wind;
     this.assemble(model, who, ear);
-    this.lipZ = this.part('mouth_open').position.z;
+    const lips = (model.getObjectByName(`${who}_mouth_open`) as THREE.Object3D).position;
+    this.coat.uniforms.uLips.value.set(lips.y, 0, 0, lips.z - 0.14);
   }
 
   /** Everything on the head, and the paws. */
@@ -203,13 +235,15 @@ export class Squirrel {
     for (const source of model.children) {
       if (!source.name.startsWith(`${who}_`)) continue;
       const name = partOf(source.name, who);
-      if (name === 'strap' || name === 'harness') continue;
+      if (name === 'strap' || name === 'harness' || name === 'mouth_ajar') continue;
       const node = new THREE.Group();
       node.name = name;
       const from = name.startsWith('eye_') ? (model.getObjectByName('post_eye') as THREE.Object3D) : source;
       from.traverse((mesh) => {
         if (mesh instanceof THREE.Mesh) this.dressPart(node, name, mesh, ear);
       });
+      if (name === 'mouth_open') this.openable(node, model.getObjectByName(`${who}_mouth_ajar`) as THREE.Object3D);
+      if (name.startsWith('eye_')) node.rotation.y = name.endsWith('l') ? -INWARDS : INWARDS;
       if (node.children.length === 0) continue;
       node.position.copy(source.position).sub(middle);
       node.scale.copy(source.scale);
@@ -217,9 +251,8 @@ export class Squirrel {
       this.head.add(node);
     }
     for (const side of SIDES) {
-      for (const [name, end] of [['hand', 'hand'], ['palm', 'hand'], ['foot', 'foot']] as const) {
+      for (const name of ['hand', 'palm', 'foot']) {
         const node = gearOf(model, `post_${name}_${side}`);
-        node.scale.copy((model.getObjectByName(`${who}_${end}_${side}`) as THREE.Object3D).scale);
         this.parts.set(`${name}_${side}`, node);
         this.body.add(node);
       }
@@ -236,6 +269,19 @@ export class Squirrel {
       return;
     }
     node.add(this.still(new THREE.Mesh(geometry, kind === 'ear' ? ear : kind === 'eye' ? this.eyes.material : gearMaterial(kind, GEAR))));
+  }
+
+  /** The pieces of the mouth get shapes of their own, which change while it opens. */
+  private openable(node: THREE.Object3D, ajar: THREE.Object3D): void {
+    const pieces: THREE.BufferGeometry[] = [];
+    ajar.traverse((piece) => {
+      if (piece instanceof THREE.Mesh) pieces.push(piece.geometry as THREE.BufferGeometry);
+    });
+    node.children.forEach((piece, i) => {
+      const mesh = piece as THREE.Mesh;
+      mesh.geometry = this.mouth.piece(pieces[i] as THREE.BufferGeometry, mesh.geometry);
+      this.layers.push(mesh.geometry);
+    });
   }
 
   private still(mesh: THREE.Mesh): THREE.Mesh {
@@ -468,8 +514,9 @@ export class Squirrel {
     v1.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     v1.applyQuaternion(turnOf(s.headTurn, q1).invert());
     if (pose.hurt > 0.15) v1.set(0.5 * Math.sin(m.time * 7), 0.4 * Math.cos(m.time * 7), 1);
-    v1.x = clamp(v1.x, -0.5, 0.5);
-    v1.y = clamp(v1.y, -0.42, 0.42);
+    // Not too far: with much white she looks frightened.
+    v1.x = clamp(v1.x, -0.22, 0.22);
+    v1.y = clamp(v1.y, -0.28, 0.28);
     v1.z = Math.max(v1.z, 0.6);
     this.gazing.lerp(v1.normalize(), this.settled ? near(26, dt) : 1);
     this.eyes.uniforms.uGaze.value.copy(this.gazing).normalize();
@@ -531,27 +578,40 @@ export class Squirrel {
   private swingTail(dt: number): void {
     const { rig, stance: s } = this;
     rig.joints.hips.carry(rig.joints.tail_1.home, v1);
+    const viewer = this.body.worldToLocal(seenFrom.copy(this.viewer));
+    // As in every drawing of her the broad side of the tail is turned to the one who looks. It turns as a whole: pieces that
+    // look for the best angle one by one would crumple it.
+    const shown = (1 - 0.6 * this.shares.glide - 0.3 * this.shares.air) * this.present(viewer, dt);
     // In the air and on a trunk all of them carry it the same way.
     const calm = 1 - Math.max(this.shares.glide, this.shares.climb, 0.6 * this.shares.air, 0.62 * this.shares.run);
-    this.tail.forEach(({ up, side, turn }, k) => {
+    this.tail.forEach(({ up, side }, k) => {
       const want = wanted.copy(s.tail[k] as THREE.Vector3);
       const own = this.build.tail;
-      want.x += THREE.MathUtils.degToRad(own.up + own.bend * k) * calm;
-      const still = calm * this.shares.stand;
-      want.y = want.y * lerp(1, own.side, still) + own.out * still;
-      if (!this.settled) [up.value, side.value, turn.value] = [want.x, want.y, want.z];
+      want.x += THREE.MathUtils.degToRad(own.up + own.bend * k + own.curl * k * k) * calm;
+      want.y -= own.out * calm * (this.shares.stand + 0.75 * this.shares.walk);
+      if (!this.settled) [up.value, side.value] = [want.x, want.y];
       const stiff = 330 - 42 * k;
       const damping = 25 - 2.4 * k;
       const a = clamp(up.to(want.x, stiff, damping, dt), -1.9, 2.6);
       const b = side.to(want.y, stiff * 0.8, damping, dt);
-      const c = turn.to(want.z, 120, 18, dt);
       const joint = rig.tail(k + 1);
-      v2.set(Math.sin(b) * Math.cos(a), Math.sin(a), -Math.cos(b) * Math.cos(a));
-      v3.set(-Math.sin(b) * Math.sin(a), Math.cos(a), Math.cos(b) * Math.sin(a));
+      lying(a, b, v2, v3);
       joint.at.copy(v1);
       v1.addScaledVector(v2, rig.pieceLength);
-      looking(v2.negate(), v3.applyAxisAngle(v2, c), joint.turn);
+      looking(v2.negate(), v3.applyAxisAngle(v2, lerp(want.z, this.broad.value * (ROLL[k] as number), shown)), joint.turn);
     });
+  }
+
+  /** Turns the tail towards somebody. Returns how much that means: nothing for one who looks along it. */
+  private present(viewer: THREE.Vector3, dt: number): number {
+    const { up, side } = this.tail[3] as (typeof this.tail)[number];
+    lying(up.value, side.value, v2, v3);
+    eye.subVectors(viewer, this.rig.tail(4).at).normalize();
+    const angle = broadside(v2.negate(), v3, eye, this.broad.value);
+    const clear = smooth(0.12, 0.45, eye.length());
+    if (!this.settled) this.broad.value = angle;
+    this.broad.to(lerp(this.broad.value, angle, clear), 60, 15, dt);
+    return clear;
   }
 
   // -------------------------------------------------------------------------------- the face
@@ -568,7 +628,9 @@ export class Squirrel {
     const shut = clamp(Math.max(s.face.x, blinking), -0.15, 1);
     const smile = clamp(0.35 * s.face.y + 0.45 * pose.joy, 0, 1) * (1 - shut);
     for (const side of SIDES) {
-      this.part(`lid_${side}`).rotation.x = lerp(-0.94 + this.build.lids, 0.16, shut);
+      const lid = this.part(`lid_${side}`);
+      // Open, only the line with the lashes shows, lower at the outer corner: that looks friendly.
+      lid.rotation.set(lerp(-1.12 + this.build.lids, 0.16, shut), 0, (side === 'l' ? -0.24 : 0.24) * (1 - shut));
       this.part(`under_${side}`).rotation.x = lerp(1.16, 0.5, shut) - 0.2 * smile;
       const brow = this.part(`brow_${side}`);
       brow.position.y = 0.016 * s.face.z - 0.02 * Math.max(0, shut);
@@ -581,14 +643,14 @@ export class Squirrel {
     }
     const quiet = this.smiling ? 0.75 * this.shares.stand * (1 - pose.joy) : 0;
     this.open = lerp(this.open, clamp(s.face.y + 0.5 * pose.joy - quiet, 0, 1.15), near(14, dt));
-    const laugh = this.part('mouth_open');
-    laugh.visible = this.open > 0.36;
-    this.part('mouth_smile').visible = !laugh.visible;
-    const wide = Math.min(1.1, 0.42 + 0.6 * this.open);
-    laugh.scale.set(0.76 + 0.26 * this.open, wide, wide);
-    // Half open it must not sink into the chin.
-    laugh.position.z = this.lipZ + 0.034 * wide * Math.max(0, 1 - wide);
-    this.eyes.uniforms.uSize.value.y = 0.6 + 0.03 * Math.sin(this.motion.time * 0.8) + 0.05 * pose.joy + 0.05 * pose.hide - 0.08 * pose.hurt - 0.03 * pose.express;
+    const laughs = this.open > 0.3;
+    this.part('mouth_open').visible = laughs;
+    this.part('mouth_smile').visible = !laughs;
+    this.part('teeth').scale.y = laughs ? 1 : 0.7;
+    this.mouth.open(clamp((this.open - 0.3) / 0.6, 0, 1.15));
+    const lips = this.coat.uniforms.uLips.value;
+    [lips.y, lips.z] = laughs ? this.mouth.size.toArray() : [0, 0];
+    this.eyes.uniforms.uSize.value.y = 0.605 + 0.03 * Math.sin(this.motion.time * 0.8) + 0.05 * pose.joy + 0.05 * pose.hide - 0.08 * pose.hurt - 0.03 * pose.express;
   }
 
   /** World position of a front paw (0 = left, 1 = right), for trails and throws. */

@@ -134,7 +134,7 @@ export function stand(s: Stance, m: Motion): void {
   pair(s.toes, 0.24, 0, 1);
   pair(s.soles, 0, -1, 0);
   pair(s.knees, 0.45, 0.1, 1);
-  lay(s, 16, 21, 0.5, 0.1, -1.4);
+  lay(s, 12, 13, -0.55, 0, -0.6);
   wave(s, m.time * 0.32, 0.05, 0.1 * (1 - 0.6 * m.calm), 0.12);
   s.ears.set(0, 0, 1);
   s.face.set(0, 0.78, 0);
@@ -147,11 +147,11 @@ export function mind(s: Stance, m: Motion): void {
   s.hands[1].set(-0.075, 0.515 + 0.008 * breath, 0.225);
   s.fingers[1].set(0.8, 0.45, 0.1);
   s.palms[1].set(0.15, -0.3, -1);
-  s.elbows[1].set(-0.9, -0.8, -0.2);
-  s.hands[0].set(0.235, 0.435 + 0.004 * breath, 0.17);
+  s.elbows[1].set(-0.5, -1, -0.35);
+  s.hands[0].set(0.225, 0.435 + 0.004 * breath, 0.18);
   s.fingers[0].set(-0.1, -0.35, 1);
   s.palms[0].set(-0.3, -1, -0.2);
-  s.elbows[0].set(1, -0.4, -0.5);
+  s.elbows[0].set(0.6, -0.7, -0.6);
 }
 
 /** One paw on the umbrella, the other one on her hip. */
@@ -190,7 +190,7 @@ export function walk(s: Stance, m: Motion): void {
     s.hands[i].z -= 0.05 * turn(m.stride + i * 0.5);
     s.hands[i].y += 0.02 * turn(m.stride * 2 + 0.2);
   }
-  lay(s, 2, 9, 0.25 * turn(m.stride), 0.5, 2);
+  lay(s, 14, 14, 0.25 * turn(m.stride), 0, -0.7);
   s.face.y = 0.85;
 }
 
@@ -317,11 +317,11 @@ export function glide(s: Stance, m: Motion): void {
     const out = i === 0 ? 1 : -1;
     // The paws on the inner side of a curve go down and back.
     const inner = out * m.steer;
-    s.hands[i].set(out * (0.8 - 0.04 * Math.abs(m.steer) - 0.08 * brake), 0.53 + lift + 0.1 * inner + 0.2 * brake, 0.36 + 0.07 * inner + 0.12 * brake);
+    s.hands[i].set(out * (0.96 - 0.05 * Math.abs(m.steer) - 0.1 * brake), 0.54 + lift + 0.12 * inner + 0.22 * brake, 0.4 + 0.08 * inner + 0.12 * brake);
     s.fingers[i].set(out, 0.1, 0.42);
     s.palms[i].set(0, -1, 0.35 * brake);
     s.elbows[i].set(out * 0.1, 0.35, -1);
-    s.feet[i].set(out * (0.68 - 0.08 * brake), 0.42 + lift * 0.7 + 0.08 * inner - 0.1 * brake, -0.55 + 0.05 * inner + 0.22 * brake);
+    s.feet[i].set(out * (0.8 - 0.1 * brake), 0.42 + lift * 0.7 + 0.09 * inner - 0.1 * brake, -0.6 + 0.05 * inner + 0.24 * brake);
     s.toes[i].set(out * 0.9, -0.05, -0.62 + 0.7 * brake);
     s.soles[i].set(0, -1, 0.5 * brake);
     s.knees[i].set(out * 0.5, 0.3, 0.8);
@@ -340,7 +340,8 @@ export function dangle(s: Stance, m: Motion): void {
   s.hipsTurn.set((34 - 34 * brake) * RAD, 0.12 * m.steer, -0.24 + 0.07 * swing_);
   s.chestTurn.set((20 - 14 * brake) * RAD, -0.1 * m.steer, -0.3 + 0.03 * swing_);
   s.headTurn.set(-0.02 - 0.1 * brake, 0, -0.1 + 0.04 * swing_);
-  s.ears.set(0.35, 0.05, 1.06);
+  // Upright they would go through the umbrella.
+  s.ears.set(1.05, 0.22, 1.06);
   s.hands[1].set(-0.23, 1.1, 0.3);
   s.hands[0].set(-0.225, 0.93, 0.27);
   for (const i of [0, 1] as const) {
@@ -397,7 +398,8 @@ export function climb(s: Stance, m: Motion): void {
     s.soles[i].set(0, 0, 1);
     s.knees[i].set(out, 0.35, -0.3);
   }
-  lay(s, -62, 9, 0.35 * x, 0.1, 1.5);
+  // Down along the trunk: seen from behind, a tip that curls up would look cut off.
+  lay(s, -68, 4.5, 0.35 * x, 0.1, 0);
   wave(s, m.grip + 0.2, 0.05 + 0.1 * busy, 0.16 * busy, 0.1);
   wave(s, m.time * 0.3, 0.05, 0.12 * (1 - busy), 0.1);
   s.face.set(0, 0.5 + 0.3 * busy, 0.2);
@@ -437,8 +439,8 @@ export function ride(s: Stance, m: Motion): void {
     s.soles[i].set(0, -1, 0);
     s.knees[i].set(out * 0.8, 0.5, 1);
   }
-  lay(s, 6, 13, -0.6 * lean, 0.4, 0);
-  wave(s, m.time * 2.3, 0.09, 0.08, 0.13);
+  lay(s, -2, 3.5, -0.6 * lean, 0.25, 0);
+  wave(s, m.time * 2.3, 0.07, 0.08, 0.13);
   s.face.set(0.05, 0.95, 0.2);
   s.more.set(0, 0.8, 1);
 }
