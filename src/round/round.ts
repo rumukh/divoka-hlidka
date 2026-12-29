@@ -753,10 +753,11 @@ export class Round {
       if (item.kind === 'nut') {
         if (!item.pulled && far < reach) item.pulled = true;
         if (item.pulled) {
+          // It goes along with her, otherwise it would never catch up with a runner.
           const k = 1 - Math.exp(-dt * 14);
-          item.s += (body.s - item.s) * k;
-          item.x += (body.x - item.x) * k;
-          item.y += (middle - item.y) * k;
+          item.s += body.vs * dt + (body.s - item.s) * k;
+          item.x += body.vx * dt + (body.x - item.x) * k;
+          item.y += (body.mode === 'ground' ? 0 : body.vy * dt) + (middle - item.y) * k;
         }
       }
       if (far < (item.kind === 'nut' ? 0.8 : TAKE + 0.35)) this.take(item);

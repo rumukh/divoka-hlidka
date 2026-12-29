@@ -1,6 +1,7 @@
 import { AIM, Sight } from '../game/aim';
 import { answer, ask, type Desk, extras, hint, resultOf, right, TYPING, worth, wrong } from '../game/judge';
 import type { Challenge, ChallengeSpec, Option, TaskSource } from '../game/types';
+import { num } from '../learn/czech';
 import type { Mechanic } from '../learn/types';
 import type { Body } from './body';
 import type { FolkId, RoundEvent, Stop, WalkInput } from './types';
@@ -115,7 +116,7 @@ export class Counter {
       case 'chain': {
         const row = task.rows[c.row] as (typeof task.rows)[number];
         const xs = places(row.options.length);
-        c.options = row.options.map((value, i) => answer(String(value), i === row.correct, xs[i] as number, PARCEL));
+        c.options = row.options.map((value, i) => answer(num(value), i === row.correct, xs[i] as number, PARCEL));
         break;
       }
       case 'hunt': {
