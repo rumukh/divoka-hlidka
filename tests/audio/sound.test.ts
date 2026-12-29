@@ -123,6 +123,22 @@ describe('effects', () => {
     expect(files()).toEqual(['dash', 'dash', 'dash']);
   });
 
+  it('come although the server is too busy at first', async () => {
+    const asked = new Set<string>();
+    vi.stubGlobal('fetch', async (file: string) => {
+      if (asked.has(file)) return { ok: true, status: 200, arrayBuffer: async () => file.replace('audio/', '') };
+      asked.add(file);
+      return { ok: false, status: 503 };
+    });
+    vi.useFakeTimers();
+    const ready = sound.preload();
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    await ready;
+    sound.play('dash');
+    expect(files()).toEqual(['dash']);
+  });
+
   it('of a single place are loaded with that place', async () => {
     await sound.preload();
     expect(loaded).toEqual(expect.arrayContaining(['near_a', 'dash']));

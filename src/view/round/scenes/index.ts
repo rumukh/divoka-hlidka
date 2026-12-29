@@ -1,3 +1,4 @@
+import { patiently } from '../../../core/patience';
 import type { ModelGroup } from '../../assets';
 import type { RoundDef, RoundId } from '../../../round/types';
 import { folkGroup } from '../folk';
@@ -102,7 +103,4 @@ export function needsOf(def: RoundDef): Needs {
   return { models: [...models], tiles: [...tiles] };
 }
 
-export async function roundSceneryFor(def: RoundDef): Promise<RoundSceneryMaker> {
-  const make = MAKERS[sceneOf(def)] ?? MAKERS.oak;
-  return (make as () => Promise<RoundSceneryMaker>)();
-}
+export const roundSceneryFor = (def: RoundDef): Promise<RoundSceneryMaker> => patiently((MAKERS[sceneOf(def)] ?? MAKERS.oak) as () => Promise<RoundSceneryMaker>);

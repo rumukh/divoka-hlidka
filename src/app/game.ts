@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { Sound } from '../audio/sound';
+import { patiently } from '../core/patience';
 import { Random } from '../core/rng';
 import { Flight, type Snapshot, STEP } from '../game/flight';
 import { LEVELS } from '../game/levels';
@@ -241,7 +242,7 @@ export class Game {
   private async pack(world: 1 | 2): Promise<() => Promise<void>> {
     const { assets } = this.stage;
     if (world === 2) {
-      const { PostWorld } = await import('./post-world');
+      const { PostWorld } = await patiently(() => import('./post-world'));
       await PostWorld.load(assets);
       return async () => {
         const post = new PostWorld(this);

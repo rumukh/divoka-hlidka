@@ -195,7 +195,12 @@ export class Sound {
     }
     found = (async () => {
       try {
-        const response = await patiently(() => fetch(url(`audio/${file}`)));
+        const response = await patiently(async () => {
+          const answer = await fetch(url(`audio/${file}`));
+          // Too busy at the moment, which passes. A file that does not exist will not come later either.
+          if (answer.status >= 500 || answer.status === 429) throw new Error(`${file}: ${answer.status}`);
+          return answer;
+        });
         if (!response.ok) throw new Error(`${file}: ${response.status}`);
         const data = await response.arrayBuffer();
         const context = this.context ?? new OfflineAudioContext(2, 1, 44100);
