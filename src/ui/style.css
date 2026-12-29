@@ -419,6 +419,7 @@ mark { color: inherit; background: linear-gradient(transparent 62%, rgba(255, 19
 .sheet .stage b { color: var(--gold); }
 .sheet .field small { display: block; font-weight: 600; font-size: 0.9rem; line-height: 1.35; color: var(--soft); }
 .sheet .coming { margin-top: 0.7rem; }
+.sheet .from-world { margin-left: 0.6rem; padding: 0.1em 0.65em 0.04em; border-radius: 1em; font-size: 0.8rem; font-weight: 700; color: #3a1a00; background: #ffc64d; white-space: nowrap; }
 .fields { display: grid; gap: 0.75rem; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; font-weight: 700; font-size: 1.08rem; }
 .field input[type='range'] { width: 13rem; accent-color: var(--gold); }

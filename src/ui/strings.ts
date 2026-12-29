@@ -7,6 +7,7 @@ const s = (cs: string, en: string): Text => ({ cs, en });
 export const STRINGS = {
   title: s('Divoká hlídka', 'Wild Patrol'),
   world: s('Noční křídla', 'Night Wings'),
+  worldPost: s('Letecká pošta', 'Air Mail'),
   loading: s('Rozsvěcíme hvězdy…', 'Lighting the stars…'),
   loadError: s('Něco se nenačetlo. Možná vypadl internet.', 'Something did not load. Maybe the internet is down.'),
   loadAgain: s('Zkusit znovu', 'Try again'),
@@ -221,8 +222,8 @@ export const STRINGS = {
   gateAsk: s('Tahle část je pro dospělé. Kolik je {a} · {b}?', 'This part is for grown-ups. What is {a} × {b}?'),
   parTitle: s('Přehled pro rodiče', 'For parents'),
   parIntro: s(
-    'Hra připravuje na úlohy typu přijímací zkoušky na osmileté gymnázium. Svět „Noční křídla“ učí jejich první stupeň z matematiky, Noční knihovna z češtiny. Obtížnost se sama přizpůsobuje, v každém předmětu zvlášť.',
-    'The game prepares for the tasks of the entrance exam to eight-year gymnasiums. The world “Night Wings” teaches the first rung of maths, the Night Library that of Czech. The difficulty adapts by itself, for each subject on its own.',
+    'Hra připravuje na úlohy typu přijímací zkoušky na osmileté gymnázium. Svět „Noční křídla“ učí jejich první stupeň z matematiky, Noční knihovna z češtiny. Svět „Letecká pošta“ na ně navazuje: přidává velká čísla, písemné počítání, ceny, jízdní řády, přímky a obvody, a v češtině mluvnici a velká písmena. Obtížnost se sama přizpůsobuje, v každém předmětu zvlášť.',
+    'The game prepares for the tasks of the entrance exam to eight-year gymnasiums. The world “Night Wings” teaches the first rung of maths, the Night Library that of Czech. The world “Air Mail” goes on from there: it adds large numbers, written calculation, prices, timetables, lines and perimeters, and in Czech grammar and capital letters. The difficulty adapts by itself, for each subject on its own.',
   ),
   parMaths: s('Matematika', 'Maths'),
   parCzech: s('Čeština', 'Czech'),
@@ -264,6 +265,8 @@ export const STRINGS = {
   ),
   parWorld: s('Ve světě „Noční křídla“ má {name} za sebou {flights} letů a {tasks}.', 'In the world “Night Wings”, {name} has {flights} flights and {tasks} to show.'),
   parLibrary: s('V Noční knihovně {flights} letů a {pages} stránek Knihy nocí.', 'In the Night Library {flights} flights, and {pages} pages of the Book of Nights.'),
+  parPost: s('Ve světě „Letecká pošta“ {rounds} obchůzek, {stamps} vzácných známek a {letters} přečtených dopisů.', 'In the world “Air Mail” {rounds} rounds, {stamps} rare stamps and {letters} letters read.'),
+  parFrom: s('Svět 2', 'World 2'),
   parRest: s('Připomenout odpočinek po', 'Suggest a rest after'),
   parRestOff: s('nikdy', 'never'),
   parRestMin: s('{n} minutách', '{n} minutes'),
@@ -304,10 +307,11 @@ export function lang(): Lang {
   return current;
 }
 
+/** A text in the present language with `{places}` filled in. */
+export const filled = (text: Text, values: Record<string, string | number>): string => text[current].replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+
 /** A text of the interface with `{places}` filled in. */
-export function t(key: StringKey, values: Record<string, string | number> = {}): string {
-  return STRINGS[key][current].replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
-}
+export const t = (key: StringKey, values: Record<string, string | number> = {}): string => filled(STRINGS[key], values);
 
 /** A text from the game data in the present language. */
 export function tr(text: Text): string {

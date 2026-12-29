@@ -1,10 +1,11 @@
 import { badgesFor } from '../game/badges';
 import { type Flight } from '../game/flight';
 import type { Entity, FlightEvent, HeroId } from '../game/types';
+import { ChaseBar, Pops, RaceBar } from './bars';
 import { NAMES } from './cast';
 import { h, icon } from './dom';
 import { pin } from './drawings';
-import { number, t, tr } from './strings';
+import { t, tr } from './strings';
 
 /**
  * Instruments that are there only while they matter: shields, the captain, a race, something behind the
@@ -22,8 +23,6 @@ export interface GaugeOptions {
 
 /** How far the ear can feel, in units. */
 const FEEL = 110;
-/** A lead of so many units is as far as the heads are drawn apart. */
-const APART = 26;
 const CHASERS: Readonly<Record<string, string>> = { flood: 'wave', hurricane: 'swirl', catfish: 'fish', swarm: 'swarm' };
 /** Badges that are certain as soon as they are earned. The others are decided at the end. */
 const EARLY: ReadonlySet<string> = new Set(['hunter', 'scout']);
@@ -34,7 +33,8 @@ export class Gauges {
   readonly shields: HTMLElement | null;
   /** In the middle under the line of progress. */
   readonly bar = h('div', { class: 'bars-top' });
-  readonly pops = h('div', { class: 'pops' });
+  private readonly words = new Pops();
+  readonly pops = this.words.root;
   readonly ear: HTMLElement | null;
   /** Red edges of the picture. */
   readonly danger = h('div', { class: 'danger' });
@@ -42,10 +42,9 @@ export class Gauges {
   private foe: { root: HTMLElement; hearts: HTMLElement[] } | null = null;
   /** Tasks of the fight that were solved before a flight was broken off. */
   private readonly before: number;
-  private race: { root: HTMLElement; mine: HTMLElement; his: HTMLElement; say: HTMLElement; left: HTMLElement } | null = null;
-  private chase: { root: HTMLElement; thing: HTMLElement } | null = null;
+  private race: RaceBar | null = null;
+  private chase: ChaseBar | null = null;
   private readonly earned = new Set<string>();
-  private lastPop: { text: string; node: HTMLElement; count: number } | null = null;
 
   constructor(
     private readonly flight: Flight,
@@ -115,32 +114,10 @@ export class Gauges {
       return;
     }
     if (!this.race) {
-      const mine = h('span', { class: 'racer me' }, this.options.head('hero'));
-      const his = h('span', { class: 'racer' }, this.options.head('rival'));
-      const say = h('b');
-      const left = h('small');
-      this.race = { root: h('div', { class: 'gauge-of race' }, h('div', { class: 'lane' }, his, mine, h('span', { class: 'goal' }, icon('flag'))), h('div', { class: 'says' }, say, left)), mine, his, say, left };
+      this.race = new RaceBar(this.options.head('hero'), this.options.head('rival'), this.options.called(rival.who));
       this.bar.append(this.race.root);
     }
-    const { root, mine, his, say, left } = this.race;
-    const name = this.options.called(rival.who);
-    if (rival.state !== 'race') {
-      root.classList.add(rival.state);
-      say.textContent = t(rival.state === 'won' ? 'raceWon' : 'raceLost', { name });
-      left.textContent = '';
-      return;
-    }
-    const share = clamp((flight.s - rival.from) / Math.max(1, rival.to - rival.from), 0, 1);
-    const lead = clamp((flight.s - rival.s) / APART, -1, 1);
-    // The way to the goal is long and the lead is short. Even a small one has to be seen at a glance.
-    const place = 12 + share * 76;
-    mine.style.left = `${place}%`;
-    his.style.left = `${clamp(place - Math.sign(lead) * Math.sqrt(Math.abs(lead)) * 15, 4, 97)}%`;
-    root.classList.toggle('ahead', lead >= 0);
-    const text = lead >= 0 ? t('raceLead') : t('raceBehind', { name });
-    if (say.textContent !== text) say.textContent = text;
-    const far = `${number(Math.max(0, Math.round((rival.to - Math.max(flight.s, rival.s)) / 10) * 10))} m`;
-    if (left.textContent !== far) left.textContent = far;
+    this.race.update({ state: rival.state, mine: flight.s, his: rival.s, from: rival.from, to: rival.to });
   }
 
   private chaser(): void {
@@ -152,13 +129,11 @@ export class Gauges {
       return;
     }
     if (!this.chase) {
-      const thing = h('span', { class: 'thing' }, icon(CHASERS[chaser.look] ?? 'wave'));
-      this.chase = { root: h('div', { class: 'gauge-of chase' }, h('div', { class: 'lane' }, thing, h('span', { class: 'racer me' }, this.options.head('hero')))), thing };
+      this.chase = new ChaseBar(icon(CHASERS[chaser.look] ?? 'wave'), this.options.head('hero'));
       this.bar.append(this.chase.root);
     }
     const near = clamp(1 - chaser.gap / (chaser.start * 1.3), 0, 1);
-    this.chase.thing.style.left = `${near * 74}%`;
-    this.chase.root.style.setProperty('--near', near.toFixed(2));
+    this.chase.update(near);
     this.danger.style.opacity = String(clamp((near - 0.4) / 0.5, 0, 1).toFixed(2));
   }
 
@@ -222,27 +197,7 @@ export class Gauges {
     }
   }
 
-  /** A few words at the edge of the picture. The same ones again only count up. */
   private pop(text: string, sign: string | Element, value = '', kind = ''): void {
-    const { lastPop } = this;
-    if (lastPop?.text === text && lastPop.node.isConnected) {
-      lastPop.count++;
-      const node = lastPop.node.cloneNode(true) as HTMLElement;
-      lastPop.node.replaceWith(node);
-      lastPop.node = node;
-      const times = node.querySelector('em') ?? node.appendChild(h('em'));
-      times.textContent = `×${lastPop.count}`;
-      this.end(node);
-      return;
-    }
-    const node = h('div', { class: `pop ${kind}` }, typeof sign === 'string' ? icon(sign) : sign, h('b', {}, text), value ? h('em', {}, value) : null);
-    this.lastPop = { text, node, count: 1 };
-    this.pops.append(node);
-    while (this.pops.children.length > 3) this.pops.firstElementChild?.remove();
-    this.end(node);
-  }
-
-  private end(node: HTMLElement): void {
-    node.addEventListener('animationend', () => node.remove());
+    this.words.add(text, typeof sign === 'string' ? icon(sign) : sign, value, kind);
   }
 }

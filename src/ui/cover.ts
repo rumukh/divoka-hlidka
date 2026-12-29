@@ -13,6 +13,6 @@ export function loadAgain(): HTMLElement {
 }
 
 /** Covers the picture on upright screens, which are too narrow for a flight (see the style sheet). */
-export function uprightNote(): HTMLElement {
-  return h('div', { class: 'upright' }, h('i'), t('upright'));
+export function uprightNote(text = t('upright')): HTMLElement {
+  return h('div', { class: 'upright' }, h('i'), text);
 }

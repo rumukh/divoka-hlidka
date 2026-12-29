@@ -121,7 +121,7 @@ for (const language of languages) {
       const { flight, hud } = window.game.run;
       flight.duel.foe = null;
       hud.update(performance.now());
-      hud.speech.classList.remove('on');
+      hud.board.speech.classList.remove('on');
     });
   }
   // Now with a task: only the card, what belongs to it, and the counts beside it.

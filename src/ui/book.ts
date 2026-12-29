@@ -1,8 +1,8 @@
 import { readPages } from '../game/library';
 import { type Page, PAGES } from '../learn/pages';
 import type { Pilot } from '../save/save';
+import { leaf } from './board';
 import { h, icon, taskText } from './dom';
-import { leaf } from './hud';
 import { header } from './screens';
 import { t } from './strings';
 import { outOf } from './words';

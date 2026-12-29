@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FixedTasks } from '../../src/dev/fixed-tasks';
 import type { ChallengeSpec } from '../../src/game/types';
 import { Bot } from '../../src/round/bot';
+import { type Danger, gapTo } from '../../src/round/dangers';
 import { Round, STEP } from '../../src/round/round';
 import { arcs, block, bouncer, climb, cones, cover, deck, foe, glide, hollow, letter, part, side, stamp, steps, stones, stop, trail, trunk } from '../../src/round/rounds/kit';
 import { type RoundDef, type RoundEvent, STAND_STILL, type Stretch, type Thing, type WalkInput } from '../../src/round/types';
@@ -66,6 +67,15 @@ describe('running and jumping', () => {
     act(late, 1, { y: 1 });
     expect(late.falls).toBe(0);
     expect(late.body.s).toBeGreaterThan(26);
+  });
+
+  it('never slips below the ground when she flies against a steep slope', () => {
+    for (let i = 0; i < 24; i++) {
+      const round = make(place([part('cliff', 120, { width: 12, land: [[40, 0], [52, -36], [120, -36]] })]));
+      Object.assign(round.body, { s: 50, y: -10 - i * 0.35, mode: 'air', vs: -11, vy: -24 });
+      act(round, 1.5, { y: -1 });
+      expect(round.body.y).toBeGreaterThan(round.land.ground(round.body.s) - 0.3);
+    }
   });
 
   it('comes back to where she stood when she falls into a gap, and loses only a few nuts', () => {
@@ -138,6 +148,15 @@ describe('climbing and gliding', () => {
     }
     expect(top).toBeGreaterThan(13);
   });
+
+  it('is not carried by air that still sleeps, only after its signal', () => {
+    const round = make(meadow(120, { kind: 'switch', at: 20, x: 0, y: 0.6, signal: 'wake', look: 'bell', touch: true }, { kind: 'draft', at: 26, long: 12, x: 0, wide: 10, y: 0, tall: 16, lift: 8, look: 'aurora', signal: 'wake' }));
+    const lift = (): number => round.around.lift(32, 0, 3, round.clock);
+    expect(lift()).toBe(0);
+    const events = act(round, 1.8, { y: 1 });
+    expect(events.some((e) => e.type === 'signal')).toBe(true);
+    expect(lift()).toBe(8);
+  });
 });
 
 describe('hunters', () => {
@@ -175,6 +194,39 @@ describe('hunters', () => {
     expect(round.challenge).not.toBeNull();
     act(round, 20, {});
     expect(round.caught).toBe(0);
+  });
+});
+
+describe('dangers', () => {
+  it('lets a snowball grow on its way: it reaches her head only at the end', () => {
+    const ball = (at: number): number => {
+      const round = make(meadow(80, { kind: 'danger', at: 60, x: 0, look: 'snowball', shape: 'ball', size: 2, run: { s: -50, speed: 10, every: 100, grow: 0.25 } }));
+      const { land, dangers } = round.current;
+      // Two units above the ground, right where it is at this moment.
+      return gapTo(dangers[0] as Danger, at / 10, land, 60 - at, 0, 2);
+    };
+    expect(ball(2)).toBeGreaterThan(0.5);
+    expect(ball(48)).toBeLessThan(0);
+  });
+
+  it('comes down a slanting belt: half-way it is half as high', () => {
+    const { current, land } = make(meadow(80, { kind: 'danger', at: 50, x: 0, y: 11, look: 'suitcase', shape: 'ball', size: 1, run: { s: -20, y: -10, speed: 10, every: 100 } }));
+    const [suitcase] = current.dangers as [Danger];
+    expect(gapTo(suitcase, 1, land, 40, 0, 5.4)).toBeLessThan(0);
+    expect(gapTo(suitcase, 1, land, 40, 0, 10.4)).toBeGreaterThan(2);
+  });
+});
+
+describe('a turntable', () => {
+  it('takes her along, to the right or to the left', () => {
+    for (const flat of [1, -1] as const) {
+      const round = make(meadow(120, block(40, 0, 1, 4, 4, 'table', { wheel: { radius: 8, period: 8, flat } })));
+      Object.assign(round.body, { s: 48, x: 0, y: 1, on: round.land.solids[0] });
+      act(round, 2, {});
+      expect(round.body.s).toBeCloseTo(40, 0);
+      expect(round.body.x).toBeCloseTo(8 * flat, 0);
+      expect(round.body.y).toBeCloseTo(1, 2);
+    }
   });
 });
 

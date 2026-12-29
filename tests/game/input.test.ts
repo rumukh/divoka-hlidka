@@ -103,4 +103,136 @@ describe('controls', () => {
       expect(input.take('dash')).toBe(true);
     });
   });
+
+  describe('on foot', () => {
+    const surface = new Map<string, (event: unknown) => void>();
+    let now = 0;
+    beforeEach(() => {
+      now = 1000;
+      surface.clear();
+      vi.stubGlobal('innerWidth', 1000);
+      vi.stubGlobal('innerHeight', 500);
+      vi.stubGlobal('performance', { now: () => now });
+    });
+    const walker = (walking = true): Input => {
+      const input = new Input({
+        addEventListener: (type: string, listener: (event: unknown) => void) => surface.set(type, listener),
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 500 }),
+      } as unknown as HTMLElement);
+      input.walking = walking;
+      return input;
+    };
+    const event = (more: object): object => ({ pointerId: 1, pointerType: 'touch', button: 0, buttons: 1, movementX: 5, movementY: 5, clientX: 0, clientY: 250, preventDefault: () => undefined, ...more });
+    const down = (more: object): void => surface.get('pointerdown')?.(event(more));
+    const move = (more: object): void => listeners.get('pointermove')?.(event(more));
+    const up = (more: object): void => listeners.get('pointerup')?.(event(more));
+    const straight = (): { x: number; y: number } => ({ x: 0, y: 1 });
+    /** Steps of the game for which a button counts as held. */
+    const steps = (input: Input): number => {
+      let n = 0;
+      while (n < 100 && input.holds('dash', 1 / 60)) n++;
+      return n;
+    };
+
+    it('hold a jump until the key is let go', () => {
+      const input = walker();
+      send('keydown', 'Space');
+      expect(input.take('dash')).toBe(true);
+      expect(input.holds('dash', 1 / 60)).toBe(true);
+      now += 900;
+      expect(input.holds('dash', 1 / 60)).toBe(true);
+      send('keyup', 'Space');
+      expect(input.holds('dash', 1 / 60)).toBe(false);
+    });
+
+    it('make a short press between two pictures as long as it was, however slow the computer is', () => {
+      const input = walker();
+      send('keydown', 'Space');
+      now += 100;
+      send('keyup', 'Space');
+      expect(input.take('dash')).toBe(true);
+      expect(steps(input)).toBeGreaterThanOrEqual(5);
+      expect(steps(input)).toBe(0);
+    });
+
+    it('let go of everything when the window is left', () => {
+      const input = walker();
+      send('keydown', 'Space');
+      send('keydown', 'ArrowUp');
+      listeners.get('blur')?.({});
+      input.take('dash');
+      expect(input.holds('dash', 1 / 60)).toBe(false);
+      input.walk(straight);
+      expect(input.walk(straight)).toEqual({ x: 0, y: 0 });
+    });
+
+    it('hold a button of a gamepad, and let go when it is pulled out', () => {
+      const input = walker();
+      const pads = (...pressed: boolean[]): void => void vi.stubGlobal('navigator', { getGamepads: () => pressed.map((on) => ({ connected: true, mapping: 'standard', axes: [0, 0], buttons: [{ pressed: on }] })) });
+      pads(true);
+      input.poll();
+      input.poll();
+      expect(input.take('dash')).toBe(true);
+      expect(input.holds('dash', 1 / 60)).toBe(true);
+      pads();
+      input.poll();
+      expect(input.holds('dash', 1 / 60)).toBe(false);
+    });
+
+    it('steer with the left thumb and jump with the right one, for as long as it stays down', () => {
+      const input = walker();
+      down({ pointerId: 7, clientX: 200 });
+      move({ pointerId: 7, clientX: 200, clientY: 250 - 55 });
+      down({ pointerId: 8, clientX: 900 });
+      expect(input.walk(straight).y).toBe(1);
+      expect(input.take('dash')).toBe(true);
+      expect(input.holds('dash', 1 / 60)).toBe(true);
+      up({ pointerId: 8, clientX: 900 });
+      expect(input.holds('dash', 1 / 60)).toBe(false);
+      expect(input.walk(straight).y).toBe(1);
+      up({ pointerId: 7, clientX: 200 });
+      expect(input.walk(straight)).toEqual({ x: 0, y: 0 });
+    });
+
+    it('take the stick along with the finger, so that she turns back at once', () => {
+      const input = walker();
+      down({ clientX: 200 });
+      move({ clientX: 420 });
+      expect(input.walk(straight).x).toBe(1);
+      move({ clientX: 420 - 80 });
+      expect(input.walk(straight).x).toBeLessThan(0);
+    });
+
+    it('jump when a button on the screen is held', () => {
+      const input = walker();
+      input.press('dash', 9);
+      expect(input.take('dash')).toBe(true);
+      expect(input.holds('dash', 1 / 60)).toBe(true);
+      up({ pointerId: 9 });
+      expect(input.holds('dash', 1 / 60)).toBe(false);
+    });
+
+    it('throw with the right button while the left one is held for gliding', () => {
+      const input = walker();
+      down({ pointerType: 'mouse' });
+      expect(input.take('dash')).toBe(true);
+      // The browser tells of a second button only by a movement.
+      move({ pointerType: 'mouse', buttons: 3 });
+      expect(input.take('echo')).toBe(true);
+      expect(input.holds('dash', 1 / 60)).toBe(true);
+      move({ pointerType: 'mouse', buttons: 2 });
+      expect(input.holds('dash', 1 / 60)).toBe(false);
+      expect(input.walk(straight)).toEqual({ x: 0, y: 1 });
+    });
+
+    it('leave the air as it was: there the first finger steers wherever it is', () => {
+      const input = walker(false);
+      down({ clientX: 900 });
+      move({ clientX: 1200 });
+      expect(input.steer(middle).x).toBe(1);
+      move({ clientX: 1200 - 80 });
+      expect(input.steer(middle).x, 'the stick stays where the finger came down').toBe(1);
+      expect(input.take('dash')).toBe(false);
+    });
+  });
 });

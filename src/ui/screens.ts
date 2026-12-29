@@ -3,13 +3,15 @@ import { FURS, LOOK_ITEMS, type LookItem } from '../game/looks';
 import { measure } from '../game/progress';
 import { readPages } from '../game/library';
 import { LEVEL_IDS, LIBRARY } from '../game/types';
-import { subjectOf } from '../learn/curriculum';
+import { knownIn, subjectOf } from '../learn/curriculum';
 import { PAGES } from '../learn/pages';
 import type { SkillId, StrandId, SubjectId, Text, Tier } from '../learn/types';
+import { measurePost, POST_MOST } from '../round/progress';
 import { type Pilot, type Settings, today } from '../save/save';
 import { face } from './cast';
 import { logo } from './cover';
 import { h, icon, picture } from './dom';
+import { postDoor } from './post-door';
 import { lang, number, type StringKey, t, tr } from './strings';
 import { many, outOf } from './words';
 
@@ -29,6 +31,8 @@ export function loadPictures(names: readonly string[]): void {
 export interface TitleActions {
   /** What the big button does. */
   go(): void;
+  /** To the other world. */
+  world?(): void;
   to(corner: Corner): void;
   settings(): void;
   parents(): void;
@@ -84,6 +88,7 @@ export function titleScreen(pilot: Pilot, view: TitleView, actions: TitleActions
       flights.length ? h('div', { class: 'nest' }, ...nest.map((c) => corner(c, true))) : null,
     ),
     h('div', { class: 'who' }, h('div', { class: 'purse' }, icon('star'), number(pilot.dust)), h('button', { class: 'btn ghost small', onclick: actions.pilots }, pilot.name)),
+    actions.world ? postDoor(pilot, actions.world) : null,
     h('div', { class: 'foot' }, h('button', { class: 'btn ghost small', onclick: actions.parents }, icon('family'), t('parents')), h('button', { class: 'btn ghost round', 'aria-label': t('settings'), onclick: actions.settings }, icon('gear'))),
   );
 }
@@ -159,24 +164,34 @@ function sky(skills: readonly SkillView[]): { root: HTMLElement; lit: number; al
   return { root: h('div', { class: `sky${skills.length < 12 ? ' few' : ''}` }, ...cells), lit, all };
 }
 
-/** `first`: the sky to begin with. Without Czech there is only one. */
-export function starMapScreen(skills: readonly SkillView[], first: SubjectId, back: () => void): HTMLElement {
-  const of = (subject: SubjectId): SkillView[] => skills.filter(({ id }) => subjectOf(id) === subject);
-  const names = { maths: 'skyMaths', czech: 'skyCzech' } as const;
-  const subjects = (['maths', 'czech'] as const).filter((subject) => of(subject).length > 0);
+/** Skills that are shown together. A sky without skills is left out. */
+export interface Sky {
+  id: string;
+  name: string;
+  skills: readonly SkillView[];
+}
+
+/** Several skies, one at a time. `first`: the one to begin with. */
+export function skiesScreen(top: HTMLElement, skies: readonly Sky[], first: string, info: string): HTMLElement {
+  const there = skies.filter(({ skills }) => skills.length > 0);
   const place = h('div', { class: 'heaven' });
   const foot = h('div', { class: 'foot' });
-  const top = header(t('stars'), back);
-  const tabs = subjects.map((subject) => h('button', { class: 'btn small', 'data-first': subject === first, onclick: () => draw(subject) }, t(names[subject])));
-  const draw = (subject: SubjectId): void => {
-    const { root, lit, all } = sky(of(subject));
+  const tabs = there.map(({ id, name }, i) => h('button', { class: 'btn small', 'data-first': id === first, onclick: () => draw(i) }, name));
+  const draw = (now: number): void => {
+    const { root, lit, all } = sky(there[now]?.skills ?? []);
     place.replaceChildren(root);
-    foot.textContent = `${t('starsInfo')} ${t('starsCount', { n: lit, all })}`;
-    tabs.forEach((tab, i) => tab.classList.toggle('on', subjects[i] === subject));
+    foot.textContent = `${info} ${t('starsCount', { n: lit, all })}`;
+    tabs.forEach((tab, i) => tab.classList.toggle('on', i === now));
   };
-  draw(subjects.includes(first) ? first : 'maths');
+  draw(Math.max(0, there.findIndex(({ id }) => id === first)));
   if (tabs.length > 1) top.querySelector('h2')?.after(h('div', { class: 'tabs' }, ...tabs));
   return h('div', { class: 'screen starmap shade' }, top, place, foot);
+}
+
+/** The sky of world 1. `first`: the subject to begin with. Without Czech there is only one. */
+export function starMapScreen(skills: readonly SkillView[], first: SubjectId, back: () => void): HTMLElement {
+  const of = (subject: SubjectId): SkillView[] => skills.filter(({ id }) => knownIn(id, 1) && subjectOf(id) === subject);
+  return skiesScreen(header(t('stars'), back), [{ id: 'maths', name: t('skyMaths'), skills: of('maths') }, { id: 'czech', name: t('skyCzech'), skills: of('czech') }], first, t('starsInfo'));
 }
 // -------------------------------------------------------------------------------- settings
 
@@ -270,7 +285,7 @@ export function parentsScreen(pilot: Pilot, persistent: boolean, hooks: ParentHo
     return h(
       'tr',
       {},
-      h('td', {}, h('b', {}, tr(s.name)), h('small', {}, `${tr(s.goal)} ${tr(s.exam)}`)),
+      h('td', {}, h('b', {}, tr(s.name)), knownIn(s.id, 1) ? null : h('span', { class: 'from-world' }, t('parFrom')), h('small', {}, `${tr(s.goal)} ${tr(s.exam)}`)),
       h('td', {}, stage, h('small', {}, t('parGrade', { n: s.grade }))),
       h('td', {}, t(state[s.status])),
       h('td', {}, s.attempts ? `${Math.round(s.firstTryRate * 100)} % (${s.attempts})` : '–'),
@@ -304,6 +319,7 @@ export function parentsScreen(pilot: Pilot, persistent: boolean, hooks: ParentHo
     if (ago < 2) return tr(names[Math.max(0, ago)] as Text);
     return new Date(day * 86400000).toLocaleDateString(lang() === 'cs' ? 'cs-CZ' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
   };
+  const postSum = (what: 'done' | 'stamps' | 'pages'): string => outOf(measurePost(pilot, what), POST_MOST[what] ?? 0);
   const status = h('p', {}, persistent ? '' : t('noSave'));
   const file = h('input', { type: 'file', accept: 'application/json,.json', style: { display: 'none' }, onchange: async (e: Event) => {
     const picked = (e.target as HTMLInputElement).files?.[0];
@@ -328,6 +344,7 @@ export function parentsScreen(pilot: Pilot, persistent: boolean, hooks: ParentHo
       h('p', {}, t('parIntro')),
       h('p', { class: 'so-far' }, t('parWorld', { name: pilot.name, flights: outOf(measure(pilot, 'levels'), LEVEL_IDS.length), tasks: many(solved, 'solved') })),
       h('p', { class: 'so-far' }, t('parLibrary', { flights: outOf(LIBRARY.levels.filter((id) => (pilot.levels[id]?.medal ?? 0) > 0).length, LIBRARY.levels.length), pages: outOf(readPages(pilot).length, PAGES.length) })),
+      h('p', { class: 'so-far' }, t('parPost', { rounds: postSum('done'), stamps: postSum('stamps'), letters: postSum('pages') })),
       h('h3', {}, t('parDays')),
       days.length
         ? h('table', {}, ...days.map((d) => h('tr', {}, h('td', {}, dayName(d.day)), h('td', {}, t('parDay', { min: Math.max(1, Math.round(d.seconds / 60)), n: d.answers, p: d.answers ? Math.round((d.firstTry / d.answers) * 100) : 0 })))))
@@ -433,8 +450,8 @@ export function newPilotScreen(preview: (fur: string) => void, done: (name: stri
 
 // ----------------------------------------------------------------------------------- pause
 
-/** `kept`: the flight can go on later from here. */
-export function pauseScreen(kept: boolean, actions: { resume(): void; restart(): void; settings(): void; home(): void }): HTMLElement {
+/** `kept`: the flight can go on later from here. `words`: what is said about it in the other world. */
+export function pauseScreen(kept: boolean, actions: { resume(): void; restart(): void; settings(): void; home(): void }, words = { resume: t('resume'), kept: t('kept') }): HTMLElement {
   return h(
     'div',
     { class: 'screen center shade' },
@@ -442,24 +459,24 @@ export function pauseScreen(kept: boolean, actions: { resume(): void; restart():
       'div',
       { class: 'panel dialog', style: { width: 'min(24rem, 90vw)' } },
       h('h2', {}, t('pause')),
-      h('button', { class: 'btn gold', 'data-first': true, onclick: actions.resume }, icon('play'), t('resume')),
+      h('button', { class: 'btn gold', 'data-first': true, onclick: actions.resume }, icon('play'), words.resume),
       h('button', { class: 'btn', onclick: actions.restart }, icon('again'), t('restart')),
       h('button', { class: 'btn', onclick: actions.settings }, icon('gear'), t('settings')),
       h('button', { class: 'btn ghost', onclick: actions.home }, icon('home'), t('quit')),
-      kept ? h('p', { class: 'kept' }, t('kept')) : null,
+      kept ? h('p', { class: 'kept' }, words.kept) : null,
     ),
   );
 }
 
-export function restScreen(words: Text, rest: () => void, more: () => void): HTMLElement {
+export function restScreen(words: Text, rest: () => void, more: () => void, who = face('echo'), again = t('restMore')): HTMLElement {
   return h(
     'div',
     { class: 'screen center shade' },
     h(
       'div',
       { class: 'panel dialog' },
-      h('div', { class: 'speech on', style: { position: 'static', maxWidth: 'none' } }, face('echo'), h('div', { class: 'words panel' }, tr(words))),
-      h('div', { class: 'go' }, h('button', { class: 'btn ghost', onclick: more }, t('restMore')), h('button', { class: 'btn gold', 'data-first': true, onclick: rest }, t('restGo'))),
+      h('div', { class: 'speech on', style: { position: 'static', maxWidth: 'none' } }, who, h('div', { class: 'words panel' }, tr(words))),
+      h('div', { class: 'go' }, h('button', { class: 'btn ghost', onclick: more }, again), h('button', { class: 'btn gold', 'data-first': true, onclick: rest }, t('restGo'))),
     ),
   );
 }

@@ -1,0 +1,203 @@
+{
+  "voices": {
+    "zrzka": "Zrzka: a young red squirrel, the fastest on all roofs. Quick, cheeky, self-assured, a friendly rival who can lose with a smile."
+  },
+  "lines": [
+    { "id": "post.letter.1", "who": "krikla", "cs": "Dopis! Máš ho! Honem do brašny!", "en": "A letter! You have it! Quick, into the bag!" },
+    { "id": "post.letter.2", "who": "krikla", "cs": "Další! Kdo ho asi psal? Já to musím vědět!", "en": "Another one! I wonder who wrote it! I have to know!" },
+    { "id": "post.letter.3", "who": "razitko", "cs": "Dopis. Trochu mokrý, ale čitelný.", "en": "A letter. A little wet, but one can read it." },
+    { "id": "post.letter.4", "who": "krikla", "cs": "Ten voní po jahodách! Čichni si!", "en": "This one smells of strawberries! Have a sniff!" },
+    { "id": "post.letter.5", "who": "razitko", "cs": "Výborně. Někdo už na něj určitě čeká.", "en": "Excellent. Somebody is surely waiting for it." },
+    { "id": "post.letter.6", "who": "krikla", "cs": "Hurá! Zase o jeden víc!", "en": "Hurray! One more!" },
+    { "id": "post.letter.7", "who": "razitko", "cs": "Dopis je v brašně. Tak to má být.", "en": "The letter is in the bag. That is how it should be." },
+    { "id": "post.letter.8", "who": "krikla", "cs": "Ten má razítko až z Brna!", "en": "This one has a postmark all the way from Brno!" },
+
+    { "id": "post.all.1", "who": "razitko", "cs": "Všechny dopisy. Do jednoho. Brašna je plná.", "en": "All the letters. Every single one. The bag is full." },
+    { "id": "post.all.2", "who": "krikla", "cs": "Všechny! Máš je všechny! Já se snad rozpláču! Radostí!", "en": "All of them! You have them all! I might cry! With joy!" },
+
+    { "id": "post.stamp.1", "who": "razitko", "cs": "Vzácná známka! Drž ji za okraj. Opatrně.", "en": "A rare stamp! Hold it by the edge. Carefully." },
+    { "id": "post.stamp.2", "who": "krikla", "cs": "Známka! A jak se leskne! Já mám hrozně ráda, když se něco leskne!", "en": "A stamp! And how it shines! I just love shiny things!" },
+    { "id": "post.stamp.3", "who": "razitko", "cs": "Na tuhle známku čekám už jedenáct let.", "en": "I have been waiting for this stamp for eleven years." },
+    { "id": "post.stamp.4", "who": "krikla", "cs": "Takovou jsem ještě neviděla! Nebo viděla? Ne, neviděla!", "en": "I have never seen one like that! Or have I? No, I have not!" },
+    { "id": "post.stamp.5", "who": "razitko", "cs": "Maličký obrázek, veliká vzácnost. Do alba s ní.", "en": "A tiny picture, a great treasure. Into the album with it." },
+
+    { "id": "post.hollow.1", "who": "krikla", "cs": "Tajná dutina! O té nevěděl nikdo! Ani já! A já vím všechno!", "en": "A secret hollow! Nobody knew about it! Not even me! And I know everything!" },
+    { "id": "post.hollow.2", "who": "razitko", "cs": "Tady bydlela pošta ještě dřív, než přišla móda dveří.", "en": "The post lived here even before doors came into fashion." },
+    { "id": "post.hollow.3", "who": "krikla", "cs": "Pst! Mluv potichu! Já taky mluvím potichu! Slyšíš, jak mluvím potichu?", "en": "Shh! Speak softly! I am speaking softly, too! Can you hear how softly I am speaking?" },
+
+    { "id": "post.notice.1", "who": "krikla", "cs": "Pozor! Kouká sem!", "en": "Careful! He is looking this way!" },
+    { "id": "post.notice.2", "who": "krikla", "cs": "Něco zaslechl! Ani muk!", "en": "He has heard something! Not a sound!" },
+    { "id": "post.notice.3", "who": "krikla", "cs": "Stůj! Nebo běž! Hlavně ať tě nevidí!", "en": "Stop! Or run! Just do not let him see you!" },
+    { "id": "post.notice.4", "who": "krikla", "cs": "Otáčí se! Rychle se schovej!", "en": "He is turning round! Quick, hide!" },
+    { "id": "post.notice.5", "who": "krikla", "cs": "Ticho! Dělej, že jsi kámen!", "en": "Quiet! Pretend to be a stone!" },
+
+    { "id": "post.seen.1", "who": "krikla", "cs": "Vidí tě! Utíkej!", "en": "He can see you! Run!" },
+    { "id": "post.seen.2", "who": "krikla", "cs": "Běží za tebou! Nahoru, tam za tebou nemůže!", "en": "He is after you! Go up, he cannot follow you there!" },
+    { "id": "post.seen.3", "who": "krikla", "cs": "Má síť! Hoď po něm šišku!", "en": "He has a net! Throw a cone at him!" },
+    { "id": "post.seen.4", "who": "krikla", "cs": "Rychle! Klikatě! Klikaté cíle se špatně chytají!", "en": "Quick! Zigzag! Zigzags are hard to catch!" },
+    { "id": "post.seen.5", "who": "krikla", "cs": "Už jde! Šplhej! Lovci šplhat neumějí!", "en": "Here he comes! Climb! Hunters cannot climb!" },
+    { "id": "post.seen.6", "who": "krikla", "cs": "Pryč odsud! Já ho zdržím! Haló, pane lovče!", "en": "Get away from here! I will hold him up! Hello, Mr Hunter!" },
+
+    { "id": "post.dog.1", "who": "krikla", "cs": "Buřt tě cítí! Hoď mu šišku!", "en": "Buřt can smell you! Throw him a cone!" },
+    { "id": "post.dog.2", "who": "krikla", "cs": "Pes! Honem nahoru! Psi šplhat neumějí!", "en": "The dog! Quick, go up! Dogs cannot climb!" },
+    { "id": "post.dog.3", "who": "krikla", "cs": "Buřt si chce hrát! Jenže zrovna v práci!", "en": "Buřt wants to play! But right in the middle of work!" },
+    { "id": "post.dog.4", "who": "krikla", "cs": "Slyšíš to funění? To není vítr! To je Buřt!", "en": "Do you hear that panting? That is not the wind! That is Buřt!" },
+
+    { "id": "post.caught.nimrod.1", "who": "nimrod", "cs": "Chá! Největší lovec světa! A teď se otočím a… jejda!", "en": "Ha! The greatest hunter in the world! And now I turn around and… whoops!" },
+    { "id": "post.caught.nimrod.2", "who": "nimrod", "cs": "Mám ji! Mám ji! Počkat… kdo mi svázal boty k sobě?", "en": "I have her! I have her! Wait… who has tied my boots together?" },
+    { "id": "post.caught.nimrod.3", "who": "nimrod", "cs": "Konečně! Ozdoba mé sbírky! A kdo sem dal ten kámen? Au!", "en": "At last! The pride of my collection! And who put that stone here? Ouch!" },
+    { "id": "post.caught.nimrod.4", "who": "nimrod", "cs": "Vítězství! Jeden krok vpřed, druhý krok… a bum.", "en": "Victory! One step forward, another step… and bump." },
+    { "id": "post.caught.nimrod.5", "who": "nimrod", "cs": "Mně nikdo neunikne! Kromě klobouku. Můj klobouk!", "en": "Nobody gets away from me! Except my hat. My hat!" },
+
+    { "id": "post.caught.pytlik.1", "who": "pytlik", "cs": "Promiňte! Já nechtěl! Pan Nimrod říkal, že musím.", "en": "Sorry! I did not mean to! Mr Nimrod said I had to." },
+    { "id": "post.caught.pytlik.2", "who": "pytlik", "cs": "Jé, já se trefil? To se mi ještě nestalo. Pardon.", "en": "Oh, did I hit? That has never happened to me before. Pardon me." },
+    { "id": "post.caught.pytlik.3", "who": "pytlik", "cs": "Nebojte se. Já ten uzel vždycky zavážu špatně.", "en": "Do not be afraid. I always tie that knot the wrong way." },
+    { "id": "post.caught.pytlik.4", "who": "pytlik", "cs": "Ta síť hrozně kouše, viďte? Já ji mám doma místo deky.", "en": "That net is terribly scratchy, isn’t it? At home I use it as a blanket." },
+
+    { "id": "post.caught.burt.1", "who": "krikla", "cs": "Fuj! Olizuje tě! Od čumáku až k ocasu!", "en": "Yuck! He is licking you! From nose to tail!" },
+    { "id": "post.caught.burt.2", "who": "krikla", "cs": "On tě má rád! Trochu moc rád!", "en": "He likes you! He likes you a bit too much!" },
+    { "id": "post.caught.burt.3", "who": "krikla", "cs": "Vrť sebou! Ten jazyk nemá konce!", "en": "Wriggle! There is no end to that tongue!" },
+
+    { "id": "post.caught.trap.1", "who": "krikla", "cs": "Past! Vrť sebou! Já držím palce! Teda drápky!", "en": "A trap! Wriggle! I am crossing my fingers! I mean, my claws!" },
+    { "id": "post.caught.trap.2", "who": "razitko", "cs": "Klid. Každá síť má díru. Hledej ji.", "en": "Keep calm. Every net has a hole. Look for it." },
+    { "id": "post.caught.trap.3", "who": "krikla", "cs": "Cvak! Ajaj! Ven! Ven! Vrť sebou!", "en": "Click! Oh dear! Out! Out! Wriggle!" },
+    { "id": "post.caught.trap.4", "who": "razitko", "cs": "Ten uzel vázali lovci ve spěchu. Povolí.", "en": "The hunters tied that knot in a hurry. It will give way." },
+
+    { "id": "post.free.1", "who": "krikla", "cs": "A je venku! Kluzká jako úhoř!", "en": "And she is out! Slippery as an eel!" },
+    { "id": "post.free.2", "who": "krikla", "cs": "Venku! A teď rychle pryč odsud!", "en": "Out! And now quickly away from here!" },
+    { "id": "post.free.3", "who": "razitko", "cs": "Nic se nestalo. Brašna drží a dopisy taky.", "en": "No harm done. The bag is holding, and so are the letters." },
+    { "id": "post.free.4", "who": "krikla", "cs": "Hurá! Sítě jsou k ničemu! Říkám to pořád!", "en": "Hurray! Nets are useless! I always say so!" },
+    { "id": "post.free.5", "who": "razitko", "cs": "Pár oříšků je pryč. Dopisy máme. To je hlavní.", "en": "A few nuts are gone. We still have the letters. That is what matters." },
+
+    { "id": "post.hit.jay.1", "who": "krikla", "cs": "Rovnou do klobouku!", "en": "Right in the hat!" },
+    { "id": "post.hit.jay.2", "who": "krikla", "cs": "Trefa! Teď nic nevidí! Běž, běž!", "en": "Good shot! Now he cannot see a thing! Go, go!" },
+    { "id": "post.hit.jay.3", "who": "krikla", "cs": "Bum! A klobouk má až na bradě!", "en": "Bang! And his hat is down to his chin!" },
+    { "id": "post.hit.nimrod.1", "who": "nimrod", "cs": "Kdo zhasl? Pytlíku, kdo zhasl?", "en": "Who turned off the light? Pytlík, who turned off the light?" },
+    { "id": "post.hit.nimrod.2", "who": "nimrod", "cs": "To bylo zákeřné! To byla… šiška?", "en": "That was sneaky! That was… a cone?" },
+    { "id": "post.hit.nimrod.3", "who": "nimrod", "cs": "Au! Lovce nikdo neloví! To se nesmí!", "en": "Ouch! Nobody hunts a hunter! That is not allowed!" },
+    { "id": "post.hit.pytlik.1", "who": "pytlik", "cs": "Jé, hvězdičky! Tolik hvězdiček!", "en": "Oh, little stars! So many little stars!" },
+    { "id": "post.hit.pytlik.2", "who": "pytlik", "cs": "Šiška! Tu si schovám na památku.", "en": "A cone! I will keep it as a souvenir." },
+
+    { "id": "post.fetch.1", "who": "krikla", "cs": "Aport! Hodný pejsek! Běž, běž, běž!", "en": "Fetch! Good doggy! Go, go, go!" },
+    { "id": "post.fetch.2", "who": "krikla", "cs": "Buřt má šišku a je šťastný! Tak rychle pryč!", "en": "Buřt has a cone, and he is happy! So quickly, away!" },
+    { "id": "post.fetch.3", "who": "krikla", "cs": "Šiška! Jeho nejoblíbenější věc na světě! Hned po jitrnici!", "en": "A cone! His favourite thing in the world! Right after sausages!" },
+
+    { "id": "post.unseen.1", "who": "krikla", "cs": "Ani si tě nevšiml! Jako peříčko!", "en": "He did not even notice you! Like a feather!" },
+    { "id": "post.unseen.2", "who": "razitko", "cs": "Lovci koukají všude, jen ne tam, kde mají.", "en": "Hunters look everywhere except where they should." },
+    { "id": "post.unseen.3", "who": "krikla", "cs": "Prošla mu přímo za zády! Já to viděla!", "en": "She walked right behind his back! I saw it!" },
+    { "id": "post.unseen.4", "who": "razitko", "cs": "Tomu se říká tichá pošta.", "en": "Now that is what I call silent mail." },
+    { "id": "post.unseen.5", "who": "krikla", "cs": "Nic neslyšel! A já málem nedýchala!", "en": "He heard nothing! And I hardly dared to breathe!" },
+
+    { "id": "post.fall.1", "who": "krikla", "cs": "Hopla! Nevadí! Zkusíme to znovu!", "en": "Whoops! Never mind! We will try again!" },
+    { "id": "post.fall.2", "who": "razitko", "cs": "Nic se neděje. Dopisy jsou v suchu.", "en": "No harm done. The letters are dry." },
+    { "id": "post.fall.3", "who": "krikla", "cs": "Ještě jednou! Drž skok o kousek déle!", "en": "Once more! Hold the jump a little longer!" },
+    { "id": "post.fall.4", "who": "razitko", "cs": "I poštmistr občas spadne ze židle.", "en": "Even a postmaster falls off his chair now and then." },
+    { "id": "post.fall.5", "who": "krikla", "cs": "To byl jen průzkum! Viď?", "en": "That was only scouting! Right?" },
+
+    { "id": "post.bump.1", "who": "krikla", "cs": "Au! To bolelo i mě!", "en": "Ouch! Even I felt that!" },
+    { "id": "post.bump.2", "who": "razitko", "cs": "Čepice drží? Tak jdeme dál.", "en": "Is your cap still on? Then on we go." },
+    { "id": "post.bump.3", "who": "krikla", "cs": "Kdo to sem dal?", "en": "Who put that there?" },
+    { "id": "post.bump.4", "who": "razitko", "cs": "Pár oříšků je pryč, hlava zůstala. Dobrý obchod.", "en": "A few nuts are gone, but your head is still on. A good deal." },
+    { "id": "post.bump.5", "who": "krikla", "cs": "Pozor! Teda… pozdě!", "en": "Look out! I mean… too late!" },
+
+    { "id": "post.way.1", "who": "krikla", "cs": "Tudy! Leť za mnou! Teda běž!", "en": "This way! Fly after me! I mean, run!" },
+    { "id": "post.way.2", "who": "krikla", "cs": "Já vím kudy! Koukej, kam mávám křídlem!", "en": "I know the way! Look where my wing is pointing!" },
+    { "id": "post.way.3", "who": "krikla", "cs": "Tam! Vidíš? Támhle! Já ti to ukážu!", "en": "There! See? Over there! I will show you!" },
+    { "id": "post.way.4", "who": "krikla", "cs": "Cesta vede tudy! Seshora je to krásně vidět!", "en": "This is the way! You can see it so well from up here!" },
+
+    { "id": "post.carry.1", "who": "krikla", "cs": "Drž se! Kousek tě vezmu! Uf, ta brašna je těžká!", "en": "Hold on! I will take you a little way! Phew, that bag is heavy!" },
+    { "id": "post.carry.2", "who": "krikla", "cs": "Nejde to? Nevadí! Poletíme!", "en": "It does not work? Never mind! We will fly!" },
+    { "id": "post.carry.3", "who": "krikla", "cs": "Letecká pošta! Doopravdy letecká!", "en": "Air mail! Real air mail!" },
+
+    { "id": "post.right.1", "who": "razitko", "cs": "Správně. Doručeno.", "en": "Right. Delivered." },
+    { "id": "post.right.2", "who": "razitko", "cs": "Přesně tak. Razítko a hotovo.", "en": "Exactly. A stamp, and done." },
+    { "id": "post.right.3", "who": "krikla", "cs": "Ano! Ano! Já to věděla! Teda nevěděla, ale ty ano!", "en": "Yes! Yes! I knew it! Well, I did not, but you did!" },
+    { "id": "post.right.4", "who": "razitko", "cs": "Výborně. Takhle se dělá pošta.", "en": "Excellent. That is how mail is done." },
+    { "id": "post.right.5", "who": "krikla", "cs": "Šup! A dopis je tam, kde má být!", "en": "Whoosh! And the letter is where it should be!" },
+    { "id": "post.right.6", "who": "razitko", "cs": "Bez jediné chybičky. To si zapíšu.", "en": "Not one little mistake. I will write that down." },
+    { "id": "post.right.7", "who": "krikla", "cs": "Ty máš ale chytrou hlavu!", "en": "What a clever head you have!" },
+    { "id": "post.right.8", "who": "razitko", "cs": "Líp bych to nevymyslel ani já. A já jsem poštmistr.", "en": "I could not have done it better myself. And I am the postmaster." },
+
+    { "id": "post.wrong.1", "who": "razitko", "cs": "Zpět odesílateli. Zkusíme to ještě jednou.", "en": "Return to sender. We will try once more." },
+    { "id": "post.wrong.2", "who": "razitko", "cs": "Nevadí. I pošta se občas splete.", "en": "Never mind. Even the post makes mistakes now and then." },
+    { "id": "post.wrong.3", "who": "razitko", "cs": "Skoro. Přečti si to ještě jednou, v klidu.", "en": "Nearly. Read it once more, calmly." },
+    { "id": "post.wrong.4", "who": "krikla", "cs": "Ouha! Tohle ne! Ale něco jiného určitě ano!", "en": "Oops! Not this one! But another one, surely!" },
+    { "id": "post.wrong.5", "who": "razitko", "cs": "Nikam nespěcháme. Koukni na nápovědu.", "en": "There is no hurry. Have a look at the hint." },
+    { "id": "post.wrong.6", "who": "krikla", "cs": "Nevadí! Mně se to stává pořád!", "en": "Never mind! It happens to me all the time!" },
+    { "id": "post.wrong.7", "who": "razitko", "cs": "Tohle nebylo ono. Příště bude.", "en": "That was not it. Next time it will be." },
+
+    { "id": "post.show.1", "who": "razitko", "cs": "Podívej se, jak se na to jde. Spolu to zvládneme.", "en": "Look, this is how it is done. We can do it together." },
+    { "id": "post.show.2", "who": "razitko", "cs": "Tady je celý postup. Přečti si ho a zkus to znovu.", "en": "Here is the whole way. Read it, and then try again." },
+
+    { "id": "post.streak.3", "who": "razitko", "cs": "Tři zásilky bez jediné chyby.", "en": "Three items without a single mistake." },
+    { "id": "post.streak.5", "who": "krikla", "cs": "Pět v řadě! Pět! Víc prstů ani nemám!", "en": "Five in a row! Five! I do not even have more toes!" },
+    { "id": "post.streak.8", "who": "razitko", "cs": "Osm v řadě. Vyndám slavnostní razítko.", "en": "Eight in a row. I will take out the stamp for special days." },
+
+    { "id": "post.express.1", "who": "krikla", "cs": "Expres! Uhněte! Pošta letí!", "en": "Express! Make way! The mail is coming!" },
+    { "id": "post.express.2", "who": "krikla", "cs": "Rychleji než vítr! Počkej na mě!", "en": "Faster than the wind! Wait for me!" },
+    { "id": "post.express.3", "who": "razitko", "cs": "Expresní zásilka. Příplatek sedm korun.", "en": "An express item. Seven crowns extra." },
+    { "id": "post.express.4", "who": "krikla", "cs": "Teď tě nechytí nikdo! Nikdo na světě!", "en": "Nobody can catch you now! Nobody in the world!" },
+    { "id": "post.express.5", "who": "krikla", "cs": "Jedeme! Jedeme! Jedeme!", "en": "Here we go! Here we go! Here we go!" },
+
+    { "id": "post.race.start.1", "who": "zrzka", "cs": "Kdo bude první, vyhrává! Tři, dva, jedna… já už běžím!", "en": "Whoever is first wins! Three, two, one… I am off!" },
+    { "id": "post.race.start.2", "who": "krikla", "cs": "Závod! Držím palce oběma! Ale tobě víc!", "en": "A race! I am crossing my fingers for both of you! But more for you!" },
+    { "id": "post.race.start.3", "who": "zrzka", "cs": "Sejdeme se v cíli. Já tam budu dřív.", "en": "See you at the finish. I will be there first." },
+    { "id": "post.race.won.1", "who": "zrzka", "cs": "Cože? Ty jsi v cíli dřív? To chce odvetu!", "en": "What? You are at the finish before me? I want a rematch!" },
+    { "id": "post.race.won.2", "who": "krikla", "cs": "Vítězství! Vítězství! Slyšíš ten potlesk? To tleskám já!", "en": "Victory! Victory! Do you hear that applause? That is me clapping!" },
+    { "id": "post.race.won.3", "who": "zrzka", "cs": "No dobře. Byl to hezký běh. Fakt hezký.", "en": "All right. That was a nice run. Really nice." },
+    { "id": "post.race.lost.1", "who": "zrzka", "cs": "První! Ale bylo to jen o fous!", "en": "First! But only by a whisker!" },
+    { "id": "post.race.lost.2", "who": "razitko", "cs": "Druhé místo je taky na stupních vítězů. A pošta dorazila včas.", "en": "Second place is on the podium, too. And the mail has arrived on time." },
+    { "id": "post.race.lost.3", "who": "zrzka", "cs": "Dobrý běh! Někdy si to dáme znovu!", "en": "Good run! Let us do it again some time!" },
+
+    { "id": "post.chase.1", "who": "krikla", "cs": "Něco je za tebou! Neohlížej se! Běž!", "en": "Something is behind you! Do not look back! Run!" },
+    { "id": "post.chase.2", "who": "krikla", "cs": "Utíkej! Já letím napřed! Ne ze strachu! No dobře, ze strachu!", "en": "Run! I will fly ahead! Not because I am scared! All right, because I am scared!" },
+    { "id": "post.chase.3", "who": "krikla", "cs": "Rychle! Pořád dopředu! Nezastavuj!", "en": "Quick! Keep going! Do not stop!" },
+    { "id": "post.chase.4", "who": "krikla", "cs": "Přidej! Slyším to až sem!", "en": "Faster! I can hear it from here!" },
+
+    { "id": "post.escape.1", "who": "krikla", "cs": "A jsme pryč! Uf! Uf! Uf!", "en": "We got away! Phew! Phew! Phew!" },
+    { "id": "post.escape.2", "who": "razitko", "cs": "Doručeno v běhu. I to se počítá.", "en": "Delivered on the run. That counts, too." },
+    { "id": "post.escape.3", "who": "krikla", "cs": "Už to za námi není! Můžeme se ohlédnout! Tak ohlédni se ty!", "en": "It is not behind us any more! We can look back! All right, you look back!" },
+    { "id": "post.escape.4", "who": "razitko", "cs": "Klid. Nadechni se. Pošta je někdy sport.", "en": "Calm. Take a breath. Sometimes the post is a sport." },
+
+    { "id": "post.owl.1", "who": "krikla", "cs": "Stín! To je sova! Uteč z něj!", "en": "A shadow! It is the owl! Get out of it!" },
+    { "id": "post.owl.2", "who": "krikla", "cs": "Sova! Uhni do strany! Nebo se někam schovej!", "en": "The owl! Get to the side! Or hide somewhere!" },
+    { "id": "post.owl.3", "who": "krikla", "cs": "Nad námi letí sova! Nestůj v jejím stínu!", "en": "An owl is flying above us! Do not stand in her shadow!" },
+
+    { "id": "post.freed.1", "who": "krikla", "cs": "Klec je otevřená! Svoboda! Svoboda!", "en": "The cage is open! Freedom! Freedom!" },
+    { "id": "post.freed.2", "who": "krikla", "cs": "Volno! A honem domů, než nás uvidí!", "en": "Free! And off home, before they see us!" },
+    { "id": "post.freed.3", "who": "razitko", "cs": "Nikdo nepatří do klece. Dobrá práce.", "en": "Nobody belongs in a cage. Well done." },
+
+    { "id": "post.idle.1", "who": "krikla", "cs": "Haló! Nespíš?", "en": "Hello! You are not asleep, are you?" },
+    { "id": "post.idle.2", "who": "krikla", "cs": "Na co koukáš? Ukaž! Já chci taky!", "en": "What are you looking at? Show me! I want to see, too!" },
+    { "id": "post.idle.3", "who": "razitko", "cs": "Přestávka k práci patří. Jen aby dopisy nevystydly.", "en": "A break is part of the job. As long as the letters do not get cold." },
+    { "id": "post.idle.4", "who": "krikla", "cs": "Mám ti zazpívat? Ne? Zpívám moc hezky!", "en": "Shall I sing for you? No? I sing very well!" },
+    { "id": "post.idle.5", "who": "razitko", "cs": "Nikam nespěcháme. Aspoň si dopiju čaj.", "en": "There is no hurry. At least I can finish my tea." },
+
+    { "id": "post.nimrod.1", "who": "nimrod", "cs": "Klobouk v pořádku. Péro v pořádku. Lovec v pořádku.", "en": "Hat in order. Feather in order. Hunter in order." },
+    { "id": "post.nimrod.2", "who": "nimrod", "cs": "Slyším každý šustot. I ten svůj.", "en": "I hear every rustle. Even my own." },
+    { "id": "post.nimrod.3", "who": "nimrod", "cs": "Kdepak se schovává? Já na jejím místě bych byl… támhle!", "en": "Where is she hiding? In her place, I would be… over there!" },
+    { "id": "post.nimrod.4", "who": "nimrod", "cs": "Levá, pravá, levá… Která je teď?", "en": "Left, right, left… Which one is it now?" },
+    { "id": "post.nimrod.5", "who": "nimrod", "cs": "Nejlepší lovec světa se nikdy neztratí. Kde to jsem?", "en": "The best hunter in the world never gets lost. Where am I?" },
+    { "id": "post.nimrod.6", "who": "nimrod", "cs": "Moje sbírka má všechno. Kromě toho, co nemá.", "en": "My collection has everything. Except what it has not." },
+
+    { "id": "post.pytlik.1", "who": "pytlik", "cs": "Pan Nimrod loví a já nosím. To je spravedlivé. Asi.", "en": "Mr Nimrod hunts, and I carry. That is fair. I suppose." },
+    { "id": "post.pytlik.2", "who": "pytlik", "cs": "Teď by bodl buřt. Myslím ten k jídlu.", "en": "I could do with a sausage now. The kind one eats, I mean." },
+    { "id": "post.pytlik.3", "who": "pytlik", "cs": "Jednou jsem viděl motýla. To bylo hezké.", "en": "Once I saw a butterfly. That was nice." },
+    { "id": "post.pytlik.4", "who": "pytlik", "cs": "Něco tu šustí. To budu asi já.", "en": "Something is rustling here. That must be me." },
+    { "id": "post.pytlik.5", "who": "pytlik", "cs": "Já se nebojím. Jen se dívám, jestli je se čeho bát.", "en": "I am not afraid. I am only looking whether there is anything to be afraid of." },
+    { "id": "post.pytlik.6", "who": "pytlik", "cs": "Mám ten uzel zavázat, nebo rozvázat? Aha. Zavázat.", "en": "Should I tie that knot, or untie it? Oh. Tie it." },
+
+    { "id": "post.resume.1", "who": "razitko", "cs": "Vítej zpátky. Dopisy čekají přesně tam, kde zůstaly.", "en": "Welcome back. The letters are waiting exactly where they were left." },
+
+    { "id": "post.daily.gold", "who": "krikla", "cs": "Zlatý den! Třikrát tolik oříšků! Uneseš to?", "en": "A golden day! Three times as many nuts! Can you carry them?" },
+    { "id": "post.daily.wind", "who": "razitko", "cs": "Dnes fouká. Drž si čepici a s větrem se nehádej.", "en": "It is windy today. Hold on to your cap, and do not argue with the wind." },
+    { "id": "post.daily.night", "who": "razitko", "cs": "Noční směna. Lucerna svítí, dopisy taky.", "en": "Night shift. The lantern is shining, and so are the letters." },
+    { "id": "post.daily.hurry", "who": "krikla", "cs": "Dneska všichni spěchají! Já taky spěchám! Jen nevím kam!", "en": "Everybody is in a hurry today! I am in a hurry, too! I just do not know where to!" },
+    { "id": "post.daily.patrol", "who": "krikla", "cs": "Lovci mají pohotovost! Chodí rychleji a vidí dál!", "en": "The hunters are on alert! They walk faster and see farther!" },
+    { "id": "post.daily.mirror", "who": "razitko", "cs": "Den naruby. Vlevo je vpravo. Dnes jsem si oblékl vestu pozpátku.", "en": "An inside-out day. Left is right. I put my waistcoat on back to front this morning." },
+
+    { "id": "post.mode.express", "who": "razitko", "cs": "Expresní pošta. Všechno je rychlejší. I lovci.", "en": "Express mail. Everything is faster. The hunters, too." },
+    { "id": "post.mode.night", "who": "razitko", "cs": "Noční pošta. Lucerna ti ukáže jen pár kroků. To stačí.", "en": "Night mail. The lantern will show you only a few steps. That is enough." },
+    { "id": "post.mode.mirror", "who": "krikla", "cs": "Zrcadlo! Co bylo vlevo, je vpravo! Kde mám levé křídlo?", "en": "Mirror! What was on the left is on the right! Where is my left wing?" }
+  ]
+}

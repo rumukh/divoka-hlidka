@@ -55,7 +55,7 @@ export interface ResultHooks extends CardHooks {
 }
 
 /** Things that happen one after another, each some milliseconds after the one before, as long as they can be seen. */
-class Sequence {
+export class Sequence {
   private readonly steps: { wait: number; run: () => void }[] = [];
   private timer = 0;
 

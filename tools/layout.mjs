@@ -92,7 +92,7 @@ for (const [width, height] of sizes) {
               c.wrong = 0;
               c.solved = false;
               c.lastWrong = -1;
-              hud.openTask(c);
+              hud.board.openTask(c);
               const check = (state) => {
                 states++;
                 const note = (what, by) => {
@@ -123,17 +123,17 @@ for (const [width, height] of sizes) {
               };
               check('task');
               task.hints.forEach((_, i) => {
-                hud.showHint(i);
+                hud.board.showHint(i);
                 check(`hint ${i + 1}`);
               });
               c.lastWrong = 0;
-              hud.showSolution();
+              hud.board.showSolution();
               check('solution');
             }
           }
         }
       }
-      hud.closeTask();
+      hud.board.closeTask();
       return { states, problems: [...problems].map(([key, p]) => `${key} | ${p.n}x, worst ${p.worst}px, ${p.example}`) };
     },
     { count: seeds },
@@ -152,9 +152,9 @@ if (shots) {
         const { flight, hud } = game.run;
         const c = flight.challenge;
         c.task = GENERATORS[s](t, m, new Random('shot'));
-        hud.openTask(c);
+        hud.board.openTask(c);
         c.lastWrong = 0;
-        hud.showSolution();
+        hud.board.showSolution();
       },
       [skill, tier, mechanic],
     );

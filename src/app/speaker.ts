@@ -5,6 +5,7 @@ import storm from '../../content/voice-lines-storm.json';
 import town from '../../content/voice-lines-town.json';
 import lines from '../../content/voice-lines.json';
 import type { Sound } from '../audio/sound';
+import { patiently } from '../core/patience';
 import type { Text } from '../learn/types';
 
 interface Line {
@@ -16,6 +17,19 @@ interface Line {
 
 /** Lines of the whole game, and those of the chapters and the library. */
 export const LINES = new Map<string, Line>([lines, cave, pond, town, storm, library].flatMap((file) => file.lines as Line[]).map((l) => [l.id, l]));
+
+/** Files with the lines of world 2: those that are heard everywhere, its story, and one for each round. Whatever lies in the folder is found. */
+const POST_LINES = import.meta.glob<{ lines: Line[] }>(['../../content/voice-lines-*.json', '!../../content/voice-lines-{cave,library,pond,storm,town}.json'], { import: 'default' });
+let posted: Promise<void> | null = null;
+
+/** Learns the lines of world 2. A file that cannot be had is no reason to stay at home: then nobody says anything. */
+export function learnPostLines(): Promise<void> {
+  posted ??= (async () => {
+    const files = await Promise.all(Object.values(POST_LINES).map((load) => patiently(load).catch(() => null)));
+    for (const file of files) for (const line of file?.lines ?? []) LINES.set(line.id, line);
+  })();
+  return posted;
+}
 
 /** So many seconds a lesson, a page or the results wait for whoever is still speaking. A voice that has got stuck must not stop the game. */
 export const PATIENCE = 12;

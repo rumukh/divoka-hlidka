@@ -10,7 +10,7 @@ import type { Patrol } from '../game/patrol';
 import { measure } from '../game/progress';
 import { chapterOf, type FlightEvent, type FlightInput, type HeroId, inLibrary, type LevelId, PLACES } from '../game/types';
 import { emptyLearnState, Learner, SKILL_INFO, SKILLS, subjectOf, toSpeech } from '../learn';
-import type { LearnEvent, SkillId, SubjectId, Task, Text } from '../learn/types';
+import type { Lang, LearnEvent, SkillId, SubjectId, Task, Text } from '../learn/types';
 import { bookFlight, bookPatrol, hasCzech, learn, levelOpen, lookOf, moonlight, newPilot, type News, patrolOpen, perksOf, type Pilot, SaveStore, settle, today } from '../save/save';
 import { albumScreen } from '../ui/album';
 import { bookScreen } from '../ui/book';
@@ -37,6 +37,8 @@ import { cardLevel, cardName, recalledGear, rememberGear } from './card';
 import { type Action, type Device, Input } from './input';
 import { addNews, breakOff, cards, type Corner, corners, goodsKey, isNew, looked, modeOpen, newGoods, nextFlight, noNews, onward, patrolFor, type Standing, standing, starsLooked, waiting } from './journey';
 import { firstGear, type Gear, GEARS, Pace } from './pace';
+import type { PostOffice } from './post-office';
+import type { PostWorld } from './post-world';
 import { Soundtrack } from './soundtrack';
 import { LINES, PATIENCE, Speaker } from './speaker';
 
@@ -80,10 +82,12 @@ export class Game {
   readonly sound = new Sound();
   readonly input: Input;
   readonly saves = new SaveStore();
-  private readonly speaker = new Speaker(this.sound);
-  private readonly ui: HTMLElement;
+  readonly speaker = new Speaker(this.sound);
+  readonly ui: HTMLElement;
   private home: Home | null = null;
   private run: Run | null = null;
+  /** World 2, while the player is there. It is loaded only then. */
+  private post: PostWorld | null = null;
   private screen: HTMLElement | null = null;
   private back: (() => void) | null = null;
   private paused = false;
@@ -96,7 +100,7 @@ export class Game {
   /** From this moment on a page covers the whole picture, and nothing behind it has to be drawn. */
   private covered = Infinity;
   /** Another tab has saved, and this one does not show it yet. */
-  private stale = false;
+  stale = false;
   private busy = false;
   /** Won, but not told yet: by a flight that was left early, or by an old save. */
   private untold = noNews();
@@ -120,20 +124,23 @@ export class Game {
     this.input.onDevice = (device) => {
       root.dataset.device = device;
       this.run?.hud.keys(device);
+      this.post?.run?.hud.keys(device);
     };
-    this.speaker.onLine = (who, text, seconds) => this.run?.hud.say(who, text, seconds);
+    this.speaker.onLine = (who, text, seconds) => (this.run?.hud ?? this.post?.run?.hud.board)?.say(who, text, seconds);
     addEventListener('resize', () => {
       this.stage.resize(innerWidth, innerHeight);
       if (innerWidth > innerHeight * 0.95) return;
       // The page asks to turn the screen; meanwhile nothing is missed.
-      root.querySelector('.upright')?.replaceWith(uprightNote());
+      root.querySelector('.upright')?.replaceWith(uprightNote(this.post?.upright));
       if (this.run && !this.run.flight.finished) this.pause();
+      this.post?.hold();
     });
     addEventListener('pointerdown', () => this.sound.unlock(), true);
     addEventListener('keydown', () => this.sound.unlock(), true);
     addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (this.run && !this.paused && !this.run.flight.finished) this.pause();
+        this.post?.hold();
         this.sound.suspend(true);
       } else {
         this.sound.suspend(false);
@@ -154,7 +161,7 @@ export class Game {
     this.applyVolumes();
   }
 
-  private get pilot(): Pilot {
+  get pilot(): Pilot {
     const p = this.saves.pilot;
     if (!p) throw new Error('No pilot');
     return p;
@@ -181,7 +188,7 @@ export class Game {
   }
 
   /** Before a new scene is built. */
-  private equip(): void {
+  equip(): void {
     const { chosen } = this;
     if (chosen) {
       this.stage.setQuality(chosen);
@@ -209,11 +216,9 @@ export class Game {
       share = Math.max(share, value * 0.94);
       if (bar) bar.style.width = `${share * 100}%`;
     };
-    const { assets } = this.stage;
-    await Promise.all([this.stage.loadCore(), assets.group('trees'), assets.group('town'), this.fonts()]);
-    this.home = this.settleIn();
-    await this.compile(this.home.scene);
-    this.home.render();
+    const world = this.saves.pilot?.world ?? 1;
+    const [settle] = await Promise.all([this.pack(world), this.stage.loadCore(), this.fonts()]);
+    await settle();
     if (bar) bar.style.width = '100%';
     this.stage.assets.onProgress = null;
     this.last = performance.now();
@@ -221,8 +226,7 @@ export class Game {
     void this.sound.preload();
     // Browsers look for their voices only when somebody asks. By the first task they have to be there.
     Sound.readingVoice(lang(), true);
-    this.sound.playMusic('title');
-    void this.sound.loop('amb_night', 1.5);
+    this.homeMusic();
     loading.classList.add('gone');
     setTimeout(() => loading.remove(), 800);
     if (this.saves.data.pilots.length === 0) this.openNewPilot(true);
@@ -231,6 +235,83 @@ export class Game {
       this.openTitle(true);
     }
     this.lookAhead();
+  }
+
+  /** Loads what the scene behind the menus of a world is made of. What comes back puts it on the stage. */
+  private async pack(world: 1 | 2): Promise<() => Promise<void>> {
+    const { assets } = this.stage;
+    if (world === 2) {
+      const { PostWorld } = await import('./post-world');
+      await PostWorld.load(assets);
+      return async () => {
+        const post = new PostWorld(this);
+        this.post = post;
+        if (!post.home) return;
+        await this.compile(post.home.scene);
+        post.home.render();
+      };
+    }
+    await Promise.all([assets.group('trees'), assets.group('town')]);
+    return async () => {
+      this.home = this.settleIn();
+      await this.compile(this.home.scene);
+      this.home.render();
+    };
+  }
+
+  /** To the title of a world, which is remembered for the next time. */
+  toWorld(world: 1 | 2): void {
+    const { pilot } = this;
+    pilot.world = world;
+    this.saves.save();
+    void this.travel(world, this.toTitle);
+  }
+
+  /** Puts the scene of a world behind the menus and takes the other one away. */
+  private async travel(world: 1 | 2, then: () => void): Promise<void> {
+    if (this.busy) return;
+    if (world === (this.post ? 2 : 1)) {
+      then();
+      return;
+    }
+    this.busy = true;
+    const bar = h('i');
+    const cover = h('div', { class: 'screen loading' }, h('h2', { style: { fontSize: '3.2rem', color: 'var(--gold)' } }, t(world === 2 ? 'worldPost' : 'world')), h('div', { class: 'bar' }, bar));
+    this.open(null);
+    this.ui.append(cover);
+    this.speaker.stop();
+    this.sound.stopLoops();
+    this.sound.playMusic(null, 0.8);
+    this.stage.assets.onProgress = (value) => (bar.style.width = `${value * 90}%`);
+    try {
+      const settle = await this.pack(world);
+      this.home?.dispose();
+      this.home = null;
+      this.post?.dispose();
+      this.post = null;
+      this.equip();
+      await settle();
+    } catch (error) {
+      console.error(error);
+      bar.parentElement?.replaceWith(loadAgain());
+      this.open(cover);
+      return;
+    }
+    this.stage.assets.onProgress = null;
+    this.busy = false;
+    cover.classList.add('gone');
+    setTimeout(() => cover.remove(), 750);
+    this.homeMusic();
+    then();
+  }
+
+  private homeMusic(): void {
+    if (this.post) {
+      this.post.music();
+      return;
+    }
+    this.sound.playMusic('title');
+    void this.sound.loop('amb_night', 1.5);
   }
 
   /** The scene behind the menus, with the bat that flies now. */
@@ -244,6 +325,7 @@ export class Game {
 
   /** Only what will be seen next is loaded ahead: the story, the faces, the landscape of the present chapter. */
   private lookAhead(): void {
+    if (this.post) return;
     const { pilot } = this.saves;
     const next = pilot && measure(pilot, 'levels') > 0 ? (nextFlight(pilot) ?? 'storm') : null;
     const chapter = PLACES.find((c) => next && c.levels.includes(next));
@@ -260,7 +342,7 @@ export class Game {
   }
 
   /** Compiles all shaders of a scene before it is shown. */
-  private async compile(scene: THREE.Scene): Promise<void> {
+  async compile(scene: THREE.Scene): Promise<void> {
     const { renderer, camera } = this.stage;
     try {
       await Promise.all([renderer.compileAsync(scene, camera), this.stage.quality.shadows ? this.stage.shadow.warm(renderer) : null]);
@@ -281,7 +363,12 @@ export class Game {
       this.pace.rest();
       return;
     }
-    const { run } = this;
+    const { run, post } = this;
+    if (post) {
+      if (post.frame(dt, now)) this.watchSpeed(gap);
+      else this.pace.rest();
+      return;
+    }
     if (run) {
       if (!this.paused) {
         this.stage.tick(dt);
@@ -418,19 +505,26 @@ export class Game {
   private readTask(): void {
     const c = this.run?.flight.challenge;
     if (!c || this.paused) return;
-    this.speaker.stop();
     this.run?.hud.hushSpeech();
-    this.sound.read(tr(this.spoken(c.task)), lang(), this.pilot.settings.onlineVoice);
+    this.speakTask(c.task);
   }
 
-  private readonly readText = (text: Text): void => {
+  speakTask(task: Task): void {
     this.speaker.stop();
-    this.sound.read(toSpeech(tr(text), lang()), lang(), this.pilot.settings.onlineVoice);
+    this.sound.read(tr(this.spoken(task)), lang(), this.pilot.settings.onlineVoice);
+  }
+
+  readonly readText = (text: Text, code = lang()): void => {
+    this.speaker.stop();
+    this.sound.read(toSpeech(text[code], code), code, this.pilot.settings.onlineVoice);
   };
 
   /** Menus offer to read aloud only where the browser has a voice for it. */
+  readerIn(code: Lang = lang()): ((text: Text) => void) | null {
+    return Sound.readingVoice(code, this.pilot.settings.onlineVoice) ? (text) => this.readText(text, code) : null;
+  }
   private get reader(): ((text: Text) => void) | null {
-    return Sound.readingVoice(lang(), this.pilot.settings.onlineVoice) ? this.readText : null;
+    return this.readerIn();
   }
 
   // ------------------------------------------------------------------------------ input
@@ -442,6 +536,8 @@ export class Game {
       this.goOn(action, device, this.storyNext);
       return true;
     }
+    const taken = this.post?.run?.action(action, device) ?? null;
+    if (taken !== null) return taken;
     if (run?.lesson) {
       const page = run.hud.root.querySelector<HTMLElement>('.lesson');
       if (page && (action === 'left' || action === 'right')) moveFocus(page, action);
@@ -502,7 +598,7 @@ export class Game {
    * The next page of a story or a lesson. The browser itself presses a focused button when the space
    * bar is released; one press must never turn two pages.
    */
-  private goOn(action: Action, device: Device, next: () => void): void {
+  goOn(action: Action, device: Device, next: () => void): void {
     const button = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
     if (device === 'gamepad' && action === 'confirm') {
       if (button) button.click();
@@ -513,6 +609,7 @@ export class Game {
 
   /** A click or tap into the picture strikes the lantern that was hit. */
   private tap(x: number, y: number): void {
+    this.post?.run?.tap(x, y);
     const { run } = this;
     const c = run?.flight.challenge;
     if (!run || !c || this.paused || run.lesson || c.phase !== 'think' || !c.revealed) return;
@@ -545,7 +642,7 @@ export class Game {
   // ---------------------------------------------------------------------------- screens
 
   /** `covers`: the screen has a picture of its own, and nothing behind it can be seen. */
-  private open(screen: HTMLElement | null, back: (() => void) | null = null, covers = false): void {
+  open(screen: HTMLElement | null, back: (() => void) | null = null, covers = false): void {
     this.screen?.remove();
     this.screen = screen;
     this.back = back;
@@ -567,13 +664,26 @@ export class Game {
     this.input.clear();
   }
 
-  private readonly skillName = (id: SkillId): string => tr(SKILL_INFO[id].name);
+  readonly skillName = (id: SkillId): string => tr(SKILL_INFO[id].name);
 
   /** Everything around the title leads back to it. */
   private readonly toTitle = (): void => this.openTitle();
 
+  /** The menus of world 2 (null while the player is in world 1). */
+  get office(): PostOffice | null {
+    return this.post?.office ?? null;
+  }
+
   openTitle(greet = false): void {
     if (this.stale) this.adopt();
+    if (this.pilot.world !== (this.post ? 2 : 1)) {
+      void this.travel(this.pilot.world, () => this.openTitle(greet));
+      return;
+    }
+    if (this.post) {
+      this.post.office.openTitle(greet);
+      return;
+    }
     if (this.tell(this.toTitle)) return;
     const { pilot } = this;
     this.home?.show('title');
@@ -595,8 +705,9 @@ export class Game {
         },
         to: (corner) => this.visit(corner),
         settings: () => this.openSettings(this.toTitle),
-        parents: () => this.open(parentGate(() => this.openParents(), this.toTitle), this.toTitle),
+        parents: () => this.askParents(),
         pilots: () => this.openPilots(),
+        world: () => this.toWorld(2),
       }),
     );
     if (greet && pilot.days.length > 0) {
@@ -674,7 +785,7 @@ export class Game {
     this.home?.setLook(lookOf(pilot), bat);
   }
 
-  private openPilots(): void {
+  openPilots(): void {
     this.open(
       pilotsScreen(this.saves.data.pilots, this.saves.data.current, (id) => {
         this.saves.select(id);
@@ -686,7 +797,7 @@ export class Game {
   }
 
   /** Settings and looks of the chosen pilot take effect. */
-  private adopt(): void {
+  adopt(): void {
     const { pilot } = this;
     this.stale = false;
     setLang(pilot.settings.lang);
@@ -694,6 +805,7 @@ export class Game {
     this.adjust();
     this.home?.setLook(lookOf(pilot), pilot.bat, false);
     if (this.home) this.home.wantPhase = moonlight(pilot);
+    this.post?.adopt();
     // An older save may have earned more than was known in its time.
     const news = settle(pilot);
     if (news.bats.length + news.feats.length + news.creatures.length === 0) return;
@@ -702,18 +814,24 @@ export class Game {
   }
 
   /** Back to the title, with what another tab has saved. */
-  private refresh(): void {
+  refresh(): void {
     if (!this.saves.pilot) {
       location.reload();
       return;
     }
     // A story or a level that is just loading goes on; the flight after it takes the new data.
-    if (this.busy || this.storyNext) return;
+    if (this.busy || this.post?.busy || this.storyNext) return;
     if (this.run) this.goHome();
-    else if (this.home) this.openTitle();
+    else if (this.post?.run) this.post.goHome();
+    else if (this.home || this.post) this.openTitle();
   }
 
   private openNewPilot(first: boolean): void {
+    // Everybody begins in world 1.
+    if (this.post) {
+      void this.travel(1, () => this.openNewPilot(first));
+      return;
+    }
     const base = newPilot('').look;
     this.home?.show('title');
     this.home?.setLook(base, 'usak', false);
@@ -959,9 +1077,14 @@ export class Game {
     this.saves.save();
   }
 
-  private openSettings(back: () => void): void {
+  /** Whatever is behind the menus steps back. */
+  private stepBack(): void {
+    (this.post?.home ?? this.home)?.show('far');
+  }
+
+  openSettings(back: () => void): void {
     const { settings } = this.pilot;
-    this.home?.show('far');
+    this.stepBack();
     const online = Sound.readingVoice(settings.lang, true);
     this.open(
       settingsScreen(
@@ -982,8 +1105,13 @@ export class Game {
     );
   }
 
-  private openParents(): void {
-    this.home?.show('far');
+  /** The page for parents, behind a gate that children do not open. */
+  askParents(back = this.toTitle): void {
+    this.open(parentGate(() => this.openParents(back), back), back);
+  }
+
+  private openParents(back = this.toTitle): void {
+    this.stepBack();
     const skills = this.views().map((v) => ({ ...v, goal: SKILL_INFO[v.id].goals[v.tier], exam: SKILL_INFO[v.id].exam, grade: SKILL_INFO[v.id].grade[v.tier] }));
     this.open(
       parentsScreen(this.pilot, this.saves.persistent, {
@@ -1004,21 +1132,21 @@ export class Game {
             this.openTitle();
           }
         },
-        back: this.toTitle,
+        back,
       }),
-      this.toTitle,
+      back,
     );
   }
 
   // ------------------------------------------------------------------------------ story
 
   /** All lines that begin like this, each with its own picture or all with the same one. */
-  private pages(name: string, picture?: string): (StoryPage & { id: string })[] {
+  pages(name: string, picture?: string): (StoryPage & { id: string })[] {
     return [...LINES.values()].filter((l) => l.id.startsWith(`${name}.`)).map((l) => ({ picture: picture ?? `story-${l.id.replace('.', '-')}`, who: l.who, text: { cs: l.cs, en: l.en }, id: l.id }));
   }
 
-  private story(pages: readonly (StoryPage & { id: string })[], done: () => void): void {
-    this.sound.playMusic('story');
+  story(pages: readonly (StoryPage & { id: string })[], done: () => void, { music = 'story', nameOf = (who: string): string => tr(NAMES[who] ?? { cs: '', en: '' }) } = {}): void {
+    this.sound.playMusic(music);
     this.sound.stopLoops();
     this.speaker.stop();
     const finish = (): void => {
@@ -1030,7 +1158,7 @@ export class Game {
     };
     const story = storyScreen(
       pages,
-      (who) => tr(NAMES[who] ?? { cs: '', en: '' }),
+      nameOf,
       async (i) => {
         await this.sound.say((pages[i] as { id: string }).id);
       },
@@ -1043,7 +1171,7 @@ export class Game {
 
   // ----------------------------------------------------------------------------- flight
 
-  private learner(pilot: Pilot): Learner {
+  learner(pilot: Pilot): Learner {
     const { disabled, maxTier } = pilot.settings;
     return new Learner(pilot.learn ?? emptyLearnState(), { disabled, maxTier }, new Random(`${pilot.id}-${Date.now()}`), today());
   }
@@ -1241,8 +1369,7 @@ export class Game {
     this.sound.setCalm(0);
     this.equip();
     this.home = this.settleIn();
-    this.sound.playMusic('title');
-    void this.sound.loop('amb_night', 1.5);
+    this.homeMusic();
     where();
   }
 
@@ -1312,18 +1439,18 @@ export class Game {
     } else show();
   }
 
-  /** After a while Babička Echo suggests a rest. */
-  private maybeRest(go: () => void): void {
+  /** After a while Babička Echo suggests a rest, or somebody else in the other world. */
+  maybeRest(go: () => void, { line: id = 'rest.1', home = (): void => this.goHome(), face = undefined as (() => HTMLElement) | undefined, more = undefined as string | undefined } = {}): void {
     const { rest } = this.pilot.settings;
     if (rest === 0 || performance.now() - this.playedSince < rest * 60000) {
       go();
       return;
     }
     this.playedSince = performance.now();
-    const line = LINES.get('rest.1') as { cs: string; en: string };
+    const line = LINES.get(id) ?? (LINES.get('rest.1') as { cs: string; en: string });
     this.speaker.stop();
-    void this.sound.say('rest.1');
-    this.open(restScreen({ cs: line.cs, en: line.en }, () => this.goHome(), go), go);
+    void this.sound.say(id);
+    this.open(restScreen({ cs: line.cs, en: line.en }, home, go, face?.(), more), go);
   }
 }
 const point = new THREE.Vector3();

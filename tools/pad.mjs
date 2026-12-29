@@ -63,7 +63,7 @@ for (const [kind, width, height] of [['mouse', 1280, 720], ['mouse', 1920, 1080]
     else await type(key === keys[5] ? 'Backspace' : key === keys[11] ? 'Enter' : key.label);
     await page.waitForTimeout(130);
   };
-  const value = () => page.evaluate(() => window.game.run.hud.pad?.value ?? null);
+  const value = () => page.evaluate(() => window.game.run.hud.board.pad?.value ?? null);
   const erase = keys[5];
   const ok = keys[11];
   for (const key of keys.filter((k) => /^\d$/.test(k.label))) {

@@ -1,0 +1,67 @@
+{
+  "voices": {
+    "razitko": "Poštmistr Razítko: an old badger, postmaster and teacher. Deep, calm and dry, very warm underneath. Loves stamps and good order, never hurries, never scolds.",
+    "krikla": "Sojka Křikla: a young jay who has to tell everybody everything at once. High, quick, breathless, always in a good mood.",
+    "nimrod": "Nimrod: a tall thin hunter who believes that he is the greatest in the world. Grand and theatrical, rolls his words, gets flustered when something goes wrong. Funny, never frightening.",
+    "pytlik": "Pytlík: his round little helper. Soft, shy, kind, a little afraid of the dark."
+  },
+  "lines": [
+    { "id": "post-name.1", "who": "razitko", "cs": "Dobrý den, tady lesní pošta. Jakpak se jmenuje naše nová listonoška?", "en": "Good day, this is the forest post office. And what is our new postwoman called?" },
+
+    { "id": "post-intro.1", "who": "razitko", "cs": "Do starého dubu přijela nová listonoška. Až ze Sibiře, čtrnáct dní vlakem, s jediným kufříkem. Je to poletuška. Má veliké oči a ještě větší odvahu.", "en": "A new postwoman has arrived at the old oak. All the way from Siberia, fourteen days by train, with one small suitcase. She is a flying squirrel. She has big eyes and even bigger courage." },
+    { "id": "post-intro.2", "who": "razitko", "cs": "Hned první noc se přihnala bouřka. Rozbila okno pošty a vítr odnesl všechny dopisy. Všechny! Zbyla po nich jen gumička.", "en": "On her very first night a storm came. It broke the window of the post office, and the wind carried off all the letters. All of them! Nothing was left but the rubber band." },
+    { "id": "post-intro.3", "who": "krikla", "cs": "Já to viděla! Já jsem Křikla a vidím všechno! Letěly nad lesem, nad městečkem, až k horám! A všichni na ně čekají! Ježek, myšky, bobr! Všichni!", "en": "I saw it! I am Křikla, and I see everything! They flew over the forest, over the town, right up to the mountains! And everybody is waiting for them! The hedgehog, the mice, the beaver! Everybody!" },
+    { "id": "post-intro.4", "who": "nimrod", "cs": "Chá! Lovec Nimrod má ve sbírce všechno. Jenom poletušku ne! Pytlíku, síť! Ne na mě, Pytlíku!", "en": "Ha! Nimrod the hunter has everything in his collection. Everything but a flying squirrel! Pytlík, the net! Not on me, Pytlík!" },
+    { "id": "post-intro.5", "who": "razitko", "cs": "Někdo ty dopisy musí najít a doručit. Někdo, kdo umí běhat, šplhat, skákat a plachtit vzduchem jako list. Naše poletuška to umí. A povedeš ji ty. Čepici na hlavu, jde se roznášet!", "en": "Somebody has to find those letters and deliver them. Somebody who can run, climb, jump and glide through the air like a leaf. Our flying squirrel can. And you will lead her. Cap on, the mail is going out!" },
+
+    { "id": "post-part.woods.1", "who": "razitko", "cs": "Celý les má poštu. Ježek si čte u jablek, myšky pod lavicí. A šnek Expres už přečetl první řádek.", "en": "The whole forest has its mail. The hedgehog is reading by his apples, the mice under their desks. And Expres the snail has already read the first line." },
+    { "id": "post-part.woods.2", "who": "krikla", "cs": "Jenže to nejsou všechny! Vítr je nesl dál! Viděla jsem to na vlastní zobák! Rovnou do městečka!", "en": "But those are not all of them! The wind carried the others on! I saw it with my own beak! Straight to the town!" },
+    { "id": "post-part.woods.3", "who": "razitko", "cs": "Do městečka tedy. Mají tam trh, kapelu a spoustu střech. A po střechách prý běhá někdo, kdo ještě nikdy neprohrál závod.", "en": "To the town, then. They have a market there, a brass band and lots of roofs. And I hear that somebody runs over those roofs who has never lost a race." },
+
+    { "id": "post-part.streets.1", "who": "razitko", "cs": "Městečko čte. Pekařka u pece, kominice na komíně. A kapelník svůj dopis rovnou diriguje.", "en": "The town is reading. The baker by her oven, the chimney sweep on her chimney. And the bandmaster is conducting his letter." },
+    { "id": "post-part.streets.2", "who": "krikla", "cs": "Brr! Něco mi sedlo na zobák! Je to bílé a studí to! A padá toho víc a víc!", "en": "Brr! Something has landed on my beak! It is white, and it is cold! And more and more of it is coming down!" },
+    { "id": "post-part.streets.3", "who": "razitko", "cs": "To je sníh, Křiklo. A nahoře v horách pod ním leží ještě celý pytel dopisů. Ten nejdůležitější ze všech. Vezmeme si šály.", "en": "That is snow, Křikla. And up in the mountains a whole sack of letters is still lying under it. The most important one of all. We had better take our scarves." },
+
+    { "id": "post-part.peaks.1", "who": "razitko", "cs": "Pytel jsme našli. Jenže je prázdný. A kolem něj jsou stopy: velké boty, malé holínky a čtyři docela maličké tlapky.", "en": "We have found the sack. But it is empty. And there are tracks around it: big boots, small wellingtons, and four very tiny paws." },
+    { "id": "post-part.peaks.2", "who": "krikla", "cs": "Lovci! Byli tu dřív než my! A víš, co v tom pytli bylo? Dopisy od dětí! Pro Ježíška!", "en": "The hunters! They were here before us! And do you know what was in that sack? Letters from the children! To Ježíšek, who brings the Christmas presents!" },
+    { "id": "post-part.peaks.3", "who": "razitko", "cs": "Do Štědrého dne zbývá pár dní. A bez těch dopisů Ježíšek neví, co si kdo přeje. Půjdeme po stopách. A hezky potichu.", "en": "Christmas Eve is only a few days away. And without those letters Ježíšek does not know what everybody wishes for. We will follow the tracks. And very quietly." },
+
+    { "id": "post-outro.1", "who": "razitko", "cs": "Všechno je doručeno. Tedy skoro všechno. Na dně brašny zbyl jeden jediný dopis. A je pro Nimroda. Tomu ještě nikdy nikdo nenapsal.", "en": "Everything is delivered. Well, almost everything. One single letter is left at the bottom of the bag. And it is for Nimrod. Nobody has ever written to him before." },
+    { "id": "post-outro.2", "who": "pytlik", "cs": "Milý pane Nimrode, já už nechci nosit sítě. Zvířátek je mi líto a tmy se bojím. Víte, co bych dělal moc rád? Fotil bych. Váš Pytlík.", "en": "Dear Mr Nimrod, I do not want to carry nets any more. I feel sorry for the animals, and I am afraid of the dark. Do you know what I would love to do? Take photographs. Yours, Pytlík." },
+    { "id": "post-outro.3", "who": "nimrod", "cs": "Fotit? Hm. Takže lovit, a přitom nikoho neulovit… Pytlíku, to je geniální! Od dneška jsem největší lovec obrázků na světě!", "en": "Photographs? Hm. So one hunts, and yet nobody is caught… Pytlík, that is brilliant! From today on I am the greatest hunter of pictures in the world!" },
+    { "id": "post-outro.4", "who": "krikla", "cs": "Všichni sem! Blíž! Ještě blíž! Kuno, ty taky! A usmívej se, ale ne všemi zuby najednou! Teď všichni řekneme: sýr!", "en": "Everybody over here! Closer! Even closer! You too, marten! And smile, but not with all your teeth at once! Now we all say: cheese!" },
+    { "id": "post-outro.5", "who": "razitko", "cs": "Jednu fotku poslala listonoška domů na Sibiř. Odpověď přišla hned po Novém roce. „Tolik kamarádů! A proč má ten pán na hlavě síť?“", "en": "The postwoman sent one of the photographs home to Siberia. The answer came right after New Year. “So many friends! And why does that gentleman have a net on his head?”" },
+
+    { "id": "post-hello.1", "who": "krikla", "cs": "Jé, to jsi ty! Tolik novinek! Tolik dopisů! Kde začneme?", "en": "Oh, it is you! So much news! So many letters! Where do we start?" },
+    { "id": "post-hello.2", "who": "razitko", "cs": "Dobrý den. Dopisy jsou srovnané a čaj je ještě teplý.", "en": "Good day. The letters are sorted, and the tea is still warm." },
+    { "id": "post-hello.3", "who": "krikla", "cs": "Konečně! Vyhlížím tě od rána! A vyhlížet, to já umím!", "en": "At last! I have been looking out for you since morning! And looking out is what I am good at!" },
+
+    { "id": "post-shop.1", "who": "krikla", "cs": "Páni! To bych chtěla taky!", "en": "Wow! I would like one of those, too!" },
+    { "id": "post-shop.2", "who": "krikla", "cs": "Otoč se! Ještě jednou! No to je krása!", "en": "Turn around! Once more! Oh, that is beautiful!" },
+
+    { "id": "post-course.1", "who": "razitko", "cs": "Vítej v poštovním kurzu. Platí se tu vzácnými známkami. Nic krásnějšího než známku totiž neznám.", "en": "Welcome to the postal course. Here one pays with rare stamps. You see, I know nothing more beautiful than a stamp." },
+    { "id": "post-course.2", "who": "razitko", "cs": "Výborně. To si zaslouží razítko. A teď to vyzkoušej venku.", "en": "Excellent. That deserves a rubber stamp. And now go and try it outside." },
+
+    { "id": "post-crew.assapan", "who": "krikla", "cs": "Maple je tady! Až z Kanady! Ještě ani nevybalila kufr, a už zase běží!", "en": "Maple is here! All the way from Canada! She has not even unpacked, and she is already running again!" },
+    { "id": "post-crew.zrzka", "who": "krikla", "cs": "Zrzka je s námi! Deštník má svůj a čepici prý nechce. Prý by jí pomačkala uši!", "en": "Zrzka is with us! She has her own umbrella, and she does not want a cap. She says it would crumple her ears!" },
+    { "id": "post-crew.vakoveverka", "who": "krikla", "cs": "Eukalypta je tady! Z Austrálie! A oříšky za ní letí, jako by je volala jménem!", "en": "Eukalypta is here! From Australia! And nuts fly after her as if she called them by name!" },
+    { "id": "post-crew.poletucha", "who": "krikla", "cs": "Sakura je tady! Z Japonska! Vidíš ten ocas? Ta doplachtí až za kopec!", "en": "Sakura is here! From Japan! Do you see that tail? She will glide right over the hill!" },
+
+    { "id": "post-medal.bronze", "who": "razitko", "cs": "Bronzová medaile. Poctivá poštovní práce.", "en": "A bronze medal. Honest postal work." },
+    { "id": "post-medal.silver", "who": "razitko", "cs": "Stříbrná medaile! Takhle má vypadat doručená pošta.", "en": "A silver medal! This is what delivered mail should look like." },
+    { "id": "post-medal.gold", "who": "razitko", "cs": "Zlatá medaile! Počkej, musím si otřít brýle.", "en": "A gold medal! Wait, I have to wipe my glasses." },
+    { "id": "post-medal.platinum", "who": "razitko", "cs": "Platinová medaile! Tu vyvěsíme na dveře pošty!", "en": "A platinum medal! We will hang that one on the door of the post office!" },
+
+    { "id": "post-badge.1", "who": "krikla", "cs": "Nový odznak! Ukaž! Ukaž! Ten se ale leskne!", "en": "A new badge! Show me! Show me! How it shines!" },
+    { "id": "post-badge.2", "who": "razitko", "cs": "Nový odznak. Připni si ho rovně, prosím.", "en": "A new badge. Pin it on straight, please." },
+
+    { "id": "post-stamp.1", "who": "razitko", "cs": "Vzácná známka! Opatrně, ať neztratí ani zoubek.", "en": "A rare stamp! Careful, it must not lose a single tooth." },
+    { "id": "post-stamp.2", "who": "razitko", "cs": "Tahle mi v albu chyběla. Přečti si, co je na ní.", "en": "This one was missing from my album. Read what it shows." },
+    { "id": "post-stamp.3", "who": "krikla", "cs": "Taková maličká známka, a ví toho víc než já!", "en": "Such a tiny stamp, and it knows more than I do!" },
+
+    { "id": "post-daily.1", "who": "razitko", "cs": "Denní pošta. Každý den jiné dopisy a jiné počasí.", "en": "The daily mail. Other letters and other weather every day." },
+    { "id": "post-daily.end", "who": "razitko", "cs": "Denní pošta je doručená. Dneska už nikdo nečeká.", "en": "The daily mail is delivered. Nobody is waiting any more today." },
+
+    { "id": "post-rest.1", "who": "razitko", "cs": "Dopisy chvíli počkají. Listonoška potřebuje oříšek a odpočinek. A ty taky.", "en": "The letters can wait for a while. The postwoman needs a nut and a rest. And so do you." }
+  ]
+}
