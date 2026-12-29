@@ -25,6 +25,10 @@ const MAKERS: Partial<Record<RoundId, () => Promise<RoundSceneryMaker>>> = {
     const { BrookScenery } = await import('./brook');
     return (c) => new BrookScenery(c);
   },
+  crowns: async () => {
+    const { CrownsScenery } = await import('./crowns');
+    return (c) => new CrownsScenery(c);
+  },
   snow: async () => {
     const { SnowScenery } = await import('./snow');
     return (c) => new SnowScenery(c);
@@ -49,6 +53,10 @@ const MAKERS: Partial<Record<RoundId, () => Promise<RoundSceneryMaker>>> = {
     const { LodgeScenery } = await import('./lodge');
     return (c) => new LodgeScenery(c);
   },
+  eve: async () => {
+    const { EveScenery } = await import('./eve');
+    return (c) => new EveScenery(c);
+  },
 };
 
 export interface Needs {
@@ -63,12 +71,14 @@ const NEEDS: Partial<Record<RoundId, Needs>> = {
   square: { models: ['town', 'isles'], tiles: ['paving'] },
   roofs: { models: ['town', 'isles'], tiles: ['paving'] },
   brook: { models: ['pond'], tiles: ['litter'] },
+  crowns: { models: [], tiles: ['litter'] },
   snow: { models: ['pond', 'town', 'cave'], tiles: ['snow', 'litter'] },
   cable: { models: ['pond', 'town', 'cave', 'hunters'], tiles: ['snow', 'litter'] },
   station: { models: ['town', 'hazards'], tiles: ['gravel', 'paving', 'brick', 'litter'] },
   aurora: { models: ['pond', 'town', 'cave'], tiles: ['snow', 'litter'] },
   camp: { models: ['pond', 'town', 'cave', 'hunters'], tiles: ['snow', 'litter'] },
   lodge: { models: ['town', 'hunters'], tiles: ['parquet', 'paving', 'snow', 'litter'] },
+  eve: { models: ['town', 'isles', 'hunters', 'mail'], tiles: ['snow', 'paving', 'litter'] },
 };
 
 const sceneOf = (def: RoundDef): RoundId => def.scenery ?? (def.id as RoundId);

@@ -8,9 +8,14 @@ import { arcs, block, climb, cones, cover, deck, foe, glide, hollow, letter, low
 
 /** The roof of a stall: it leans towards the way and throws her `high` up. Below it, on the side of the houses, stands the counter. */
 const awning = (at: number, x: number, top: number, high: number, look = 'awning'): Thing[] => [
-  block(at, x, top, 7, 5, look, { thin: true, tall: 0.5, bounce: Math.sqrt(72 * high), lean: { x: 0.14 * Math.sign(x) } }),
+  block(at, x, top, 8.6, 5, look, { thin: true, tall: 0.5, bounce: Math.sqrt(72 * high), lean: { x: 0.14 * Math.sign(x) } }),
   block(at, x + 1.6 * (Math.sign(x) || 1), Math.min(2.1, top - 1.5), 6, 1.4, 'stall', { tall: 2.2 }),
 ];
+
+/** Flowers on a lattice at the near end of a balcony: the way back up for whoever has missed it. */
+const lattice = (at: number, x: number, top: number): Thing => block(at, x, top, 0.8, 3, 'trellis', { rough: true, tall: top });
+/** A ladder from the ground up to a platform. */
+const ladder = (at: number, x: number, top: number): Thing => block(at, x, top, 0.6, 1.8, 'ladder', { rough: true, tall: top });
 
 /** From one roof of a stall to the next: [at, x, top, high]. Nuts in all arcs, the last one leads to `to`. */
 function awnings(roofs: readonly (readonly [at: number, x: number, top: number, high: number])[], to: Spot, look?: string): Thing[] {
@@ -57,7 +62,7 @@ export const SQUARE: RoundDef = {
   motto: { cs: 'Je trh! Stánky pruží a sýr má naspěch.', en: 'It is market day! The stalls are springy, and the cheese is in a hurry.' },
   music: 'square',
   ambience: 'amb_square',
-  par: 12350,
+  par: 13850,
   swift: 250,
   skills: ['story.price', 'compare.more', 'written.add', 'number.compare', 'geometry.shapes', 'units.mass', 'spell.capitals', 'grammar.sentence', 'read.facts'],
   stretches: [
@@ -88,6 +93,7 @@ export const SQUARE: RoundDef = {
       trail([3, 0, 0], [18, 3, 0], [28, 4.8, 0]),
       awnings([[35, 4.8, 3, 5.6], [46.5, 4.8, 3.8, 5.6], [58, 4.8, 4.4, 5.6], [69.5, 4.8, 4.8, 8]], [81, 6.6, 10]),
       deck(84, 7.4, 10, 10, 4.4, 'balcony'),
+      lattice(78.7, 6.8, 10),
       trail([81, 6.6, 10], [83, 6.6, 10]),
       letter(84.4, 7.8, 10),
       side([85, 8.1, 10], [85, 8.2, 11.4], [85, 8.2, 13.6], [85, 9, 14.4]),
@@ -96,6 +102,7 @@ export const SQUARE: RoundDef = {
       rope([88.6, 6.2, 10], [110, -6.2, 9.2], 'washing', 1),
       trail([88, 6.3, 10], [99, 0, 8.7], [109, -6, 9.2]),
       deck(114, -7.4, 9.2, 9, 4.4, 'balcony'),
+      lattice(109.2, -6.8, 9.2),
       trail([111, -6.4, 9.2], [117, -6.2, 9.2], [121, -5.2, 7.6]),
       awnings([[126, -4.8, 4.6, 5], [137, -4.8, 4.2, 5]], [148, -2, 1.8], 'awning_b'),
       block(150, -2, 1.8, 8, 4.4, 'handcart', { tall: 1.6, move: { s: 5, period: 7 } }),
@@ -105,6 +112,7 @@ export const SQUARE: RoundDef = {
       trail([189, 3.4, 3], [193, 3.2, 0]),
       awnings([[199, 3.8, 3, 9], [210, -3.8, 3.8, 9], [221, 3.8, 4.6, 8]], [232, 6.2, 9.2], 'awning_c'),
       deck(236.5, 7.4, 9.2, 8, 4.4, 'balcony'),
+      lattice(232.2, 6.8, 9.2),
       letter(237, 8, 9.2),
       trail([234, 6.4, 9.2], [239, 6, 9.2], [244, 3.6, 3], [247, 2, 0], [252, 0, 0]),
     ),
@@ -127,11 +135,12 @@ export const SQUARE: RoundDef = {
       deck(66, 0, 3.6, 4.6, 4.6, 'pan', { move: { y: 1.2, period: 4.6 } }),
       deck(74, 0, 3.6, 4.6, 4.6, 'pan', { move: { y: 1.2, period: 4.6, phase: 0.5 } }),
       trail(...arcs([[58, 0, 2.3], [66, 0, 3.6], [74, 0, 3.6], [81.5, 0, 2.7]], 1.8)),
+      block(78.2, 0, 1.4, 2.8, 3.2, 'crate'),
       ...counter(98, 2.7, 36),
-      trunk(88, -1, 1, 4.6, 'cheesestack', 2.6),
-      trunk(93, 0.9, 1, 6.3, 'cheesestack', 2.6),
-      trunk(98, -0.8, 1, 8, 'cheesestack', 2.6),
-      trail(...arcs([[84, -0.6, 2.7], [88, -1, 4.6], [93, 0.9, 6.3], [98, -0.8, 8]], 1.1)),
+      trunk(88, -1, 1.1, 4.7, 'cheesestack', 2.6),
+      trunk(93, 0.9, 1.1, 6.6, 'cheesestack', 2.6),
+      trunk(98, -0.8, 1.1, 8.5, 'cheesestack', 2.6),
+      trail(...arcs([[84, -0.6, 2.7], [88, -1, 4.7], [93, 0.9, 6.6], [98, -0.8, 8.5]], 1.1)),
       deck(106.5, 0, 9, 10, 3.4, 'gantry'),
       trail([102.5, -0.4, 9], [108, 0, 9]),
       letter(109, 0.8, 9),
@@ -270,6 +279,7 @@ export const SQUARE: RoundDef = {
       toss([23, -1.6, 1.5], [32.6, 0.8, 2.3], 4.8),
       toss([32.6, 0.8, 2.3], [43.2, -0.6, 3.2], 5.6),
       toss([43.2, -0.6, 3.2], [55.6, 0, 3.4], 7),
+      block(51.8, 0, 1.7, 3.6, 4, 'crate'),
       block(74, 0, 3.4, 40, 26, 'stage', { tall: 3.6 }),
       { kind: 'danger', at: 65, x: 0, y: 4.5, look: 'slide', shape: 'box', size: [0.4, 2.4, 0.45], move: { x: 3.2, period: 2.6 } },
       { kind: 'danger', at: 75, x: -1, y: 4.8, look: 'cymbals', shape: 'box', size: [0.8, 1.6, 1.4], cycle: { period: 2.4, on: 0.8 } },
@@ -285,6 +295,7 @@ export const SQUARE: RoundDef = {
       rope([100.6, 3, 16], [128, -2, 11.6], 'lampions', 1.2),
       trail([101, 3, 16], [114, 0.4, 12.6], [127, -1.9, 11.6]),
       deck(131, -2, 11.6, 6, 6, 'crowsnest'),
+      ladder(127.7, -2, 11.6),
       ...gondolas,
       trail([129, -2, 11.6], [133, -2, 11.6]),
       // They lie where the gondola carries her.
@@ -305,10 +316,11 @@ export const SQUARE: RoundDef = {
       196,
       { width: 10, turn: 46, land: [[24, 0], [60, 5], [100, 12], [140, 19], [170, 24], [196, 24]], say: 'square.steps', lines: [{ at: 136, line: 'square.smell' }], cues: [{ at: 157, cue: 'cheese' }] },
       trail([3, 0, 0], [16, 2.6, 0]),
-      block(22, 3.4, 1.4, 3.4, 3.4, 'crate'),
-      deck(31, 5, 5.4, 5, 5, 'hoist', { move: { y: 3.2, period: 6.4 } }),
-      trail([19, 3, 0.6], [22, 3.4, 1.4], [26, 4.2, 3.6], [31, 5, 5.4]),
+      block(24.6, 3.8, 1.4, 3.4, 3.4, 'crate'),
+      deck(31, 5, 5.2, 6, 5.4, 'hoist', { move: { y: 3.4, period: 7 } }),
+      trail([21.4, 3.2, 0.6], [24.6, 3.8, 1.4], [27.6, 4.4, 3.4], [31, 5, 5.2]),
       deck(42, 7.6, 9.6, 11, 4.8, 'balcony'),
+      lattice(36.2, 6.8, 9.6),
       trail([34, 5.6, 9], [38.6, 6.4, 9.6], [45, 6.2, 9.6]),
       letter(43, 8.4, 9.6),
       rope([47.4, 6.2, 9.6], [68, -6.2, 13], 'flags', 0.9),
@@ -381,7 +393,7 @@ export const SQUARE: RoundDef = {
       { width: 15, turn: 34, say: 'square.oven', lines: [{ at: 150, line: 'square.lights' }] },
       trail([3, 0, 0], [16, 2, 0]),
       awnings([[24, 4.8, 3.4, 6], [35, 4, 4.4, 8]], [44, 1.6, 9.6], 'awning_c'),
-      { kind: 'draft', at: 40, long: 14, x: 1, wide: 11, y: 4, tall: 22, lift: 9, look: 'warm' },
+      { kind: 'draft', at: 40, long: 14, x: 1, wide: 11, y: 1.2, tall: 22, lift: 9, look: 'warm' },
       trail([44, 1.6, 12], [47, 1.4, 17], [51, 1, 21.6]),
       deck(64, 0, 20, 9, 7, 'crowsnest'),
       trail([58, 0.4, 21.6], [62, 0, 20], [67, 0, 20]),
@@ -392,6 +404,7 @@ export const SQUARE: RoundDef = {
       block(187, 0, 9, 7, 5, 'swing', { thin: true, tall: 0.7, move: { s: 2.8, y: 0.6, period: 4.6 } }),
       trail([186, 0, 9], [189, 0, 9]),
       deck(200, -3.4, 10.4, 10, 7, 'crowsnest'),
+      ladder(194.7, -3.4, 10.4),
       trail(...arcs([[190.4, -0.4, 9], [197, -2.8, 10.4]], 1.6)),
       letter(201, -5.4, 10.4),
       glide([204.6, -3, 10.4], [238, 0, 0], -2),

@@ -98,7 +98,7 @@ export const EVE: RoundDef = {
     part(
       'hill',
       226,
-      { width: 8.5, turn: 38, tip: 'ride', land: [[0, 0], [26, -1.5], [86, -14], [108, -15.4], [196, -HILL], [226, -HILL]], ride: { look: 'sleigh', speed: 14 }, say: ['eve.start', 'eve.hello'], lines: [{ at: 118, line: 'eve.pull' }] },
+      { width: 8.5, turn: 38, tip: 'ride', land: [[0, 0], [26, -1.5], [86, -14], [108, -15.4], [196, -HILL], [226, -HILL]], ride: { look: 'sledge', speed: 14 }, say: ['eve.start', 'eve.hello'], lines: [{ at: 118, line: 'eve.pull' }] },
       low(trail([6, 0, 0], [30, 0, 0], [46, 3.6, 0], [64, -3.6, 0], [80, 0, 0], [92, 0, 0])),
       low(block(46, -1.6, 3.4, 2.8, 3, 'snowman', { tall: 3.4 }), block(64, 1.6, 3.4, 2.8, 3, 'snowman', { tall: 3.4 })),
       // A ramp, and a flight over a sledge with a Christmas tree.
@@ -327,7 +327,10 @@ export const EVE: RoundDef = {
       letter(61.6, 9.6, 7.4),
       side([66, 9.6, 7.2], [80, 9.6, 6.6], [98, 9.6, 7.6]),
       letter(99.6, 9.6, 7.6),
-      side([104, 9.6, 7.4], [118, 9.5, 6.5], [136, 9.4, 7.2], [142, 8, 8], [156, 3, 3]),
+      rope([140, 9.4, 7.2], [166, 9.2, 6.4], 'lights', 0.9),
+      slab(169, 9.2, 6.4, 6, 4.6, 'shedroof'),
+      side([104, 9.6, 7.4], [118, 9.5, 6.5], [136, 9.4, 7.2], [153, 9.3, 5.9], [168, 9.2, 6.4]),
+      side([173, 8, 7.4], [184, 3, 1.6]),
       trail([22, -3.6, 0], [30, -5, 0], [40, 0, 0], [52, 5, 0], [64, 0, 0], [76, -5, 0], [87, 0, 0], [98, 5, 0], [110, 0, 0], [122, -5, 0], [134, 0, 0], [146, 5, 0], [158, 2, 0]),
       cones(162, 2),
       trail([163, 1, 0], [192, 0, 0]),
@@ -337,7 +340,7 @@ export const EVE: RoundDef = {
     part(
       'escape',
       226,
-      { width: 10, turn: -84, chase: chased(22, 0.86), say: 'eve.machine', cues: [{ at: 1, cue: 'burst' }], lines: [{ at: 120, line: 'eve.pants' }] },
+      { width: 10, turn: -84, hum: 'train_loop', chase: chased(22, 0.86), say: 'eve.machine', cues: [{ at: 1, cue: 'burst' }], lines: [{ at: 145, line: 'eve.pants' }] },
       trail([4, 0, 0], [34, 0, 0]),
       block(44, 0, 4, 3.4, 3.6, 'snowman', { tall: 4 }),
       trail([39, 2.4, 0], [44, 4, 0], [49, 2, 0], [78, 0, 0]),
@@ -355,8 +358,8 @@ export const EVE: RoundDef = {
     ),
     part(
       'alley',
-      236,
-      { width: 9.5, turn: -72, chase: chased(22, 0.88), lines: [{ at: 128, line: 'eve.rope' }] },
+      160,
+      { width: 9.5, turn: -48, hum: 'train_loop', chase: chased(22, 0.88), lines: [{ at: 128, line: 'eve.rope' }] },
       trail([4, 0, 0], [22, 0, 0]),
       // Over the counter of a stall, below its roof.
       block(33, 0, 2, 13, 5.4, 'counter', { tall: 2 }),
@@ -371,10 +374,10 @@ export const EVE: RoundDef = {
       bouncer(142, 0, 1.4, 4.4, 'softdrift', 5),
       { kind: 'switch', at: 147, x: 0, y: 5.6, signal: 'avalanche', look: 'longrope', touch: true },
       trail([146.6, 0, 5.4]),
-      trail([152, 0, 2], [156, 0, 0], [232, 0, 0]),
+      trail([152, 0, 2], [156, 0, 0]),
     ),
-    // What is left of it.
-    part('wreck', 54, { width: 11, say: 'eve.wreck', cues: [{ at: 1, cue: 'wreck' }] }, trail([4, 0, 0], [50, 0, 0])),
+    // The snow of a whole roof falls on it. It overtakes her on the left, and at the end of the lane it comes to pieces.
+    part('wreck', 130, { width: 11, turn: -24, cues: [{ at: 1, cue: 'wreck' }], lines: [{ at: 52, line: 'eve.wreck' }] }, trail([2, 0, 0], [16, 3, 0], [84, 3, 0], [100, 1, 0], [126, 0, 0])),
     stop('stable', 'stracena', { mechanic: 'chain', skills: ['number.compare', 'calc.muldiv'] }, { say: 'eve.cow' }),
     // Up the tree, from ornament to ornament.
     part(
@@ -411,7 +414,7 @@ export const EVE: RoundDef = {
     // From the star back to earth, over all the lights.
     part(
       'flight',
-      168,
+      175,
       { width: 12, turn: -20, lines: [{ at: 30, line: 'eve.star' }, { at: 92, line: 'eve.alone' }] },
       slab(-2.6, -2.2, 39.2, 4.4, 4.4, 'treebell', { thin: true, bounce: spring(7.6) }),
       trail([-3, 0.6, 38]),
@@ -420,8 +423,11 @@ export const EVE: RoundDef = {
       trail([2, -0.4, 45]),
       trunk(5.6, 0, 0.7, TOP, 'treetop', 44),
       climb(5.6, 0, 0.7, 45, TOP),
-      glide([6, 0, TOP], [154, 0, 0], -5, 0.4),
-      trail([158, 0, 0], [165, 0, 0]),
+      // Under the star there is room to stand.
+      slab(9, 0, TOP, 6, 6, 'starfloor', { thin: true, tall: 0.5 }),
+      trail([8.4, 0, TOP]),
+      glide([11.4, 0, TOP], [161, 0, 0], -5, 0.4),
+      trail([164, 0, 0], [172, 0, 0]),
     ),
     // The last letter.
     stop('letter', 'nimrod', { mechanic: 'pick', skills: ['read.whole'] }, {

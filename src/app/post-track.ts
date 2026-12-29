@@ -19,7 +19,7 @@ type Ground = 'ground' | 'wood' | 'snow' | 'stone' | 'metal';
 const GROUNDS: readonly (readonly [RegExp, Ground])[] = [
   [/snow|ice|drift/, 'snow'],
   [/metal|rail|wagon|train|pipe|gutter|tin|cabin|cannon|armou?r/, 'metal'],
-  [/log|stump|branch|nest|plank|board|deck|bridge|raft|root|shelf|crate|barrel|cart|bench|table|stall|beam|balcony|shutter|sleigh|sledge|wood|box|birch|beech|pine|cupboard|drawer/, 'wood'],
+  [/log|stump|branch|bough|nest|birdhouse|treehouse|landing|basket|plank|board|deck|bridge|raft|root|shelf|crate|barrel|cart|bench|table|stall|beam|balcony|shutter|sleigh|sledge|wood|box|attic|coffer|wardrobe|swing|hoist|ladder|crow|birch|beech|pine|cupboard|drawer/, 'wood'],
   [/stone|rock|wall|roof|tile|chimney|brick|step|tower|fountain|statue|pillar|window|ledge/, 'stone'],
 ];
 const COUNTRY: Readonly<Record<PartId, Ground>> = { woods: 'ground', streets: 'stone', peaks: 'snow', trackers: 'snow' };
@@ -51,10 +51,13 @@ const BOUNCES: Table = [
   [/awning|parasol|umbrella|canopy/, 'awning_boing'],
   [/drum/, 'drum_boing'],
   [/tent/, 'tent_bounce'],
+  [/quilt|mattress|pillow/, 'bed_boing'],
   [/bough|treetop/, 'branch_crack'],
+  [/spring|vinenet/, 'bough_boing'],
 ];
 const BURSTS: Table = [
   [/shutter/, 'shutter'],
+  [/beak/, 'peck'],
   [/hammer/, 'hammer_fall'],
   [/cymbals/, 'cymbals'],
   [/stamper/, 'stamper'],
@@ -70,11 +73,14 @@ const CRACKS: Table = [
   [/ice|snow/, 'ice_crack'],
   [/leaf|lily/, 'splash_small'],
   [/board|plank/, 'board_crack'],
+  [/tiles/, 'tile_crack'],
 ];
 const DROPS: Table = [
   [/chestnut/, 'chestnut_drop'],
   [/load|snow/, 'snow_drop'],
   [/icicle/, 'icicle_break'],
+  [/\bcone/, 'cone_hit'],
+  [/\bpot\b/, 'pot_drop'],
 ];
 const soundOf = (table: Table, look: string | undefined, otherwise: string): string => table.find(([names]) => look !== undefined && names.test(look))?.[1] ?? otherwise;
 const LOOPS: readonly string[] = [...new Set(['glide_loop', 'climb_loop', 'wind_loop', 'wind_high', 'turbo_loop', ...Object.values(BEHIND), ...Object.values(RIDES)])];

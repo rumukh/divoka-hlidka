@@ -13,7 +13,7 @@ import type { SwitchMaker } from '../things';
 import { tone } from '../shapes';
 import { ivyWall, paving } from './roofs-houses';
 import { capstone, CLAYS, pantiles, PATINA, SANDSTONE, Wall } from './roofs-kit';
-import { made } from './square-stalls';
+import { line, made } from './square-stalls';
 
 /** What stands and hangs on the roofs: weathercocks to ride on, bedding, awnings, pipes, masts, a bridge, the dovecote. */
 
@@ -365,7 +365,26 @@ const gong: SwitchMaker = (each, { assets }) => {
   };
 };
 
-export const ROOF_THINGS: Readonly<Record<string, PieceMaker>> = { point, hub, quilt, canopy, tiles: looseTiles, ledge, pipe, mast, crow, bridge, dovecote };
+/** Bed sheets on a line under the roof. In the dark some of them look as if they had eyes. */
+const sheets = line('#e8d8b0', 0.09, (bench, x, y, z, i, k) => {
+  const m = bench('cloth');
+  const [wide, tall] = [2.7, k.random.range(2.9, 3.5)];
+  const color = tone(['#fbf6ec', '#f2ecf8', '#f8f0e0'][i % 3] as string);
+  const seed = k.random.range(0, 6);
+  const at = (u: number, v: number): Point => [x + v * 0.16 * Math.sin(u * 7 + seed), y - v * tall + 0.12 * Math.sin(u * 5 + seed) * v, z - (u - 0.5) * wide * (1 + 0.1 * v)];
+  const [cols, rows] = [8, 5];
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) m.quad([at(c / cols, (r + 1) / rows), at((c + 1) / cols, (r + 1) / rows), at((c + 1) / cols, r / rows), at(c / cols, r / rows)], color, 0.98 - 0.05 * r + 0.07 * Math.sin((c / cols) * 7 + seed));
+  if (i % 3 === 1) {
+    const dark = tone('#2c2834');
+    for (const [u, v, a, b] of [[0.34, 0.3, 0.2, 0.32], [0.64, 0.3, 0.2, 0.32], [0.49, 0.52, 0.17, 0.24]] as const) {
+      const p = at(u, v);
+      m.ball(p[0], p[1], p[2], [0.07, b, a], dark, 12, 8);
+    }
+  }
+  for (const u of [0.1, 0.5, 0.9]) bench('wood').beam([x, y + 0.14, z - (u - 0.5) * wide], [x, y - 0.18, z - (u - 0.5) * wide], 0.07, 0.1, PLANK[3] as Tone, 0.02);
+}, 3.1);
+
+export const ROOF_THINGS: Readonly<Record<string, PieceMaker>> = { sheets, point, hub, quilt, canopy, tiles: looseTiles, ledge, pipe, mast, crow, bridge, dovecote };
 export const ROOF_SWITCHES: Readonly<Record<string, SwitchMaker>> = { gong };
 
 /** The nest of the stork on a chimney: sticks in all directions. Its origin is the middle of its rim. */

@@ -13,6 +13,7 @@ import { lendHunters } from './folk-hunters';
 import { Krikla } from './krikla';
 import { Marten } from './marten';
 import { Owl } from './owl';
+import { ease, lerp } from './shapes';
 import { Squirrel, type SquirrelPose, STANDING } from './squirrel';
 
 /**
@@ -209,6 +210,9 @@ export class People {
   private readonly rival: Squirrel | null = null;
   /** So far the rival keeps to the side of her own way. */
   private dodge = 0;
+  /** After the race she runs on to the stop where she waits for her letter: how much of that she has done, 0 to 1. */
+  private arrived = 0;
+  private readonly place = new THREE.Vector3();
   private readonly pose: SquirrelPose = { ...STANDING };
   private turn = 0;
   private readonly ahead = new THREE.Vector3();
@@ -355,6 +359,8 @@ export class People {
   private elsewhere({ who, s }: Resident): boolean {
     const { round } = this;
     if (this.carrier === who) return true;
+    // Whoever still runs the race cannot wait at the finish.
+    if (who === 'zrzka' && round.rival && this.arrived < 1 && s > round.rival.to - 5 && s < round.rival.to + 60) return true;
     const cage = round.current.switches.find((each) => each.frees === who && each.s < s);
     return cage !== undefined && round.body.s < s - 24 && (cage.rung < 0 || round.clock - cage.rung < 2.6);
   }
@@ -414,21 +420,28 @@ export class People {
     const { rival } = round;
     if (!rival || !this.rival) return;
     const { root } = this.rival;
-    root.visible = round.way === 0;
+    const home = this.residents.find((each) => each.way === 0 && each.who === 'zrzka' && each.s > rival.to - 5 && each.s < rival.to + 60);
+    this.arrived = rival.state === 'race' || !home ? 0 : Math.min(1, this.arrived + dt / 1.5);
+    root.visible = round.way === 0 && this.arrived < 1;
     v.copy(root.position);
     // Side by side they do not run through each other, and nobody stands between her and the camera.
     const [ahead, aside] = [rival.s - round.body.s, rival.x - round.body.x];
     this.dodge = damp(this.dodge, ahead > -10 && ahead < 3.5 && Math.abs(aside) < 2.4 ? 2.1 * (aside < -0.3 ? -1 : 1) : 0, 5, dt);
     round.path.point(rival.s, rival.x + this.dodge, rival.y, root.position);
+    if (home && this.arrived > 0) {
+      round.path.point(home.s, home.x, home.y ?? round.land.ground(home.s), this.place);
+      const k = ease(this.arrived);
+      root.position.set(lerp(root.position.x, this.place.x, k), lerp(root.position.y, this.place.y, Math.min(1, this.arrived * 3)), lerp(root.position.z, this.place.z, k));
+    }
     const up = root.position.y - v.y;
     v.subVectors(root.position, v).setY(0);
     const pace = v.length() / Math.max(dt, 1e-3) / 11.5;
     this.turn += between(round.path.heading(rival.s) + rival.face - this.turn) * (1 - Math.exp(-dt * 12));
     root.rotation.y = Math.PI - this.turn;
-    pose.mode = rival.mode === 'ground' ? (pace > 0.06 ? 'run' : 'stand') : rival.mode;
+    pose.mode = rival.mode === 'ground' || this.arrived > 0.3 ? (pace > 0.06 ? 'run' : 'stand') : rival.mode;
     pose.speed = damp(pose.speed, clamp(pace, 0, 1.6), 10, dt);
     pose.rise = clamp(up / Math.max(dt, 1e-3) / 15.6, -2, 1);
-    pose.climbY = rival.mode === 'climb' ? 1 : 0;
+    pose.climbY = pose.mode === 'climb' ? 1 : 0;
     pose.joy = rival.state === 'lost' && rival.mode === 'ground' ? 1 : 0;
     this.rival.update(dt, pose);
   }

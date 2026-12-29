@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { fbm } from '../../../core/noise';
 import type { Random } from '../../../core/rng';
 import type { Solid } from '../../../round/land';
+import { lantern, roundWindow } from '../houses';
 import { group, nest, type PieceMaker } from '../pieces';
-import { bough, clamp, cushion, disc, join, lerp, mottled, part, skin, tone, trunk, turned, type Vec } from '../shapes';
-import { cord, lashing } from './brook-kit';
+import { board, bough, clamp, cushion, disc, join, lerp, mottled, part, skin, tone, trunk, turned, type Vec } from '../shapes';
+import { cord } from './brook-kit';
 import { barkAt, boughs, GREEN, type Needle, needlePart, tuft } from './crowns-pines';
 
 /** What grows in the crowns and carries her: branches, springs, nests, shelves of fungus, trunks, nets of vines. */
@@ -24,7 +25,7 @@ export function tufts(random: Random, places: readonly { at: Vec; way: Vec; size
   const v = new THREE.Vector3();
   return needlePart(join(places.map(({ at, way, size }) => {
     q.setFromUnitVectors(AHEAD, v.set(...way).normalize());
-    return tuft(random, { needle, twigs: 5, needles: 30, long: 1.35, thick: 0.075 }).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), q, new THREE.Vector3(size, size, size)));
+    return tuft(random, { needle, twigs: 6, needles: 40, long: 1.3, thick: 0.05 }).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), q, new THREE.Vector3(size, size, size)));
   })));
 }
 
@@ -76,6 +77,14 @@ const wideBough: PieceMaker = (solid, k) => {
   for (const x of [-0.6, 0.1, 0.7]) places.push({ at: [x * halfX, -0.75, -halfS + 0.1], way: [x * 0.6, 0.05, -1], size: random.range(0.9, 1.25) });
   for (let i = 0; i < 3; i++) places.push({ at: [side * lerp(halfX + 2, far * 0.8, random.next()), -deep * 0.6 - 0.2, zc + random.pick([-1, 1]) * 0.9], way: [side * 0.3, 0.7, random.range(-1, 1)], size: random.range(1, 1.4) });
   const g = group(part(join(barks), 'bark', 'still'), tufts(random, places));
+  // Towards the one who comes it has been sawn off: one sees its rings.
+  g.add(part(skin(9, 20, (i, n, out) => {
+    const a = (n / 20) * Math.PI * 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const w = i === 0 ? 0.001 : (i / 8) * 0.985;
+    const x = Math.sign(c) * Math.abs(c) ** 0.75 * (halfX + 0.06) * taper(1);
+    out.set(x * w, lerp(-deep * 0.42, s >= 0 ? -0.02 : -(Math.abs(s) ** 0.85) * deep * taper(1), w), halfS + 0.36);
+  }, (i, _n, p, out) => mottled(out, tone(i > 6 ? '#8a5c3a' : i % 2 ? '#d8aa70' : '#ecc890'), p, 0.14, 2)), 'wood'));
   const pads: THREE.BufferGeometry[] = [];
   for (let i = 0; i < Math.round(halfX * halfS * 0.32); i++) pads.push(cushion(random.range(0.35, 1), random.range(0.4, 1.3), random, tone(random.pick(LICHEN)), { x: random.range(-0.82, 0.82) * halfX, z: random.range(-0.92, 0.92) * halfS, y: 0.02, thick: 0.06 }));
   if (pads.length > 0) g.add(part(join(pads), 'moss'));
@@ -140,8 +149,41 @@ const shelf = (glow: boolean): PieceMaker => (solid, k) => {
     ? [[-tall, 0.35, '#2c5a5a'], [-tall * 0.6, 0.72, '#4ad0b0'], [-0.4, 0.98, '#a8ffd8'], [-0.16, 1.02, '#d8fff0'], [-0.02, 0.9, '#4a8a84'], [0.01, 0.55, '#3c7470'], [0.02, 0.001, '#3c7470']]
     : [[-tall, 0.4, '#e8d8b4'], [-tall * 0.6, 0.76, '#f6e8c8'], [-0.4, 0.99, '#fff2d4'], [-0.16, 1.03, '#f4c878'], [-0.02, 0.94, '#c87a3c'], [0.01, 0.6, '#9a5a30'], [0.02, 0.001, '#8a4e2c']];
   const g = turned([0, 0, 0], rings.map(([y, r]) => [y, r] as const), (i, a, p, out) => mottled(out, tone((rings[i] as (typeof rings)[number])[2]), p, 0.14, 1.4, seed).multiplyScalar(0.94 + 0.06 * Math.sin(a * 12 + i)), { sides: 34, wobble: 0.05, wideX: halfX, wideZ: halfS, seed });
+  if (!glow) {
+    // It has grown out of the trunk, which stands in the middle of the way: before it or, for the one far aside, behind it.
+    const to = new THREE.Vector2(-solid.x * 0.6, Math.abs(solid.x) > 5 ? 3.4 : -4.4).normalize();
+    const at = g.getAttribute('position');
+    for (let i = 0; i < at.count; i++) {
+      const [x, z] = [at.getX(i), at.getZ(i)];
+      const t = Math.max(0, (x * to.x + z * to.y) / Math.max(halfX, halfS)) * 2.4;
+      at.setXYZ(i, x + to.x * t, at.getY(i) - 0.12 * t, z + to.y * t);
+    }
+    g.computeVertexNormals();
+  }
   return group(part(g, glow ? 'petal' : 'cap', glow ? '' : 'matt'));
 };
+
+/** Somebody lives in the giant pines: round windows with a light, a door, and a balcony. `side`: on which side one flies past, `low`: how far down that begins. */
+function tenants(r: number, side: number, low: number): THREE.Object3D[] {
+  const all: THREE.Object3D[] = [];
+  const at = (what: THREE.Object3D, a: number, y: number, out = 0.02): void => {
+    what.position.set(Math.sin(a) * r * (1.03 + out), y + low, Math.cos(a) * r * (1.03 + out));
+    what.rotation.y = a;
+    all.push(what);
+  };
+  for (const [a, y, size] of [[0.5, -21, 0.95], [1.05, -26.4, 0.8], [-0.3, -27.6, 0.9], [0.95, -14.6, 1.05], [0.1, -13, 0.8], [1.5, -19.4, 0.8], [-0.7, -18.6, 0.7]] as const) at(roundWindow(size, { frame: '#6a4632', box: size > 0.9 }), a * side, y);
+  // The door, its balcony, and a lantern beside it.
+  const home = new THREE.Group();
+  const boards = Array.from({ length: 5 }, (_, i) => board([-0.84 + i * 0.42, 1.25 + Math.sqrt(Math.max(0, 1.1 - (-0.84 + i * 0.42) ** 2)) * 0.5, 0.05], [0.4, 2.1 + Math.sqrt(Math.max(0, 1.1 - (-0.84 + i * 0.42) ** 2)), 0.14], tone('#3f7a74'), { shift: i, bevel: 0.03 }));
+  const floor = Array.from({ length: 6 }, (_, i) => board([0, -0.1, 0.1 + i * 0.36], [4.2 - i * 0.12, 0.16, 0.33], tone(i % 2 ? '#c49a6c' : '#b48a5e'), { shift: i }));
+  const posts = [-2, -0.7, 0.7, 2].map((x) => board([x, 0.5, 2.05], [0.14, 1.2, 0.14], tone('#8a5a3c')));
+  home.add(part(join([...boards, ...floor, ...posts, board([0, 1.12, 2.05], [4.3, 0.14, 0.18], tone('#8a5a3c')), ...[-1.6, 1.6].map((x) => board([x, -0.75, 0.9], [0.2, 0.2, 2.1], tone('#7a4e34'), { tilt: 0.75 }))]), 'wood'), part(disc([0.62, 1.2, 0.15], [0, 0, 1], 0.09, tone('#ffd27a'), tone('#c8963c'), 10), 'gold'));
+  const light = lantern({ size: 1.9 });
+  light.position.set(-1.5, 2.6, 0.45);
+  home.add(light);
+  at(home, 0.72 * side, -10.4, -0.01);
+  return all;
+}
 
 /** A trunk with a cut top; she climbs its near side. `high`: how far it goes on above, if at all. */
 const pineTrunk = (kind: 'pine' | 'giant' | 'tower'): PieceMaker => (solid, k) => {
@@ -171,6 +213,7 @@ const pineTrunk = (kind: 'pine' | 'giant' | 'tower'): PieceMaker => (solid, k) =
       flakes.push(cushion(random.range(0.3, 0.7), random.range(0.5, 1.2), random, tone(random.pick(LICHEN)), { thick: 0.08 }).applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2).premultiply(new THREE.Matrix4().makeRotationY(Math.PI / 2 - a)).setPosition(Math.cos(a) * r * 1.03, y, Math.sin(a) * r * 1.03)));
     }
     g.add(part(join(flakes), 'moss'));
+    if (kind === 'giant') g.add(...tenants(r, solid.x < 1 ? 1 : -1, solid.x < 1 ? -13 : -3));
     return g;
   }
   // The woodpeckers have been here: holes all over it, some with a light, and stumps of branches.
@@ -225,7 +268,7 @@ const vinenet: PieceMaker = (solid, k) => {
     const [u, v] = [random.range(-1, 1), random.range(-1, 1)];
     leaves.push(cushion(random.range(0.14, 0.34), random.range(0.14, 0.34), random, tone(random.pick(['#8a9a3a', '#a8a24a', '#6f7c30', '#c08a3c'])), { x: u * halfX, z: v * halfS, y: dip(u, v) + 0.1, thick: 0.05 }));
   }
-  for (const x of [-1, 1]) for (const z of [-1, 1]) strands.push(cord([x * halfX, 0, z * halfS], [x * (halfX + 3.4), 4.6, z * (halfS + 0.6)], 0.3, 0.1, '#7a7434'));
+  for (const x of [-1, 1]) for (const z of [-1, 1]) strands.push(cord([x * halfX, 0, z * halfS], [x * (halfX + 1.5), 1.7, z * (halfS + 0.5)], 0.15, 0.1, '#8f8848'));
   return group(part(join(strands), 'bark', 'still'), part(join(leaves), 'moss'));
 };
 
@@ -239,9 +282,9 @@ const splinter: PieceMaker = (solid, k) => {
     const x = lerp(-0.9, 0.9, i / 12) * halfX;
     shapes.push(bough([[x, -1, 0], [x + 0.1, -0.4, 0.1], [x + random.range(-0.2, 0.2), random.range(-0.1, 0.12), 0.2]], (t) => 0.28 * (1 - 0.8 * t), (_t, _a, p, out) => mottled(out, tone('#c08a5c'), p, 0.2, 2), { sides: 5, rows: 5, seed: i }));
   }
-  return group(part(join(shapes), 'bark', 'still'), part(join([lashing([0, -0.6, 0], 0.01, 1)]), 'cloth'));
+  return group(part(join(shapes), 'bark', 'still'));
 };
 
-export const NATURE: Readonly<Record<string, PieceMaker>> = { bough: wideBough, spring, bignest, bracket: shelf(false), glowshelf: shelf(true), pine: pineTrunk('pine'), giantpine: pineTrunk('giant'), tower: pineTrunk('tower'), vinenet, splinter };
+export const NATURE: Readonly<Record<string, PieceMaker>> = { bough: wideBough, spring, bignest, bracket: shelf(false), glowshelf: shelf(true), pine: pineTrunk('pine'), giantpine: pineTrunk('giant'), deadpine: pineTrunk('tower'), vinenet, splinter };
 
 const AHEAD = new THREE.Vector3(0, 0, 1);

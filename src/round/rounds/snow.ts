@@ -28,8 +28,8 @@ export const SNOW: RoundDef = {
   motto: { cs: 'Klouže to, studí to a je to nádhera!', en: 'It is slippery, it is cold, and it is wonderful!' },
   music: 'snow',
   ambience: 'amb_snow',
-  par: 11600,
-  swift: 242,
+  par: 11450,
+  swift: 244,
   skills: ['written.times', 'calc.muldiv', 'spell.second', 'units.length', 'number.round', 'grammar.noun', 'unknown.think', 'geometry.symmetry', 'read.facts'],
   stretches: [
     // The first puddles of ice, the first snow from a branch, the first slide.
@@ -67,8 +67,9 @@ export const SNOW: RoundDef = {
       ball(120, 0, { run: { s: -54, speed: 9, every: 3.2, phase: 0.4, grow: 0.35 } }),
       ball(120, 7, { run: { s: -88, speed: 9, every: 3.9, phase: 0.7, grow: 0.3 } }),
       low(block(63.5, 0, 2.3, 2.6, 5.4, 'drift', { tall: 3.4 })),
-      low(trail([36, 3.4, 0], [50, 3.4, 0], [56, 0, 0]), letter(59.6, 0, 0), trail([62, -3.8, 0], [76, -3.6, 0], [84, 3.4, 0], [98, 3.6, 0], [106, -3.4, 0], [120, -2, 0], [126, 0, 0])),
-      low(letter(92, 7, 0)),
+      low(trail([36, 3.4, 0], [50, 3.4, 0], [56, 0, 0]), letter(59.6, 0, 0), trail([62, -3.8, 0], [76, -3.6, 0], [84, 3.4, 0])),
+      // Beyond the lane of a snowball: across it at the right moment.
+      low(letter(91, 10.8, 0), trail([96, 3.6, 0], [99, 3.4, 0], [106, -3.4, 0], [120, -2, 0], [126, 0, 0])),
       steps(133, 3, { far: 5.2, high: 1.5, first: 13.4, swing: 1.6, look: 'stump' }),
       letter(144, 1.6, 16.4),
       trail([147, 0.6, 15.6], [150, 0, 12.4], [156, 0, 12]),

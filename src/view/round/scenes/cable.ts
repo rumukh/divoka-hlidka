@@ -4,26 +4,26 @@ import { smooth } from '../../../core/noise';
 import type { Round } from '../../../round/round';
 import type { RoundEvent } from '../../../round/types';
 import { SeaOfClouds } from '../clouds';
-import { fuse } from '../fuse';
 import { Range } from '../mountains';
 import type { Piece } from '../pieces';
 import type { Powder } from '../powder';
-import { type RoundContext, type RoundMood, RoundScenery } from '../scenery';
-import { bough, boulder, join, lerp, mottled, part, tone, type Vec } from '../shapes';
-import { footprints, grooves, OwnTracks, type Trace, type Track } from '../snow-marks';
+import type { RoundContext, RoundMood } from '../scenery';
+import { bough, join, lerp, part, tone, type Vec } from '../shapes';
+import { footprints, OwnTracks } from '../snow-marks';
 import { PEAKS, WINTER } from '../winter';
 import { Birds } from '../winter-beasts';
 import { Splashes } from '../winter-dangers';
 import { fence, type Hut, logHut, signpost } from '../winter-houses';
 import { snowshoes } from '../winter-props';
-import { SNOWY, winterTrees } from '../winter-trees';
+import { winterTrees } from '../winter-trees';
 import { Avalanche } from './cable-avalanche';
-import { banks, cableHills, cablePlaces, type CablePlaces, HEIGHTS, MASSIFS, massifs, wooded } from './cable-country';
+import { banks, cableHills, cablePlaces, HEIGHTS, MASSIFS, massifs } from './cable-country';
 import { CABLE_DANGERS, CABLE_SWITCHES, overhang } from './cable-dangers';
 import { Eagle } from './cable-eagle';
 import { type Bay, bay, front, HALL, mouth } from './cable-engine';
-import { bare, bluff, cabin, cablePieces, CLOUDS, hanger, METALS, ROPE } from './cable-pieces';
-import { belfry, type Built, bullwheel, chapel, crag, flags, glacier, iceDoor, observatory, station, summitCross } from './cable-places';
+import { CableLand } from './cable-land';
+import { cabin, cablePieces, CLOUDS, hanger, METALS, ROPE } from './cable-pieces';
+import { belfry, type Built, bullwheel, chapel, flags, glacier, iceDoor, observatory, station, summitCross } from './cable-places';
 import { slideBand } from './snow-places';
 
 /**
@@ -31,18 +31,25 @@ import { slideBand } from './snow-places';
  * the summit, from which everything comes down again a little faster than planned.
  */
 
+/** A golden sun low above the clouds. */
+const GOLDEN: RoundMood = {
+  ...PEAKS,
+  moon: '#ffd08a',
+  moonPower: 1.56,
+  hazeMoon: '#4a3416',
+  hazeLow: '#c3d3f4',
+  sun: [32, 21],
+  sky: { ...PEAKS.sky, sun: '#ffe3ac', sunSize: 0.05, cloud: '#fff0de', horizon: '#cfdcf4', clouds: 0.2 } as RoundMood['sky'],
+  grade: { ...PEAKS.grade, bloom: 0.22, rays: 0.38, contrast: 1.15 },
+};
 /** In the engine house: lamps, fire and the light of tall windows. */
 const INDOORS: RoundMood = { ...PEAKS, ambientTop: '#8a7a78', ambientBottom: '#7a5a44', moon: '#ffd6a0', moonPower: 0.7, haze: 0.002, mist: 0, exposure: 1.3, grade: { ...PEAKS.grade, bloom: 0.4, vignette: 0.36 } };
 /** Light from the side: every wave in the snow has a shadow. */
-const FLIGHT: RoundMood = { ...PEAKS, sun: [78, 25] };
+const FLIGHT: RoundMood = { ...GOLDEN, sun: [78, 25] };
 /** After it: everything is muffled, and fine snow hangs in the air. */
 const STILL: RoundMood = { ...PEAKS, haze: 0.0042, hazeLow: '#d3e2f8', hazeHigh: '#9cc0ee', sun: [48, 26], exposure: 1.16, grade: { ...PEAKS.grade, saturation: 1.04 } };
 
-/** So long is a part of the way whose things are drawn together. */
-const PART = 44;
-
-export class CableScenery extends RoundScenery {
-  private readonly zones: CablePlaces;
+export class CableScenery extends CableLand {
   private readonly sea: SeaOfClouds;
   private readonly peaks: Range;
   private readonly splashes: Splashes;
@@ -60,11 +67,11 @@ export class CableScenery extends RoundScenery {
   /** Small cabins on a line far away. */
   private readonly traffic: { root: THREE.Object3D; t: number }[] = [];
   private readonly eagles = [new Eagle(1.5), new Eagle(1.3)];
-  /** What stands still, by its place on the way, until everything is built. */
-  private readonly loose = new Map<number, { roots: THREE.Object3D[]; from: number; to: number }>();
-  private settled = false;
+  /** Houses with smoke. */
+  private readonly homes: { root: THREE.Object3D; s: number }[] = [];
   private back = { t: 9, long: 0 };
   private ringing = 9;
+  private gusty = false;
   private readonly spot = new THREE.Vector3();
 
   constructor(c: RoundContext) {
@@ -88,16 +95,15 @@ export class CableScenery extends RoundScenery {
       raptor: () => new Eagle(),
       chasers: { avalanche: () => ({ root: new THREE.Group(), climbs: false, update: () => undefined, dispose: () => undefined }) },
       wear: (_who, root) => snowshoes(root),
-      moods: { all: PEAKS, engine: INDOORS, slope: FLIGHT, cliff: FLIGHT, leap: { ...FLIGHT, sun: [84, 27] }, hush: STILL, rescue: { ...STILL, haze: 0.0024 } },
+      moods: { all: GOLDEN, engine: INDOORS, slope: FLIGHT, cliff: FLIGHT, leap: { ...FLIGHT, sun: [84, 27] }, hush: STILL, rescue: { ...STILL, haze: 0.0024 } },
       weather: [['snow', 0.3]],
-    });
-    this.zones = zones;
+    }, zones);
     this.splashes = new Splashes(c.round.ways[0] as (typeof c.round.ways)[number], c.sound);
     this.belts = this.pieces.all.flatMap(({ solid, root }: Piece) => (solid.look === 'drivebelt' ? [{ slats: root.getObjectByName('slats') as THREE.Object3D, speed: solid.belt?.s ?? 0 }] : []));
     for (const { slats } of this.belts) slats.matrixAutoUpdate = true;
     const places = massifs(c, this.random);
     this.peaks = new Range(land.path, MASSIFS, places, 1500, 420);
-    this.sea = new SeaOfClouds(land.path, CLOUDS + 5, { light: '#ffffff', dark: '#d2def4' }, banks(c, places, this.random));
+    this.sea = new SeaOfClouds(land.path, CLOUDS + 5, { light: '#fff6ea', dark: '#d6dcf4' }, banks(c, places, this.random));
     this.group.add(this.peaks.group, this.sea.group);
     this.nature();
     this.valley();
@@ -111,58 +117,11 @@ export class CableScenery extends RoundScenery {
     const edge = zones.leap.from + 1;
     this.avalanche = new Avalanche(c, this.splashes.puffs, { from: zones.slope.from, edge, below: land.ground(zones.leap.to - 4), height: (s, x) => this.packed(s, x) });
     this.group.add(this.splashes.puffs.mesh, this.tracks.mesh, this.birds.group, this.avalanche.group, ...this.eagles.map((eagle) => eagle.root));
-    this.settle();
+    this.joinStills();
     this.finish();
   }
 
   // ------------------------------------------------------------------------------------- helpers
-
-  /** Neighbours that never move are drawn as one. */
-  protected override still(root: THREE.Object3D, from: number, to: number): void {
-    if (this.settled || to - from > 110) {
-      super.still(root, from, to);
-      return;
-    }
-    const key = Math.floor((from + to) / 2 / PART);
-    const found = this.loose.get(key);
-    if (!found) this.loose.set(key, { roots: [root], from, to });
-    else {
-      found.roots.push(root);
-      found.from = Math.min(found.from, from);
-      found.to = Math.max(found.to, to);
-    }
-  }
-
-  private settle(): void {
-    this.settled = true;
-    for (const { roots, from, to } of this.loose.values()) this.still(this.shaded(fuse(roots, (roots[0] as THREE.Object3D).position.clone())), from, to);
-    this.loose.clear();
-  }
-
-  private shaded<T extends THREE.Object3D>(what: T): T {
-    if (this.c.quality.shadows) this.c.shadow.add(what);
-    return what;
-  }
-
-  /** Height of the slope when so much snow comes down that it fills the clefts. */
-  private packed(s: number, x: number): number {
-    const cleft = this.c.land.holes.find(({ from, to }) => s > from - 9 && s < to + 9 && from > this.zones.slope.from && to < this.zones.slope.to);
-    if (!cleft) return this.country.height(s, x);
-    const [from, to] = [cleft.from - 9, cleft.to + 9];
-    return lerp(this.country.height(from, x), this.country.height(to, x), (s - from) / (to - from));
-  }
-
-  /** Puts something at a real height. `turn` 0 looks back along the way. */
-  private placed<T extends THREE.Object3D>(what: T, s: number, x: number, y: number, turn = 0): T {
-    this.point(s, x, y, what.position);
-    what.rotation.y = this.towards(s, turn);
-    return what;
-  }
-
-  /** Puts something on the ground for good. `reach`: how far it extends along the way. */
-  private set(what: THREE.Object3D, s: number, x: number, turn = 0, y = 0, reach = 14): void {
-    this.still(this.placed(what, s, x, this.country.height(s, x) + y, turn), s - reach, s + reach);
-  }
 
   private building({ root, lamps }: Built, s: number, x: number, turn = 0, y = 0, reach = 20): void {
     this.placed(root, s, x, this.country.height(s, x) + y, turn);
@@ -174,6 +133,7 @@ export class CableScenery extends RoundScenery {
   private cabinOf({ root, smoke, lamps }: Hut, s: number, x: number, turn: number, size: number): void {
     root.scale.setScalar(size);
     this.group.add(this.shaded(this.placed(root, s, x, this.country.height(s, x), turn)));
+    this.homes.push({ root, s });
     root.updateMatrixWorld(true);
     for (const at of lamps) this.lamp(at.clone().applyMatrix4(root.matrixWorld), '#ffb04a', 12, 0.6, 0.12, 1.1);
     this.smoke.push(smoke);
@@ -199,141 +159,6 @@ export class CableScenery extends RoundScenery {
   }
 
   // -------------------------------------------------------------------------------- what grows there
-
-  private nature(): void {
-    const { random, zones, c: { land, quality } } = this;
-    const { length } = land.path;
-    const wide = (s: number): number => land.width(Math.min(length, Math.max(0, s)));
-    const share = Math.max(0.45, Math.min(1.1, quality.density));
-    for (let i = 0; i < Math.round((length + 260) * 0.75 * share); i++) {
-      const s = random.range(-50, length + 170);
-      const out = 4 + 150 * random.next() ** 1.4;
-      const x = random.pick([-1, 1]) * (wide(s) + out);
-      if (random.next() > wooded(s, zones) || !this.free(s, x, 1.4)) continue;
-      const y = this.country.height(s, x);
-      // No tree grows out of the clouds or on a wall.
-      if (y < CLOUDS + 6 || Math.abs(this.country.height(s, x + 1.5) - y) > 3 || (s > length - 24 && Math.abs(x) < 26)) continue;
-      this.put(Math.abs(x) > 80 ? SNOWY.spruceFar : random.pick([SNOWY.spruceA, SNOWY.spruceB]), s, x, random.range(0.62, 1.05), { y: -0.25, far: SNOWY.spruceFar });
-    }
-    // The far side of every cleft: a face of rock from the edge down into the clouds.
-    for (const { to, look, right } of land.holes) {
-      if (look !== 'deep' || right < 20 || (to > zones.engine.from && to < zones.engine.to)) continue;
-      const top = this.country.height(to + 1, 0);
-      const face = bluff(land.width(to) + 5, Math.min(110, top - CLOUDS + 8), { seed: to * 0.31, relief: 3.4, out: 7, before: 1.6, color: tone(to > zones.slope.from && to < zones.slope.to ? '#9fd0f2' : WINTER.rock) });
-      this.still(this.placed(face, to - 0.05, 0, top + 0.03), to - 10, to + 6);
-    }
-    // The step that the red pylon leads up to.
-    const step = zones.chairs.from + 97;
-    const high = land.ground(step + 1) - land.ground(step - 4);
-    this.still(this.placed(bluff(land.width(step) + 2, high + 0.6, { seed: 5.3, relief: 0.9, out: 3, before: 0.4, color: tone(WINTER.rock) }), step, 0, land.ground(step + 1) + 0.03), step - 6, step + 4);
-    this.ledge();
-    this.markers();
-    this.crossings();
-    // Above the last trees only rocks, dwarf pines and dry grass.
-    for (let s = -20; s < length + 40; s += random.range(1.2, 3.2)) {
-      const x = random.pick([-1, 1]) * (wide(s) + random.range(0.8, 5));
-      if (!this.free(s, x, 0.4) || land.hole(s, x)) continue;
-      this.put(random.pick([SNOWY.firC, SNOWY.straw, SNOWY.twigs, SNOWY.straw, SNOWY.firB, SNOWY.berries]), s, x, random.range(0.5, 1), { small: true, y: -0.06 });
-    }
-    const heights = { from: zones.ride.to - 20, to: zones.summit.to };
-    for (let s = heights.from, i = 0; s < heights.to; s += random.range(4, 9), i++) {
-      const size = random.range(1.1, 3.2);
-      const x = random.pick([-1, 1]) * (wide(s) + 0.9 * size + random.range(0.4, 4));
-      const inside = s > zones.engine.from - 6 && s < zones.engine.from + 140;
-      if (inside || !this.free(s, x, size * 0.7) || land.hole(s, x) || land.hole(s + 4, x) || land.hole(s - 4, x)) continue;
-      this.set(crag(size, i, random.pick(['#a18f82', '#968a8c', '#ad9680'])), s, x, random.range(0, 6), -0.7, 8);
-    }
-  }
-
-  /** Tall poles show the way over the crest when everything is white, and here and there somebody has piled up stones. */
-  private markers(): void {
-    const { random, zones, c: { land } } = this;
-    const inside = (s: number): boolean => s > zones.engine.from - 4 && s < zones.engine.from + 140;
-    for (let s = zones.terrace.from + 6, i = 0; s < zones.summit.to; s += 13, i++) {
-      const x = (i % 2 ? 1 : -1) * (land.width(s) + 0.9);
-      if (inside(s) || !this.free(s, x, 0.3)) continue;
-      const lean = random.range(-0.16, 0.16);
-      const pole = bough([[0, -0.6, 0], [lean * 0.5, 1.6, 0], [lean, 3.5, 0]], () => 0.085, (t, _a, _p, out) => out.copy(tone(t > 0.86 ? '#f58a1f' : '#8a5f3e')), { sides: 7, rows: 14, rough: 0.03 });
-      this.set(part(pole, 'claw'), s, x, 0, 0, 4);
-      if (i % 3 || !this.free(s + 5, -x * 1.12, 1)) continue;
-      const stones = Array.from({ length: 5 }, (_, k) => boulder(0.75 - k * 0.12, 0.65 - k * 0.1, 0.34, (_deep, p, out) => mottled(out, tone('#96867c'), p, 0.3, 1, k), (p, out) => mottled(out, tone('#a5958a'), p, 0.2), { square: 2.4, seed: s + k, rough: 0.1, sides: 12 })).flatMap((shapes, k) => shapes.map((shape) => shape.rotateY(k * 1.3).translate(0, 0.3 + k * 0.33, 0)));
-      this.set(part(join(stones), 'rock'), s + 5, -x * 1.12, 0, -0.1, 4);
-    }
-  }
-
-  /** Who has crossed the crest today, and what the wind has blown free of snow. Between the clefts, not where somebody waits for a letter. */
-  private crossings(): void {
-    const { random, zones, c: { land, def } } = this;
-    const { starts } = land.path;
-    const kinds: readonly Track[] = ['deer', 'boot', 'hare', 'deer', 'fox', 'boot'];
-    const traces: Trace[] = [];
-    def.stretches.forEach(({ zone, length, stop }, i) => {
-      const from = starts[i] as number;
-      if (from < zones.terrace.from || from >= zones.summit.to || zone === 'wall') return;
-      const free = (s: number): boolean => s < from + length && !land.hole(s, 0) && !(zone === 'engine' && s < zones.engine.from + 142) && Math.abs(land.ground(s + 2) - land.ground(s - 2)) < 1.6;
-      for (let a = from; a < from + length; a++) {
-        let b = a;
-        while (free(b)) b++;
-        if (b - a > 12) {
-          for (const share of [0.86, 0.62]) {
-            const phase = random.range(0, 6);
-            const line = Array.from({ length: Math.ceil((b - a - 3) / 5) + 1 }, (_, k): readonly [number, number] => {
-              const s = Math.min(b - 1.5, a + 1.5 + k * 5);
-              return [s, land.width(s) * share * Math.sin(s * 0.055 + phase)];
-            });
-            const kind = kinds[traces.length % kinds.length] as Track;
-            traces.push({ kind, line, ...(kind === 'boot' ? { size: 0.62, step: 1.25, apart: 0.3 } : {}) });
-          }
-          if (!stop) this.stones(a + 2, b - 2);
-        }
-        a = b;
-      }
-    });
-    this.group.add(footprints(traces, (at, x, out) => this.at(at, x, 0, out)));
-  }
-
-  /** Flat stones and dry grass that look out of the snow along both edges of the way. */
-  private stones(from: number, to: number): void {
-    const { random, c: { land } } = this;
-    const origin = this.at((from + to) / 2, 0).clone();
-    const stones: THREE.BufferGeometry[] = [];
-    for (let s = from; s < to; s += random.range(1.4, 3.4)) {
-      const x = random.pick([-1, 1]) * land.width(s) * random.range(0.68, 1.02);
-      if (random.next() < 0.4) {
-        this.put(random.pick([SNOWY.straw, SNOWY.straw, SNOWY.twigs]), s, x, random.range(0.4, 0.75), { small: true, y: -0.05 });
-        continue;
-      }
-      const at = this.at(s, x, random.range(0.03, 0.22), new THREE.Vector3()).sub(origin);
-      const [turn, lean] = [random.range(0, 3), random.range(-0.14, 0.14)];
-      const shapes = boulder(random.range(0.35, 1.2), random.range(0.3, 0.8), 0.5, (_deep, p, out) => mottled(out, tone('#94857c'), p, 0.34, 1, s), (p, out) => mottled(out, tone('#a2938a'), p, 0.3), { square: 2.3, seed: s, rough: 0.16, edge: 0.1, sides: 14 });
-      stones.push(...shapes.map((shape) => shape.rotateY(turn).rotateZ(lean).translate(at.x, at.y, at.z)));
-    }
-    if (stones.length === 0) return;
-    const mesh = bare(() => part(join(stones), 'rock'));
-    mesh.position.copy(origin);
-    this.still(mesh, from, to);
-  }
-
-  /** The ledge along the wall: rock below it, and snow that hangs over its edge. */
-  private ledge(): void {
-    const { random, c: { land } } = this;
-    const hole = land.holes.find(({ look, left }) => look === 'deep' && Math.abs(left) < 9);
-    if (!hole) return;
-    const long = (hole.to - hole.from) / 6;
-    for (let i = 0; i < 6; i++) {
-      const s = hole.from + (i + 0.5) * long;
-      const y = land.ground(s);
-      const face = bluff(long / 2 + 0.9, 60, { seed: 40 + i, relief: 1.4, out: 5, before: 0.6, color: tone(WINTER.rock) });
-      this.still(this.placed(face, s, hole.left + 0.1, y - 0.4, Math.PI / 2), s - long, s + long);
-      const other = land.holes.find(({ from, to, right }) => right < 9 && s + long / 2 > from && s - long / 2 < to);
-      for (const [from, to] of other ? [[s - long / 2, other.from], [other.to, s + long / 2]] as const : [[s - long / 2 - 0.6, s + long / 2 + 0.6]] as const) {
-        const half = (to - from) / 2;
-        const seed = random.range(0, 90);
-        const rim = bough(Array.from({ length: 7 }, (_, k): Vec => [0.16 * Math.sin(k * 1.9 + seed), 0, lerp(half, -half, k / 6)]), (t) => 0.94 * Math.min(1, 0.5 + 6 * Math.min(t, 1 - t)) + 0.12 * Math.sin(t * 9 + seed), (_t, _a, _p, out) => out.set('#ffffff'), { sides: 14, rows: 26, rough: 0.12, seed }).scale(1, 0.42, 1);
-        this.still(this.placed(part(rim, 'snow'), (from + to) / 2, hole.left - 0.5, land.ground((from + to) / 2) - 0.12, 0), s - long, s + long);
-      }
-    }
-  }
 
   // ------------------------------------------------------------------------------------- the stations
 
@@ -484,7 +309,7 @@ export class CableScenery extends RoundScenery {
     }
     const end = from + count * HALL.bay;
     add(bay(count, 0, true, false), end);
-    this.still(this.placed(mouth(6.4, 10, 14), end + 5, 0, land.ground(engine.from + 140) + 0.7), end - 4, end + 14);
+    this.still(this.placed(mouth(6.4, 10, 13.72), end + 5, 0, land.ground(engine.from + 140) + 0.7), end - 4, end + 14);
   }
 
   private top(): void {
@@ -507,45 +332,6 @@ export class CableScenery extends RoundScenery {
     if (run.length > 0) {
       const { root, from, to } = slideBand(run, (at) => land.ground(at), (at, x, y, out) => this.point(at, x, y, out));
       this.still(root, from, to);
-    }
-  }
-
-  /** Who has been on the slope before her: skis, poles that mark its edge, and what still looks out of the snow. */
-  private piste(): void {
-    const { random, zones: { slope, cliff, summit }, c: { land } } = this;
-    const ground = (at: number, x: number, out: THREE.Vector3): THREE.Vector3 => this.at(at, x, 0, out);
-    const clefts = land.holes.filter(({ from }) => from > slope.from && from < slope.to);
-    const wave = (from: number, to: number, x: number, wide: number, long: number): void => {
-      const line = Array.from({ length: Math.ceil((to - from) / 6) + 1 }, (_, i): readonly [number, number] => {
-        const s = Math.min(to, from + i * 6);
-        return [s, x + wide * Math.sin((s - from) / long)];
-      });
-      this.group.add(grooves(line, 0.3, ground));
-    };
-    const [cleft] = clefts;
-    const middle = cleft ? cleft.from - 1.5 : slope.from + 80;
-    wave(summit.from + 44, middle, 3.4, 2.6, 9);
-    wave(summit.from + 48, middle, 5.2, 3.4, 11);
-    wave(middle + 9, slope.to - 44, 6, 3.4, 10);
-    wave(slope.to - 20, cliff.to - 16, -5, 3, 9);
-    for (let from = slope.from + 12; from < cliff.to - 8; from += 48) {
-      const origin = this.at(from + 24, 0).clone();
-      const wood: THREE.BufferGeometry[] = [];
-      for (let k = 0; k < 4; k++) for (const side of [-1, 1]) {
-        const s = from + k * 12;
-        const x = side * (land.width(s) + 1.4);
-        const p = this.at(s, x, 0, new THREE.Vector3()).sub(origin);
-        const lean = random.range(-0.18, 0.18);
-        wood.push(bough([[p.x, p.y - 0.4, p.z], [p.x + lean, p.y + 1.1, p.z], [p.x + lean * 2, p.y + 2.5, p.z]], () => 0.075, (t, _a, _p, out) => out.copy(tone(Math.floor(t * 7) % 2 ? '#fff0d2' : side < 0 ? '#d3352a' : '#2466c4')), { sides: 7, rows: 16, rough: 0 }));
-      }
-      const mesh = part(join(wood), 'claw');
-      mesh.position.copy(origin);
-      this.still(mesh, from, from + 40);
-    }
-    for (let s = slope.from + 16; s < cliff.to - 6; s += random.range(2.5, 6)) {
-      const x = random.pick([-1, 1]) * (land.width(s) + random.range(3, 40) ** 1.02);
-      if (!this.free(s, x, 1.4) || land.hole(s, x)) continue;
-      this.put(random.pick([SNOWY.firA, SNOWY.firB, SNOWY.firB, SNOWY.firC]), s, x, random.range(0.7, 1.3), { small: true, y: -random.range(0.3, 1.6) });
     }
   }
 
@@ -618,6 +404,7 @@ export class CableScenery extends RoundScenery {
     for (const weather of this.weather) weather.mesh.visible = !indoors;
     this.sea.update(s, camera);
     this.peaks.update(s);
+    for (const { root, s: at } of this.homes) root.visible = at > s - 90 && at < s + 400;
     this.birds.update(dt, now, this.point(s, x, y, spot));
     for (const { mesh, period, flat } of this.wheels) mesh.rotation.y = -((now / period) * Math.PI * 2) * flat;
     for (const { mesh, speed, s: at } of this.cogs) {
@@ -628,6 +415,10 @@ export class CableScenery extends RoundScenery {
     this.ringing += dt;
     this.bells.forEach((bell, i) => (bell.rotation.x = 0.07 * Math.sin(now * 1.2 + i) + 0.8 * Math.exp(-this.ringing * 0.45) * Math.sin(this.ringing * (4.2 + i * 0.7))));
     this.bunting.forEach((line, i) => (line.rotation.x = 0.1 * Math.sin(now * 1.7 + i * 2)));
+    // One hears a gust coming before it is at its strongest.
+    const gusty = Math.hypot(round.around.wind.s, round.around.wind.x) > 4;
+    if (gusty && !this.gusty) this.c.sound('wind_gust', { gain: 0.7 });
+    this.gusty = gusty;
     this.travel(dt, s);
     this.circle(dt, now, s);
     this.avalanche.update(dt, s, round.chaser ? round.chaser.gap : null);
@@ -688,10 +479,7 @@ export class CableScenery extends RoundScenery {
         } else if (event.phase === 'end') this.lookBack(1.3);
         break;
       case 'signal':
-        if (event.signal === 'car') c.sound('bell_small', { gain: 0.7 });
-        break;
-      case 'crack':
-        c.sound('board_crack', { gain: 0.6 });
+        if (event.signal === 'car') c.sound('cabin_bell');
         break;
       default:
         break;

@@ -11,6 +11,7 @@ import type { Powder } from '../powder';
 import { type RoundContext, type RoundMood, RoundScenery } from '../scenery';
 import { lerp } from '../shapes';
 import { footprints, grooves, OwnTracks } from '../snow-marks';
+import { StillParts } from '../still-parts';
 import { FROST, SNOWFIELD, WINTER } from '../winter';
 import { Splashes, WINTER_DANGERS, WINTER_SWITCHES } from '../winter-dangers';
 import { feeder, fence, type Hut, logHut, signpost } from '../winter-houses';
@@ -33,6 +34,9 @@ const DOWNHILL: RoundMood = { ...FROST, sun: [70, 26], haze: 0.0011, mist: 0 };
 const CHASED: RoundMood = { ...DOWNHILL, sun: [152, 27], ambientTop: '#6484cc', exposure: 1.22, grade: { ...FROST.grade, bloom: 0.26 } };
 
 export class SnowScenery extends RoundScenery {
+  private readonly stillParts = new StillParts();
+  /** Houses with smoke: where they are, and from how far one sees them. */
+  private readonly homes: { root: THREE.Object3D; s: number; ahead: number }[] = [];
   private readonly zones: SnowPlaces;
   private readonly land: SnowCountry;
   private readonly lakes: readonly [Lake, Lake];
@@ -107,6 +111,10 @@ export class SnowScenery extends RoundScenery {
     this.story = new SnowballStory(c, this.splashes.puffs, { start: { s: zones.sledge.to - 16, x: -11.5 }, end: zones.snowball.to, height: (s, x) => this.country.height(s, x) });
     this.cap.visible = this.thrown.root.visible = false;
     this.group.add(this.tracks.mesh, this.splashes.puffs.mesh, this.story.group, this.cap, this.thrown.root);
+    for (const { root, from, to } of this.stillParts.build()) {
+      if (c.quality.shadows) c.shadow.add(root);
+      super.still(root, from, to);
+    }
     this.finish();
   }
 
@@ -233,6 +241,11 @@ export class SnowScenery extends RoundScenery {
 
   // -------------------------------------------------------------------------------- what stands there
 
+  /** Neighbours that never move are drawn as one. */
+  protected override still(root: THREE.Object3D, from: number, to: number): void {
+    if (!this.stillParts.take(root, from, to)) super.still(root, from, to);
+  }
+
   /** Puts something at a real height. `turn` 0 looks back along the way. */
   private placed(what: THREE.Object3D, s: number, x: number, y: number, turn = 0): THREE.Object3D {
     this.point(s, x, y, what.position);
@@ -285,6 +298,7 @@ export class SnowScenery extends RoundScenery {
     // The ground falls away behind it: the door stands on the higher side.
     this.group.add(this.placed(den.root, s, 11.4, this.country.height(s - 2, 9.6) + 0.02, -0.6));
     den.root.updateMatrixWorld(true);
+    this.homes.push({ root: den.root, s, ahead: 330 });
     this.lamp(den.lamp.clone().applyMatrix4(den.root.matrixWorld), '#ffb04a', 9, 0.6, 0.12, 1);
     // Hares and birds on the way.
     this.life.hare(zones.tracks, [[222, 13], [226, 6], [240, 3], [262, 7], [286, 12], [310, 30]], 0.55, 'hare');
@@ -353,6 +367,8 @@ export class SnowScenery extends RoundScenery {
     const { length } = land.path;
     root.scale.setScalar(1.12);
     this.group.add(this.placed(root, length + 9, -1.5, land.ground(length), 0.12));
+    // From the top of the mountain one sees both huts on the shore.
+    this.homes.push({ root, s: length + 9, ahead: length + 9 - zones.ridge.to + 40 });
     root.updateMatrixWorld(true);
     for (const at of lamps) this.lamp(at.clone().applyMatrix4(root.matrixWorld), '#ffb04a', 12, 0.7, 0.12, 1.2);
     this.railing(zones.cabin.from - 30, length - 4, (at) => 13 + Math.sin(at * 0.07), 7);
@@ -363,6 +379,7 @@ export class SnowScenery extends RoundScenery {
     while (x < 110 && this.country.height(far, x) > shore.level + 1.2) x += 1;
     this.neighbour.root.scale.setScalar(1.7);
     this.group.add(this.placed(this.neighbour.root, far, x, shore.level + 1, -0.9));
+    this.homes.push({ root: this.neighbour.root, s: far, ahead: far - zones.ridge.to + 40 });
     this.set(signpost([{ turn: 0.2, color: '#f58a1f' }]), length - 6, -9.5, 0.2);
     for (const [ds, x, y] of [[-6, -9.5, 3.35], [-2.2, 13, 1.7], [-7.6, 13, 1.7]] as const) this.life.bird(length + ds, x, y, ds);
   }
@@ -376,6 +393,7 @@ export class SnowScenery extends RoundScenery {
     this.splashes.update(round);
     this.tracks.update(s, x, round.body.mode === 'ground' && !round.body.on && !round.riding && this.ice(s) < y - 0.3);
     this.peaks.update(s);
+    for (const { root, s: at, ahead } of this.homes) root.visible = at > s - 90 && at < s + ahead;
     lakes[0].group.visible = s > zones.lynx.from - 60 && s < zones.snowmen.from + 20;
     lakes[1].group.visible = s > zones.ridge.from + 60;
     for (const { solid, root } of this.cracks) root.visible = solid.worn >= 0;
@@ -441,7 +459,7 @@ export class SnowScenery extends RoundScenery {
     if (!lake || this.c.quality.mirror === 0) return;
     // Whatever is far from her would not be seen in the ice.
     const { s } = this.c.round.body;
-    const away = [...this.hunters, ...this.pieces.all.filter(({ solid }) => Math.abs(solid.s - s) > 70).map(({ root }) => root)].filter((root) => root.visible);
+    const away = [...this.hunters, ...this.pieces.all.filter(({ solid }) => Math.abs(solid.s - s) > 45).map(({ root }) => root)].filter((root) => root.visible);
     for (const root of away) root.visible = false;
     this.trees.mirror(true);
     lake.mirror(renderer, scene, camera);
@@ -470,6 +488,7 @@ export class SnowScenery extends RoundScenery {
       }
       case 'ride':
         this.lent.visible = !event.on && s < zones.sledge.from;
+        if (event.on) c.sound('sledge_start');
         if (!event.on && s > zones.landing.from - 5) Object.assign(this.thrown, { t: 0, s, x, y });
         break;
       case 'chase':
@@ -478,9 +497,6 @@ export class SnowScenery extends RoundScenery {
           this.story.loosen();
           this.lookBack(1.1);
         }
-        break;
-      case 'crack':
-        c.sound('ice_crack', { gain: 0.7 });
         break;
       default:
         break;

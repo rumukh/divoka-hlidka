@@ -147,7 +147,7 @@ export type RopeAt = (s: number) => number;
 const cablecar: PieceMaker = (solid) => {
   const { halfX, halfS } = solid;
   const lead = Math.atan2(solid.call?.y ?? 0, solid.call?.s ?? 1);
-  const g = group(cabin({ halfX, halfZ: halfS, tall: 5.4, color: '#c9281f', panes: [4, 3], snow: 0.28, sign: true }, 3), hanger(halfX, ROPE.car, 3.4, lead));
+  const g = group(cabin({ halfX, halfZ: halfS, tall: 5.4, color: '#c9281f', panes: [4, 3], snow: 0.28, sign: true, lit: true }, 3), hanger(halfX, ROPE.car, 3.4, lead));
   // Lamps at both ends, and skis in a rack.
   const lamps = [-1, 1].flatMap((side) => [-1, 1].map((end) => turned([0, 0, 0], [[-0.05, 0.02], [0, 0.26], [0.16, 0.24], [0.2, 0.02]], plain(tone('#ffe9b0')), { sides: 12 }).applyMatrix4(new THREE.Matrix4().makeRotationX((end * Math.PI) / 2)).translate(side * 2.4, -4.3, end * (halfS + 0.08))));
   g.add(part(join(lamps), 'window'));

@@ -33,8 +33,8 @@ export function cablePlaces({ def, land }: RoundContext): CablePlaces {
 const BOTTOM = CLOUDS - 34;
 export const HEIGHTS: CountryLook = { ...SNOWFIELD, path: 0.46, cliff: '#a8907f', gorge: true, bed: () => BOTTOM };
 
-/** Where trees grow, 0 to 1: only at the beginning and at the end. */
-export const wooded = (s: number, at: CablePlaces): number => Math.max(1 - smooth(at.depot.from, at.depot.to + 10, s), 0.7 * smooth(at.cliff.from + 20, at.leap.to, s), smooth(at.leap.to - 10, at.hush.from + 10, s));
+/** Where trees grow, 0 to 1: at the beginning and at the end, a few as far up as the terrace. */
+export const wooded = (s: number, at: CablePlaces): number => Math.max(1 - smooth(at.depot.from, at.depot.to + 10, s), 0.55 * (1 - smooth(at.terrace.to - 10, at.wall.from + 20, s)), 0.7 * smooth(at.cliff.from + 20, at.leap.to, s), smooth(at.leap.to - 10, at.hush.from + 10, s));
 
 export function cableHills({ land }: RoundContext, at: CablePlaces): (s: number, out: number, side: -1 | 1) => number {
   const valley: Zone = { from: -90, to: at.depot.to + 16 };

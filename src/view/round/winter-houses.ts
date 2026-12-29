@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { Random } from '../../core/rng';
+import { fuse } from './fuse';
 import { flip, horn, lantern, roundWindow } from './houses';
 import { ice } from './ice';
 import { Powder } from './powder';
@@ -176,7 +177,7 @@ export function logHut(o: { seed?: number; post?: boolean } = {}): Hut {
     lamp.position.copy(at);
     root.add(lamp);
   }
-  return { root, smoke, lamps };
+  return { root: fuse([root], new THREE.Vector3()), smoke, lamps };
 }
 
 /** A rack with hay under a roof: here the gamekeeper feeds the deer. About 6 wide and 4.6 tall. */

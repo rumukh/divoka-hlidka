@@ -268,6 +268,19 @@ const chimney: PieceMaker = (solid, k) => {
   });
 };
 
+/** A tall stack of bricks beside the way, with clay pots on it. Its origin is the middle of its cap; it reaches down into a roof. */
+export const stack = (assets: Assets, kind: number): string =>
+  forge(assets, `roofs stack ${kind % 2}`, (bench) => {
+    const random = new Random(`stack ${kind % 2}`);
+    const m = bench('plaster');
+    const [w, d] = kind % 2 ? [1.9, 1.3] : [1.5, 1.5];
+    capstone(m, 0, 0, 0, w + 0.34, d + 0.34, 0.4, SANDSTONE[2] as Tone);
+    capstone(m, 0, -0.38, 0, w + 0.12, d + 0.12, 0.34, SANDSTONE[0] as Tone, 0.08);
+    const low = bricks(m, w, d, -0.7, 15, random);
+    shaft(m, w + 0.06, d + 0.06, low, low - 5, WALLS[kind % 2] as Tone);
+    for (const x of kind % 2 ? [-0.8, 0.8] : [-0.6, 0.65]) m.lathe([x, 0, 0], [0, 1, 0], [[0, 0.46], [0.8, 0.38], [0.84, 0.47], [1.08, 0.47], [1.08, 0.34], [0.6, 0.001]], 12, CLAYS[2]?.[kind % 3] as Tone);
+  });
+
 /** The top of a tower: a terrace with a rim of stone and a lit room below it. */
 const turret: PieceMaker = (solid, k) => {
   const { random } = k;
@@ -316,4 +329,17 @@ export function paving(bench: Bench, halfX: number, halfZ: number, random: Rando
   }
 }
 
-export const housePieces = (land: Land): Readonly<Record<string, PieceMaker>> => ({ house: ridged(land), gable: gabled, ramp: studio, yard: lowRoof, chimney, turret });
+/** Ivy on a lattice at the wall of a house: whoever has fallen climbs back here. */
+const ivyLattice: PieceMaker = (solid, k) => {
+  const { random, assets } = k;
+  const [w, l] = [solid.halfX, solid.halfS];
+  const tall = solid.top - solid.bottom;
+  for (const [z, turn] of [[l, 0], [-l, Math.PI]] as const) for (let y = 0.1; y > -tall + 2; y -= 4.4) for (let x = -w + 0.6; x < w - 0.2; x += 1.3) k.grow(ivyWall(assets, random.int(0, 2)), [x, y, z], random.range(0.75, 1), { turn, color: '#ffffff' });
+  return made((bench) => {
+    const wood = bench('wood');
+    for (let x = -w + 0.15; x <= w; x += (w * 2 - 0.3) / Math.max(2, Math.round(w * 1.8))) wood.beam([x, -tall, 0], [x, -0.05, 0], 0.16, 0.2, tone('#9a7048'), 0.03);
+    for (let y = -0.3; y > -tall; y -= 1.05) wood.beam([-w, y, 0.08], [w, y, 0.08], 0.16, 0.18, tone('#b08456'), 0.03);
+  });
+};
+
+export const housePieces = (land: Land): Readonly<Record<string, PieceMaker>> => ({ house: ridged(land), gable: gabled, ramp: studio, yard: lowRoof, chimney, turret, ivy: ivyLattice });

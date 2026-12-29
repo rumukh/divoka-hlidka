@@ -224,7 +224,9 @@ function shift(b: Body, ix: number, iy: number, w: Around, now: number, dt: numb
   let x = b.x + (b.vx + w.wind.x * push) * dt;
   // A bank that is too steep, or the edge of a gap from below.
   const bank = land.hole(s, x) ? -Infinity : land.ground(s);
-  if (bank - b.y > step) {
+  // Whoever flies against a slope may not get so deep into it that the ground does not catch her any more.
+  const against = b.mode !== 'ground' && bank > land.ground(b.s) + 0.01 && !land.hole(b.s, b.x);
+  if (bank - b.y > (against ? LIP : STEP_UP)) {
     if (b.mode !== 'ground' && bank - b.y < REACH) hop(b, bank);
     s = b.s;
     if (!land.hole(s, x) && land.ground(s) - b.y > STEP_UP) x = b.x;

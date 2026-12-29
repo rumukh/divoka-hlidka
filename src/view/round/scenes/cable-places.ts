@@ -228,7 +228,7 @@ export function glacier(wide: number, long: number, drop: number, seed: number):
 }
 let old: THREE.ShaderMaterial | null = null;
 /** Ice that is hundreds of years old is blue all through. */
-const glacial = (): THREE.ShaderMaterial => (old ??= iceMaterial({ deep: '#2f86cf', shallow: '#aee6fb', dust: 0.46, skates: 0 }));
+const glacial = (): THREE.ShaderMaterial => (old ??= iceMaterial({ deep: '#1f86c4', shallow: '#7fe0f0', dust: 0.46, skates: 0 }));
 
 /** A rock that looks out of the snow, for the crest. */
 export function crag(size: number, seed: number, color: string): THREE.Group {

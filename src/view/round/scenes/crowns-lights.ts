@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import type { Random } from '../../../core/rng';
-import { roundWindow } from '../houses';
+import { lantern, roundWindow } from '../houses';
 import { group } from '../pieces';
 import { board, bough, disc, join, mottled, part, tone, turned, type Vec } from '../shapes';
 import { cord, lashing } from './brook-kit';
@@ -50,7 +50,7 @@ export function smallHouse(random: Random, wide: number, color: string): THREE.G
   for (const side of [-1, 1]) roof.push(...slopeOf(random, side, w * 1.5, w * 1.02, wide * 1.42, 0.12));
   roof.push(board([0, 0.14, 0], [0.24, 0.12, wide * 1.46], tone('#5c3c3c'), { bevel: 0.04 }));
   const window = roundWindow(wide * 0.24, { frame: '#6a4632' });
-  window.position.set(0, -tall * 0.5, w + 0.07);
+  window.position.set(0, -tall * 0.5, w + 0.12);
   return group(part(join(walls), 'wood'), part(join(roof), 'roof'), window);
 }
 
@@ -61,8 +61,8 @@ export interface Hanging {
   glow: number;
 }
 
-/** Registers them: lanterns on short and on long ropes, houses with a lantern below, and a bunch of cones. */
-export function hangings(register: (name: string, object: THREE.Object3D) => void, random: Random): { lights: Hanging[]; houses: Hanging[]; cones: string } {
+/** Registers them: lanterns on short and on long ropes, houses with a lantern below, a bunch of cones, and the lantern of a post. */
+export function hangings(register: (name: string, object: THREE.Object3D) => void, random: Random): { lights: Hanging[]; houses: Hanging[]; cones: string; post: string } {
   const rope = (long: number): THREE.Mesh => part(join([cord([0, 0.5, 0], [0, -long, 0], 0, 0.075), lashing([0, -0.1, 0], 0.42, 4), lashing([0, -long + 0.3, 0], 0.12, 3)]), 'cloth');
   const lights = [3.4, 6].map((long, i) => {
     const light = bigLantern(1.12);
@@ -83,5 +83,6 @@ export function hangings(register: (name: string, object: THREE.Object3D) => voi
     return { name, light: below + 0.7 + LIGHT * 0.72, glow: 0.8 };
   });
   register('crown cones', group(part(join([cone([0, 0, 0], 0.75, random), cone([0.7, 0.1, 0.3], 0.62, random), cone([-0.4, 0.15, -0.5], 0.66, random)]), 'bark', 'still'), part(disc([0, 0.02, 0], [0, 1, 0], 0.1, tone(BRASS), tone(BRASS), 6), 'bark', 'still')));
-  return { lights, houses, cones: 'crown cones' };
+  register('crown post', lantern({ size: 1.8 }));
+  return { lights, houses, cones: 'crown cones', post: 'crown post' };
 }

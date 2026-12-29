@@ -686,9 +686,6 @@ export class SquareScenery extends RoundScenery {
     super.event(event, round);
     const { body } = round;
     switch (event.type) {
-      case 'jump':
-        if (event.bounce) this.c.sound(this.pieces.all.some(({ solid, kick }) => kick === 1 && solid.look === 'drum') ? 'drum_boing' : 'awning_boing', { gain: 0.7 });
-        break;
       case 'chase':
         if (event.phase === 'start') {
           this.cheese.start();

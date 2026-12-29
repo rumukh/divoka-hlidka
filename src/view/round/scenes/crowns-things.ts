@@ -152,7 +152,7 @@ const needleroof: CoverMaker = (room, { random }) => {
   const [w, l] = [room.halfX, room.halfS];
   const root = new THREE.Group();
   const high = 4.6;
-  const over = (a: number, z: number, k = 1): Vec => [Math.cos(a) * (w + 0.7) * k, -0.4 + Math.sin(a) ** 0.72 * high * k, z];
+  const over = (a: number, z: number, k = 1): Vec => [Math.cos(a) * (w + 0.7) * k, -0.4 + Math.max(0, Math.sin(a)) ** 0.72 * high * k, z];
   const barks: THREE.BufferGeometry[] = [];
   const places: { at: Vec; way: Vec; size: number }[] = [];
   const count = Math.round((l * 2) / 1.75);
@@ -191,7 +191,29 @@ const handle: SwitchMaker = () => {
   };
 };
 
-export const GRIPS: Readonly<Record<string, SwitchMaker>> = { handle };
+/** A knot that holds the footbridge up, with a painted target in front of it. */
+const knot: SwitchMaker = () => {
+  const root = new THREE.Group();
+  const swing = new THREE.Group();
+  swing.position.y = 7;
+  const rings = [['#f8f0e0', 1.02], ['#d8402c', 0.82], ['#f8f0e0', 0.58], ['#d8402c', 0.34]] as const;
+  const face = rings.map(([color, r], i) => disc([0, -7, 0.1 + i * 0.012], [0, 0, 1], r, tone(color), tone(color), 26));
+  const back = turned([0, 0, 0], [[-0.09, 0.001], [-0.09, 1.02], [0.08, 1.06], [0.09, 0.001]], (_i, _a, p, out) => mottled(out, tone('#a8764a'), p, 0.2, 2), { sides: 26 }).applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, -7, 0));
+  swing.add(part(join(face), 'skin', 'matt'), part(back, 'wood'), part(join([cord([0, -6, 0], [0, 0, 0], 0, 0.07), lashing([0, -5.7, 0], 0.2, 5), lashing([0.12, -5.5, 0.05], 0.16, 3), cord([0.1, -5.6, 0], [-3.4, 2.6, 0], 0.1, 0.07)]), 'cloth'));
+  root.add(swing);
+  return {
+    root,
+    update: (since, now) => {
+      swing.rotation.z = since < 0 ? 0.05 * Math.sin(now * 1.3) : 0.5 * Math.exp(-since * 0.9) * Math.sin(since * 7);
+      swing.rotation.x = since < 0 ? 0 : -0.7 * Math.exp(-since * 1.4) * Math.cos(since * 6);
+      // The rope runs up as the bridge comes down.
+      swing.position.y = 7 + (since < 0 ? 0 : 9 * Math.min(1, since / 1.5) ** 2);
+      root.visible = since < 2.4;
+    },
+  };
+};
+
+export const GRIPS: Readonly<Record<string, SwitchMaker>> = { handle, knot };
 
 /** A round hole in the trunk with light inside, and nutshells in front of it that somebody has not swept away. */
 export const storeDoor: DoorMaker = (_hollow, { random }) => {

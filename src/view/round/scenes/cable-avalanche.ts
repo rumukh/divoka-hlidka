@@ -166,6 +166,7 @@ export class Avalanche {
     if (this.front > edge - 3 && this.falls < 0) {
       this.falls = 0;
       this.c.sound('snowball_crash');
+      this.c.sound('avalanche_far');
     }
     if (this.falls >= 0) this.falls += dt;
     this.front = Math.min(this.front, edge - 2);

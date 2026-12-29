@@ -4,6 +4,7 @@ import type { Random } from '../../../core/rng';
 import { lantern, roundWindow } from '../houses';
 import { group, type PieceMaker } from '../pieces';
 import { board, bough, disc, join, lerp, mottled, part, skin, tone, turned, type Vec } from '../shapes';
+import { writing } from './brook-build';
 import { cord, lashing, Timber } from './brook-kit';
 import { sideOf, TRUNKS } from './crowns-nature';
 import { barkAt } from './crowns-pines';
@@ -51,7 +52,7 @@ const birdhouse: PieceMaker = (solid, k) => {
   const g = timber.build();
   const roof: THREE.BufferGeometry[] = [];
   for (const side of [-1, 1]) roof.push(...slopeOf(random, side, halfX * 1.1, 0.62, halfS * 2 + 0.5, 0));
-  roof.push(board([0, 0, 0], [0.42, 0.16, halfS * 2 + 0.56], tone('#4e3668'), { bevel: 0.05 }));
+  roof.push(board([0, 0, 0], [0.42, 0.16, halfS * 2 + 0.56], tone('#6c4644'), { bevel: 0.05 }));
   g.add(part(join(roof), 'roof'));
   const window = roundWindow(0.72, { frame: DARK });
   window.position.set(0, -tall * 0.44, d + 0.12);
@@ -68,7 +69,7 @@ const birdhouse: PieceMaker = (solid, k) => {
   return g;
 };
 
-/** A part of a bridge: boards on two ropes, and ropes to hold on to. */
+/** A part of a bridge: boards on two ropes. */
 const ropebridge: PieceMaker = (solid, k) => {
   const { random } = k;
   const { halfX, halfS, riseS } = solid;
@@ -80,22 +81,32 @@ const ropebridge: PieceMaker = (solid, k) => {
     const z = halfS - ((i + 0.5) * halfS * 2) / count;
     timber.plank([random.range(-0.08, 0.08), y(z) - 0.09, z], [halfX * 2 + random.range(-0.3, 0.1), 0.16, (halfS * 2) / count - 0.1], random.pick(FLOOR), { tilt, turn: random.range(-0.03, 0.03), shift: i });
   }
-  const ropes: THREE.BufferGeometry[] = [];
+  const ropes = [-1, 1].map((side) => {
+    const x = side * halfX * 0.85;
+    return bough([[x, y(halfS + 0.3) - 0.24, halfS + 0.3], [x, y(0) - 0.26, 0], [x, y(-halfS - 0.3) - 0.24, -halfS - 0.3]], () => 0.1, (t, _a, _p, out) => out.copy(tone('#c8a874')).multiplyScalar(0.82 + 0.18 * Math.sin(t * 110)), { sides: 6, rows: 24, rough: 0 });
+  });
   const g = timber.build();
-  const posts = Math.max(2, Math.round((halfS * 2) / 3.4));
-  for (const side of [-1, 1]) {
-    const x = side * (halfX - 0.05);
-    ropes.push(bough([[x * 0.86, y(halfS + 0.3) - 0.24, halfS + 0.3], [x * 0.86, y(0) - 0.26, 0], [x * 0.86, y(-halfS - 0.3) - 0.24, -halfS - 0.3]], () => 0.1, (t, _a, _p, out) => out.copy(tone('#c8a874')).multiplyScalar(0.82 + 0.18 * Math.sin(t * 110)), { sides: 6, rows: 24, rough: 0 }));
-    for (let i = 0; i <= posts; i++) {
-      const z = lerp(halfS, -halfS, i / posts);
-      ropes.push(cord([x * 0.9, y(z) - 0.2, z], [x * 1.12, y(z) + 1.5, z], 0, 0.05));
-      if (i < posts) ropes.push(cord([x * 1.12, y(z) + 1.5, z], [x * 1.12, y(z - (halfS * 2) / posts) + 1.5, z - (halfS * 2) / posts], 0.16, 0.08), cord([x * 1.02, y(z) + 0.75, z], [x * 1.02, y(z - (halfS * 2) / posts) + 0.75, z - (halfS * 2) / posts], 0.12, 0.045));
-    }
-    const light = lantern({ size: 1.1 });
-    light.position.set(x * 1.12, y(halfS * 0.3) + 1.34, halfS * 0.3);
-    if (side > 0) g.add(light);
-  }
   g.add(part(join(ropes), 'cloth'));
+  return g;
+};
+
+/** The ropes at the side of a bridge, one above the other, and a lantern. The origin is the middle of the upper one. */
+const rail: PieceMaker = (solid) => {
+  const { halfS, riseS, x } = solid;
+  const y = (z: number): number => -riseS * z;
+  const ropes: THREE.BufferGeometry[] = [];
+  const posts = Math.max(2, Math.round((halfS * 2) / 2.8));
+  for (let i = 0; i <= posts; i++) {
+    const z = lerp(halfS, -halfS, i / posts);
+    ropes.push(cord([0, y(z) - 1.6, z], [0, y(z), z], 0, 0.055));
+    if (i === posts) break;
+    const next = z - (halfS * 2) / posts;
+    ropes.push(cord([0, y(z), z], [0, y(next), next], 0.16, 0.085), cord([0, y(z) - 0.72, z], [0, y(next) - 0.72, next], 0.12, 0.05));
+  }
+  const light = lantern({ size: 1.1 });
+  light.position.set(0, y(halfS * 0.3) - 0.1, halfS * 0.3);
+  const g = group(part(join(ropes), 'cloth'));
+  if (x > 0) g.add(light);
   return g;
 };
 
@@ -161,7 +172,7 @@ const treehouse: PieceMaker = (solid, k) => {
   const g = timber.build();
   const roof: THREE.BufferGeometry[] = [];
   for (const side of [-1, 1]) roof.push(...slopeOf(random, side, halfX + 0.5, 0.9, halfS * 2 + 0.7, 0.02));
-  roof.push(board([0, 0.03, 0], [0.5, 0.16, halfS * 2 + 0.8], tone('#4e3668'), { bevel: 0.05 }));
+  roof.push(board([0, 0.03, 0], [0.5, 0.16, halfS * 2 + 0.8], tone('#6c4644'), { bevel: 0.05 }));
   g.add(part(join(roof), 'roof'), part(join(rails), 'cloth'));
   const windows: [number, number, number][] = solid.rough ? [[-w * 0.72, -2.6, 0.7], [w * 0.72, -2.6, 0.7], [-w * 0.72, -6.4, 0.9], [w * 0.72, -6.4, 0.9]] : [[0, -2, 0.95], [-w * 0.62, -4.4, 0.8], [w * 0.62, -4.4, 0.8]];
   for (const [x, y, r] of windows) {
@@ -188,6 +199,29 @@ const treehouse: PieceMaker = (solid, k) => {
   // The chimney smokes; its warm air carries far.
   const chimney = turned([halfX * 0.55, -0.9, halfS * 0.02], [[0, 0.9], [2.3, 0.78], [2.36, 1], [2.7, 1], [2.6, 0.6]], (i, a, p, out) => mottled(out, tone(i > 1 ? '#8a6a70' : '#a07a72'), p, 0.24, 2).multiplyScalar(0.9 + 0.1 * Math.sin(a * 8)), { sides: 12, wobble: 0.1 });
   g.add(part(chimney, 'rock'));
+  return g;
+};
+
+/** The roof over the stop of the cable car, on four posts beside the branch. */
+const station: PieceMaker = (solid, k) => {
+  const { random } = k;
+  const { halfX, halfS } = solid;
+  const timber = new Timber();
+  for (const x of [-1, 1]) for (const z of [-1, 1]) timber.add([x * (halfX - 0.35), -5.4, z * (halfS - 0.5)], [x * (halfX - 0.35), -0.5, z * (halfS - 0.5)], 0.2, { seed: x + z * 3, color: '#8a5a3c' });
+  for (const z of [-1, 1]) timber.add([-halfX, -0.75, z * (halfS - 0.5)], [halfX, -0.75, z * (halfS - 0.5)], 0.17, { seed: z, color: '#7a4e34' });
+  timber.plank([0, -1.42, halfS + 0.06], [4.2, 0.95, 0.12], '#f6d88a');
+  const g = timber.build();
+  const roof: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) roof.push(...slopeOf(random, side, halfX + 0.4, 0.85, halfS * 2 + 0.6, 0));
+  roof.push(board([0, 0.02, 0], [0.4, 0.16, halfS * 2 + 0.7], tone('#6c4644'), { bevel: 0.05 }));
+  const word = writing('LANOVKA', 0.78);
+  word.position.set(0, -1.42, halfS + 0.14);
+  g.add(part(join(roof), 'roof'), word);
+  for (const x of [-1, 1]) {
+    const light = lantern({ size: 1.6 });
+    light.position.set(x * (halfX - 0.9), -1.1, halfS - 0.3);
+    g.add(light);
+  }
   return g;
 };
 
@@ -274,6 +308,25 @@ const lanternrope: PieceMaker = (solid) => {
   return g;
 };
 
-export const BUILT: Readonly<Record<string, PieceMaker>> = { birdhouse, ropebridge, landing, treehouse, basket, plank, lanternrope };
+/** A bridge that hangs on four long ropes and can be let down. */
+const footbridge: PieceMaker = (solid, k) => {
+  const { random } = k;
+  const { halfX, halfS } = solid;
+  const timber = new Timber();
+  const count = Math.round((halfS * 2) / 0.8);
+  for (let i = 0; i < count; i++) timber.plank([random.range(-0.06, 0.06), -0.09, halfS - ((i + 0.5) * halfS * 2) / count], [halfX * 2 + random.range(-0.2, 0.1), 0.18, (halfS * 2) / count - 0.06], random.pick(FLOOR), { shift: i });
+  for (const x of [-0.62, 0.62]) timber.add([x * halfX, -0.42, halfS + 0.2], [x * halfX, -0.42, -halfS - 0.2], 0.27, { seed: x, color: '#8a5a3c' });
+  for (const z of [-1, 1]) timber.add([-halfX - 0.5, -0.46, z * halfS * 0.86], [halfX + 0.5, -0.46, z * halfS * 0.86], 0.2, { seed: z, color: '#7a4e34' });
+  const g = timber.build();
+  const ropes: THREE.BufferGeometry[] = [];
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) ropes.push(cord([x * (halfX + 0.3), -0.4, z * halfS * 0.86], [x * (halfX + 0.5), 26, z * halfS * 0.5], 0, 0.09), lashing([x * (halfX + 0.3), -0.44, z * halfS * 0.86], 0.24, 3));
+    ropes.push(cord([x * (halfX + 0.32), 1.3, halfS * 0.84], [x * (halfX + 0.32), 1.3, -halfS * 0.84], 0.3, 0.07));
+  }
+  g.add(part(join(ropes), 'cloth'));
+  return g;
+};
+
+export const BUILT: Readonly<Record<string, PieceMaker>> = { birdhouse, ropebridge, rail, landing, treehouse, basket, plank, lanternrope, footbridge, station };
 
 const UP = new THREE.Vector3(0, 1, 0);

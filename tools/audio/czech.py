@@ -26,7 +26,7 @@ def letters(word: str) -> str:
     s = s.replace("ch", "\0").replace("x", "ks").replace("\0", "x").replace("w", "v").replace("qu", "kv").replace("ů", "ú")
     s = re.sub("(?<=[bpvf])ě", "je", s.replace("mě", "mňe"))
     s = re.sub("[dtn](?=[iíě])", lambda m: {"d": "ď", "t": "ť", "n": "ň"}[m.group()], s)
-    s = s.replace("ě", "e").replace("y", "i").replace("ý", "í")
+    s = re.sub("[td]š|dž", "č", re.sub("[td]s", "c", s.replace("ě", "e").replace("y", "i").replace("ý", "í")))
     return re.sub(r"[^\w]", "", re.sub(r"([^aeiouáéíóú])\1", r"\1", s))
 
 

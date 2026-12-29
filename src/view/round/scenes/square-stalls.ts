@@ -431,6 +431,17 @@ const trellis: PieceMaker = (solid, k) => {
   return beside ? inwards(g, solid) : g;
 };
 
+/** A ladder that leans at a platform. */
+const ladder: PieceMaker = (solid) =>
+  made((bench) => {
+    const wood = bench('wood');
+    const tall = solid.top - solid.bottom;
+    const w = solid.halfX - 0.1;
+    const at = (t: number, x: number): Point => [x, -tall * t, solid.halfS + 0.9 * t - 0.1];
+    for (const s of [-1, 1]) wood.beam(at(-0.04, s * w * 0.9), at(1, s * w), 0.2, 0.2, PLANK[1] as Tone, 0.04, s);
+    for (let i = 1; i < tall / 0.7; i++) wood.tube([at((i * 0.7) / tall, -w), at((i * 0.7) / tall, w)], 0.09, 6, PLANK[3] as Tone);
+  });
+
 /** A lamp post, climbed up to its arm. */
 const lamppost: PieceMaker = (solid) =>
   made((bench) => {
@@ -785,6 +796,7 @@ export const STALL_PIECES: Readonly<Record<string, PieceMaker>> = {
   float,
   balcony,
   trellis,
+  ladder,
   lamppost,
   tier,
   parasol,

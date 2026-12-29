@@ -45,6 +45,9 @@ const chimney = (at: number, x: number, top: number, size = 3.4): Thing => block
 /** A low roof between high ones: whoever falls comes down here and climbs up again. */
 const yard = (from: number, to: number, x: number, top: number, wide = 20): Thing => block((from + to) / 2, x, top, to - from, wide, 'yard', { tall: 8 });
 
+/** Ivy on the wall of a house, from a low roof up to its eaves: whoever has fallen climbs back there. `side`: before the house or behind it. */
+const ivy = (wall: number, x: number, top: number, low: number, wide = 4.6, side: -1 | 1 = -1): Thing => block(wall + side * 0.35, x, top, 0.8, wide, 'ivy', { rough: true, tall: top - low });
+
 /** Warm smoke that carries a glider. The chimney stands below its middle. */
 const smoke = (from: number, to: number, x: number, low: number, high: number, lift: number, cycle?: { period: number; on: number; phase?: number }): Thing => ({ kind: 'draft', at: from, long: to - from, x, wide: 10, y: low, tall: high - low, lift, look: 'smoke', ...(cycle ? { cycle } : {}) });
 
@@ -64,7 +67,7 @@ function compass(at: number, x: number, top: number, radius: number, period: num
 }
 
 /** Bedding put out to air: it throws her `high` up. */
-const quilt = (at: number, x: number, top: number, high: number): Thing => block(at, x, top, 5, 5, 'quilt', { thin: true, tall: 0.8, bounce: Math.sqrt(72 * high) });
+const quilt = (at: number, x: number, top: number, high: number, long = 5): Thing => block(at, x, top, long, 5.4, 'quilt', { thin: true, tall: 0.8, bounce: Math.sqrt(72 * high) });
 
 /** The awnings of a street far below: they throw whoever falls back to the height of the roofs, `high` up. */
 function awnings(from: number, to: number, x: number, top: number, high: number): Thing[] {
@@ -87,8 +90,8 @@ export const ROOFS: RoundDef = {
   motto: { cs: 'Kouř je výtah, prádelní šňůra je silnice.', en: 'Smoke is a lift, and a washing line is a road.' },
   music: 'roofs',
   ambience: 'amb_roofs',
-  par: 13150,
-  swift: 226,
+  par: 12350,
+  swift: 221,
   skills: ['geometry.symmetry', 'geometry.perimeter', 'pattern.sequence', 'number.round', 'written.divide', 'units.time', 'words.family', 'grammar.kinds', 'grammar.sentence'],
   stretches: [
     // Out of the skylight of the branch office, and over the first ridges.
@@ -107,6 +110,8 @@ export const ROOFS: RoundDef = {
       chimney(55, 1.4, 1.4),
       chimney(61.4, -1.2, 2.6),
       trail(...arcs([[48.4, 0.2, 0.5], [55, 1.4, 1.4], [61.4, -1.2, 2.6], [68.4, 0, 1.4]], 1.5)),
+      ivy(50, 0, 0.45, -4.4, 2.8, 1),
+      ivy(67, 0.6, 0.6, -4.4),
       across(67, 83, 0, 0.6),
       trail([70, 0, 2.4], crest(67, 83, 0, 0.6), [80, 0, 2.4]),
       rope([83, 0.4, 0.6], [107, 3.4, 0.4], 'washing', 1.2),
@@ -124,7 +129,7 @@ export const ROOFS: RoundDef = {
     part(
       'smoke',
       240,
-      { width: 12, turn: 26, country: [[0, STREET]], deck: 'terrace', gaps: streets(9, 222), say: 'roofs.smoke', lines: [{ at: 66, line: 'roofs.cats' }, { at: 126, line: 'roofs.puffs' }] },
+      { width: 12, turn: 26, country: [[0, STREET]], deck: 'terrace', gaps: streets(9, 216), say: 'roofs.smoke', lines: [{ at: 66, line: 'roofs.cats' }, { at: 126, line: 'roofs.puffs' }] },
       trail([3, 0, 0], [7.4, 0, 0]),
       // Up a roof, off its edge, and into the smoke.
       ramp(10.6, 26, 0, 0.3, 13),
@@ -145,6 +150,8 @@ export const ROOFS: RoundDef = {
       trail([96, 0, 10]),
       // Down over a gable and a chimney.
       yard(98, 131, 0, -3.6),
+      ivy(98, 0, 9.95, -3.6, 2.8, 1),
+      ivy(102, 1, 4, -3.6),
       across(102, 117, 1, 4),
       trail(...arcs([[96.8, 0.2, 10], [103.4, 1, 4.8]], 1)),
       trail(crest(102, 117, 1, 4), [115.4, 1, 5]),
@@ -152,6 +159,7 @@ export const ROOFS: RoundDef = {
       letter(122.4, -1, 4.6),
       trail(...arcs([[116.6, 0.8, 4.4], [122.4, -1, 4.6], [130.6, -2, 0.6]], 1.4)),
       // Two chimneys that puff in turn, above a low roof.
+      ivy(129, 0, 0.55, -3.6, 2.8),
       along(129, 190, 0, 0.6, 5.4),
       trail([132, -2, 0.4], [137, -3, -0.2]),
       smoke(134, 147, -3, -1, 14, 10, { period: 4.6, on: 3 }),
@@ -166,8 +174,8 @@ export const ROOFS: RoundDef = {
       deck(182, 3, 12, 10, 8, 'turret'),
       trail([175, 3, 14.4], [180, 3, 12], [185, 2.6, 12]),
       letter(184, 5.4, 12),
-      glide([186.4, 2.4, 12], [225, 0, 0], -3),
-      trail([228, 0, 0], [237, 0, 0]),
+      glide([186.4, 2.4, 12], [219, 0, 0], -3),
+      trail([223, 0, 0], [237, 0, 0]),
     ),
     stop('nest', 'cap', { mechanic: 'lock', skills: ['geometry.perimeter', 'geometry.grid'] }, { say: 'roofs.stork', country: [[0, STREET]], deck: 'terrace' }),
     // Washing lines are roads.
@@ -188,17 +196,20 @@ export const ROOFS: RoundDef = {
       trail([48, -5.6, 7.6], [58, -5, 7.6], [70, -4.8, 7.6]),
       // Somebody hauls in her laundry: the shirts come towards her.
       rope([72, -4.6, 7.6], [102, 4, 6.6], 'washing', 0.7),
-      { kind: 'danger', at: 99, x: 3.1, y: 7.6, look: 'shirt', shape: 'box', size: [0.24, 0.8, 0.75], run: { s: -24, x: -6.9, y: 0.6, speed: 4.6, every: 3.4 } },
+      { kind: 'danger', at: 99, x: 3.1, y: 7.6, look: 'shirt', shape: 'box', size: [0.24, 0.8, 0.75], run: { s: -24, x: -6.9, y: 0.6, speed: 4.6, every: 4.4 } },
       trail([73, -4.4, 7.6], [87, -0.3, 6.4], [101, 3.7, 6.6]),
       awnings(72, 102, 0, -5, 13.4),
       across(102, 116, 4, 4.4),
       trail([104, 4, 5.8], crest(102, 116, 4, 4.4), [115, 3.6, 5]),
+      ivy(116, 3.4, 4.4, -2, 4.6, 1),
       yard(116, 143, 2, -2),
-      quilt(121.6, 0, 3, 7.4),
-      quilt(134, 3, 4.4, 8.4),
-      trail([117.6, 2.4, 4.6]),
-      toss([121.6, 0, 3], [134, 3, 4.4], 7.4),
-      toss([134, 3, 4.4], [144.4, 0.4, 9.6], 8.4),
+      // Down a chimney like a step; from the low roof it is the way back up.
+      chimney(118.4, 1.4, 3.6, 3),
+      quilt(124.4, 0.4, 3, 7.2, 8),
+      quilt(135, 3, 4.4, 8.4),
+      trail([118.4, 1.6, 3.6]),
+      toss([124, 0.4, 3], [135, 3, 4.4], 7.2),
+      toss([135, 3, 4.4], [145, 0.4, 9.6], 8.4),
       chimney(139.6, 1.6, 7.8, 3),
       along(143, 160, 0, 9.6),
       trail([144.6, 0, 9.6], [158, 0, 9.6]),
@@ -222,9 +233,9 @@ export const ROOFS: RoundDef = {
       { width: 11, turn: 18, country: [[0, STREET + 5]], land: [[176, 0], [177, 0], [178, 1]], deck: 'attic', gaps: streets(178, 193, STREET + 5), say: 'roofs.attic', lines: [{ at: 84, line: 'roofs.ghost' }] },
       trail([3, 0, 0], [12, 1, 0]),
       block(17.5, 2, 1.5, 4, 5, 'coffer', { tall: 1.6 }),
-      block(23.6, 0.6, 3, 4, 4.4, 'coffer', { tall: 3.1 }),
-      block(30, -1, 4.2, 5, 5, 'wardrobe', { tall: 4.3 }),
-      trail(...arcs([[13.6, 1.6, 0], [17.5, 2, 1.5], [23.6, 0.6, 3], [30, -1, 4.2], [37, 0, 5.4]], 1.3)),
+      block(22.6, 0.8, 3, 4, 4.4, 'coffer', { rough: true, tall: 3.1 }),
+      block(29, -0.8, 4.2, 5, 5, 'wardrobe', { rough: true, tall: 4.3 }),
+      trail(...arcs([[13.6, 1.6, 0], [17.5, 2, 1.5], [22.6, 0.8, 3], [29, -0.8, 4.2], [37, 0, 5.4]], 1.3)),
       block(54.8, 0, 5.4, 40, 3.2, 'beam', { thin: true, tall: 0.8 }),
       // Whoever falls climbs up one of its posts.
       ...[39, 48, 57, 66].map((at) => trunk(at, 0, 0.5, 5.3, 'post', 0)),
@@ -243,11 +254,11 @@ export const ROOFS: RoundDef = {
       trail([95, 1, 0], [104, 2, 0]),
       block(109, 3, 1, 4, 4, 'coffer', { tall: 1.1 }),
       deck(117.4, 1.4, 1.8, 4.6, 4.4, 'swing', { move: { s: 2, y: 0.3, period: 4.4 } }),
-      deck(127.6, -1.4, 3, 4.6, 4.4, 'swing', { move: { s: -2, y: 0.3, period: 4.8 } }),
-      block(137, 0, 4.4, 5, 6, 'wardrobe', { rough: true, tall: 4.5 }),
-      trail(...arcs([[105.4, 2.6, 0], [109, 3, 1], [117.4, 1.4, 1.8], [127.6, -1.4, 3], [137, 0, 4.4]], 1.5)),
-      letter(138, 2, 4.4),
-      trail(...arcs([[138.6, 0, 4.4], [148, 0, 0]], 0.6)),
+      deck(127.4, -1.4, 3, 4.6, 4.4, 'swing', { move: { s: -1.4, y: 0.3, period: 4.8 } }),
+      block(136.4, 0, 4, 6, 6, 'wardrobe', { rough: true, tall: 4.1 }),
+      trail(...arcs([[105.4, 2.6, 0], [109, 3, 1], [117.4, 1.4, 1.8], [127.6, -1.4, 3], [136, 0, 4]], 1.5)),
+      letter(138, 2, 4),
+      trail(...arcs([[138.6, 0, 4], [148, 0, 0]], 0.6)),
       trail([150, 0, 0], [164, 0, 0]),
       // Out through the round window.
       block(170, 0, 1.4, 4, 6, 'coffer', { tall: 1.5 }),
@@ -287,14 +298,14 @@ export const ROOFS: RoundDef = {
       awnings(100, 122, 1, -4, 19),
       deck(127, 0, 12, 9, 9, 'turret'),
       trail([124.4, 0, 12], [128.6, 0, 12]),
-      glide([130.4, 0, 12], [170, 0, 0.6], 4, 0.6),
-      along(166, 222, 0, 0.4, 5),
+      glide([130.4, 0, 12], [162, 0, 0.6], 4, 0.6),
+      along(157, 222, 0, 0.4, 5),
       cock(182, 0, 0.4, 0.22),
       cock(194, 0, 0.4, -0.25),
       cock(206, 0, 0.4, 0.28),
-      trail([172, 0, 0.4], [220, 0, 0.4]),
+      trail([166, 0, 0.4], [218, 0, 0.4]),
       letter(200, 5.4, -2),
-      trail(...arcs([[220.4, 0, 0.4], [226, 0, 0]], 1)),
+      trail(...arcs([[219.6, 0, 0.4], [226, 0, 0]], 1)),
       trail([228, 0, 0], [233, 0, 0]),
     ),
     stop('stargazer', 'hvezdar', { mechanic: 'tunnel', skills: ['number.round', 'number.compare'] }, { say: 'roofs.stars', country: [[0, STREET + 4]], deck: 'terrace' }),
@@ -302,7 +313,7 @@ export const ROOFS: RoundDef = {
     part(
       'lantern',
       240,
-      { width: 12, turn: -30, country: [[0, STREET + 4]], deck: 'terrace', gaps: [{ from: 9, to: 94, look: 'street', y: STREET + 4 }, { from: 94, to: 154, look: 'water', y: STREET + 3 }, { from: 154, to: 226, look: 'street', y: STREET + 4 }], say: 'roofs.lantern', lines: [{ at: 26, line: 'roofs.moon' }, { at: 86, line: 'roofs.steamer' }] },
+      { width: 12, turn: -30, country: [[0, STREET + 4]], deck: 'terrace', gaps: [{ from: 9, to: 94, look: 'street', y: STREET + 4 }, { from: 94, to: 154, look: 'water', y: STREET + 3 }, { from: 154, to: 226, look: 'street', y: STREET + 4 }], say: 'roofs.lantern', lines: [{ at: 26, line: 'roofs.tiles' }, { at: 86, line: 'roofs.steamer' }] },
       trail([3, 0, 0], [7.6, 0, 0]),
       along(11.6, 40, 0, 0.6),
       trail(...arcs([[7.6, 0, 0], [13.4, 0, 0.6]], 1.2)),
@@ -311,6 +322,7 @@ export const ROOFS: RoundDef = {
       { kind: 'danger', at: 33, x: 0, y: 1.2, look: 'beam', shape: 'ball', size: 1.4, move: { x: 6, period: 4.8, phase: 0.45 } },
       loose([43.8, 0, 0.6], [48.6, 1.2, 0.8], [53.4, -0.4, 1]),
       trail(...arcs([[39, 0, 0.6], [43.8, 0, 0.6], [48.6, 1.2, 0.8], [53.4, -0.4, 1], [58, 0.4, 0.8], [62.6, 0, 0.8]], 1.2)),
+      ivy(40, 0, 0.55, -4, 2.8, 1),
       yard(40, 61, 0, -4),
       chimney(58, 0.4, 0.8),
       along(61, 80, 0, 0.8),
@@ -322,16 +334,17 @@ export const ROOFS: RoundDef = {
       yard(80, 91, 0, -2),
       trail(...arcs([[71.6, 0, 0.8], [77.6, 0, 2.6], [84.4, 0, 4.6]], 1.4)),
       // Over the river on the steam of a boat.
-      { kind: 'draft', at: 104, long: 20, x: 0, wide: 12, y: -14, tall: 26, lift: 11, look: 'steam', cycle: { period: 6, on: 4.6 } },
-      trail([87.8, 0, 6.2], [96, 0, 4.2], [104, 0, 1.6]),
-      trail([109, 0, 4], [116, 0, 8], [123, 0, 11]),
+      { kind: 'draft', at: 100, long: 27, x: 0, wide: 12, y: -14, tall: 28, lift: 11, look: 'steam' },
+      trail([87.8, 0, 6.2], [95, 0, 4.4], [100, 0, 3]),
+      trail([105, 0, 4.4], [113, 0, 8.8], [123, 0, 13]),
       letter(114, 3.4, 8),
-      trail([130, 0, 9.6], [145, 0, 4.8], [158, 0, 0.8]),
+      trail([131, 0, 11.4], [145, 0, 6], [158, 0, 0.8]),
       along(156, 186, 0, 0.6),
       trail([163, 0, 0.6], [183, 0, 0.6]),
       { kind: 'danger', at: 173, x: 0, y: 1.2, look: 'beam', shape: 'ball', size: 1.5, move: { s: 6, x: 3, period: 5 } },
       loose([189.8, 0, 0.6], [194.6, -1.2, 0.8]),
       trail(...arcs([[185, 0, 0.6], [189.8, 0, 0.6], [194.6, -1.2, 0.8], [199.4, 0.2, 0.8], [204.4, 0, 1.4]], 1.2)),
+      ivy(186, 0, 0.55, -4, 2.8, 1),
       yard(186, 202, 0, -4),
       chimney(199.2, 0.2, 0.8),
       across(202, 222, 0, 0),
@@ -395,17 +408,19 @@ export const ROOFS: RoundDef = {
     part(
       'race',
       196,
-      { width: 12, turn: -22, country: [[0, STREET + 4]], deck: 'terrace', gaps: streets(12, 186, STREET + 4), race: { stretches: 3, pace: 0.86 }, say: 'roofs.race', tip: 'express' },
+      { width: 12, turn: -22, country: [[0, STREET + 4]], deck: 'terrace', gaps: streets(12, 186, STREET + 4), race: { stretches: 3, pace: 0.86 }, lines: [{ at: 46, line: 'roofs.race' }], tip: 'express' },
       trail([3, 0, 0], [10.6, 0, 0]),
       along(14.6, 48, 0, 0.6),
       trail(...arcs([[10.6, 0, 0], [16.6, 0, 0.6]], 1.2)),
       trail([19, 0, 0.6], [45, 0, 0.6]),
       cock(33, 0, 0.6, 0.24),
       yard(48, 87, 0, -4),
+      ivy(48, 0, 0.55, -4, 2.8, 1),
+      ivy(53, 1.6, 0.8, -4),
       across(53, 70, 2, 0.8),
       trail(...arcs([[46.6, 0.4, 0.6], [55, 1.6, 2]], 1.2)),
       trail(crest(53, 70, 2, 0.8), [68.8, 2, 1.6]),
-      quilt(75, 1.4, 0.4, 11),
+      quilt(75, 1.4, 0.4, 11, 7),
       chimney(82.4, 0.6, 5.4, 3),
       trail([71, 1.8, 1.2]),
       toss([75, 1.4, 0.4], [87.4, 0, 7], 11),
@@ -428,11 +443,11 @@ export const ROOFS: RoundDef = {
       trail([2, 0, 0], [7.6, 0, 0]),
       // Up the buttresses onto the roof of the church.
       yard(9, 45, 0, -4),
-      block(15, 1.4, 1.8, 7, 6, 'buttress', { rough: true, tall: 14 }),
-      block(23, -1.6, 4.2, 6, 5, 'buttress', { rough: true, tall: 14 }),
-      block(31, 1.6, 6.4, 6, 5, 'buttress', { rough: true, tall: 14 }),
-      block(39, -1, 8.6, 6, 5, 'buttress', { rough: true, tall: 14 }),
-      trail(...arcs([[7.4, 0.4, 0], [14.6, 1.4, 2], [22.6, -1.4, 4.2], [30.6, 1.4, 6.4], [38.6, -0.8, 8.6], [47, 0, NAVE]], 1.3)),
+      block(15, 1.4, 2, 7, 6, 'buttress', { rough: true, tall: 14 }),
+      block(23, -1.6, 4.6, 6, 5, 'buttress', { rough: true, tall: 14 }),
+      block(31, 1.6, 7.2, 6, 5, 'buttress', { rough: true, tall: 14 }),
+      block(39, -1, 9.8, 6, 5, 'buttress', { rough: true, tall: 14 }),
+      trail(...arcs([[7.4, 0.4, 0], [14.6, 1.4, 2], [22.6, -1.4, 4.6], [30.6, 1.4, 7.2], [38.6, -0.8, 9.8], [47, 0, NAVE]], 1.3)),
       block(108, 0, NAVE, 126, RIDGE, 'nave', { tall: 16 }),
       block(108, -4.65, NAVE - 1.8, 126, 6.6, 'part', { tall: 14, lean: { x: STEEP } }),
       block(108, 4.65, NAVE - 1.8, 126, 6.6, 'part', { tall: 14, lean: { x: -STEEP } }),
@@ -465,7 +480,7 @@ export const ROOFS: RoundDef = {
       awnings(22, 40, 0, 1, 10.4),
       block(45, 0, 10, 9, 10, 'ledge', { tall: 1 }),
       trail([42.4, 0, 10], [46, 0, 10]),
-      quilt(54, 0, 9, 9),
+      quilt(54, 0, 9, 9, 7),
       trail([49.6, 0, 10]),
       toss([54, 0, 9], [64.4, 0, 16], 9),
       block(70, 0, 16, 14, 11, 'belfry', { tall: 1 }),
@@ -501,7 +516,7 @@ export const ROOFS: RoundDef = {
     {
       theme: 'attic',
       stretches: [
-        part('attic', 76, { width: 6.4, turn: 24, say: 'roofs.sheets' }, trail([3, 0, 0], [18, 0, 0]), block(24, 0.6, 1.4, 3.6, 4, 'coffer', { tall: 1.5 }), block(30, -0.6, 2.8, 3.6, 4, 'coffer', { tall: 2.9 }), trail(...arcs([[20.4, 0, 0], [24, 0.6, 1.4], [30, -0.6, 2.8], [38, 0, 0]], 1.3)), letter(30, -0.6, 2.8), trail([40, 0, 0], [72, 0, 0])),
+        part('attic', 76, { width: 6.4, turn: 24, say: 'roofs.sheets' }, rope([9, -4.4, 5], [32, -4.5, 4.8], 'sheets', 0.4), rope([22, 4.4, 5], [48, 4.4, 4.8], 'sheets', 0.4), rope([42, -4.4, 5], [68, -4.4, 4.8], 'sheets', 0.4), trail([3, 0, 0], [18, 0, 0]), block(24, 0.6, 1.4, 3.6, 4, 'coffer', { tall: 1.5 }), block(30, -0.6, 2.8, 3.6, 4, 'coffer', { tall: 2.9 }), trail(...arcs([[20.4, 0, 0], [24, 0.6, 1.4], [30, -0.6, 2.8], [38, 0, 0]], 1.3)), letter(30, -0.6, 2.8), trail([40, 0, 0], [72, 0, 0])),
         stop('attic', 'kanka', { mechanic: 'lock', skills: ['written.divide'], gold: true }, { width: 8, say: 'roofs.boo' }),
       ],
     },

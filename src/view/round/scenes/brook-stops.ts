@@ -3,25 +3,13 @@ import * as THREE from 'three';
 import { flip } from '../houses';
 import { group } from '../pieces';
 import { board, bough, cushion, disc, join, mottled, part, skin, tone, turned, type Vec } from '../shapes';
-import { banner, den, flags, lamppost, type Site, stand, writing } from './brook-build';
+import { banner, den, flags, lamppost, sign, type Site, stand, writing } from './brook-build';
 import { cabin } from './brook-dam';
 import { cord, lashing, Timber, TIMBER } from './brook-kit';
 
 /** A little scene of his own for everybody who gets a letter in the gorge. They stand beside the answers, on the right. */
 
 const paint = (color: string, amount = 0.14) => (_i: number, _a: number, p: THREE.Vector3, out: THREE.Color): THREE.Color => mottled(out, tone(color), p, amount, 1.6);
-
-/** Two sticks with a strip of cloth between them, and a word on it. */
-function sign(text: string, wide: number, high: number, color: string, ink = '#4a2a18'): THREE.Group {
-  const timber = new Timber();
-  for (const side of [-1, 1]) timber.add([side * wide, -0.3, 0], [side * wide * 1.02, high + 0.5, 0], 0.09, { seed: side, sides: 7 });
-  const g = timber.build();
-  g.add(part(board([0, high, 0], [wide * 2 - 0.1, 0.72, 0.08], tone(color), { bevel: 0.03 }), 'wood'));
-  const words = writing(text, 0.56, ink);
-  words.position.set(0, high, 0.06);
-  g.add(words);
-  return g;
-}
 
 /** A round road sign with a number. */
 function limit(text: string): THREE.Group {

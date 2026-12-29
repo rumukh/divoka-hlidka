@@ -9,7 +9,7 @@ listening demos) are in `.captures/audio` and are not part of the repository.
 | --- | --- | --- | --- |
 | `music/` | 42 MP3, stereo, 99 to 164 kbit/s (18 for World 2) | 74.8 MB | ACE-Step 1.5 XL-SFT on the local GPU |
 | `voice/` | 521 MP3, mono, 24 kHz, about 50 kbit/s | 15.3 MB | Azure Speech and own shaping |
-| `sfx/` | 332 FLAC, mono, 44.1 kHz, 16 bit (192 of them for World 2) | 15.2 MB | `sfx.py`, synthesised from nothing |
+| `sfx/` | 338 FLAC, mono, 44.1 kHz, 16 bit (198 of them for World 2) | 15.4 MB | `sfx.py`, synthesised from nothing |
 | `loops/` | 42 MP3 and 1 WAV (24 for World 2) | 6.8 MB | `loops.py`, synthesised from nothing |
 
 Effects are loaded at the start of the game, four at a time; those with `only` when somebody goes to that place. Music, voices and loops are loaded when
@@ -302,19 +302,22 @@ built: root, fifth, octave, fifth, octave.
 | `horn_call`, `stamp_postmark`, `map_paper`, `nuts_pay`, `coins`, `sew` | in the post office; putting something on is `sew` or World 1's `equip` |
 | `post_envelope`, `post_paper`, `post_stick`, `post_new`, `post_door` | results, album, a new stamp, a new colleague, from one world into the other |
 | `freed`, `shake_bells` | a cage opens; something with tins and bells is touched |
-| `crate_break`, `branch_crack`, `shutter`, `washing_line`, `awning`, `awning_boing`, `drum_boing` | what gives way, bangs, hums and throws her up |
+| `awning_boing`, `drum_boing`, `tent_bounce`, `bough_boing`, `bed_boing` | what throws her up: canvas, drums, tents, boughs that have lost their snow, feather beds and pillows; everything else is `bounce` |
+| `crate_break`, `branch_crack`, `board_crack`, `tile_crack`, `flap_clack` | what gives way below her: crates, branches, boards, tiles, flaps |
+| `shutter`, `washing_line`, `awning` | what bangs and hums in the streets |
 | `chestnut_roll`, `log_roll`, `cheese_roll` | something heavy rolls by, 2 s |
 | `chestnut_drop`, `snow_drop` | from the moment it lets go; it lands after 0.7 s (11 units; for other heights use the rate `sqrt(11 / drop)`) |
 | `ice_break`, `snow_thud`, `icicle_break`, `luggage` | the moment something lands |
-| `hammer_fall`, `stamper`, `cymbals`, `snow_blow`, `steam_puff` | dangers with a beat, at the moment they strike |
+| `hammer_fall`, `stamper`, `cymbals`, `snow_blow`, `steam_puff`, `peck` | dangers with a beat, at the moment they strike; `peck` is the beak of a woodpecker |
+| `pot_drop` | a flower pot, from the moment it lets go; it lands after 0.67 s (10 units) |
 | `weathercock`, `signal`, `turntable`, `searchlight`, `lift_motor`, `camera_click`, `clock_strike`, `gramophone_crackle`, `armour_clank`, `goulash_cannon` | things of the rounds |
 | `train_horn`, `train_pass`, `cabin_bell`, `sledge_start`, `wind_gust`, `avalanche_far` | station and mountains |
 | `ice_note_a` to `_e`, `ice_note` | ice that sings: C5 D5 E5 G5 A5; `ice_note` is a G5 for tunes that are played with the rate |
 | `ice_crack`, `ice_wake`, `home_letter` | the glacier: a crack that runs away, light in the ice, the letter from Siberia |
 | `dam_creak`, `dam_crack`, `dam_break`; `snowball_crash`; `cheese_rock`, `_thump`, `_crash`, `_feathers`, `_home`; `pigeons` | great moments of the ravine, the snow and the market |
-| `siren`, `splat`, `cannon`, `tent_bounce`, `stampede`, `gate_crash` | the camp: the searchlight has found her, a dumpling hits her, she flies out of the goulash cannon, bounces on a tent, all cages open at once, Stračena does not stop for gates |
+| `siren`, `splat`, `cannon`, `stampede`, `gate_crash` | the camp: the searchlight has found her, a dumpling hits her, she flies out of the goulash cannon, all cages open at once, Stračena does not stop for gates |
 | `piano_key` | the lodge: a C4 on the piano; the scene plays its song with the rate |
-| `avalanche`, `board_crack`, `bell_small`, `bell_big` | the cable car: the slope lets go behind her, a board of the bridge gives way, she pulls the cord, the chapel rings |
+| `avalanche`, `bell_small`, `bell_big` | the cable car: the slope lets go behind her, she pulls the cord, the chapel rings |
 | `sleigh_bells`, `church_bells`, `firework` | Christmas Eve |
 
 | Loop | What it is for |

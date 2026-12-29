@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 import type { Solid } from '../../../round/land';
 import type { Draft, Round } from '../../../round/round';
+import type { RoundEvent } from '../../../round/types';
+import { Debris, Sparks } from '../../effects';
 import { G } from '../../globals';
 import { HOUSES, plumes, WIDE } from '../../scenes/town-kit';
 import type { Water } from '../../water';
@@ -9,13 +11,14 @@ import { AUTUMN, type Piece, type Season } from '../pieces';
 import { type RoundContext, type RoundMood, RoundScenery } from '../scenery';
 import { COBBLES, DUSK, type FarColors, FarLand, lightPools, type PlacedHouse, sillsOf, Town, type TownLook } from '../town';
 import { windowBox } from '../market';
+import { Crowd, TOWNSPEOPLE } from '../market-people';
 import { flock, type PigeonPlace, Pigeons } from '../pigeons';
 import { part, tone } from '../shapes';
 import { billows } from './roofs-air';
 import { ATTIC_PIECES, atticRoom, granaryGable, LUMBER, lumber, skyShaft, wardrobeDoor } from './roofs-attic';
 import { CHURCH_PIECES, churchTower, distantNave } from './roofs-church';
 import { ROOF_DANGERS } from './roofs-dangers';
-import { housePieces } from './roofs-houses';
+import { housePieces, stack } from './roofs-houses';
 import { MOODS } from './roofs-moods';
 import { river, steamer, streaks } from './roofs-river';
 import { angel, bandCorner, bellTurret, examDesk, landingMark, mouseSchool, nestChimney, observatory, postGable, skylight, sweepGear } from './roofs-props';
@@ -54,6 +57,16 @@ export class RoofScenery extends RoundScenery {
   private readonly boat: THREE.Group;
   private readonly water: Water;
   private readonly pigeons: Pigeons;
+  private readonly crowd: Crowd;
+  private readonly sparks = new Sparks(900);
+  private readonly debris = new Debris(160);
+  /** Where stars fly up when a letter has been delivered: lanterns and chimneys. */
+  private readonly lights: THREE.Vector3[] = [];
+  /** Time until the next rocket and how many there are left; which side the clapper of the bell was on; when a weathercock creaked last. */
+  private rocket = 0;
+  private rockets = 0;
+  private strike = 0;
+  private creak = 0;
   private readonly spot = new THREE.Vector3();
   private readonly dir = new THREE.Vector3();
   private readonly inside: { from: number; to: number };
@@ -73,6 +86,7 @@ export class RoofScenery extends RoundScenery {
     });
     this.inside = { from: this.zone('lines').from + 215, to: this.zone('attic').from + 177 };
     this.town = new Town({ assets: c.assets, land: c.land, country: this.country, random: this.random, put: (...o) => this.put(...o), lamp: (...o) => this.lamp(...o) }, EVENING);
+    this.crowd = new Crowd(c.assets, c.land, this.random);
     this.streets();
     this.water = this.river();
     this.attic();
@@ -80,7 +94,8 @@ export class RoofScenery extends RoundScenery {
     this.landmark();
     this.furnish();
     this.pigeons = new Pigeons(this.dovePlaces(), () => c.sound('pigeons', { gain: 0.6 }));
-    this.group.add(this.pigeons.group);
+    this.group.add(this.pigeons.group, this.crowd.group, this.sparks.mesh, this.debris.mesh);
+    this.crowd.build(null);
     this.boat = steamer(9);
     this.group.add(this.boat);
     this.hill = castleHill(c.assets, 'hill', true);
@@ -124,15 +139,31 @@ export class RoofScenery extends RoundScenery {
       const side = i++ % 2 ? 1 : -1;
       const x = side * 9.4;
       this.streetLamp(s, x, town.facing(s, side), pools);
+      // Neighbours in the light of the lamps.
+      for (let n = random.int(0, 3); n > 0; n--) this.crowd.add(random.int(0, TOWNSPEOPLE - 1), s + random.range(-4, 4), side * random.range(7.6, 11), land.country(s), random.range(0, 6.28));
       if (pools.length === 16) this.still(lightPools(pools.splice(0), '#ff9a44', 0.85), s - 130, s + 10);
     }
     if (pools.length > 0) this.still(lightPools(pools, '#ff9a44', 0.85), end - 130, end + 60);
+    // Tall chimneys close to the way, every second one with a golden cock on it.
+    const smoking: { s: number; at: THREE.Vector3 }[] = [];
+    let n = 0;
+    for (let s = 30; s < this.zone('spire').from - 20; s += random.range(38, 52)) {
+      const stop = c.def.stretches[land.stretch(s)]?.stop;
+      if (stop || (s > this.inside.from - 12 && s < this.inside.to + 12) || (s > river - 14 && s < river + 74)) continue;
+      const x = (n % 2 ? 1 : -1) * (land.width(s) + random.range(2.2, 3.8));
+      const top = land.ground(s) + random.range(1.4, 4.4);
+      const [foot, turn] = [this.country.height(s, x), this.towards(s, random.range(-0.2, 0.2))];
+      this.put(stack(c.assets, n), s, x, 1, { y: top - foot, turn });
+      if (n % 4 < 2) this.put('weathercock', s, x, 1.55, { y: top - foot + 0.1, turn: random.range(0, 6.28) });
+      else smoking.push({ s, at: this.point(s, x, top + 1) });
+      n++;
+    }
     // Smoke over the chimneys.
-    for (let s = -20; s < end + 40; s += 90) this.still(plumes(Array.from({ length: 9 }, () => {
+    for (let s = -20; s < end + 40; s += 90) this.still(plumes([...smoking.filter((each) => each.s >= s && each.s < s + 90).map(({ at }) => at), ...Array.from({ length: 9 }, () => {
       const at = s + random.range(0, 90);
       const x = random.pick([-1, 1]) * random.range(15, 44);
       return this.at(at, x, random.range(18, 21), new THREE.Vector3());
-    })), s, s + 90);
+    })]), s, s + 90);
   }
 
   /** A lamp post that shines although it is too far away for a light of its own. */
@@ -334,6 +365,7 @@ export class RoofScenery extends RoundScenery {
       church,
     );
     for (const p of lamps) this.lamp(p, '#ffaa50', 13, 1.05, 0.08, 1.7);
+    this.lights.push(...lamps);
   }
 
   // --------------------------------------------------------------------------------- the stops
@@ -436,12 +468,63 @@ export class RoofScenery extends RoundScenery {
     }
     round.path.point(s, round.body.x, round.body.y, this.spot);
     this.pigeons.update(dt, this.spot, clock, s);
+    this.crowd.update(dt, round, clock);
+    this.debris.update(G.uTime.value);
     this.sight(dt, camera, s, closed);
+    this.listen(dt, s, clock);
+    this.celebrate(dt, s);
+  }
+
+  /** The bell strikes when its clapper is outermost, and weathercocks creak nearby. */
+  private listen(dt: number, s: number, clock: number): void {
+    const { c } = this;
+    for (const d of c.round.ways[0]?.dangers ?? []) {
+      const near = Math.abs(d.s - s);
+      if (d.look === 'clapper' && d.move && near < 60) {
+        const side = Math.sign(Math.cos((clock / d.move.period + (d.move.phase ?? 0)) * Math.PI * 2));
+        if (side !== this.strike && this.strike !== 0) {
+          c.sound('bell_big', { gain: 0.75 * (1 - near / 75) });
+          this.shaking = Math.max(this.shaking, 0.24 * Math.max(0, 1 - near / 26));
+        }
+        this.strike = side;
+      } else if (d.look === 'cock' && near < 16 && this.creak <= 0) {
+        this.creak = 2.6;
+        c.sound('weathercock', { gain: 0.5 });
+      }
+    }
+    this.creak -= dt;
+  }
+
+  /** Fireworks over the town for the last part of the way home. */
+  private celebrate(dt: number, s: number): void {
+    const home = this.zone('home');
+    if (s < home.from) this.rockets = 9;
+    if (s < home.from + 96 || this.rockets <= 0 || this.c.gentle) return;
+    this.rocket -= dt;
+    if (this.rocket > 0) return;
+    this.rocket = 0.75;
+    const n = this.rockets--;
+    const at = this.point(s + 95 + (n % 3) * 16, (n % 2 ? -1 : 1) * (22 + (n % 4) * 13), 30 + (n % 3) * 9, this.dir);
+    const colors = [['#ffd24a', '#fff0b0'], ['#ff6a8a', '#ffc0d0'], ['#6ab8ff', '#d0ecff'], ['#8af08a', '#e0ffd0']][n % 4] as string[];
+    for (const [count, spread, life] of [[90, 26, 2], [44, 13, 1.6]] as const) this.sparks.burst({ position: at, count, spread, life, size: 2.7, colors, shape: 1, gravity: 0.5, power: 1.5 }, G.uTime.value);
+    this.c.sound((['firework_a', 'firework_b', 'firework_c'] as const)[n % 3] as string, { gain: 0.45, delay: 0.12 });
   }
 
   override cue(name: string, round: Round): void {
     if (name === 'doves') this.pigeons.scare(this.spot, 40);
     else super.cue(name, round);
+  }
+
+  override event(event: RoundEvent, round: Round): void {
+    super.event(event, round);
+    const now = G.uTime.value;
+    if (event.type === 'answer' && event.correct && event.last) {
+      // All lanterns of the terrace throw stars.
+      for (const at of this.lights.filter((each) => each.distanceTo(this.spot) < 46).slice(0, 12)) this.sparks.burst({ position: at, count: 16, velocity: new THREE.Vector3(0, 6, 0), spread: 4, life: 1.6, size: 0.7, colors: ['#ffd060', '#fff2c0', '#ffa84a'], shape: 1, gravity: 0.7 }, now);
+      if (round.stretch.zone === 'gallery') this.c.sound('church_bells', { gain: 0.8 });
+      this.crowd.cheer(3);
+    } else if (event.type === 'section' && event.zone === 'spire') this.c.sound('clock_strike', { gain: 0.7 });
+    else if (event.type === 'crack') this.debris.burst({ position: this.spot, count: 16, colors: ['#b45a3a', '#c46a46', '#8a4634'], velocity: new THREE.Vector3(0, 2, 0), spread: 5, size: 0.16, long: 1.6, radius: 1.6, life: 1.2 }, now);
   }
 
   /** The church and the castle stay in sight, however far away they are. */
@@ -470,6 +553,8 @@ export class RoofScenery extends RoundScenery {
     super.dispose();
     this.water.dispose();
     this.pigeons.dispose();
+    this.crowd.dispose();
+    this.debris.dispose();
     for (const { mesh } of this.smokes) mesh.geometry.dispose();
   }
 }

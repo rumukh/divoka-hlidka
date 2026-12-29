@@ -116,6 +116,8 @@ the stretch, `x` goes to the right, `y` is the height above the ground at its st
   at a stop it is the one who gets the letter who speaks), `lines` on the way, `how` together with the question.
 - Hunters walk between the places of their `beat` and see 14 to 18 units ahead; there is always something to hide in, to climb, or a way
   around. Burt can only be left behind up in a tree or with a cone.
+- `call: { …, again: true }` sends something back to its place when she has fallen before its goal. Whoever jumps from something that drives
+  keeps its speed. A danger with `run: { …, grow }` gets bigger on its way.
 - A way that is not on the ground gets `country` (the height of the ground below it) and a `deck` for the picture. Hollows lie on a way of
   their own.
 
@@ -131,6 +133,9 @@ weather from a description (`RoundLook`); the class adds what is beside the way.
   `chasers` and `rides` bring whatever comes from behind and whatever she rides on. `cue` and `event` make things happen.
 - `climate: { snow: true }` puts snow on everything that faces up, `{ wet: true }` makes it wet with puddles; `G.uSnow` and `G.uWet` say how
   much of it.
+- Winter has its own box of bricks: moods, season and ground in `winter.ts`, and trees, houses, dangers, animals and small things in
+  `winter-*.ts`; frozen lakes that mirror the wood in `ice.ts`, snow in the air in `powder.ts`, footprints and grooves in `snow-marks.ts`,
+  mountains in `mountains.ts`, a sea of clouds in `clouds.ts`. `StillParts` draws neighbours that never move as one.
 - Nothing may stand between the camera and the way or in front of answers: `free()` knows where there is room.
 - Models and surfaces that the scenery needs stand in `NEEDS` in `scenes/index.ts`, the class in `MAKERS`.
 

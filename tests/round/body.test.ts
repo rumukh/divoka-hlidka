@@ -137,6 +137,13 @@ describe('climbing and gliding', () => {
     expect(round.body.x).toBeGreaterThan(x + 3);
   });
 
+  it('is not slowed down at the edge of a gap that she reaches a little too low', () => {
+    const round = make(place([part('gap', 160, { width: 12, gaps: [{ from: 20, to: 60, look: 'deep' }] })]));
+    Object.assign(round.body, { s: 59.9, y: -0.5, mode: 'air', vs: 11, vy: -4 });
+    act(round, 0.4, { y: 1 });
+    expect(round.body.s).toBeGreaterThan(63.6);
+  });
+
   it('rides a water wheel to its top, and the bot does so without being told', () => {
     const [at, hub, radius] = [30, 9, 8];
     const paddles = Array.from({ length: 14 }, (_, i) => block(at, 0, hub, 2.8, 4, 'paddle', { thin: true, wheel: { radius, period: 14, phase: i / 14 } }));

@@ -170,19 +170,29 @@ export function front(): THREE.Group {
 export function mouth(wide: number, long: number, deep: number): THREE.Group {
   const root = new THREE.Group();
   const bricks: THREE.BufferGeometry[] = [];
-  const row = (from: Vec, along: 'x' | 'z', length: number): void => {
+  // Below, on the side from which she comes, it is open like a fireplace.
+  const door = { half: 4.2, high: 6.4 };
+  const open = (x: number, up: number): boolean => Math.abs(x) < door.half && up < door.high - 1.9 * (x / door.half) ** 2;
+  const row = (from: Vec, along: 'x' | 'z', length: number, door = false): void => {
     for (let y = 0; y < deep; y += 0.6) for (let k = 0; k < Math.round(length / 1.3); k++) {
       const t = (k + 0.5 + (Math.round(y / 0.6) % 2 ? 0.2 : -0.2)) * 1.3;
+      if (door && open(from[0] + t, deep - y)) continue;
       bricks.push(board([from[0] + (along === 'x' ? t : 0), from[1] - y, from[2] + (along === 'z' ? t : 0)], along === 'x' ? [1.26, 0.56, 0.6] : [0.6, 0.56, 1.26], mottled(new THREE.Color(), BRICK, new THREE.Vector3(k * 3, y, from[0]), 0.36, 1), { bevel: 0.03 }));
     }
   };
-  row([-wide, 0, long / 2], 'x', wide * 2);
+  row([-wide, 0, long / 2], 'x', wide * 2, true);
   row([-wide, -0.7, -long / 2], 'x', wide * 2);
   row([-wide, 0, -long / 2], 'z', long);
   row([wide, 0, -long / 2], 'z', long);
+  const arch = bough(Array.from({ length: 13 }, (_, i): Vec => {
+    const x = lerp(-door.half, door.half, i / 12);
+    return [x, door.high - 1.9 * (x / door.half) ** 2 - deep, long / 2 + 0.3];
+  }), () => 0.3, (_t, _a, p, out) => mottled(out, IRON, p, 0.16), { sides: 8, rows: 30, rough: 0 });
+  const posts = [-1, 1].map((side) => bar([side * door.half, -deep, long / 2 + 0.3], [side * door.half, door.high - 1.9 - deep, long / 2 + 0.3], 0.3, IRON));
+  root.add(bare(() => part(join([arch, ...posts]), 'metal')));
   // A grate at the bottom, and a glow below it.
-  const bars = Array.from({ length: Math.round(wide * 3) }, (_, i) => board([lerp(-wide, wide, (i + 0.5) / Math.round(wide * 3)), 0.12 - deep, 0], [0.2, 0.2, long], IRON, { bevel: 0.03 }));
-  for (const t of [-0.6, 0, 0.6]) bars.push(board([0, 0.1 - deep, (t * long) / 2], [wide * 2, 0.24, 0.24], DARK, { bevel: 0.03 }));
+  const bars = Array.from({ length: Math.round(wide * 3) }, (_, i) => board([lerp(-wide, wide, (i + 0.5) / Math.round(wide * 3)), 0.06 - deep, 0], [0.2, 0.2, long], IRON, { bevel: 0.03 }));
+  for (const t of [-0.6, 0, 0.6]) bars.push(board([0, 0.05 - deep, (t * long) / 2], [wide * 2, 0.24, 0.24], DARK, { bevel: 0.03 }));
   root.add(bare(() => part(join(bricks), 'plaster')), bare(() => part(join(bars), 'metal')), part(board([0, 0.02 - deep, 0], [wide * 2, 0.06, long], tone('#ff9a4a')), 'window'));
   return root;
 }

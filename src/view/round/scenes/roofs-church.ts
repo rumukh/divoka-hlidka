@@ -74,6 +74,7 @@ const buttress: PieceMaker = (solid, k) => {
   return made((bench) => {
     const m = bench('plaster');
     capstone(m, 0, 0, 0, w + 0.1, l + 0.1, 0.5, SANDSTONE[2] as Tone, 0.14);
+    paving(bench, w - 0.3, l - 0.3, k.random);
     const low = bricks(m, w - 0.12, l - 0.12, -0.48, 9, k.random, { tones: SANDSTONE, high: 0.86, long: 1.9 });
     capstone(m, 0, low + 0.1, 0, w + 0.2, l + 0.2, 0.4, SANDSTONE[0] as Tone, 0.12);
     pier(m, w, l, low - 0.28, k.below);

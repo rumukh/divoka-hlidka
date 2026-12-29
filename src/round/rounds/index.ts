@@ -3,6 +3,7 @@ import { AURORA } from './aurora';
 import { BROOK } from './brook';
 import { CABLE } from './cable';
 import { CAMP } from './camp';
+import { CROWNS } from './crowns';
 import { EVE } from './eve';
 import { LODGE } from './lodge';
 import { OAK } from './oak';
@@ -15,6 +16,7 @@ import { STATION } from './station';
 export const ROUNDS: Partial<Record<RoundId, RoundDef>> = {
   oak: OAK,
   brook: BROOK,
+  crowns: CROWNS,
   square: SQUARE,
   roofs: ROOFS,
   station: STATION,

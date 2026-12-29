@@ -198,7 +198,8 @@ export function writing(text: string, high: number, color = '#4a2a18'): THREE.Me
         ${GLSL_SHARED}
         ${GLSL_ATMOSPHERE}
         void main() {
-          float a = texture2D(tMap, vT).a;
+          // Right in front of the camera it would hide the way.
+          float a = texture2D(tMap, vT).a * smoothstep(3.5, 7.0, distance(vW, cameraPosition));
           if (a < 0.02) discard;
           vec3 N = normalize(vN);
           gl_FragColor = vec4(atmosphere(uColor * (ambientLight(N) + uMoonColor * 0.4), vW, N), a);
@@ -208,6 +209,18 @@ export function writing(text: string, high: number, color = '#4a2a18'): THREE.Me
   mesh.renderOrder = 5;
   mesh.userData.own = true;
   return mesh;
+}
+
+/** Two sticks with a board between them, and a word on it. */
+export function sign(text: string, wide: number, high: number, color: string, ink = '#4a2a18'): THREE.Group {
+  const timber = new Timber();
+  for (const side of [-1, 1]) timber.add([side * wide, -0.3, 0], [side * wide * 1.02, high + 0.5, 0], 0.09, { seed: side, sides: 7 });
+  const g = timber.build();
+  g.add(part(board([0, high, 0], [wide * 2 - 0.1, 0.72, 0.08], tone(color), { bevel: 0.03 }), 'wood'));
+  const words = writing(text, 0.56, ink);
+  words.position.set(0, high, 0.06);
+  g.add(words);
+  return g;
 }
 
 /** A long piece of cloth between two posts, across the way. */

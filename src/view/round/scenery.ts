@@ -197,7 +197,7 @@ export abstract class RoundScenery {
   // ----------------------------------------------------------------------------- for the rounds
 
   /** Where the way is not on the ground but on something built. */
-  private decks(): { look: string; from: number; to: number }[] {
+  protected decks(): { look: string; from: number; to: number }[] {
     const { land, def } = this.c;
     const all: { look: string; from: number; to: number }[] = [];
     let open: { look: string; from: number; to: number } | null = null;

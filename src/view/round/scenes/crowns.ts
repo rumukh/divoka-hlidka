@@ -2,16 +2,24 @@ import * as THREE from 'three';
 
 import { fbm } from '../../../core/noise';
 import type { Round } from '../../../round/round';
+import type { RoundEvent } from '../../../round/types';
 import { FOREST } from '../country';
 import type { Season } from '../pieces';
-import { FAR, type RoundContext, RoundScenery } from '../scenery';
+import { FAR, type RoundContext, type RoundMood, RoundScenery } from '../scenery';
+import { NO_MIRROR } from '../../scatter';
+import { melt } from './brook-melt';
 import { BUILT } from './crowns-built';
-import { type Hanging, hangings } from './crowns-lights';
-import { MOODS } from './crowns-moods';
+import { boards, nestfloor } from './crowns-deck';
+import { bats, type Brink, Flock, kuna, moths, Watchers, wedge } from './crowns-life';
+import { hangings } from './crowns-lights';
+import { LEAP, MOODS, STARS } from './crowns-moods';
 import { NATURE, sideOf, TRUNKS } from './crowns-nature';
 import { type Anchor, FAR_TUFT, type Pine, pineModels, type Stem, stemModels, TUFTS } from './crowns-pines';
+import { type Treetops, treetops } from './crowns-places';
 import { CloudSea, type SeaLook } from './crowns-sea';
+import { squares } from './crowns-stops';
 import { GRIPS, HIDEOUTS, PERILS, storeDoor } from './crowns-things';
+import { tube, type TubePlace } from './crowns-tube';
 
 /** Round 3: the crowns of the giant pines, above a sea of clouds, from the last sun into the night. */
 
@@ -30,15 +38,36 @@ const SEAS: { all: SeaLook } & Readonly<Record<string, SeaLook>> = {
 };
 /** What grows out of a trunk beside the way, or hangs on it. */
 const BRANCHES = new Set(['bough', 'spring', 'bignest', 'landing', 'birdhouse']);
+/** Where in its zone the hollow trunk begins and ends. */
+const TUBE = { from: 13, to: 147.6 } as const;
+/** Colours of the boards. */
+const WOODS: { all: readonly string[] } & Readonly<Record<string, readonly string[]>> = {
+  all: ['#c49a6c', '#b48a5e', '#d0a878', '#a88056'],
+};
 const DARK = new Set(['tube', 'inspection', 'marten', 'snapped', 'gorge', 'grandmother', 'home']);
 
 export class CrownsScenery extends RoundScenery {
   private readonly sea: CloudSea;
   private readonly pines: readonly Pine[];
   private readonly stems: readonly Stem[];
-  private readonly hung: { lights: Hanging[]; houses: Hanging[]; cones: string };
+  private readonly hung: ReturnType<typeof hangings>;
+  private readonly watchers: Watchers;
+  private readonly flocks: readonly Flock[];
+  /** Everything that never moves, collected: what stands together is drawn together. */
+  private readonly parts: { root: THREE.Object3D; at: number; shade: boolean }[] = [];
+  /** Everything that is hidden while it is far away. */
+  private readonly far: { mesh: THREE.Object3D; from: number; to: number }[] = [];
+
+  private readonly brink: Brink;
+  /** Where the moon comes out from behind the clouds, and how large it is at the moment. */
+  private readonly moonrise: number;
+  private moon: number = STARS.moonSize;
 
   constructor(c: RoundContext) {
+    const { path } = c.land;
+    const snapped = path.starts[c.def.stretches.findIndex(({ zone }) => zone === 'snapped')] as number;
+    const brink: Brink = { over: false, at: new THREE.Vector3(), turn: Math.PI - path.heading(snapped + 166.4) };
+    path.point(snapped + 166.4, 0, c.land.ground(snapped + 1) + 9.42, brink.at);
     super(c, {
       country: { ...FOREST, ground: ['ground', 'moss', 'rock'], way: '#4a4434', beside: '#3e4630', path: 0 },
       season: PINES,
@@ -48,10 +77,15 @@ export class CrownsScenery extends RoundScenery {
       covers: HIDEOUTS,
       switches: GRIPS,
       door: storeDoor,
+      chasers: { marten: kuna(brink) },
       moods: MOODS,
       weather: [['pollen', 1.3]],
       detail: 55,
     });
+    this.brink = brink;
+    this.moonrise = snapped + 116;
+    // The marten is tall enough to hide the way when she is near.
+    this.behind = { back: 3.4, up: 2.3 };
     const { land, assets } = c;
     this.sea = new CloudSea(land, CLOUDS, SEAS.all);
     this.group.add(this.sea.group);
@@ -59,9 +93,99 @@ export class CrownsScenery extends RoundScenery {
     this.pines = pineModels(register, this.random);
     this.stems = stemModels(register);
     this.hung = hangings(register, this.random);
+    this.watchers = new Watchers(this.random);
+    this.flocks = this.birds();
+    this.group.add(this.watchers.group, ...this.flocks.map(({ mesh }) => mesh));
     this.forest();
     this.trunks();
+    const place: Treetops & TubePlace = {
+      land,
+      random: this.random,
+      watchers: this.watchers,
+      start: (zone) => this.zone(zone).from,
+      height: (s) => land.ground(s),
+      point: (s, x, y) => this.point(s, x, y),
+      towards: (s, turn) => this.towards(s, turn),
+      still: (root, from, to, shade = false) => this.parts.push({ root, at: (from + to) / 2, shade }),
+      lamp: (at, radius, power = 0.9) => this.lamp(at, '#ffb04a', radius, power, 0.6, 1.4),
+      put: (model, s, x, scale, o) => this.put(model, s, x, scale, o),
+      register,
+      trunk: (s, x, y) => this.stem(s, x, y, false),
+      shine: (at, color, radius, power, halo) => this.lamp(at, color, radius, power, 0.15, halo),
+      show: (mesh, from, to) => {
+        mesh.layers.set(NO_MIRROR);
+        this.group.add(mesh);
+        this.far.push({ mesh, from, to });
+      },
+    };
+    this.floors(place);
+    const { from } = this.zone('tube');
+    tube(place, from + TUBE.from, from + TUBE.to);
+    treetops(place);
+    squares(place, (c.round.ways[0]?.stops ?? []).map((stop) => stop.s));
+    this.fireflies();
+    this.assemble();
     this.finish();
+  }
+
+  /** Joins what never moves. */
+  private assemble(): void {
+    const { land, shadow, quality } = this.c;
+    for (let from = 0; from < land.path.length + 60; from += 60) {
+      for (const shade of [true, false]) {
+        const here = this.parts.filter((each) => each.shade === shade && each.at >= from && each.at < from + 60);
+        if (here.length === 0) continue;
+        const root = melt(here.map((each) => each.root), this.point(from, 0, land.ground(from), new THREE.Vector3()));
+        this.still(root, from, from + 60);
+        if (shade && quality.shadows) shadow.add(root);
+        else root.traverse((node) => node.layers.set(NO_MIRROR));
+      }
+    }
+  }
+
+  /** The squares, before anything is melted. */
+  private floors(place: Treetops): void {
+    const { land, def } = this.c;
+    const { from: hollow } = this.zone('tube');
+    const lantern = (s: number, x: number, y: number): void => {
+      this.trees.add(this.hung.post, s, new THREE.Matrix4().makeRotationY(this.towards(s)).setPosition(this.point(s, x, y)));
+      this.lamp(this.point(s, x, y - 1), '#ffb04a', 9, 0.85, 0.4, 1.5);
+    };
+    for (const { look, from, to } of this.decks()) {
+      if (look === 'nestdeck') nestfloor(place, from, to);
+      // The trunk brings a floor of its own.
+      else boards(place, from, look === 'tube' && from < hollow + 5 ? hollow + TUBE.from + 2.5 : to, { wood: WOODS[def.stretches[land.stretch(from + 1)]?.zone ?? ''] ?? WOODS.all, light: lantern, every: 3 });
+    }
+  }
+
+  /** Geese in the evening sky, and bats when it is dark. */
+  private birds(): Flock[] {
+    const { land } = this.c;
+    const sky = (zone: string, at: number, x: number, high: number): THREE.Vector3 => {
+      const s = this.zone(zone).from + at;
+      return this.point(s, x, land.ground(s) + high, new THREE.Vector3());
+    };
+    const flock = (zone: string, until: string, flyers: Parameters<typeof wedge>[] | THREE.Vector3[], color: string, long: number): Flock => new Flock(flyers.flatMap((each) => (each instanceof THREE.Vector3 ? bats(this.random, each, 7) : wedge(...each))), this.zone(zone).from - 60, this.zone(until).to, color, long);
+    return [
+      flock('canopy', 'perch', [[sky('canopy', 330, 420, 44), 440, 2.6, 13, 13, 2.1]], '#4a3a5c', 0.55),
+      flock('winds', 'storks', [[sky('winds', 380, -460, 40), 480, 0.4, -13, 11, 2.2]], '#4a3a5c', 0.55),
+      flock('ropes', 'trip', [[sky('ropes', 420, 430, 46), 450, 2.7, 12, 9, 2.2]], '#3c2c50', 0.55),
+      // Moths circle where warm air rises.
+      new Flock([sky('owls', 140, 6.4, 6), sky('owls', 140, 6.4, 13), sky('owls', 140, 6.4, 20)].flatMap((at) => moths(this.random, at, 9)), this.zone('trip').from, this.zone('professor').to, '#fff0d0', -0.2),
+      flock('owls', 'home', [sky('owls', 118, 4, 12), sky('owls', 232, -8, 16), sky('professor', 30, 9, 9), sky('inspection', 24, -9, 10), sky('marten', 60, 9, 9), sky('snapped', 40, -9, 9), sky('snapped', 120, 8, 19), sky('gorge', 96, 8, 8), sky('grandmother', 10, 9, 9), sky('grandmother', 26, -8, 10), sky('home', 40, 6, 11)], '#2c2a48', 0),
+    ];
+  }
+
+  /** From dusk on they wander between the branches. */
+  private fireflies(): void {
+    const { random, c } = this;
+    const { land } = c;
+    const from = this.zone('owls').from;
+    for (let s = from; s < land.path.length + 30; s += random.range(1.6, 4) / Math.max(0.4, Math.min(1, c.quality.density))) {
+      const at = Math.min(land.path.length, s);
+      const x = random.pick([-1, 1]) * land.width(at) * random.range(0.35, 1.7);
+      this.glows.push({ position: this.point(s, x, land.ground(at) + random.range(-4, 8), new THREE.Vector3()), size: random.range(0.32, 0.6), color: new THREE.Color(random.pick(['#d8ff7a', '#ffe88a', '#b8ff9a'])), roam: random.range(0.8, 2), blink: 0.95 });
+    }
   }
 
   /** Giant pines on both sides, smaller ones between them, and spruces that look out of the clouds. */
@@ -72,7 +196,7 @@ export class CrownsScenery extends RoundScenery {
     const wide = (s: number): number => land.width(Math.min(end, Math.max(0, s)));
     for (const side of [-1, 1]) {
       for (let s = -50; s < end + 60; s += random.range(46, 90)) this.pine(s, side * (wide(s) + random.range(15, 26)), random.range(0.82, 1.1));
-      for (let s = -60; s < end + 200; s += random.range(16, 34)) this.pine(s, side * (wide(s) + 34 + 120 * random.next() ** 1.2), random.range(0.7, 1.12));
+      for (let s = -60; s < end + 200; s += random.range(20, 40)) this.pine(s, side * (wide(s) + 34 + 120 * random.next() ** 1.2), random.range(0.7, 1.12));
       for (let s = -40; s < end + 240; s += random.range(3, 7)) {
         const x = side * (wide(s) + 7 + 150 * random.next() ** 1.4);
         const deep = Math.abs(x) > 95;
@@ -134,16 +258,51 @@ export class CrownsScenery extends RoundScenery {
     }
   }
 
+  /** The floors are built by the round itself. */
+  protected override deck(): void {}
+
   override update(dt: number, round: Round, camera: THREE.PerspectiveCamera): void {
     super.update(dt, round, camera);
     const { s } = round.body;
+    this.watchers.update(dt, s, round.clock);
+    for (const flock of this.flocks) flock.update(s);
+    this.swell(this.moonAt(s), dt * 0.055);
+    // While she leaps one looks back: who is still sitting there?
+    const at = s - this.zone('gorge').from;
+    if (this.brink.over && !this.c.gentle && round.body.mode === 'glide') this.turned = smoothstep(at, 0, 10) * (1 - smoothstep(at, 30, 43));
+    for (const { mesh, from, to } of this.far) mesh.visible = to > s - 30 && from < s + 150;
     const zone = round.def.stretches[round.land.stretch(Math.min(round.land.path.length - 1, s))]?.zone ?? 'all';
     if (round.way === 0) this.sea.look((DARK.has(zone) ? SEAS.night : SEAS[zone]) ?? SEAS.all, 1 - Math.exp(-dt * 0.9));
     this.sea.update(s, FAR);
   }
 
+  /** From the last branch on the moon is large. */
+  private moonAt(s: number): number {
+    return s < this.moonrise ? STARS.moonSize : 0.19;
+  }
+
+  private swell(size: number, most: number): void {
+    if (this.moon === size) return;
+    this.moon += THREE.MathUtils.clamp(size - this.moon, -most, most);
+    this.c.sky.look({ ...STARS, moonSize: this.moon });
+  }
+
+  protected override moodAt(s: number): RoundMood {
+    return s >= this.moonrise && s < this.zone('gorge').to ? LEAP : super.moodAt(s);
+  }
+
+  override cue(name: string): void {
+    if (name === 'moon') this.c.sound('moon_out', { gain: 0.8 });
+  }
+
+  override event(event: RoundEvent, round: Round): void {
+    super.event(event, round);
+    if (event.type === 'chase') this.brink.over = event.phase === 'end' && Math.abs(round.body.s - this.zone('gorge').from) < 30;
+  }
+
   override relight(s: number): void {
     super.relight(s);
+    this.swell(this.moonAt(s), 1);
     const { def, land } = this.c;
     const zone = def.stretches[land.stretch(s)]?.zone ?? 'all';
     this.sea.look((DARK.has(zone) ? SEAS.night : SEAS[zone]) ?? SEAS.all, 1);
@@ -155,6 +314,7 @@ export class CrownsScenery extends RoundScenery {
   }
 }
 
+const { smoothstep } = THREE.MathUtils;
 const UP = new THREE.Vector3(0, 1, 0);
 const AHEAD = new THREE.Vector3(0, 0, 1);
 const spin = new THREE.Quaternion();

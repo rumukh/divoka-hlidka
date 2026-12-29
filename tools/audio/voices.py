@@ -319,10 +319,21 @@ def clear(verdict: dict | None) -> bool:
     return bool(verdict) and (verdict["exact"] or verdict["same_sounds"])
 
 
+# Names, and words that a child may never have heard: here a mistake counts twice.
+PRECIOUS = re.compile(r"razítk|křikl|nimrod|pytlík|buřt|zrzk|kaňk|stračen|strakapoud|vločk|expres|echo|hráz|pepík|ježíš|sibiř|maple|sakur|eukalypt|tvarůž|kanón|podvlékač|veverkol", re.IGNORECASE)
+# How `strange` counts. Older notes are counted again.
+RULES = 2
+
+
 def strange(line: dict, letters: str) -> list[tuple[str, str, float]]:
     """Words of which the strict listener wrote down something else: (word, letters, wrong sounds). Cries may sound as they like."""
     words = [word for word in re.split(r"[\s…]+", verbal(line["cs"])) if re.search(r"\w", word)]
-    return [(word, said, wrong) for word, said, wrong in compare(words, letters) if wrong > 0.35 and not set(canon(word)) <= NOISES]
+    wrong = [(word, said, 2 * share if PRECIOUS.search(word) else share) for word, said, share in compare(words, letters)]
+    return [(word, said, share) for word, said, share in wrong if share > 0.35 and not set(canon(word)) <= NOISES]
+
+
+def sum_up(line: dict, letters: str) -> dict:
+    return {"letters": letters, "strange": round(sum(wrong for _, _, wrong in strange(line, letters)), 2), "rules": RULES}
 
 
 def rate_take(note: dict, line: dict, drama: float) -> float:
@@ -330,14 +341,16 @@ def rate_take(note: dict, line: dict, drama: float) -> float:
     heard = 26 if note["exact"] else 24 if note["same_sounds"] else 0
     pace = len(re.sub(r"\W", "", line["cs"])) / max(note["seconds"], 0.2)
     hurried = 6 * max(pace - 17, 0) + 4 * max(6 - pace, 0)
-    return heard + note["accuracy"] + 0.35 * note["worst"] + drama * min(note["spread"], 7.0) * 2 - hurried - 6 * note.get("strange", 0)
+    # Some voices are switched on while they already speak, or switched off too early.
+    cut = 0.6 * max(note.get("begins", -99) + 30, 0) + 0.6 * max(note.get("ends", -99) + 34, 0)
+    return heard + note["accuracy"] + 0.35 * note["worst"] + drama * min(note["spread"], 7.0) * 2 - hurried - cut - 6 * note.get("strange", 0)
 
 
 def doubt(marks: dict | None) -> float:
     """0 for a line that both listeners understood in every sound; from 3 on it should be read again."""
     if not marks:
         return 99.0
-    return (0 if clear(marks) else 12) + max(92 - marks["accuracy"], 0) + 0.2 * max(70 - marks["worst"], 0) + 3 * max(marks.get("strange", 0) - 0.7, 0)
+    return (0 if clear(marks) else 12) + max(92 - marks["accuracy"], 0) + 0.2 * max(70 - marks["worst"], 0) + 5 * max(marks.get("strange", 0) - 0.35, 0)
 
 
 def request_ids(line: dict) -> dict[str, tuple[str, str]]:
@@ -394,12 +407,24 @@ def ask_listener(files: list[Path]) -> dict[Path, str]:
     return {file: heard[str(file)] for file in files}
 
 
+def edges(audio: Path) -> dict:
+    """How loud the first and the last moments are, in dB below the peak."""
+    samples, rate = sf.read(audio, dtype="float64")
+    size, top = int(0.012 * rate), np.abs(samples).max()
+    first, last = (20 * np.log10(np.sqrt((part**2).mean()) / top + 1e-5) for part in (samples[:size], samples[-size:]))
+    return {"begins": round(float(first), 1), "ends": round(float(last), 1)}
+
+
 def hear_takes(lines: list[dict]) -> None:
-    """Writes into the notes of all new readings what the strict listener says."""
-    new = {audio: (line, note) for line in lines for audio, note in takes_of(line) if "letters" not in note}
-    for audio, letters in ask_listener(list(new)).items():
-        line, note = new[audio]
-        note |= {"letters": letters, "strange": round(sum(wrong for _, _, wrong in strange(line, letters)), 2)}
+    """Writes into the notes of all new readings what the strict listener says, and whether they are complete."""
+    new = {audio: (line, note) for line in lines for audio, note in takes_of(line) if note.get("rules") != RULES or "begins" not in note}
+    heard = ask_listener([audio for audio, (_, note) in new.items() if "letters" not in note])
+    for audio, (line, note) in new.items():
+        if "begins" not in note:
+            note |= edges(audio)
+        letters = heard.get(audio, note.get("letters"))
+        if letters is not None:
+            note |= sum_up(line, letters)
         audio.with_suffix(".json").write_text(json.dumps(note, ensure_ascii=False), encoding="utf-8")
 
 
@@ -664,7 +689,7 @@ def main() -> None:
                 print("  FAILED", name, failure)
             return
     job = (lambda line: index[line["id"]] | {"final": judge(speech, OUT / f"{line['id']}.mp3", line)}) if args.check else (lambda line: finish(speech, line, index.get(line["id"])))
-    for n, (line, entry) in enumerate(everybody(job, wanted, 2), 1):
+    for n, (line, entry) in enumerate(everybody(job, wanted, args.workers), 1):
         if entry is None:
             continue
         index[line["id"]] = entry
@@ -676,7 +701,7 @@ def main() -> None:
     finals = {OUT / f"{line['id']}.mp3": line for line in wanted if line["id"] in index and line["id"] not in failures and "final" in index[line["id"]]}
     for file, letters in ask_listener(list(finals)).items():
         line = finals[file]
-        index[line["id"]]["final"] |= {"letters": letters, "strange": round(sum(wrong for _, _, wrong in strange(line, letters)), 2)}
+        index[line["id"]]["final"] |= sum_up(line, letters)
     remember()
     doubtful = sorted((line for line in finals.values() if doubt(index[line["id"]]["final"]) >= 3), key=lambda line: -doubt(index[line["id"]]["final"]))
     print(f"{len(wanted) - len(failures)} lines ready, {len(failures)} failed, {len(doubtful)} doubtful" + (":" if doubtful else ""))

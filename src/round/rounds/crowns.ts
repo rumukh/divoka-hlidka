@@ -1,5 +1,5 @@
 import type { BlockSpec, RoundDef, Spot, Thing } from '../types';
-import { arcs, block, bouncer, climb, cover, deck, glide, hollow, letter, low, part, rope, side, stamp, stop, trail, trunk } from './kit';
+import { arcs, block, bouncer, climb, cones, cover, deck, glide, hollow, letter, low, part, rope, side, stamp, stop, trail, trunk } from './kit';
 
 /**
  * Round 3: high up in the crowns of the pines, from the last hour of sun into the night. Branches are streets, bird houses are stepping
@@ -26,15 +26,17 @@ const bracket = (mid: number, x: number, top: number): Thing => deck(mid, x, top
 /** A bird house on a long rope. */
 const house = (mid: number, x: number, top: number, move?: BlockSpec['move']): Thing => deck(mid, x, top, 5, 5, 'birdhouse', { tall: 3.8, ...(move ? { move } : {}) });
 
-/** A bridge of boards on ropes: it goes down to its middle and up again. */
+/** A bridge of boards on ropes: it goes down to its middle and up again. Its ropes at the sides hold whoever runs too far out. */
 function bridge([a, x0, y0]: Spot, [b, x1, y1]: Spot, sag = 0.9, wide = 4.4): Thing[] {
   const long = (b - a) / 3;
   const down = (3 * sag) / (b - a);
   const slope = (y1 - y0) / (b - a);
-  return [0, 1, 2].map((i) => {
+  return [0, 1, 2].flatMap((i) => {
     const mid = a + long * (i + 0.5);
     const share = (mid - a) / (b - a);
-    return block(mid, x0 + (x1 - x0) * share, y0 + (y1 - y0) * share - (i === 1 ? sag : sag / 2), long, wide, 'ropebridge', { thin: true, tall: 0.5, lean: { s: slope + (1 - i) * -down } });
+    const [x, y] = [x0 + (x1 - x0) * share, y0 + (y1 - y0) * share - (i === 1 ? sag : sag / 2)];
+    const lean = { s: slope + (1 - i) * -down };
+    return [block(mid, x, y, long, wide, 'ropebridge', { thin: true, tall: 0.5, lean }), ...[-1, 1].map((edge) => block(mid, x + edge * (wide / 2 + 0.1), y + 1.35, long, 0.2, 'rail', { tall: 1.5, lean }))];
   });
 }
 
@@ -56,8 +58,8 @@ export const CROWNS: RoundDef = {
   motto: { cs: 'Dolů se nekoukej. Nebo jo, je to krása!', en: 'Do not look down. Or do, it is beautiful!' },
   music: 'crowns',
   ambience: 'amb_crowns',
-  par: 12000,
-  swift: 260,
+  par: 13800,
+  swift: 214,
   skills: ['number.round', 'written.times', 'grammar.verb', 'read.whole', 'units.time', 'calc.muldiv', 'spell.second', 'parts.of'],
   stretches: [
     // Branches, a spring, the first bridge, and down into a nest.
@@ -89,6 +91,7 @@ export const CROWNS: RoundDef = {
       letter(84, 7.2, 5.6),
       trail([85, -0.6, 4.7], [94, -1, 5.6]),
       platform(100, -1, 5.8, 9.4, 8),
+      letter(101.6, 1.4, 5.8),
       glide([103.6, -1, 5.8], [137, 0, -4.8], 3),
       nest(141, 0, -5),
       trunk(150.4, 0, 2.8, 6.6, 'pine', ROOT),
@@ -117,12 +120,14 @@ export const CROWNS: RoundDef = {
       house(34.4, -0.6, 2.8, { x: 1.6, period: 6.6, phase: 0.3 }),
       trail(...arcs([[12, 0, 0], [18.4, 0, 0.6], [26.4, 0.8, 1.6], [34.4, -0.4, 2.8], [42, 0, 3.4]])),
       bough(43.8, 0, 3.4, 8.4),
-      house(45, -7.4, 5),
-      letter(45, -7.6, 5),
-      trail([44, 0, 3.4], [47, 0, 3.4]),
+      trail([44, 0, 3.4], [46, 0, 3.4]),
+      house(47, -6.4, 4),
+      letter(46.4, -6.6, 4),
+      side([46.8, -4.8, 4.6], [46.8, -3, 4.6], [46.8, -1.2, 3.4]),
       spring(52.6, 0.4, 3.2, 5.6),
       nest(62, 0, 8.2, 9, 7),
       trail([60, 0, 8.2], [65, 0, 8.2]),
+      vines(85, 0, -4, 13),
       glide([65.6, 0, 8.2], [92.4, 0, 1.4], -3),
       block(99, 0, 1, 14, 10, 'treehouse', { tall: 8 }),
       // Below the house another branch leads to a hole in the trunk.
@@ -132,6 +137,7 @@ export const CROWNS: RoundDef = {
       trunk(109.4, -8.4, 3.4, 1.4, 'pine', ROOT),
       side([105.4, -7.4, -4.6], [105.4, -7.4, 0.4], [108, -7.6, 1.4], [105.4, -4.6, 1.6]),
       trail([94, 0, 1], [105, 0, 1]),
+      vines(117, 0.7, -5.4, 20, 11),
       rope([105.8, 0, 1.1], [130, 1.4, 2.2], 'lanternrope', 0.8),
       trail([106.4, 0, 1.1], [118, 0.7, 1], [129, 1.3, 2.1]),
       house(134.4, 1.6, 2.4, { y: 1.5, period: 5 }),
@@ -176,7 +182,8 @@ export const CROWNS: RoundDef = {
       trail([80, -3, 6.6], [86, -3, 11.4], [92, -3, 16], [98, -2, 17.6]),
       letter(99, -2, 18),
       trail([103, -1.6, 16.6], [118, -0.6, 11.6], [128, 0, 8.4]),
-      nest(134, 1, 6.6, 12, 9),
+      vines(139, 3, -2, 22, 14),
+      nest(134, 1, 6.6, 12, 10),
       trail([131, 0.4, 6.6], [138.6, 1.6, 6.6]),
       bough(147, 4, 7.4, 11, 6),
       trail(...arcs([[139.4, 2, 6.6], [144, 3.4, 7.4]]), [149, 5, 7.4]),
@@ -209,9 +216,11 @@ export const CROWNS: RoundDef = {
       bridge([11.6, 0, 0], [36.4, -1, 0.8], 1),
       trail([13, 0, -0.2], [24, -0.5, -0.6], [35, -1, 0.7]),
       platform(42, -1, 0.8, 12, 10),
+      cones(39.4, 1.8, 0.8),
+      letter(43, 3.6, 6.2, true),
       bough(51, -1.8, 1.4, 6.4, 4.6),
       trail([39, -1, 0.8], [46, -1.4, 0.8], [51, -1.8, 1.4]),
-      trunk(60, 0, 4.8, 27, 'tower', ROOT),
+      trunk(60, 0, 4.8, 27, 'deadpine', ROOT),
       trail([54.8, -1.8, 2.4], [54.8, -1.8, 9.2]),
       beak(54.8, -1.8, 6.4, 0),
       bracket(53.4, 3.2, 10.2),
@@ -233,6 +242,7 @@ export const CROWNS: RoundDef = {
       bough(106, 1.6, 15.2, 10.4, 6),
       letter(107, 3.4, 15.2),
       trail([103, 1.6, 15.2], [109, 1.6, 15.2]),
+      vines(140, 0.4, -4.6, 13, 11),
       glide([110, 1.6, 15.2], [152, 0, 0], 4),
       trail([154, 0, 0], [169, 0, 0]),
     ),
@@ -240,22 +250,24 @@ export const CROWNS: RoundDef = {
     // Along a rope, across the valley in a basket, under falling cones, up a wall, and out of a chimney.
     part(
       'ropes',
-      252,
+      265,
       {
         width: 11,
         turn: 24,
-        land: [[222, 0], [224, 4], [252, 4]],
-        country: below(252, 4),
+        land: [[235, 0], [237, 4], [265, 4]],
+        country: below(265, 4),
         deck: 'square',
-        gaps: [{ from: 13, to: 226, look: 'deep', y: -20 }],
+        gaps: [{ from: 13, to: 239, look: 'deep', y: -20 }],
         say: 'crowns.basket',
-        lines: [{ at: 100, line: 'crowns.cones' }, { at: 138, line: 'crowns.chimney' }],
+        lines: [{ at: 98, line: 'crowns.knot' }, { at: 124, line: 'crowns.cones' }, { at: 151, line: 'crowns.chimney' }],
       },
       trail([3, 0, 0], [11, 0, 0]),
       vines(25, -0.8, -6, 22),
       rope([13, 0, 0], [36.4, -1.6, 1], 'lanternrope', 0.9),
       trail([14, 0, 0], [24, -0.8, -0.4], [35, -1.5, 0.9]),
       bough(41, -1.6, 1, 9.4),
+      // Under the roof of the station nobody jumps over the basket.
+      block(42.4, -1.5, 5.2, 7.4, 6.6, 'station', { tall: 1.1 }),
       trail([38, -1.6, 1], [44, -1.5, 1]),
       deck(48.8, -1.4, 1, 5, 5, 'basket', { tall: 1.2, call: { signal: 'cable', s: 46, y: 4, time: 7.5, again: true } }),
       { kind: 'switch', at: 48.8, x: -1.4, y: 2.8, signal: 'cable', look: 'handle', touch: true },
@@ -264,25 +276,31 @@ export const CROWNS: RoundDef = {
       trail([75, -1.4, 3.4], [84, -1.4, 4.6], [95, -1.4, 5]),
       platform(103.6, -1, 5, 12, 9),
       trail([99, -1.2, 5], [108, -0.6, 5]),
-      bough(126.4, 0, 5.2, 29, 5.6),
-      cone(117, -1.2),
-      cone(123, 1.4),
-      cone(129, -0.6),
-      cone(135, 1),
-      trail([112, 0, 5.2], [140, 0, 5.2]),
-      block(150.4, 0, 14, 12, 11, 'treehouse', { tall: 17, rough: true }),
-      trail([143.8, 0, 6], [143.8, 0, 13.2], [147, 0.6, 14]),
-      side([155.6, -3, 14], [158.6, -5, 11.4], [161, -6.4, 9.4]),
-      bough(162, -6.6, 9, 6, 4.4),
-      stamp(162.8, -6.8, 9),
-      warm(148.6, 10, 3.4, 7, 14, 19, 'smoke', 15),
-      trail([149, 2.6, 15], [152, 3.4, 18.6], [156, 3.4, 23.6], [161, 3.2, 26]),
-      letter(162, 3.2, 26.4),
+      // A footbridge that somebody has pulled up. A cone at its knot lets it down again; whoever has none falls softly.
+      cones(100.4, 2, 5),
+      { kind: 'switch', at: 116.4, x: 3.8, y: 8.6, signal: 'footbridge', look: 'knot' },
+      deck(116.4, 0, 15, 12, 4.8, 'footbridge', { tall: 0.8, call: { signal: 'footbridge', y: -9.9, time: 1.5 } }),
+      vines(116.4, 0, -3, 14, 12),
+      trail([109.6, -0.4, 5], [123, 0, 5.2]),
+      bough(139.4, 0, 5.2, 29, 5.6),
+      cone(130, -1.2),
+      cone(136, 1.4),
+      cone(142, -0.6),
+      cone(148, 1),
+      trail([125, 0, 5.2], [153, 0, 5.2]),
+      block(163.4, 0, 14, 12, 11, 'treehouse', { tall: 17, rough: true }),
+      trail([156.8, 0, 6], [156.8, 0, 13.2], [160, 0.6, 14]),
+      side([168.6, -3, 14], [171.6, -5, 11.4], [174, -6.4, 9.4]),
+      bough(175, -6.6, 9, 6, 4.4),
+      stamp(175.8, -6.8, 9),
+      warm(161.6, 10, 3.4, 7, 14, 19, 'smoke', 15),
+      trail([162, 2.6, 15], [165, 3.4, 18.6], [169, 3.4, 23.6], [174, 3.2, 26]),
+      letter(175, 3.2, 26.4),
       // Without the smoke one goes on from branch to branch.
-      bough(176, 3, 11, 9),
-      bough(200, 0, 7.4, 9),
-      trail([166, 3, 25], [190, 1.4, 16.8], [212, 0.4, 9.4], [227, 0, 4.4]),
-      trail([229, 0, 4], [248, 0, 4]),
+      bough(189, 3, 11, 9),
+      bough(213, 0, 7.4, 9),
+      trail([179, 3, 25], [203, 1.4, 16.8], [225, 0.4, 9.4], [240, 0, 4.4]),
+      trail([242, 0, 4], [261, 0, 4]),
     ),
     stop('trip', 'mysky', { mechanic: 'pick', skills: ['read.facts', 'read.whole'] }, { say: 'crowns.mice', country: below(37), deck: 'square' }),
     // The sun has set and the owl is hungry. Thick needles protect.
@@ -305,6 +323,7 @@ export const CROWNS: RoundDef = {
       cover(23, -2.2, 'needles', 5, 4.8, 0.2),
       cover(38, 2.2, 'needles', 5, 4.8, 0.2),
       trail([15, 0, 0.2], [23, -1.6, 0.2], [30, 0, 0.2], [38, 1.6, 0.2], [45, 0.8, 0.2]),
+      vines(47, 1, -5, 14, 12),
       bough(62, 1.6, 1.4, 26, 7.4),
       cover(60, 2.8, 'needles', 6, 5, 1.4),
       trail(...arcs([[45.6, 0.8, 0.2], [51, 1, 1.4]]), [60, 2.4, 1.4], [70, 1, 1.4], [74, 0.6, 1.4]),
@@ -330,6 +349,7 @@ export const CROWNS: RoundDef = {
       trail([173, 0.4, 26.6], [195, 0, 26.6]),
       stamp(184, 0, 30.6),
       side([174, 2.4, 27.2]),
+      vines(226, 0, 7, 13, 12),
       glide([196.4, 0, 26.6], [238, 0, 13], -4),
       trail([240, 0, 13], [260, 0, 13]),
     ),
@@ -345,7 +365,7 @@ export const CROWNS: RoundDef = {
         wind: { s: 14 },
         land: [[16, 0], [24, -1.6], [62, -13], [84, -14.4], [122, -27], [138, -27.6], [147, -25.8], [160, -25.8], [178, -23], [204, -23]],
         country: below(204, -23),
-        deck: 'square',
+        deck: 'tube',
         gaps: [{ from: 148, to: 182, look: 'deep', y: -46 }],
         say: 'crowns.tube',
         lines: [{ at: 70, line: 'crowns.fungi' }],
@@ -366,8 +386,8 @@ export const CROWNS: RoundDef = {
         trail([106, -1.6, 0], [114, -2.4, 0], [126, 0, 0], [144, 0, 0]),
       ),
       trail([147, 0, -25.2], [152, 0, -23.4], [158, 0, -24]),
-      ...bouncer(166, 0, -29.6, 7.6, 'vinenet', 9),
-      trail([172, 0, -21.4], [178, 0, -20.6], [184, 0, -23], [200, 0, -23]),
+      ...bouncer(166, 0, -29.6, 9.4, 'vinenet', 11),
+      trail([172, 0, -20], [178, 0, -19.4], [184, 0, -23], [200, 0, -23]),
     ),
     stop('inspection', 'razitko', { mechanic: 'hunt', skills: ['grammar.verb', 'spell.second'] }, { say: 'crowns.badger', country: below(37), deck: 'square' }),
     // Dusk. Two eyes in a hollow, and then she runs: the marten is behind her.
@@ -458,13 +478,13 @@ export const CROWNS: RoundDef = {
         deck: 'square',
         gaps: [{ from: 0, to: 116, look: 'deep', y: -56 }],
         say: 'crowns.leap',
-        lines: [{ at: 44, line: 'crowns.safe' }],
+        lines: [{ at: 30, line: 'crowns.safe' }],
       },
-      trail([1, 0, 1.4], [8, 0, 2.2], [28, 4.6, -5]),
-      letter(33, 5.6, -7),
-      trail([38, 5.2, -9], [56, -2, -15.6], [68, -5.6, -20]),
-      letter(73, -6.4, -21.8),
-      trail([78, -5.6, -23.6], [98, 0, -31], [118, 0, -38.6]),
+      trail([1, 0, 1.4], [8, 0, 2.2], [42, 0.4, -10]),
+      letter(56, 5, -15.6),
+      trail([60, 4.6, -17.2], [78, -3, -23.6]),
+      letter(84, -5.4, -26),
+      trail([88, -4.6, -27.4], [102, 0, -32.6], [118, 0, -38.6]),
       trail([122, 0, -40], [168, 0, -40]),
     ),
     stop('grandmother', 'echo', { mechanic: 'lock', skills: ['parts.of', 'unknown.think'] }, { say: 'crowns.echo', country: below(35), deck: 'square' }),
