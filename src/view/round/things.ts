@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { Random } from '../../core/rng';
 import { type Danger, instances, newInstance, placeDanger } from '../../round/dangers';
 import type { Land } from '../../round/land';
-import type { Draft, Hollow, Round, Way } from '../../round/round';
+import type { Draft, Hollow, Room, Round, Switch, Way } from '../../round/round';
 import type { Assets } from '../assets';
 import { GLSL_HAZE, GLSL_NOISE, GLSL_SHARED, shared } from '../globals';
 import { place } from '../place';
-import { dress, type MoonShadow } from '../surface';
+import type { MoonShadow } from '../surface';
 import { roundWindow } from './houses';
 import type { Season } from './pieces';
 import { boulder, bough, cushion, join, mottled, part, skin, tone, turned, type Vec } from './shapes';
@@ -29,6 +29,22 @@ export interface DangerLook {
   update?(power: number, turn: number, now: number, dt: number): void;
 }
 export type DangerMaker = (d: Danger, k: DangerKit) => DangerLook;
+
+/** Something to hide in, with a look of its own; the origin is on the ground, -Z along the way. The usual ones are in `traps.ts`. */
+export type CoverMaker = (room: Room, k: DangerKit) => THREE.Object3D;
+/** Something that gives a signal: the origin is where the cone hits it. `update` gets the seconds since it was rung, or -1. */
+export interface SwitchLook {
+  root: THREE.Object3D;
+  update?(since: number, now: number, dt: number): void;
+}
+export type SwitchMaker = (each: Switch, k: DangerKit) => SwitchLook;
+
+/** What a round brings for itself. */
+export interface OwnThings {
+  dangers?: Readonly<Record<string, DangerMaker>>;
+  covers?: Readonly<Record<string, CoverMaker>>;
+  switches?: Readonly<Record<string, SwitchMaker>>;
+}
 
 /** Turns a rolling thing: `axis` across its way. */
 function rolling(root: THREE.Object3D, d: Danger, radius: number): DangerLook {
@@ -292,16 +308,18 @@ export class Things {
   private readonly drafts: { draft: Draft; root: THREE.Group; power: number }[] = [];
   private readonly doors: { hollow: Hollow; root: THREE.Group }[] = [];
   private readonly covers: { s: number; root: THREE.Object3D }[] = [];
+  private readonly switches: { each: Switch; look: SwitchLook }[] = [];
   private readonly at = newInstance();
   private readonly land: Land;
 
-  constructor(way: Way, assets: Assets, season: Season, makers: Readonly<Record<string, DangerMaker>>, shadow: MoonShadow | null) {
+  constructor(way: Way, assets: Assets, season: Season, { dangers = {}, covers = {}, switches = {} }: OwnThings, shadow: MoonShadow | null) {
     this.land = way.land;
+    const kit = (name: string): DangerKit => ({ assets, random: new Random(name), season });
     const { path } = way.land;
     for (const d of way.dangers) {
-      const make = makers[d.look] ?? DANGERS[d.look] ?? plain;
+      const make = dangers[d.look] ?? DANGERS[d.look] ?? plain;
       if (make === plain) console.warn(`No look for the danger ${d.look} (${d.zone})`);
-      const looks = Array.from({ length: instances(d) }, (_, i) => make(d, { assets, random: new Random(`${d.look}${d.id}${i}`), season }));
+      const looks = Array.from({ length: instances(d) }, (_, i) => make(d, kit(`${d.look}${d.id}${i}`)));
       for (const { root } of looks) {
         shadow?.add(root);
         this.group.add(root);
@@ -328,22 +346,23 @@ export class Things {
       this.group.add(root);
       this.doors.push({ hollow, root });
     }
-    for (const cover of way.covers) {
-      const name = `mail_cover_${cover.look}`;
-      if (!assets.has(name)) {
-        if (!(cover.look in makers)) console.warn(`No cover ${cover.look}`);
-        continue;
-      }
-      const model = dress(assets.clone(name));
-      const box = new THREE.Box3().setFromObject(model);
-      const root = new THREE.Group();
-      model.position.set(0, 0, 0);
-      model.scale.set((cover.halfX * 2) / Math.max(0.5, box.max.x - box.min.x), Math.min(1.3, (cover.high - cover.low - 0.4) / Math.max(0.5, box.max.y)), (cover.halfS * 2) / Math.max(0.5, box.max.z - box.min.z));
-      root.add(model);
-      place(root, path, cover.s, cover.x, cover.low + 0.6);
+    for (const room of way.covers) {
+      const make = covers[room.look];
+      if (!make) continue;
+      const root = make(room, kit(`cover${room.id}`));
+      place(root, path, room.s, room.x, room.low + 0.6);
       shadow?.add(root);
       this.group.add(root);
-      this.covers.push({ s: cover.s, root });
+      this.covers.push({ s: room.s, root });
+    }
+    for (const each of way.switches) {
+      const make = switches[each.look];
+      if (!make) continue;
+      const look = make(each, kit(`switch${each.id}`));
+      place(look.root, path, each.s, each.x, each.y);
+      shadow?.add(look.root);
+      this.group.add(look.root);
+      this.switches.push({ each, look });
     }
   }
 
@@ -382,6 +401,10 @@ export class Things {
     }
     for (const { hollow, root } of this.doors) root.visible = hollow.alive && Math.abs(hollow.s - s) < VIEW;
     for (const { s: where, root } of this.covers) root.visible = Math.abs(where - s) < VIEW;
+    for (const { each, look } of this.switches) {
+      look.root.visible = Math.abs(each.s - s) < VIEW;
+      if (look.root.visible) look.update?.(each.rung < 0 ? -1 : now - each.rung, now, dt);
+    }
   }
 }
 

@@ -21,6 +21,8 @@ import { People } from './people';
 import type { RideBody, RoundContext, RoundScenery } from './scenery';
 import { type ColleagueId, Squirrel, type SquirrelPose, STANDING } from './squirrel';
 import { Traces } from './traces';
+import { Traps } from './traps';
+import { Treats } from './treats';
 
 /** Shows one round: the postwoman, everybody she meets, the answers, the scenery and its hollows, the camera and all the sparkle. */
 
@@ -50,6 +52,8 @@ export class RoundShow {
   readonly people: People;
   readonly answers: Answers;
   readonly traces: Traces;
+  readonly treats: Treats;
+  readonly traps: Traps;
   /** The secret hollows of this round. */
   readonly insides: readonly Inside[];
   private readonly curtain: Curtain;
@@ -129,7 +133,11 @@ export class RoundShow {
       { sparks: this.sparks, flash: this.flash, lang, season, ...(shadow ? { shadow } : {}) },
     );
     this.traces = new Traces(round, this.sparks, this.debris, this.flash, options.look ?? DEFAULT_POST_LOOK, season, gentle);
+    const throwing = shadow ? { shadow } : {};
+    this.treats = new Treats(assets, this.sparks, { season, ...throwing });
+    this.traps = new Traps(assets, round, { sparks: this.sparks, season, ...throwing, captive: (who) => this.people.captive(who) });
     this.curtain = new Curtain(gentle);
+    this.scene.add(this.treats.group, this.traps.group);
     this.scene.add(this.scenery.group, ...this.insides.map((inside) => inside.group), this.cast.group, this.people.group, this.answers.group, this.traces.group, this.hero.root);
     this.scene.add(this.sparks.mesh, this.debris.mesh, this.flash.mesh, this.curtain.mesh);
     if (shadow) {
@@ -154,6 +162,7 @@ export class RoundShow {
     this.cast.handle(event);
     this.people.handle(event);
     this.answers.handle(event);
+    this.treats.handle(event);
     this.traces.handle(event);
     switch (event.type) {
       case 'door':
@@ -220,7 +229,9 @@ export class RoundShow {
     this.eye.update(dt, round, stage.camera, s, x, y, inside ? (at) => round.land.ground(at) : (at, across) => scenery.country.height(at, across));
     if (inside) inside.update(dt, round);
     else scenery.update(dt, round, stage.camera);
-    this.cast.update(dt, hero.root.position);
+    this.treats.show(round, dt, stage.camera);
+    this.traps.update(dt, stage.camera);
+    this.cast.update(dt, hero.root.position, this.traps.holds);
     this.people.update(dt, hero.root.position, stage.camera, this.cast.alarm);
     this.answers.update(dt, stage.camera);
     this.traces.update(dt, hero.root, stage.camera, this.pose.express);
@@ -262,6 +273,7 @@ export class RoundShow {
     pose.hide = damp(pose.hide, round.hidden ? 1 : 0, 9, dt);
     pose.calm = this.eye.focus;
     this.carry(dt, s, x, y, speed);
+    hero.root.position.y += this.traps.lift;
     // She looks at the answer that she aims at.
     const c = round.challenge;
     const aim = c && c.phase === 'think' ? this.answers.optionPosition(c.target, this.gaze) : null;
@@ -335,6 +347,8 @@ export class RoundShow {
     this.cast.dispose();
     this.people.dispose();
     this.answers.dispose();
+    this.treats.dispose();
+    this.traps.dispose();
     this.traces.dispose();
     this.curtain.dispose();
     this.debris.dispose();

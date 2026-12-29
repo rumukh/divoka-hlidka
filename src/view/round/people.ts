@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import type { Mechanic } from '../../learn/types';
 import { AHEAD } from '../../round/counter';
 import { COLLEAGUE_LOOKS } from '../../round/looks';
-import { OWL, type Round } from '../../round/round';
-import type { RoundEvent } from '../../round/types';
+import { OWL, type Round, type Switch } from '../../round/round';
+import type { FolkId, RoundEvent } from '../../round/types';
 import type { Assets } from '../assets';
 import type { MoonShadow } from '../surface';
 import { Folk, type FolkMood } from './folk';
@@ -212,7 +212,7 @@ export class People {
   private showing = 0;
 
   constructor(
-    assets: Assets,
+    private readonly assets: Assets,
     private readonly round: Round,
     private readonly options: PeopleOptions,
   ) {
@@ -243,6 +243,19 @@ export class People {
     if (stretches.some((stretch) => stretch.owl)) this.owl = add(new Owl(assets, Math.min(20, shells)));
     for (const { chase } of stretches) if (chase && !this.chasers.has(chase.look)) this.chasers.set(chase.look, add((options.chasers[chase.look] ?? marten)(assets, shells)));
     if (stretches.some((stretch) => stretch.race)) this.rival = add(new Squirrel(assets.scene('squirrel'), { look: COLLEAGUE_LOOKS.zrzka, who: 'zrzka', shells: Math.min(24, shells) }));
+  }
+
+  /** Those who sit in a cage until it is opened. */
+  private readonly captives: { each: Switch; folk: Folk }[] = [];
+
+  /** The figure of somebody who sits in a cage. */
+  captive(who: string): THREE.Object3D | null {
+    if (!Folk.has(who as FolkId)) return null;
+    const each = this.round.ways.flatMap((way) => way.switches).find((one) => one.frees === who && !this.captives.some((captive) => captive.each === one));
+    if (!each) return null;
+    const folk = new Folk(this.assets, who as FolkId, Math.min(18, this.options.shells));
+    this.captives.push({ each, folk });
+    return folk.root;
   }
 
   /** Whoever gets the letter at a stop of the main way (0 = the first) stands somewhere else: in his door, on a balcony. */
@@ -296,6 +309,11 @@ export class People {
     this.hunt(dt, hero);
     this.follow(dt, hero);
     this.compete(dt);
+    for (const { each, folk } of this.captives) {
+      if (Math.abs(each.s - body.s) > VIEW) continue;
+      const since = each.rung < 0 ? -1 : round.clock - each.rung;
+      folk.update(dt, { mood: since >= 0 ? 'happy' : 'curious', t: Math.max(0, since) });
+    }
   }
 
   /** Those who get letters. They look at her, and turn towards her. */
@@ -391,6 +409,7 @@ export class People {
 
   dispose(): void {
     for (const { body } of this.residents) body.dispose();
+    for (const { folk } of this.captives) folk.dispose();
     for (const body of this.chasers.values()) body.dispose();
     this.owl?.dispose();
     this.rival?.dispose();

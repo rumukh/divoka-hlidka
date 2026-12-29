@@ -293,7 +293,8 @@ export class Cast {
     }
   }
 
-  update(dt: number, hero: THREE.Vector3): void {
+  /** `trapped`: she sits in a trap, which has a net of its own. */
+  update(dt: number, hero: THREE.Vector3, trapped: boolean): void {
     const { round } = this;
     const { path } = round;
     for (const actor of this.actors) {
@@ -346,7 +347,7 @@ export class Cast {
       this.fallen.splice(i, 1);
     }
     // The net over her trembles while she wriggles.
-    const caught = round.held > 0 && round.heldBy !== 'burt';
+    const caught = round.held > 0 && round.heldBy !== 'burt' && !trapped;
     if (this.hold.mesh.visible && !caught) this.drop(this.hold.mesh.position, this.hold.mesh.position.y);
     this.hold.mesh.visible = caught;
     if (caught) {

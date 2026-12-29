@@ -45,8 +45,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** Where she is, seen from a thing. */
 function heroIn(root: THREE.Object3D, { path, body }: Round, out: THREE.Vector3): THREE.Vector3 {
-  path.point(body.s, body.x, 0, out);
-  out.y = body.y;
+  path.point(body.s, body.x, body.y, out);
   return root.worldToLocal(out);
 }
 

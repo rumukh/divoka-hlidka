@@ -20,7 +20,7 @@ import { nightly } from './night';
 import type { ChaserMaker } from './people';
 import { AUTUMN, type PieceMaker, Pieces, type Season } from './pieces';
 import { board, bough, cushion, join, mottled, part, tone } from './shapes';
-import { type DangerMaker, Things } from './things';
+import { type OwnThings, Things } from './things';
 import { Weather, type WeatherKind } from './weather';
 
 /**
@@ -57,16 +57,15 @@ export interface RoundMood extends Mood {
   grade?: Partial<Pick<PostSettings, 'bloom' | 'rays' | 'saturation' | 'contrast' | 'vignette'>>;
 }
 
-export interface RoundLook {
+export interface RoundLook extends OwnThings {
   country: CountryLook;
   season: Season;
   /** Snow or rain on all surfaces. */
   climate?: Pick<Climate, 'snow' | 'wet'>;
   /** Height of the hills beside the way, `out` units beyond its edge. */
   hills: (s: number, out: number, side: -1 | 1) => number;
-  /** Looks of things that only this round has: what she stands on, and what hurts. */
+  /** Looks of what she stands on that only this round has. Those of dangers, covers and switches are in `OwnThings`. */
   pieces?: Readonly<Record<string, PieceMaker>>;
-  dangers?: Readonly<Record<string, DangerMaker>>;
   /** Whatever comes from behind in a chase, and what she rides on. */
   chasers?: Readonly<Record<string, ChaserMaker>>;
   rides?: Readonly<Record<string, RideMaker>>;
@@ -143,7 +142,7 @@ export abstract class RoundScenery {
     this.plants = new Scatter(assets, 30, 120, 120);
     this.country = new Country(land, { ...FOREST, ...look.country }, look.hills, c.quality.mirror);
     this.pieces = new Pieces(land, look.pieces ?? {}, assets, look.season ?? AUTUMN, c.quality.shadows ? c.shadow : null, this.plants);
-    this.things = new Things(c.round.ways[0] as (typeof c.round.ways)[number], assets, look.season, look.dangers ?? {}, c.quality.shadows ? c.shadow : null);
+    this.things = new Things(c.round.ways[0] as (typeof c.round.ways)[number], assets, look.season, look, c.quality.shadows ? c.shadow : null);
     this.group.add(this.day.mesh, this.country.group, this.pieces.group, this.things.group, this.trees.group, this.plants.group);
     for (const [kind, amount] of look.weather ?? []) {
       const weather = new Weather(kind, amount, c.quality.density);

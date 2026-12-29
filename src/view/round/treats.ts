@@ -30,8 +30,8 @@ export interface TreatOptions {
   empty?: boolean;
 }
 
-/** A twig that comes from above and behind, a pin in a wall, or a young tree that grows from the height `floor`. */
-export type Hold = { by: 'twig'; turn: number; size: number } | { by: 'wall'; turn: number; gap: number } | { by: 'tree'; turn: number; floor: number };
+/** A twig that comes from above and behind, a pin in a wall, or a young tree whose foot is `high` units below. */
+export type Hold = { by: 'twig'; turn: number; size: number } | { by: 'wall'; turn: number; gap: number } | { by: 'tree'; turn: number; high: number };
 
 /** Farther away than this nothing is drawn. */
 const VIEW = 130;
@@ -261,12 +261,12 @@ class Holder {
     root.rotation.y = hold.turn;
     if (hold.by === 'tree') {
       const tree = workshop.part(workshop.model('mail_trap_net'), 'mail_trap_net_tree');
-      const high = place.y - hold.floor;
+      const { high } = hold;
       // The letter hangs in front of the upper branches.
       tree.position.set(-0.05 * high, 0, -0.42);
       tree.rotation.z = -0.05;
       tree.scale.setScalar(clamp(high / 4.3, 0.5, 2.6));
-      root.position.y = hold.floor;
+      root.position.y -= high;
       root.add(tree);
       if (workshop.season === 'winter') tree.traverse((node) => (node.visible = !(node instanceof THREE.Mesh && node.material.name === 'leaf')));
     } else if (hold.by === 'twig') {
@@ -331,8 +331,8 @@ export function holdAt(land: Land, { s, x, y }: Pick<Item, 's' | 'x' | 'y'>, tow
   }
   // A letter shows its back to the wall; the foot of the twig is behind it to the right.
   if (near < 2.4) return town ? { by: 'wall', turn: facing + turn + Math.PI, gap: Math.max(0, near - 0.2) } : { by: 'twig', turn: facing + turn - Math.PI * 0.75, size: clamp(near / 1.05, 0.8, 1.9) };
-  const floor = land.floor(s, x, y, 0, 0.1, 0, { y: 0, solid: null })?.y ?? -Infinity;
-  return y - floor < 13 ? { by: 'tree', turn: facing, floor } : { by: 'twig', turn: facing, size: 1 };
+  const high = y - (land.floor(s, x, y, 0, 0.1, 0, { y: 0, solid: null })?.y ?? -Infinity);
+  return high < 13 ? { by: 'tree', turn: facing, high } : { by: 'twig', turn: facing, size: 1 };
 }
 
 // --------------------------------------------------------------------- letters, stamps and heaps
@@ -704,8 +704,7 @@ export class Treats {
       if (item.s < body.s - 30) continue;
       if (item.s > body.s + VIEW) break;
       if (!item.alive) continue;
-      path.point(item.s, item.x, 0, at);
-      at.y = item.y;
+      path.point(item.s, item.x, item.y, at);
       if (item.kind === 'nut') {
         this.add('nut', item.id, at, item.pulled ? PULLED : PLAIN);
         continue;
@@ -716,8 +715,7 @@ export class Treats {
       this.add(item.kind, item.id, at.clone(), options);
     }
     for (const cone of round.flying) {
-      path.point(cone.s, cone.x, 0, at);
-      at.y = cone.y;
+      path.point(cone.s, cone.x, cone.y, at);
       this.add('cone', cone.id, at);
     }
   }
