@@ -5,9 +5,10 @@ child for the entrance exam to an eight-year gymnasium. The model is *Rush: A Di
 Adventure*: several worlds, each with its own look and its own way of moving, short spectacular
 levels, medals, collectibles, and no way to lose.
 
-In every world the child becomes the animal that keeps nature healthy by hunting its parasites.
-**World 1, "Noční křídla" (Night Wings), is about bats and mosquitoes.** It is the only world built
-so far. Later worlds plug into the same learning core and the same level machinery (see
+In every world the child becomes an animal that does something good.
+**World 1, "Noční křídla" (Night Wings), is about bats and mosquitoes.** In **world 2, "Letecká pošta" (Airmail)**, a flying
+squirrel carries letters and keeps away from hunters. This page tells what holds for both and what world 1 is like; world 2 has
+[a page of its own](world-2.md). Later worlds plug into the same learning core and the same level machinery (see
 [extending.md](extending.md)).
 
 ## 1. Who it is for
@@ -180,9 +181,10 @@ of the first of two steps gets "Yes, that is the first step" and the hint for th
 
 ## 4. Learning core
 
-- 31 skills in 13 strands, 23 of mathematics and 8 of Czech, each with three tiers. One run through the 16
-  flights of world 1 asks about 128 tasks, and 16 more in the secret passages; the library adds 36 and 4. A child who does well finishes tier 2 in most skills and gets to know
-  tier 3; a child who struggles stays with the first tier and practises it.
+- 45 skills in 15 strands, 33 of mathematics and 12 of Czech, each with three tiers; 14 of them come in world 2. One run through the 16
+  flights of world 1 asks about 128 tasks, and 16 more in the secret passages; the library adds 36 and 4. World 2 asks 108, and 12 in its
+  hollows. A child who does well finishes tier 2 in most skills and gets to know tier 3; a child who struggles stays with the first tier and
+  practises it.
 - A tier is mastered after enough first-try answers; two unaided failures in a row bring the tier
   down again, silently.
 - Items come back after 1, 3, 7 and 16 days, mixed into ordinary flights and into the night patrol.

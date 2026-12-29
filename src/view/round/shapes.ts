@@ -165,6 +165,22 @@ export function boulder(halfX: number, halfZ: number, tall: number, side: (deep:
     (_i, _k, place, out) => top(place, out),
   );
   level(cap);
+  // Where it bends down the texture goes on with its length, or it would be smeared over the edge.
+  const position = cap.getAttribute('position');
+  const uv = cap.getAttribute('uv') as THREE.BufferAttribute;
+  for (let k = 0; k <= sides; k++) {
+    let more = 0;
+    for (let i = 3; i < 5; i++) {
+      const at = i * (sides + 1) + k;
+      const before = at - sides - 1;
+      const x = position.getX(at);
+      const z = position.getZ(at);
+      const r = Math.hypot(x, z);
+      const out = r - Math.hypot(position.getX(before), position.getZ(before));
+      more += Math.hypot(out, position.getY(at) - lift(x, z) - (position.getY(before) - lift(position.getX(before), position.getZ(before)))) - out;
+      uv.setXY(at, x * (1 + more / r), z * (1 + more / r));
+    }
+  }
   return [wall, cap];
 }
 
