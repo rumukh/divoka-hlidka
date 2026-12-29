@@ -154,7 +154,7 @@ export class Scatter {
           const places = new Float32Array(items.length * 16);
           items.forEach((item, i) => scratch.multiplyMatrices(item.matrix, part.matrix).toArray(places, i * 16));
           const colors = tinted ? new Float32Array(items.length * 3).fill(1) : null;
-          if (colors && !OWN_COLOR.has(materialName(part.material))) items.forEach((item, i) => item.color?.toArray(colors, i * 3));
+          if (colors && (!OWN_COLOR.has(materialName(part.material)) || (variant.startsWith('dry') && materialName(part.material) === 'skin'))) items.forEach((item, i) => item.color?.toArray(colors, i * 3));
           return { part, places, colors };
         });
       const strips = (list: readonly Source[], n: number, cast: boolean): Strip[] =>

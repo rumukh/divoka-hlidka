@@ -19,19 +19,12 @@ const onlyZone = option('--zone');
 const server = await createServer({ configFile: false, server: { middlewareMode: true, watch: null, ws: false }, optimizeDeps: { noDiscovery: true, entries: [] }, appType: 'custom', logLevel: 'error' });
 const load = (path) => server.ssrLoadModule(path);
 const { Round, STEP } = await load('/src/round/round.ts');
-const { Bot, CHILD, trackOf } = await load('/src/round/bot.ts');
+const { Bot, CHILD, rivalOf } = await load('/src/round/bot.ts');
 const { ROUNDS } = await load('/src/round/rounds/index.ts');
 const { FixedTasks } = await load('/src/dev/fixed-tasks.ts');
 
-const tracks = new Map();
-function rivalOf(def) {
-  if (!def.stretches.some((stretch) => stretch.race)) return null;
-  if (!tracks.has(def.id)) tracks.set(def.id, trackOf(def, new FixedTasks()));
-  return tracks.get(def.id);
-}
-
 function walk(def, seed, options, loud = false) {
-  const round = new Round(def, new FixedTasks(), seed, { rival: rivalOf(def) });
+  const round = new Round(def, new FixedTasks(), seed, { rival: rivalOf(def, new FixedTasks()) });
   const bot = new Bot(round, options);
   const zones = [];
   const troubles = [];
@@ -83,7 +76,7 @@ for (const [id, def] of Object.entries(ROUNDS)) {
     walk(def, 'a', trace === 'child' ? CHILD : { think: 1, explore: trace === 'explorer' }, true);
     continue;
   }
-  const back = backwards(new Round(def, new FixedTasks(), 'a', { rival: rivalOf(def) }));
+  const back = backwards(new Round(def, new FixedTasks(), 'a'));
   if (back.length > 0) console.log(`\nThe trail goes back at: ${back.join(', ')}`);
   const careful = ['a', 'b'].map((seed) => walk(def, seed, { think }));
   const child = ['a', 'b', 'c'].map((seed) => walk(def, seed, CHILD));

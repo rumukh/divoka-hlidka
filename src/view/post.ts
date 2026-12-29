@@ -103,7 +103,8 @@ export class Post {
     this.prefilter = pass(
       /* glsl */ `
       varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel;
-      vec3 tap(vec2 o) { vec3 c = min(texture2D(tMap, vUv + o * uTexel).rgb, vec3(24.0)); return c / (1.0 + max(c.r, max(c.g, c.b)) * 0.25); }
+      // What is no number at all (a normal of length zero) must not spread over the picture.
+      vec3 tap(vec2 o) { vec3 c = texture2D(tMap, vUv + o * uTexel).rgb; c = c.r + c.g + c.b >= 0.0 ? min(c, vec3(24.0)) : vec3(0.0); return c / (1.0 + max(c.r, max(c.g, c.b)) * 0.25); }
       void main() {
         vec3 c = (tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0)) + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0))) * 0.25;
         c /= max(1.0 - max(c.r, max(c.g, c.b)) * 0.25, 0.05);

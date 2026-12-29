@@ -68,6 +68,19 @@ SETS = {
                  note="Soft moss, also good as short grass. A hint of green is left in the colour."),
     "sand": dict(asset="aerial_beach_01", size=12.0, flatten=0.8, contrast=0.12, relief=1.25, soften=0.25,
                  note="Rippled pond bottom, ripples along U."),
+    # World 2. These are loaded only by the rounds that need them.
+    "litter": dict(asset="leaves_forest_ground", size=5.5, flatten=0.8, contrast=0.36, relief=1.1, soften=0.35, neutral=0.85, saturation=1.0, world=2,
+                   note="Fallen leaves. The colours of the leaves are kept."),
+    "snow": dict(asset="snow_02", size=8.0, flatten=0.9, contrast=0.07, relief=1.3, soften=0.5, saturation=0.2, world=2,
+                 note="Soft fresh snow."),
+    "parquet": dict(asset="herringbone_parquet", size=4.5, flatten=0.6, contrast=0.2, relief=1.0, soften=0.2, world=2,
+                    note="Polished parquet in a herringbone pattern."),
+    "gravel": dict(asset="clean_pebbles", size=4.0, flatten=0.7, contrast=0.32, relief=1.2, soften=0.25, world=2,
+                   note="Ballast between the rails."),
+    "paving": dict(asset="precast_stone_paving", size=6.0, flatten=0.6, contrast=0.2, relief=1.1, soften=0.2, world=2,
+                   note="Large stone slabs."),
+    "brick": dict(asset="red_brick", size=4.5, flatten=0.5, contrast=0.2, relief=1.1, soften=0.2, world=2,
+                  note="Brick wall, courses along U."),
 }
 
 MOON_URL = ("https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/"
@@ -766,6 +779,8 @@ def main():
                 "note": spec["note"],
                 "source": credit,
             }
+            if "world" in spec:
+                index["sets"][name]["world"] = spec["world"]
         for name, build in (("noise", build_noise), ("waternormal", build_water), ("moon", build_moon)):
             if not wanted or name in wanted:
                 index["extra"][name] = build()

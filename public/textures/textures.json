@@ -189,6 +189,126 @@
         "author": "Rob Tuytel",
         "license": "CC0-1.0"
       }
+    },
+    "litter": {
+      "files": {
+        "c": "litter_c.webp",
+        "n": "litter_n.webp",
+        "m": "litter_m.webp"
+      },
+      "size": 5.5,
+      "pixels": 1024,
+      "bytes": 886604,
+      "note": "Fallen leaves. The colours of the leaves are kept.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "leaves_forest_ground",
+        "name": "Leaves Forest Ground",
+        "url": "https://polyhaven.com/a/leaves_forest_ground",
+        "author": "Dario Barresi, Dimitrios Savva",
+        "license": "CC0-1.0"
+      },
+      "world": 2
+    },
+    "snow": {
+      "files": {
+        "c": "snow_c.webp",
+        "n": "snow_n.webp",
+        "m": "snow_m.webp"
+      },
+      "size": 8.0,
+      "pixels": 1024,
+      "bytes": 581308,
+      "note": "Soft fresh snow.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "snow_02",
+        "name": "Snow 02",
+        "url": "https://polyhaven.com/a/snow_02",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0"
+      },
+      "world": 2
+    },
+    "parquet": {
+      "files": {
+        "c": "parquet_c.webp",
+        "n": "parquet_n.webp",
+        "m": "parquet_m.webp"
+      },
+      "size": 4.5,
+      "pixels": 1024,
+      "bytes": 343998,
+      "note": "Polished parquet in a herringbone pattern.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "herringbone_parquet",
+        "name": "Herringbone Parquet",
+        "url": "https://polyhaven.com/a/herringbone_parquet",
+        "author": "Jenelle van Heerden, Sergej Majboroda",
+        "license": "CC0-1.0"
+      },
+      "world": 2
+    },
+    "gravel": {
+      "files": {
+        "c": "gravel_c.webp",
+        "n": "gravel_n.webp",
+        "m": "gravel_m.webp"
+      },
+      "size": 4.0,
+      "pixels": 1024,
+      "bytes": 894980,
+      "note": "Ballast between the rails.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "clean_pebbles",
+        "name": "Clean Pebbles",
+        "url": "https://polyhaven.com/a/clean_pebbles",
+        "author": "Dario Barresi, Charlotte Baglioni",
+        "license": "CC0-1.0"
+      },
+      "world": 2
+    },
+    "paving": {
+      "files": {
+        "c": "paving_c.webp",
+        "n": "paving_n.webp",
+        "m": "paving_m.webp"
+      },
+      "size": 6.0,
+      "pixels": 1024,
+      "bytes": 561524,
+      "note": "Large stone slabs.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "precast_stone_paving",
+        "name": "Precast Stone Paving",
+        "url": "https://polyhaven.com/a/precast_stone_paving",
+        "author": "Dimitrios Savva",
+        "license": "CC0-1.0"
+      },
+      "world": 2
+    },
+    "brick": {
+      "files": {
+        "c": "brick_c.webp",
+        "n": "brick_n.webp",
+        "m": "brick_m.webp"
+      },
+      "size": 4.5,
+      "pixels": 1024,
+      "bytes": 813786,
+      "note": "Brick wall, courses along U.",
+      "source": {
+        "provider": "Poly Haven",
+        "asset": "red_brick",
+        "name": "Red Brick",
+        "url": "https://polyhaven.com/a/red_brick",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0"
+      },
+      "world": 2
     }
   },
   "extra": {

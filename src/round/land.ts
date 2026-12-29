@@ -130,6 +130,7 @@ export class Land {
   readonly solids: Solid[] = [];
   readonly holes: Hole[] = [];
   private readonly heights: Float32Array;
+  private readonly depths: Float32Array;
   private readonly ice: { from: number; to: number; slick: number }[] = [];
   private readonly slices: Solid[][];
   /** Those that move far do not stay in their slices. */
@@ -144,12 +145,16 @@ export class Land {
     this.path = new FlightPath(stretches, start);
     const { length } = this.path;
     this.heights = new Float32Array(Math.ceil(length * FINE) + 2);
+    this.depths = new Float32Array(this.heights.length);
     this.slices = Array.from({ length: Math.ceil(length / SLICE) + 1 }, () => []);
     let base = 0;
     stretches.forEach((stretch, i) => {
       const from = this.path.starts[i] as number;
       this.bases.push(base);
-      base = this.model(stretch, from, base);
+      if (stretch.country) this.model(this.depths, stretch.country, stretch.length, from, base, false);
+      const end = this.model(this.heights, stretch.land ?? [], stretch.length, from, base);
+      if (!stretch.country) this.model(this.depths, stretch.land ?? [], stretch.length, from, base);
+      base = end;
       if (stretch.slick) this.ice.push({ from, to: from + stretch.length, slick: stretch.slick });
       for (const thing of stretch.things ?? []) if (thing.kind === 'block' || thing.kind === 'trunk' || thing.kind === 'rope') {
         const middle = thing.kind === 'trunk' ? thing.at : thing.kind === 'rope' ? thing.from[0] : thing.at + thing.long / 2;
@@ -161,23 +166,23 @@ export class Land {
       }
     });
     // Behind the end everything goes on as it was.
-    for (let i = Math.floor(length * FINE); i < this.heights.length; i++) this.heights[i] = base;
+    for (let i = Math.floor(length * FINE); i < this.heights.length; i++) this.heights[i] = this.depths[i] = base;
     this.holes.sort((a, b) => a.from - b.from);
     for (const solid of this.solids) this.file(solid);
   }
 
-  /** Writes down the heights of a stretch; returns the one at its end. */
-  private model(stretch: Stretch, from: number, base: number): number {
-    const points: (readonly [number, number])[] = [[0, 0], ...(stretch.land ?? []).filter(([at]) => at > 0)];
+  /** Writes down the heights of a stretch, which begin at 0 unless they say something else; returns the one at its end. */
+  private model(heights: Float32Array, land: readonly (readonly [number, number])[], length: number, from: number, base: number, joined = true): number {
+    const points: (readonly [number, number])[] = joined || land[0]?.[0] !== 0 ? [[0, joined ? 0 : (land[0]?.[1] ?? 0)], ...land.filter(([at]) => at > 0)] : [...land];
     const last = points[points.length - 1] as readonly [number, number];
-    if (last[0] < stretch.length) points.push([stretch.length, last[1]]);
+    if (last[0] < length) points.push([length, last[1]]);
     let k = 0;
-    for (let i = Math.ceil(from * FINE); i <= Math.ceil((from + stretch.length) * FINE) && i < this.heights.length; i++) {
+    for (let i = Math.ceil(from * FINE); i <= Math.ceil((from + length) * FINE) && i < heights.length; i++) {
       const at = i / FINE - from;
       while (k < points.length - 2 && at > (points[k + 1] as readonly [number, number])[0]) k++;
       const [a, y0] = points[k] as readonly [number, number];
       const [b, y1] = points[k + 1] as readonly [number, number];
-      this.heights[i] = base + y0 + (y1 - y0) * ease(clamp((at - a) / Math.max(0.01, b - a), 0, 1));
+      heights[i] = base + y0 + (y1 - y0) * ease(clamp((at - a) / Math.max(0.01, b - a), 0, 1));
     }
     return base + (points[points.length - 1] as readonly [number, number])[1];
   }
@@ -203,10 +208,12 @@ export class Land {
 
   /** Height of the ground, as if there were no gaps. */
   ground(s: number): number {
-    const at = clamp(s * FINE, 0, this.heights.length - 1.001);
-    const i = Math.floor(at);
-    const a = this.heights[i] as number;
-    return a + ((this.heights[i + 1] as number) - a) * (at - i);
+    return read(this.heights, s);
+  }
+
+  /** Height of the country, which lies below the ground where that is something built. */
+  country(s: number): number {
+    return read(this.depths, s);
   }
 
   /** The gap at a place, if there is one. */
@@ -264,6 +271,13 @@ export class Land {
   }
 }
 const moved: Offset = { s: 0, x: 0, y: 0 };
+
+function read(heights: Float32Array, s: number): number {
+  const at = clamp(s * FINE, 0, heights.length - 1.001);
+  const i = Math.floor(at);
+  const a = heights[i] as number;
+  return a + ((heights[i + 1] as number) - a) * (at - i);
+}
 
 function solidOf(thing: Extract<Thing, { kind: 'block' | 'trunk' | 'rope' }>, from: number, base: number, zone: string, id: number): Solid {
   const plain: Omit<Solid, 'kind' | 's' | 'x' | 'halfS' | 'halfX' | 'top' | 'bottom'> = {

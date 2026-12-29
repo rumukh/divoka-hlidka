@@ -31,6 +31,11 @@ export function useTextures(textures: TextureLibrary): void {
   cache.clear();
 }
 
+/** Surfaces that only some scenes need, loaded later. */
+export function moreTextures(tiles: Record<string, TileSet>): void {
+  Object.assign(textures().tiles, tiles);
+}
+
 export function textures(): TextureLibrary {
   if (!library) throw new Error('Textures are not loaded yet');
   return library;
@@ -46,7 +51,49 @@ const TILED: Record<string, { bump: number; shine: number; moss?: number }> = {
   bark: { bump: 1.2, shine: 0.2 },
   cobble: { bump: 1.0, shine: 0.6 },
   ground: { bump: 1.0, shine: 0.2 },
+  moss: { bump: 1.2, shine: 0.12 },
+  litter: { bump: 1.1, shine: 0.25 },
+  snow: { bump: 0.8, shine: 0.35 },
+  parquet: { bump: 0.7, shine: 0.7 },
+  gravel: { bump: 1.1, shine: 0.3 },
+  paving: { bump: 1.0, shine: 0.35 },
+  brick: { bump: 1.0, shine: 0.2 },
 };
+
+/** What a scene does to all of its surfaces. World 1 does without it. */
+export interface Climate {
+  /** What is between the camera and the hero dissolves, and what is right in front of the camera. */
+  clear?: boolean;
+  /** Snow lies on everything that faces up (`G.uSnow`: how much). */
+  snow?: boolean;
+  /** Rain has made everything dark and shiny (`G.uWet`), with puddles on what is level. */
+  wet?: boolean;
+}
+
+let climate = '';
+let climateDefines: Record<string, number> = {};
+
+/** All materials made from now on are for this climate; null = as in world 1. */
+export function useClimate(next: Climate | null): void {
+  climateDefines = { ...(next?.clear ? { CLEARING: 1 } : {}), ...(next?.snow ? { SNOW: 1 } : {}), ...(next?.wet ? { WET: 1 } : {}) };
+  climate = Object.keys(climateDefines).join('+');
+}
+
+/** Dissolves what hides the hero. To be called with the world position before anything else is worked out. */
+export const GLSL_CLEARING = /* glsl */ `
+void clearing(vec3 p) {
+  vec3 q = p - cameraPosition;
+  vec3 d = uHeroPos + vec3(0.0, 0.7, 0.0) - cameraPosition;
+  float far = length(d);
+  d /= far;
+  float along = dot(q, d);
+  float off = length(q - d * along);
+  float hides = smoothstep(2.7, 1.3, off - 0.05 * max(far - along, 0.0)) * smoothstep(0.0, 1.0, along) * (1.0 - smoothstep(far - 2.4, far - 1.5, along));
+  float close = 1.0 - smoothstep(1.0, 2.8, length(q));
+  float open = max(hides * 0.86, close);
+  if (open > 0.0 && open > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+}
+`;
 
 export const GLSL_WIND = /* glsl */ `
 /** Bends plants; \`h\` is the height above the root, \`root\` a world position that seeds the gusts. */
@@ -67,6 +114,10 @@ attribute vec3 color;
 ${GLSL_SHARED}
 varying vec3 vW, vN, vC, vLocal;
 varying vec2 vT;
+#ifdef WAYS
+attribute float aWay;
+varying float vWay;
+#endif
 #ifdef MERGED
 attribute float aGlow;
 varying float vGlow;
@@ -84,6 +135,9 @@ void main() {
   vC = color;
   vT = uv;
   vLocal = position;
+  #ifdef WAYS
+    vWay = aWay;
+  #endif
   #ifdef MERGED
     vGlow = aGlow;
   #endif
@@ -95,6 +149,14 @@ void main() {
   #ifdef USE_INSTANCING
     p = instanceMatrix * p;
     n = mat3(instanceMatrix) * n;
+  #endif
+  #ifdef DRY
+    // The green is gone: the copy or the material brings the colour.
+    #ifdef LEAF
+      vC = vec3(dot(vC, vec3(0.3, 0.55, 0.15))) * 2.0;
+    #else
+      vC = vec3(dot(vC, vec3(0.3, 0.55, 0.15))) * 5.5;
+    #endif
   #endif
   #ifdef USE_INSTANCING_COLOR
     vC *= instanceColor.rgb;
@@ -160,6 +222,20 @@ ${GLSL_NOISE}
 ${GLSL_ATMOSPHERE}
 ${GLSL_BUMP}
 ${GLSL_SURFACE}
+#ifdef CLEARING
+${GLSL_CLEARING}
+#endif
+#ifdef SNOW
+uniform float uSnow;
+#endif
+#ifdef WET
+uniform float uWet;
+uniform sampler2D tRain;
+#endif
+#ifdef WAYS
+varying float vWay;
+uniform vec3 uWayTint, uSideTint;
+#endif
 uniform vec4 uFinishA;
 uniform vec3 uFinishB, uTint;
 uniform float uFlash;
@@ -192,7 +268,11 @@ uniform float uLitPart;
 varying float vGlow;
 #endif
 void main() {
-  vec3 N = normalize(vN);
+  #ifdef CLEARING
+    clearing(vW);
+  #endif
+  // Never nothing: one wrong pixel would spread through the bloom.
+  vec3 N = normalize(vN + vec3(0.0, 1e-5, 0.0));
   Look f = Look(uFinishA.x, uFinishA.y, uFinishA.z, uFinishA.w, uFinishB.x, uFinishB.y, uFinishB.z);
   vec3 color = vC * uTint;
   float ao = 1.0;
@@ -203,7 +283,11 @@ void main() {
     float level = length(fwidth(vT * 2048.0));
     float alpha = leaf.a * (1.0 + clamp(log2(max(level, 1.0)) * 0.28, 0.0, 1.6));
     if (alpha < 0.45) discard;
+    #ifdef DRY
+      color *= dot(leaf.rgb, vec3(0.3, 0.55, 0.15)) * vec3(1.75, 1.62, 1.4);
+    #else
     color *= leaf.rgb * 2.1;
+    #endif
   #else
     if (!gl_FrontFacing) N = -N;
   #endif
@@ -244,7 +328,13 @@ void main() {
     glowing += (uVein + 0.35) * step(0.972, spark) * twinkle * smoothstep(0.45, 0.1, length(inCell)) * 1.6;
   #elif defined(GROUND)
     float patchy = texture2D(uNoise, vW.xz * 0.011).r + (texture2D(uNoise, vW.xz * 0.07).g - 0.5) * 0.3;
+    #ifdef WAYS
+      // Beside the way the other ground begins, with a frayed edge.
+      float grassy = smoothstep(0.4, 0.6, 1.0 - vWay + (patchy - 0.5) * 0.8 * (1.0 - abs(vWay * 2.0 - 1.0) * 0.6));
+      color *= mix(uWayTint, uSideTint, grassy);
+    #else
     float grassy = smoothstep(0.38, 0.58, patchy);
+    #endif
     float steep = smoothstep(0.84, 0.66, N.y);
     vec2 flat_ = vW.xz * uTile.x, wall = vec2(vW.x + vW.z, vW.y * 1.4) * 0.11;
     vec2 fx = dFdx(flat_), fy = dFdy(flat_);
@@ -295,6 +385,48 @@ void main() {
   #ifdef MERGED
     f.glow = vGlow;
   #endif
+  #ifdef WET
+    {
+      float up = smoothstep(0.2, 0.9, N.y);
+      color *= 1.0 - 0.42 * uWet * (0.5 + 0.5 * up);
+      f.gloss = mix(f.gloss, 90.0, 0.75 * uWet);
+      f.shine += 0.75 * uWet;
+      f.mirror += (0.1 + 0.3 * up) * uWet;
+      // Puddles where it is level, with rings of the drops.
+      float hollow = texture2D(uNoise, vW.xz * 0.021).r * 0.7 + texture2D(uNoise, vW.xz * 0.09).r * 0.3;
+      float puddle = smoothstep(0.52, 0.6, hollow) * smoothstep(0.955, 0.985, normalize(vN).y) * uWet;
+      if (puddle > 0.0) {
+        vec2 cell = floor(vW.xz * 1.4), at = fract(vW.xz * 1.4) - 0.5;
+        float r = length(at - (hash33(vec3(cell, 3.0)).xy - 0.5) * 0.5);
+        float age = fract(uTime * 1.1 + hash12(cell));
+        float ring = sin((r - age * 0.5) * 60.0) * exp(-abs(r - age * 0.5) * 26.0) * (1.0 - age);
+        vec3 wave = texture2D(tRain, vW.xz * 0.11 + uTime * 0.02).xyz * 2.0 - 1.0;
+        N = normalize(mix(N, vec3(wave.x * 0.12 + at.x * ring * 0.9, 1.0, wave.y * 0.12 + at.y * ring * 0.9), puddle));
+        color *= 1.0 - 0.45 * puddle;
+        f.gloss = mix(f.gloss, 220.0, puddle);
+        f.shine += 1.4 * puddle;
+        f.mirror += 0.85 * puddle;
+      }
+    }
+  #endif
+  #ifdef SNOW
+    {
+      // It lies on what faces up, a little higher where the noise wants it, and glitters.
+      float drift = texture2D(uNoise, vW.xz * 0.06).r * 0.35 + texture2D(uNoise, vW.xz * 0.31 + vW.y * 0.1).g * 0.3;
+      float lies = smoothstep(0.42, 0.62, normalize(vN).y * 0.75 + N.y * 0.1 + drift - 0.22) * uSnow;
+      color = mix(color, vec3(0.86, 0.91, 1.0), lies);
+      N = normalize(mix(N, normalize(vN + vec3(0.0, 0.35, 0.0)), lies * 0.8));
+      ao = mix(ao, 1.0, lies * 0.7);
+      f.gloss = mix(f.gloss, 24.0, lies);
+      f.shine = mix(f.shine, 0.18, lies);
+      f.mirror *= 1.0 - lies;
+      f.through = mix(f.through, 0.35, lies);
+      f.glow *= 1.0 - lies;
+      vec3 grain = floor(vW * 14.0);
+      float star = step(0.985, hash13(grain)) * pow(max(sin(hash13(grain + 7.0) * 90.0 + dot(normalize(cameraPosition - vW), hash33(grain) * 24.0)), 0.0), 30.0);
+      glowing += uMoonColor * star * lies * 0.9 * smoothstep(40.0, 6.0, distance(cameraPosition, vW));
+    }
+  #endif
   vec3 lit = lightSurface(color, vW, N, ao, f) + glowing;
   lit = mix(lit, vec3(1.6), uFlash);
   gl_FragColor = vec4(atmosphere(lit, vW, N), 1.0);
@@ -315,13 +447,13 @@ const matte = FINISHES.cloth as Finish;
  * flash) can change without touching the others.
  */
 export function surface(name: string, variant = ''): THREE.ShaderMaterial {
-  const key = `${name}|${variant}`;
+  const key = `${name}|${variant}|${climate}`;
   const found = cache.get(key);
   if (found) return found;
   const tiled = TILED[name];
   const leaf = name === 'leaf';
   const finish = FINISHES[name] ?? matte;
-  const defines: Record<string, number> = {};
+  const defines: Record<string, number> = { ...climateDefines };
   const uniforms: Record<string, THREE.IUniform> = {
     ...shared(),
     uFinishA: { value: new THREE.Vector4(finish.gloss, tiled ? tiled.shine : finish.shine, finish.mirror, finish.glow) },
@@ -341,21 +473,38 @@ export function surface(name: string, variant = ''): THREE.ShaderMaterial {
     defines.TRIPLANAR = 1;
     uniforms.uVein = { value: new THREE.Color('#1fd1c1') };
   }
+  if ('WET' in defines) uniforms.tRain = { value: textures().water };
   if (name === 'ground') {
     defines.GROUND = 1;
-    const { moss, rock } = textures().tiles as Record<string, TileSet>;
-    uniforms.tC2 = { value: (moss as TileSet).c };
-    uniforms.tN2 = { value: (moss as TileSet).n };
-    uniforms.tM2 = { value: (moss as TileSet).m };
-    uniforms.tC3 = { value: (rock as TileSet).c };
-    uniforms.tN3 = { value: (rock as TileSet).n };
-    uniforms.tM3 = { value: (rock as TileSet).m };
+    // "ways:ground+litter+rock" = the way itself, what is beside it, and what is steep.
+    const [first, second, third] = variant.startsWith('ways:') ? (variant.slice(5).split('+') as [string, string, string]) : ['ground', 'moss', 'rock'];
+    const { tiles } = textures();
+    [first, second, third].forEach((from, i) => {
+      const set = tiles[from] as TileSet;
+      const n = i > 0 ? String(i + 1) : '';
+      uniforms[`tC${n}`] = { value: set.c };
+      uniforms[`tN${n}`] = { value: set.n };
+      uniforms[`tM${n}`] = { value: set.m };
+    });
+    if (variant.startsWith('ways:')) {
+      // The ground never hides anybody.
+      delete defines.CLEARING;
+      defines.WAYS = 1;
+      uniforms.uTile = { value: new THREE.Vector2(1 / (tiles[first] as TileSet).size, 1) };
+      uniforms.uWayTint = { value: new THREE.Color(1, 1, 1) };
+      uniforms.uSideTint = { value: new THREE.Color(1, 1, 1) };
+    }
   }
   if (leaf) {
     defines.LEAF = 1;
     uniforms.tLeaves = { value: textures().leaves };
   }
-  if (leaf || name === 'bark') {
+  // "still" bark belongs to things that do not sway, "matt" caps do not shine by themselves.
+  if (variant.startsWith('matt')) {
+    (uniforms.uFinishA as THREE.IUniform<THREE.Vector4>).value.w = 0;
+    (uniforms.uFinishB as THREE.IUniform<THREE.Vector3>).value.x = 0.35;
+  }
+  if (leaf || (name === 'bark' && !variant.startsWith('still'))) {
     defines.WIND = 1;
     uniforms.uLeafy = { value: leaf ? 1 : 0 };
   }
@@ -366,6 +515,10 @@ export function surface(name: string, variant = ''): THREE.ShaderMaterial {
     defines.WINDOW = 1;
     uniforms.uLitPart = { value: 1 };
   }
+  // "dry" leaves have no green of their own; "#e8a33a" at the end of a variant colours the whole material.
+  if (variant.startsWith('dry') && (leaf || name === 'skin')) defines.DRY = 1;
+  const own = variant.indexOf('#');
+  if (own >= 0) uniforms.uTint = { value: new THREE.Color(variant.slice(own, own + 7)) };
   if (variant.startsWith('bend')) {
     defines.BEND = 1;
     uniforms.uBendWave = { value: new THREE.Vector4(0.2, 0, 1.2, 0) };

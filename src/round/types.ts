@@ -192,6 +192,12 @@ export interface Stretch extends Pick<PathSection, 'length' | 'turn' | 'width'> 
   zone: string;
   /** Heights of the ground, joined by soft lines. It begins at 0: there the stretch before has ended. */
   land?: readonly (readonly [at: number, y: number])[];
+  /**
+   * The way is not on the ground but on something built (a roof, a bridge, a crown): heights of the country below it, counted like those of
+   * `land`. Only for the picture. `deck` says what she walks on there.
+   */
+  country?: readonly (readonly [at: number, y: number])[];
+  deck?: string;
   gaps?: readonly Gap[];
   /** Ice on the ground, 0 to 1. */
   slick?: number;
@@ -328,6 +334,8 @@ export interface RoundResult {
   letters: number;
   lettersAll: number;
   stamps: number;
+  /** Which of the three rare stamps she has found, 0 to 2 in the order of the script. */
+  found: number[];
   answers: number;
   firstTry: number;
   bestCombo: number;

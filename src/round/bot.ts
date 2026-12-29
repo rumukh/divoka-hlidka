@@ -1,7 +1,8 @@
+import type { TaskSource } from '../game/types';
 import { type Body, type Mode, move } from './body';
 import { gapTo } from './dangers';
-import { type Round, STEP, type Track, type Way } from './round';
-import { STAND_STILL, type WalkInput } from './types';
+import { Round, STEP, type Track, type Way } from './round';
+import { type RoundDef, STAND_STILL, type WalkInput } from './types';
 
 /**
  * Walks a round by itself: follows the nuts, throws cones at hunters, solves tasks. Tests use it to prove that every round can be finished
@@ -407,4 +408,14 @@ export function trackOf(round: Round, to: number, every = 0.1): Track {
     round.events.length = 0;
   }
   return { every, places: Float32Array.from(places) };
+}
+
+/** The way of the one she races against in this round, or null if there is no race. */
+export function rivalOf(def: RoundDef, source: TaskSource): Track | null {
+  const index = def.stretches.findIndex((stretch) => stretch.race);
+  if (index < 0) return null;
+  const before = new Round(def, source, 'rival');
+  const { starts, length } = before.path;
+  const round = new Round(def, source, 'rival', { from: { ...before.snapshot(), s: starts[index] as number } });
+  return trackOf(round, starts[index + ((def.stretches[index] as { race: { stretches: number } }).race.stretches)] ?? length);
 }

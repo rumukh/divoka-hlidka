@@ -5,7 +5,7 @@ import { type Around, type Body, FOOT, type Mode, type Moment, move, newBody, RU
 import { Counter } from './counter';
 import { awayFrom, type Danger, dangerOf, falls, gapTo, powerAt } from './dangers';
 import { DIZZY, type Foe, foeOf, hitFoe, type Prey, stumble, updateFoe } from './foes';
-import { type Floor, Land, type Solid } from './land';
+import { type Floor, Land } from './land';
 import { type PostPerks, POSTWOMAN } from './perks';
 import type { Hit, RoundDef, RoundEvent, RoundResult, Stop, Stretch, Thing, WalkInput } from './types';
 
@@ -583,7 +583,7 @@ export class Round {
   }
 
   /** What the body has to tell. */
-  private readonly felt = (what: Moment, value: number, solid: Solid | null): void => {
+  private readonly felt = (what: Moment, value: number): void => {
     switch (what) {
       case 'jump':
       case 'bounce':
@@ -611,7 +611,6 @@ export class Round {
         this.events.push({ type: 'climb', on: false });
         break;
     }
-    void solid;
   };
 
   private blow(wind: Stretch['wind'], dt: number): void {
@@ -880,19 +879,19 @@ export class Round {
     for (let i = this.flying.length - 1; i >= 0; i--) {
       const cone = this.flying[i] as Cone;
       cone.t += dt;
-      const to = this.place3(cone.target, cone.what) ?? cone;
+      const to = this.placeOf(cone.target, cone.what) ?? cone;
       const k = Math.min(1, cone.t / cone.time);
       cone.s = cone.fromS + (to.s - cone.fromS) * k;
       cone.x = cone.fromX + (to.x - cone.fromX) * k;
       cone.y = cone.fromY + (to.y - cone.fromY) * k + Math.sin(k * Math.PI) * 1.2;
       if (k < 1) continue;
       this.flying.splice(i, 1);
-      this.land_(cone);
+      this.arrived(cone);
     }
   }
 
   /** Where a target is now; null for a cone that is thrown at nothing. */
-  private place3(id: number, what: Hit): { s: number; x: number; y: number } | null {
+  private placeOf(id: number, what: Hit): { s: number; x: number; y: number } | null {
     const { foes, items, switches, traps } = this.current;
     if (what === 'foe') {
       const foe = foes.find((f) => f.id === id) as Foe;
@@ -940,7 +939,8 @@ export class Round {
     this.events.push({ type: 'throw', id: to.id });
   }
 
-  private land_(cone: Cone): void {
+  /** A cone has arrived. */
+  private arrived(cone: Cone): void {
     const { foes, items, switches, traps } = this.current;
     this.events.push({ type: 'hit', id: cone.target, what: cone.what });
     // Buřt runs after every cone that comes down near him.
@@ -1256,6 +1256,7 @@ export class Round {
       letters: this.letters,
       lettersAll: this.lettersAll,
       stamps: this.stamps,
+      found: this.ways.flatMap((way) => way.items.filter((item) => item.kind === 'stamp')).sort((a, b) => a.id - b.id).flatMap((item, i) => (item.alive ? [] : [i])),
       answers: this.answers,
       firstTry: this.firstTry,
       bestCombo: this.bestCombo,

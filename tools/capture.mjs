@@ -30,16 +30,25 @@ const page = await browser.newPage({ viewport: { width: size[0], height: size[1]
 page.on('console', (m) => {
   if (m.type() === 'error' || m.type() === 'warning' || m.type() === 'info') console.log(`[${m.type()}]`, m.text().slice(0, 1800));
 });
-page.on('pageerror', (e) => console.log('[pageerror]', String(e.stack ?? e).slice(0, 1200)));
+// Whoever edits a file meanwhile must not make the page load anew: the dev server cannot reach it.
+await page.routeWebSocket(/./, () => {});
+let broken = false;
+page.on('pageerror', (e) => {
+  broken = true;
+  console.log('[pageerror]', String(e.stack ?? e).slice(0, 1200));
+});
 for (const job of jobs) {
   const out = resolve('.captures', `${job.name}.png`);
   mkdirSync(dirname(out), { recursive: true });
+  broken = false;
   await page.goto(new URL(job.path, base).href, { waitUntil: 'load', timeout: 180000 });
-  try {
-    await page.waitForFunction(() => window.__ready === true, null, { timeout: 300000 });
-  } catch {
-    console.log('NOT READY', job.path);
+  // After an error nothing will become ready any more.
+  let ready = false;
+  for (let i = 0; i < 1500 && !ready && !broken; i++) {
+    ready = await page.evaluate(() => window.__ready === true);
+    if (!ready) await page.waitForTimeout(200);
   }
+  if (!ready) console.log('NOT READY', job.path);
   await page.waitForTimeout(120);
   await page.screenshot({ path: out });
   console.log('saved', out);

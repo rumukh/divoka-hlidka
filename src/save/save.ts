@@ -13,6 +13,7 @@ import { ALL_LEVELS, chapterOf, CHAPTERS, inLibrary, LEVEL_IDS, LIBRARY, PLACES 
 import { knownIn, subjectOf } from '../learn/curriculum';
 import { SKILLS } from '../learn/types';
 import type { Lang, LearnState, SkillId, SubjectId, Tier, WorldNumber } from '../learn/types';
+import { newPost, type PostSave, restorePost } from './post';
 
 /**
  * Saved games. They stay in this browser (localStorage, one key for all pilots); parents can export
@@ -106,6 +107,9 @@ export interface Pilot {
   pause: Pause | null;
   /** What the last flight was about, so that the other subject can be suggested next. */
   flown: SubjectId;
+  /** The world that was played last, and everything about world 2. */
+  world: WorldNumber;
+  post: PostSave;
 }
 
 export interface SaveFile {
@@ -160,6 +164,8 @@ export function newPilot(name: string, lang: Lang = 'cs'): Pilot {
     patrol: { day: 0, row: 0, best: 0 },
     pause: null,
     flown: 'maths',
+    world: 1,
+    post: newPost(),
   };
 }
 
@@ -235,6 +241,8 @@ export function restorePilot(value: unknown): Pilot | null {
     patrol: { day: count(v.patrol?.day), row: count(v.patrol?.row), best: count(v.patrol?.best) },
     pause,
     flown: v.flown === 'czech' ? 'czech' : 'maths',
+    world: v.world === 2 ? 2 : 1,
+    post: restorePost(v.post),
   };
 }
 

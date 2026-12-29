@@ -142,6 +142,9 @@ export function foeOf(thing: Extract<Thing, { kind: 'foe' }>, from: number, to: 
   };
 }
 
+/** How far he sees, and in which angle to each side. */
+export const sightOf = (f: Foe): { far: number; half: number } => ({ far: f.sight, half: NATURE[f.who].half });
+
 const o: Offset = { s: 0, x: 0, y: 0 };
 const floor: Floor = { y: 0, solid: null };
 const turnBy = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));

@@ -156,13 +156,21 @@ export function gapTo(d: Danger, now: number, land: Land, s: number, x: number, 
   return least;
 }
 
-/** Direction from the danger to her, for the blow she gets. */
+/** Direction from the danger (from the nearest of its things) to her, for the blow she gets. */
 export function awayFrom(d: Danger, now: number, land: Land, s: number, x: number): { s: number; x: number } {
-  placeDanger(d, 0, now, land, at);
-  const ds = s - at.s;
-  const dx = x - at.x;
-  const n = Math.hypot(ds, dx);
-  return n > 0.05 ? { s: ds / n, x: dx / n } : { s: -1, x: 0 };
+  const away = { s: -1, x: 0 };
+  let least = Infinity;
+  for (let i = 0; i < instances(d); i++) {
+    if (!placeDanger(d, i, now, land, at)) continue;
+    const ds = s - at.s;
+    const dx = x - at.x;
+    const n = Math.hypot(ds, dx);
+    if (n >= least || n < 0.05) continue;
+    least = n;
+    away.s = ds / n;
+    away.x = dx / n;
+  }
+  return away;
 }
 
 /** Does it start to fall now? */

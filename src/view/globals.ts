@@ -42,6 +42,9 @@ export const G = {
   uShadowMatrix: { value: new THREE.Matrix4() },
   uShadowOn: { value: 0 },
   uShadowTexel: { value: 1 / 2048 },
+  /** How much snow lies on everything, and how wet it is; only for the scenes in which it can be. */
+  uSnow: { value: 1 },
+  uWet: { value: 1 },
 };
 
 export type Uniforms = Record<string, THREE.IUniform>;

@@ -232,8 +232,8 @@ export const OAK: RoundDef = {
     // Up the giant oak, past shutters that fly open.
     part(
       'tree',
-      112,
-      { width: 14, land: [[63, 0], [67, 44], [112, 44]], say: 'oak.tree', lines: [{ at: 70, line: 'oak.top' }] },
+      84,
+      { width: 14, land: [[63, 0], [67, 44], [84, 44]], country: [[0, 0]], deck: 'crown', say: 'oak.tree', lines: [{ at: 68, line: 'oak.top' }] },
       trail([4, 0, 0], [50, -3, 0]),
       trunk(64, 0, 6.4, 44, 'greatoak'),
       deck(56.6, -3.6, 10, 3.6, 5, 'balcony'),
@@ -247,9 +247,9 @@ export const OAK: RoundDef = {
       { kind: 'danger', at: 57.4, x: 2.8, y: 17.4, look: 'shutter', shape: 'box', size: [1.1, 1.3, 1], cycle: { period: 3.2, on: 1.1 } },
       { kind: 'danger', at: 57, x: -0.8, y: 28, look: 'shutter', shape: 'box', size: [1.1, 1.3, 1], cycle: { period: 3, on: 1.1, phase: 0.4 } },
       { kind: 'danger', at: 57.2, x: 1.4, y: 38.4, look: 'shutter', shape: 'box', size: [1.1, 1.3, 1], cycle: { period: 2.8, on: 1, phase: 0.7 } },
-      trail([76, 0, 44], [108, 0, 44]),
+      trail([76, 0, 44], [81, 0, 44]),
     ),
-    stop('crown', 'strakapoud', { mechanic: 'gates', skills: ['geometry.lines'], or: ['tunnel'] }, { how: 'oak.doors' }),
+    stop('crown', 'strakapoud', { mechanic: 'gates', skills: ['geometry.lines'], or: ['tunnel'] }, { how: 'oak.doors', country: [[0, -44]], deck: 'crown' }),
     // From the crown over the whole valley.
     part(
       'flight',
@@ -258,6 +258,8 @@ export const OAK: RoundDef = {
         width: 24,
         turn: 24,
         land: [[10, 0], [20, -44], [300, -44], [372, -44]],
+        country: [[0, -44]],
+        deck: 'crown',
         say: 'oak.flight',
         cues: [{ at: 6, cue: 'geese' }],
       },
