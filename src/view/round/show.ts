@@ -64,6 +64,7 @@ export class RoundShow {
   private readonly gaze = new THREE.Vector3();
   private readonly spark = new THREE.Color();
   private readonly sparkPower: number;
+  private readonly lantern: boolean;
   private turn = 0;
   private flashLight = 0;
   private blur = 0;
@@ -107,13 +108,20 @@ export class RoundShow {
     // Snow and rain are only outside.
     useClimate({ clear: true });
     const { look } = this.scenery;
+    this.lantern = night || Boolean(look.lantern);
+    if (look.lantern && !night) {
+      G.uSparkColor.value.set(LANTERN.color);
+      G.uSparkPower.value = this.sparkPower = LANTERN.power * look.lantern;
+    }
     const season = look.answers ?? 'autumn';
     const shadow = quality.shadows ? stage.shadow : null;
-    this.insides = (def.secrets ?? []).map(({ theme, stretches }, i) => new Inside({ assets, way: round.ways[i + 1] as (typeof round.ways)[number], stretches, theme, lamps: stage.lamps, post: stage.post, seed: `${def.id}${i}` }));
+    this.insides = (def.secrets ?? []).map(({ theme, stretches }, i) => new Inside({ assets, way: round.ways[i + 1] as (typeof round.ways)[number], stretches, theme, lamps: stage.lamps, post: stage.post, seed: `${def.id}${i}`, ...(look.pieces ? { pieces: look.pieces } : {}), ...(look.furnish ? { furnish: look.furnish } : {}) }));
     this.hero = new Squirrel(assets.scene('squirrel'), { look: options.look ?? DEFAULT_POST_LOOK, who: options.who ?? 'vlocka', shells: quality.shells });
     this.eye = new Eye(gentle);
-    this.cast = new Cast(assets, round, this.sparks, quality.shells, shadow);
-    this.people = new People(assets, round, { shells: quality.shells, shadow, chasers: look.chasers ?? {}, floor: (s, x) => this.scenery.country.height(s, x) });
+    if (this.scenery.behind) this.eye.behind = this.scenery.behind;
+    this.cast = new Cast(assets, round, this.sparks, quality.shells, shadow, look.wear);
+    this.people = new People(assets, round, { shells: quality.shells, shadow, chasers: look.chasers ?? {}, ...(look.raptor ? { raptor: look.raptor } : {}), floor: (s, x) => this.scenery.country.height(s, x) });
+    this.scenery.meet(this.people);
     this.answers = new Answers(
       assets,
       {
@@ -229,6 +237,10 @@ export class RoundShow {
     this.eye.update(dt, round, stage.camera, s, x, y, inside ? (at) => round.land.ground(at) : (at, across) => scenery.country.height(at, across));
     if (inside) inside.update(dt, round);
     else scenery.update(dt, round, stage.camera);
+    this.eye.intro = Math.max(this.eye.intro, scenery.glance);
+    this.eye.shake = Math.max(this.eye.shake, scenery.shaking);
+    this.eye.turned = scenery.turned;
+    scenery.glance = scenery.shaking = scenery.turned = 0;
     this.treats.show(round, dt, stage.camera);
     this.traps.update(dt, stage.camera);
     this.cast.update(dt, hero.root.position, this.traps.holds);
@@ -288,7 +300,7 @@ export class RoundShow {
     G.uHeroPos.value.copy(this.v);
     this.v.y += 0.6;
     G.uSparkPos.value.copy(this.v);
-    if (this.options.night) {
+    if (this.lantern) {
       // The lantern swings a little in front of her.
       G.uSparkPos.value.y += 0.5;
       G.uSparkPower.value = this.sparkPower * (1 + 0.06 * Math.sin(G.uTime.value * 9) * Math.sin(G.uTime.value * 3.7));
@@ -301,6 +313,7 @@ export class RoundShow {
     const look = round.riding;
     if (!look) {
       if (this.ride) this.ride.body.root.visible = false;
+      this.people.carrier = null;
       return;
     }
     if (this.ride?.look !== look) {
@@ -315,6 +328,7 @@ export class RoundShow {
       if (this.stage.quality.shadows) this.stage.shadow.add(this.ride.body.root);
     }
     const { body } = this.ride;
+    this.people.carrier = body.who ?? null;
     const down = round.land.ground(s);
     round.path.point(s, x, body.leaps ? Math.max(y, down) : down, body.root.position);
     const rise = Math.atan2(round.land.ground(s + 1.5) - round.land.ground(s - 1.5), 3);

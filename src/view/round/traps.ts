@@ -268,6 +268,8 @@ class Snare implements Contraption {
   ) {
     this.leaves = kit.workshop.model('mail_trap_net');
     const tree = kit.workshop.part(this.leaves, 'mail_trap_net_tree');
+    // In winter the young tree is bare.
+    if (kit.season === 'winter') tree.traverse((node) => (node.visible = !(node instanceof THREE.Mesh && materialName(node.material) === 'leaf')));
     this.root.add(this.leaves, tree, this.net.mesh, this.rope.mesh);
     this.tree = new Sapling(tree);
     this.t = trap.sprung ? LONG_AGO : -1;

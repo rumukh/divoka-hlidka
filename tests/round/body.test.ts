@@ -137,6 +137,23 @@ describe('climbing and gliding', () => {
     expect(round.body.x).toBeGreaterThan(x + 3);
   });
 
+  it('rides a water wheel to its top, and the bot does so without being told', () => {
+    const [at, hub, radius] = [30, 9, 8];
+    const paddles = Array.from({ length: 14 }, (_, i) => block(at, 0, hub, 2.8, 4, 'paddle', { thin: true, wheel: { radius, period: 14, phase: i / 14 } }));
+    const way = trail(...[215, 245, 275, 305, 330, 352].map((a): [number, number, number] => [at + Math.sin((a * Math.PI) / 180) * radius, 0, hub + Math.cos((a * Math.PI) / 180) * radius]));
+    const def = meadow(120, trail([4, 0, 0], [22, 0, 0]), paddles, way, trail([40, 0, 14], [60, 0, 0], [110, 0, 0]));
+    const round = make(def);
+    const bot = new Bot(round);
+    let top = 0;
+    for (let i = 0; i < 60 * 60 && !round.finished; i++) {
+      bot.step();
+      if (round.body.mode === 'ground') top = Math.max(top, round.body.y);
+    }
+    expect(round.finished).toBe(true);
+    expect(top).toBeGreaterThan(hub + radius - 1);
+    expect(bot.skipped).toEqual([]);
+  });
+
   it('is carried up by rising air', () => {
     const round = make(meadow(200, trunk(20, 0, 0.9, 8, 'birch'), { kind: 'draft', at: 30, long: 14, x: 0, wide: 10, y: 0, tall: 20, lift: 6, look: 'warm' }));
     act(round, 4, () => ({ y: round.body.y < 8 ? 1 : 0 }));
@@ -214,6 +231,35 @@ describe('dangers', () => {
     const [suitcase] = current.dangers as [Danger];
     expect(gapTo(suitcase, 1, land, 40, 0, 5.4)).toBeLessThan(0);
     expect(gapTo(suitcase, 1, land, 40, 0, 10.4)).toBeGreaterThan(2);
+  });
+});
+
+describe('a cabin that a bell sends over an abyss', () => {
+  const cabin = (): Round => {
+    const round = make(place([part('gap', 160, { width: 12, gaps: [{ from: 20, to: 100, look: 'deep' }] }, block(26, 0, 0.1, 8, 8, 'cabin', { call: { signal: 'bell', s: 60, time: 6, again: true } }), { kind: 'switch', at: 26, x: 0, y: 0.8, signal: 'bell', look: 'cord', touch: true })]));
+    Object.assign(round.body, { s: 26, x: 0, y: 0.1, on: round.land.solids[0] });
+    return round;
+  };
+
+  it('does not leave her behind when she jumps on it', () => {
+    const round = cabin();
+    act(round, 3, {});
+    const before = round.body.s;
+    act(round, 0.3, (t) => ({ jump: t === 0 }));
+    expect(round.body.mode).not.toBe('ground');
+    // It drives 3 units in this time.
+    expect(round.body.s - before).toBeGreaterThan(2);
+    act(round, 1.5, {});
+    expect(round.body.on).toBe(round.land.solids[0]);
+  });
+
+  it('waits for her at its place again after a fall', () => {
+    const round = cabin();
+    act(round, 3, {});
+    const events = act(round, 6, () => ({ x: round.falls ? 0 : 1 }));
+    expect(events.some((e) => e.type === 'back')).toBe(true);
+    expect(round.land.solids[0]?.called).toBe(-1);
+    expect(round.current.switches[0]?.rung).toBe(-1);
   });
 });
 

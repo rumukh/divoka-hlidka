@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fbm, smooth } from '../../core/noise';
 import { emptyFrame } from '../../core/path';
 import type { Hole, Land } from '../../round/land';
-import { surface } from '../surface';
+import { surface, textures } from '../surface';
 import { Water, type WaterLook } from '../water';
 
 /**
@@ -14,6 +14,8 @@ import { Water, type WaterLook } from '../water';
 export interface CountryLook {
   /** What the way itself, the ground beside it and steep places are made of: names of surfaces in public/textures. */
   ground: readonly [way: string, beside: string, steep: string];
+  /** Size of their pattern: 1 = as in the texture, less = smaller stones. */
+  tile?: number;
   /** Their colours (the third one goes into the first two). */
   way: THREE.ColorRepresentation;
   beside: THREE.ColorRepresentation;
@@ -23,6 +25,14 @@ export interface CountryLook {
   water: WaterLook;
   /** Colour of patches beside the way, multiplied with the rest. */
   patch?: THREE.ColorRepresentation;
+  /** Colour of steep places. Without it they have the colour of what is beside them. */
+  cliff?: THREE.ColorRepresentation;
+  /** In a gorge the water runs along the way: it cuts no valley into the hills. */
+  gorge?: boolean;
+  /** Water that the round draws itself: here is only its bed. */
+  own?: (hole: Hole) => boolean;
+  /** World height of the bottom of a deep gap. Without it the bottom lies where her fall ends. */
+  bed?: (hole: Hole) => number;
 }
 
 export const FOREST: CountryLook = {
@@ -61,16 +71,17 @@ export class Country {
   /** `hills`: height above the way at a distance `out` > 0 beyond its edge, on the left (-1) or right (1) side. */
   constructor(
     private readonly land: Land,
-    look: CountryLook,
+    private readonly look: CountryLook,
     private readonly hills: (s: number, out: number, side: -1 | 1) => number,
     mirror: number,
   ) {
-    this.material = surface('ground', `ways:${look.ground.join('+')}`);
+    this.material = surface('ground', `ways:${[...look.ground, ...(look.tile ? [look.tile] : [])].join('+')}`);
+    if (look.tile) (this.material.uniforms.uTile as THREE.IUniform<THREE.Vector2>).value.x = 1 / ((textures().tiles[look.ground[0]] as { size: number }).size * look.tile);
     const { uWayTint, uSideTint } = this.material.uniforms as Record<string, THREE.IUniform<THREE.Color>>;
     uWayTint?.value.set(look.way);
     uSideTint?.value.set(look.beside);
     this.skin(look);
-    for (const hole of land.holes) if (hole.look === 'water') this.flood(hole, look.water, mirror);
+    for (const hole of land.holes) if (hole.look === 'water' && !look.own?.(hole)) this.flood(hole, look.water, mirror);
   }
 
   /** World height of the country at a place beside or on the way. */
@@ -84,7 +95,7 @@ export class Country {
       if (hole.from - 30 > s) break;
       if (hole.to + 30 > s) river = Math.min(river, smooth(0, 30, Math.max(hole.from - s, s - hole.to)));
     }
-    if (out > 0) y += this.hills(s, out, x < 0 ? -1 : 1) * (0.12 + 0.88 * river);
+    if (out > 0) y += this.hills(s, out, x < 0 ? -1 : 1) * (this.look.gorge ? 1 : 0.12 + 0.88 * river);
     for (const hole of land.holes) {
       if (hole.from - 8 > s) break;
       if (hole.to + 8 < s) continue;
@@ -92,7 +103,7 @@ export class Country {
       const deep = Math.min(s - hole.from - bend, hole.to + bend * 0.6 - s, (x - hole.left) * 2, (hole.right - x) * 2);
       if (deep <= 0) continue;
       const soft = 0.4 + clamp(out, 0, 16) * 0.2;
-      const bed = hole.y - (hole.look === 'water' ? 1.5 + fbm(s * 0.13, 0, x * 0.13, 2) * 0.7 : 0);
+      const bed = hole.look === 'water' ? hole.y - 1.5 - fbm(s * 0.13, 0, x * 0.13, 2) * 0.7 : (this.look.bed?.(hole) ?? hole.y);
       y += (bed - y) * ease(Math.min(1, deep / soft));
     }
     return y;
@@ -153,6 +164,10 @@ export class Country {
     const a = new THREE.Vector3();
     const b = new THREE.Vector3();
     const patch = new THREE.Color(look.patch ?? '#ffffff');
+    const cliff = new THREE.Color(look.cliff ?? '#ffffff');
+    const path = new THREE.Color(look.way);
+    const side = new THREE.Color(look.beside);
+    const steep = new THREE.Color();
     for (let start = 0; start < rows.length - 1; start += ROWS) {
       const count = Math.min(ROWS, rows.length - 1 - start) + 1;
       const position = points.slice(start * COLUMNS * 3, (start + count) * COLUMNS * 3);
@@ -176,8 +191,14 @@ export class Country {
           const hollow = (at(row, i + 1, 1) + at(row, i - 1, 1)) / 2 - y;
           const tone = clamp(1 - hollow * 0.18, 0.62, 1.12) * (1 + fbm(s * 0.05, 3, x * 0.05, 3) * 0.16);
           const mossy = look.patch ? smooth(0.02, 0.3, fbm(s * 0.028, 11, x * 0.028, 3)) * smooth(wide * 0.6, wide + 3, Math.abs(x)) : 0;
-          color.set([tone * lerp(1, patch.r * 1.6, mossy), tone * lerp(1, patch.g * 1.6, mossy), tone * lerp(1, patch.b * 1.6, mossy)], v * 3);
           way[v] = 1 - smooth(look.path * wide * 0.55, look.path * wide * 1.45, Math.abs(x - (look.path >= 1 ? 0 : middle)));
+          // The shader multiplies everything with the colours of the way and of what is beside it: for the cliffs that is taken back.
+          const wall = look.cliff ? smooth(0.88, 0.66, a.y) : 0;
+          if (wall > 0) {
+            steep.copy(side).lerp(path, way[v] as number);
+            steep.setRGB(cliff.r / Math.max(0.01, steep.r), cliff.g / Math.max(0.01, steep.g), cliff.b / Math.max(0.01, steep.b));
+          }
+          color.set([tone * lerp(lerp(1, patch.r * 1.6, mossy), steep.r, wall), tone * lerp(lerp(1, patch.g * 1.6, mossy), steep.g, wall), tone * lerp(lerp(1, patch.b * 1.6, mossy), steep.b, wall)], v * 3);
         }
       }
       const index: number[] = [];

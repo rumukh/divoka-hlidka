@@ -1,17 +1,17 @@
-"""Speaks every line of the game: Azure Speech, character shaping, loudness, and a listening check.
+"""Speaks every line of the game: Azure Speech, character shaping, loudness, and two listeners who check it.
 
     python tools\\audio\\voices.py               all lines that are new or changed, then the manifest
     python tools\\audio\\voices.py --list        only shows what is new or changed
-    python tools\\audio\\voices.py l1.start ...  only these lines, or all lines of a character (bodec)
-    python tools\\audio\\voices.py --retry       more readings of the lines that nobody understood
+    python tools\\audio\\voices.py l1.start ...  only these lines, all lines of a character (bodec) or of a round (oak.*)
+    python tools\\audio\\voices.py --retry ...   more readings of the lines that a listener had doubts about
     python tools\\audio\\voices.py --force ...   again, with fresh takes; needs lines or a character
     python tools\\audio\\voices.py --shape ...   the best takes, processed again (offline)
     python tools\\audio\\voices.py --check ...   only listens to the finished files again
 
-Reads content/voice-lines.json, the lines of the chapters in content/voice-lines-*.json, and how they
-are acted from directions.json. spoken.json remembers which text every file says: finished lines are
-left alone, on every machine. Takes, the index and the report live in .captures/audio/voice;
-public/audio/voice gets the MP3s.
+Reads content/voice-lines.json, the lines of the chapters and rounds in content/voice-lines-*.json, and how
+they are acted from directions.json. spoken.json remembers how every file was made (who, which text, which
+directions): finished lines are left alone, on every machine. Takes, the index and the report live in
+.captures/audio/voice; public/audio/voice gets the MP3s.
 """
 
 from __future__ import annotations
@@ -20,11 +20,13 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
+from fnmatch import fnmatch
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -35,6 +37,7 @@ from parselmouth.praat import call
 from scipy import signal
 
 from cast_post import CAST_POST, RESPELL, timbre
+from czech import compare
 from speech_api import Speech, ssml, to_16k, tokens
 from synth import SR, TAU, compress, count, db, drive, follow, high, integrated, level_to, peak_eq, reverb, taper
 from voice_tools import growl, gurgle, helmet, mosquito
@@ -46,6 +49,8 @@ WORK = ROOT / ".captures" / "audio" / "voice"
 TAKES = WORK / "takes"
 HERE = Path(__file__).resolve().parent
 SPOKEN = HERE / "spoken.json"
+# A Python with PyTorch, for the strict listener. Without it only the recogniser of Azure listens.
+LISTENER = Path(os.environ.get("HLIDKA_LISTENER", r"C:\AI\ACE-Step-1.5\.venv\Scripts\python.exe"))
 
 LOUDNESS, CEILING = -16.0, -1.5
 SHAPE_VERSION = 2
@@ -191,12 +196,18 @@ INFLECTED = {
     for base, forms in {
         # Recognisers also write "2" for "druhý" and "0" for "žádný".
         "nula": "žádný žádná žádné žádnou",
-        "jedna": "jeden jedno jedné jednu jednou jednoho jedním první prvního", "dva": "dvě dvou dvěma druhý druhá druhé druhou druhým druhého druhém",
-        "tři": "tří třem třemi třetí", "čtyři": "čtyř čtyřem čtvrtý čtvrtá", "pět": "pěti pátý pátá", "šest": "šesti šestý šestá",
-        "sedm": "sedmi sedmý sedmá", "osm": "osmi osmý osmá", "devět": "devíti devátý devátá", "deset": "deseti desátý desátá",
+        "jedna": "jeden jedno jedné jednu jednou jednoho jedním první", "dva": "dvě dvou dvěma",
+        "tři": "tří třem třemi třetí", "čtyři": "čtyř čtyřem", "pět": "pěti", "šest": "šesti",
+        "sedm": "sedmi", "osm": "osmi", "devět": "devíti", "deset": "deseti",
         "cha": "chá",
     }.items()
     for form in forms.split()
+}
+# "Na tom prvním" is written "1." by a recogniser.
+INFLECTED |= {stem + ending: ONES[k] for k, stem in ((1, "první"), (3, "třetí")) for ending in ("ho", "mu", "m", "ch", "mi")}
+INFLECTED |= {
+    stem + ending: ONES[k] for k, stem in ((2, "druh"), (4, "čtvrt"), (5, "pát"), (6, "šest"), (7, "sedm"), (8, "osm"), (9, "devát"), (10, "desát"))
+    for ending in ("ý", "á", "é", "ého", "ému", "ém", "ou", "ým", "ých", "ými")
 }
 
 
@@ -293,60 +304,103 @@ def judge(speech: Speech, audio: bytes | Path, line: dict) -> dict:
     small, texts = to_16k(audio), {line["cs"], readable(line)}
     heard = speech.transcribe(small)
     scores = speech.assess(small, verbal(line["cs"]))
-    marks = [mark for _, mark, _ in scores["words"] if mark is not None]
+    marks = {word: mark for word, mark, _ in scores["words"] if mark is not None and not set(canon(word)) <= NOISES}
     return {
         "heard": heard,
         "exact": any(understood(heard, text) for text in texts),
         "same_sounds": any(sounds(heard) == sounds(text) for text in texts),
         "accuracy": scores["accuracy"] or 0,
-        "worst": min(marks or [0]),
-        "weak": [word for word, mark, _ in scores["words"] if (mark or 0) < 75],
+        "worst": min(marks.values(), default=100 if scores["words"] else 0),
+        "weak": [word for word, mark in marks.items() if mark < 75],
     }
 
 
-def rate_take(verdict: dict, spread: float, seconds: float, letters: int, drama: float) -> float:
-    heard = 26 if verdict["exact"] else 24 if verdict["same_sounds"] else 0
-    pace = letters / max(seconds, 0.2)
+def clear(verdict: dict | None) -> bool:
+    return bool(verdict) and (verdict["exact"] or verdict["same_sounds"])
+
+
+def strange(line: dict, letters: str) -> list[tuple[str, str, float]]:
+    """Words of which the strict listener wrote down something else: (word, letters, wrong sounds). Cries may sound as they like."""
+    words = [word for word in re.split(r"[\s…]+", verbal(line["cs"])) if re.search(r"\w", word)]
+    return [(word, said, wrong) for word, said, wrong in compare(words, letters) if wrong > 0.35 and not set(canon(word)) <= NOISES]
+
+
+def rate_take(note: dict, line: dict, drama: float) -> float:
+    """Marks for a reading: understood, well pronounced, lively, not hurried, and every sound as it is written."""
+    heard = 26 if note["exact"] else 24 if note["same_sounds"] else 0
+    pace = len(re.sub(r"\W", "", line["cs"])) / max(note["seconds"], 0.2)
     hurried = 6 * max(pace - 17, 0) + 4 * max(6 - pace, 0)
-    return (
-        heard + verdict["accuracy"] + 0.35 * verdict["worst"]
-        + drama * min(spread, 7.0) * 2 - hurried
-    )
+    return heard + note["accuracy"] + 0.35 * note["worst"] + drama * min(note["spread"], 7.0) * 2 - hurried - 6 * note.get("strange", 0)
 
 
-def take_line(speech: Speech | None, line: dict, fresh: bool, more: int = 0) -> list[tuple[Path, dict]]:
-    """Synthesises the competing takes (or finds them in the cache), best first."""
-    role = role_of(line)
+def doubt(marks: dict | None) -> float:
+    """0 for a line that both listeners understood in every sound; from 3 on it should be read again."""
+    if not marks:
+        return 99.0
+    return (0 if clear(marks) else 12) + max(92 - marks["accuracy"], 0) + 0.2 * max(70 - marks["worst"], 0) + 3 * max(marks.get("strange", 0) - 0.7, 0)
+
+
+def request_ids(line: dict) -> dict[str, tuple[str, str]]:
+    """What the service is asked for, by style, and a short name for it. Readings of another text or direction are never mixed up."""
+    return {style: (hashlib.sha1((markup := request_for(line, style)).encode()).hexdigest()[:14], markup) for style in role_of(line)["styles"]}
+
+
+def always_the_same(line: dict) -> bool:
+    """The older voices read a text twice in exactly the same way."""
+    return CAST[line["who"]]["voice"].endswith("MultilingualNeural")
+
+
+def takes_of(line: dict) -> list[tuple[Path, dict]]:
+    """All readings of this text with these directions that are in the cache, best first."""
+    asked, takes = request_ids(line), []
+    drama = role_of(line)["drama"]
+    for style, (name, _) in asked.items():
+        for note in (TAKES / line["id"]).glob(f"{name}-{style}-*.json"):
+            takes.append((note.with_suffix(".wav"), json.loads(note.read_text(encoding="utf-8"))))
+    return sorted(takes, key=lambda take: -rate_take(take[1], line, drama))
+
+
+def read_line(speech: Speech, line: dict, wanted: int) -> None:
+    """Has the line read until there are so many readings. The styles take turns."""
     folder = TAKES / line["id"]
     folder.mkdir(parents=True, exist_ok=True)
-    if fresh:
-        for old in folder.glob("*"):
-            old.unlink()
-    takes = []
-    for number in range(role["takes"] + more):
-        style = role["styles"][number % len(role["styles"])]
-        markup = request_for(line, style)
-        stem = f"{hashlib.sha1(markup.encode()).hexdigest()[:14]}-{style}-{number // len(role['styles'])}"
-        audio, note = folder / f"{stem}.wav", folder / f"{stem}.json"
-        if not note.exists():
-            if speech is None:
-                continue
-            if not audio.exists():
-                audio.write_bytes(speech.synthesize(markup))
-            samples, rate = sf.read(audio, dtype="float64")
-            pitch, spread = melody(samples, rate)
-            verdict = judge(speech, audio, line)
-            loud = np.flatnonzero(np.abs(samples) > 0.02 * np.abs(samples).max())
-            seconds = (loud[-1] - loud[0]) / rate
-            score = rate_take(verdict, spread, seconds, len(re.sub(r"\W", "", line["cs"])), role["drama"])
-            note.write_text(
-                json.dumps(verdict | {"pitch": pitch, "spread": spread, "seconds": seconds, "score": score}, ensure_ascii=False),
-                encoding="utf-8",
-            )
-        takes.append((audio, json.loads(note.read_text(encoding="utf-8"))))
-    if not takes:
-        raise RuntimeError(f"{line['id']}: no take in the cache")
-    return sorted(takes, key=lambda take: -take[1]["score"])
+    asked = list(request_ids(line).items())
+    for number in range(wanted):
+        style, (name, markup) = asked[number % len(asked)]
+        audio = folder / f"{name}-{style}-{number // len(asked)}.wav"
+        note = audio.with_suffix(".json")
+        if note.exists():
+            continue
+        if not audio.exists():
+            audio.write_bytes(speech.synthesize(markup))
+        samples, rate = sf.read(audio, dtype="float64")
+        pitch, spread = melody(samples, rate)
+        loud = np.flatnonzero(np.abs(samples) > 0.02 * np.abs(samples).max())
+        verdict = judge(speech, audio, line) | {"pitch": pitch, "spread": spread, "seconds": (loud[-1] - loud[0]) / rate}
+        note.write_text(json.dumps(verdict, ensure_ascii=False), encoding="utf-8")
+
+
+def ask_listener(files: list[Path]) -> dict[Path, str]:
+    """The letters that listen.py writes down for these files."""
+    if not files or not LISTENER.exists():
+        return {}
+    jobs, answer = WORK / "listen-jobs.json", WORK / "listen-heard.json"
+    jobs.write_text(json.dumps([str(file) for file in files]), encoding="utf-8")
+    done = subprocess.run([str(LISTENER), str(HERE / "listen.py"), str(jobs), str(answer)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if done.returncode:
+        print("The strict listener has failed:", done.stderr[-300:])
+        return {}
+    heard = json.loads(answer.read_text(encoding="utf-8"))
+    return {file: heard[str(file)] for file in files}
+
+
+def hear_takes(lines: list[dict]) -> None:
+    """Writes into the notes of all new readings what the strict listener says."""
+    new = {audio: (line, note) for line in lines for audio, note in takes_of(line) if "letters" not in note}
+    for audio, letters in ask_listener(list(new)).items():
+        line, note = new[audio]
+        note |= {"letters": letters, "strange": round(sum(wrong for _, _, wrong in strange(line, letters)), 2)}
+        audio.with_suffix(".json").write_text(json.dumps(note, ensure_ascii=False), encoding="utf-8")
 
 
 # --- shaping -----------------------------------------------------------------------------------
@@ -488,63 +542,53 @@ def encode(x: np.ndarray, target: Path) -> None:
 # --- the batch ---------------------------------------------------------------------------------
 
 
-def clear(verdict: dict | None) -> bool:
-    return bool(verdict) and (verdict["exact"] or verdict["same_sounds"])
+def recipe(line: dict) -> str:
+    """How a line is made, besides its text: the voice, the directions, the spelling. When that changes, it is spoken again."""
+    return hashlib.sha1(json.dumps([CAST[line["who"]]["voice"], DIRECTIONS.get(line["id"], {}), readable(line)], ensure_ascii=False).encode()).hexdigest()[:10]
 
 
-def points(final: dict) -> float:
-    return 40 * clear(final) + final["accuracy"] + 0.35 * final["worst"]
-
-
-def produce(speech: Speech | None, line: dict, old: dict | None, fresh: bool, retry: bool = False) -> dict:
-    """Shapes the best take. When it is no longer understood afterwards, the next ones get a try, and
-    when nobody understands any of them, the voice has to read the line some more times."""
-    takes = take_line(speech, line, fresh)
-    settings = [[take[0].stem for take in takes], sorted((k, str(v)) for k, v in role_of(line).items()), SHAPE_VERSION, QUALITY]
-    key = hashlib.sha1(json.dumps(settings).encode()).hexdigest()[:14]
-    target = OUT / f"{line['id']}.mp3"
-    if old and old.get("key") == key and target.exists() and not fresh and not retry:
-        return old
-    if speech is None and old:
-        takes = [take for take in takes if take[0].name == old["take"]] or takes
-    best, tried, rounds = None, set(), (0, 6)
-    if retry and old:
-        # The reading that is there now has to be beaten.
-        kept = TAKES / line["id"] / old["take"]
-        best, tried = (points(old["final"]), old, shape(kept, line)), {kept}
-        rounds = (max(len(list(kept.parent.glob("*.json"))) - role_of(line)["takes"], 0) + 6,)
-    for more in rounds:
-        if more:
-            takes = [take for take in take_line(speech, line, False, more) if take[0] not in tried]
-        for audio, verdict in takes[: 6 if retry else 4]:
-            tried.add(audio)
-            x = shape(audio, line)
-            encode(x, target)
-            entry = {
-                "key": key, "who": line["who"], "text": line["cs"], "take": audio.name,
-                "duration": round(len(x) / SR, 3), "lufs": round(integrated(x), 1), "raw": verdict,
-            }
-            if speech is None:
-                return entry | ({"final": old["final"]} if old and "final" in old else {})
-            final = entry["final"] = judge(speech, target, line)
-            if best is None or points(final) > best[0]:
-                best = (points(final), entry, x)
-            if clear(final) and final["accuracy"] >= 85 and final["worst"] >= 60:
-                break
-        if clear(best[1]["final"]):
+def finish(speech: Speech | None, line: dict, old: dict | None) -> dict:
+    """Shapes the best reading. When it is no longer understood afterwards, the next ones get a try."""
+    takes, target = takes_of(line), OUT / f"{line['id']}.mp3"
+    if speech is None:
+        # Offline: the same reading as before.
+        takes = [take for take in takes if old and take[0].name == old["take"]] or takes
+    if not takes:
+        raise RuntimeError("no reading in the cache")
+    best = None
+    for audio, note in takes[:4]:
+        x = shape(audio, line)
+        encode(x, target)
+        entry = {"who": line["who"], "text": line["cs"], "take": audio.name, "duration": round(len(x) / SR, 3), "lufs": round(integrated(x), 1), "raw": note}
+        if speech is None:
+            return entry | ({"final": old["final"]} if old and "final" in old else {})
+        entry["final"] = judge(speech, target, line)
+        if best is None or doubt(entry["final"] | {"strange": note.get("strange", 0)}) < doubt(best[0]["final"] | {"strange": best[0]["raw"].get("strange", 0)}):
+            best = (entry, x)
+        if clear(entry["final"]) and entry["final"]["accuracy"] >= 90 and entry["final"]["worst"] >= 60:
             break
-    encode(best[2], target)
-    return best[1]
+    encode(best[1], target)
+    return best[0]
+
+
+def report(line: dict, entry: dict) -> str:
+    final = entry.get("final") or {}
+    words = ", ".join(f"{word} = {said}" for word, said, _ in strange(line, final.get("letters", ""))) if final.get("letters") else ""
+    heard = "" if not final or clear(final) else f"   heard: {final['heard']}"
+    weak = f"   weak: {', '.join(final['weak'])}" if final.get("weak") else ""
+    return f"{line['id']:22} {line['who']:10} {entry['take'].split('-')[1]:14} {line['cs']}{heard}{weak}{'   letters: ' + words if words else ''}"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("ids", nargs="*", help="lines or characters")
+    parser.add_argument("ids", nargs="*", help="lines, characters, or lines with a star: oak.*")
     parser.add_argument("--list", action="store_true", help="only show what is new or changed")
-    parser.add_argument("--retry", action="store_true", help="more takes of lines that were not understood")
+    parser.add_argument("--read", action="store_true", help="only collect the readings, finish them later")
+    parser.add_argument("--retry", action="store_true", help="more readings of lines that a listener had doubts about")
     parser.add_argument("--force", action="store_true", help="new takes from the service")
     parser.add_argument("--shape", action="store_true", help="work offline from cached takes")
-    parser.add_argument("--check", action="store_true", help="recognise the finished files again")
+    parser.add_argument("--check", action="store_true", help="listen to the finished files again")
+    parser.add_argument("--workers", type=int, default=4, help="how many lines are read at the same time")
     args = parser.parse_args()
     if args.force and not args.ids:
         parser.error("--force replaces good takes: name the lines or a character")
@@ -552,56 +596,94 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     index_file = WORK / "index.json"
     index = json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
-    spoken_texts = json.loads(SPOKEN.read_text(encoding="utf-8")) if SPOKEN.exists() else {}
+    memory = json.loads(SPOKEN.read_text(encoding="utf-8")) if SPOKEN.exists() else {}
     lines = load_lines()
+    for line in lines:
+        # An entry from the time when only the text was remembered is taken as it is.
+        if memory.get(line["id"]) == [line["who"], line["cs"]]:
+            memory[line["id"]].append(recipe(line))
 
     def settled(line: dict) -> bool:
-        return spoken_texts.get(line["id"]) == [line["who"], line["cs"]] and (OUT / f"{line['id']}.mp3").exists()
+        return memory.get(line["id"]) == [line["who"], line["cs"], recipe(line)] and (OUT / f"{line['id']}.mp3").exists()
 
-    chosen = [line for line in lines if not args.ids or line["id"] in args.ids or line["who"] in args.ids]
+    chosen = [line for line in lines if not args.ids or line["who"] in args.ids or any(fnmatch(line["id"], name) for name in args.ids)]
     wanted = [line for line in chosen if args.force or args.shape or args.check or not settled(line)]
     if args.shape or args.check:
         # Lines from another machine have no takes here; what is finished stays as it is.
         wanted = [line for line in wanted if line["id"] in index]
     if args.retry:
-        wanted += [line for line in chosen if line not in wanted and "final" in index.get(line["id"], {}) and not clear(index[line["id"]]["final"])]
+        wanted += [line for line in chosen if line not in wanted and doubt(index.get(line["id"], {}).get("final") or {"exact": True, "accuracy": 100, "worst": 100}) >= 3]
     if args.list:
         for line in wanted:
             print(f"{line['id']:18} {line['who']:9} {', '.join(role_of(line)['styles']):36} {line['cs']}")
         print(f"{len(wanted)} of {len(chosen)} lines are new or changed")
         return
     speech = None if args.shape or not wanted else Speech()
+    failures: dict[str, str] = {}
 
-    def work(line: dict) -> tuple[dict, dict | str]:
-        try:
-            if args.check:
-                return line, index[line["id"]] | {"final": judge(speech, OUT / f"{line['id']}.mp3", line)}
-            return line, produce(speech, line, index.get(line["id"]), args.force, args.retry and settled(line))
-        except Exception as error:  # one bad line must not stop the batch
-            return line, f"{type(error).__name__}: {error}"
+    def everybody(job, those: list[dict], workers: int):
+        """One bad line must not stop the batch."""
+
+        def safely(line: dict):
+            try:
+                return line, job(line)
+            except Exception as error:
+                failures[line["id"]] = f"{type(error).__name__}: {error}"
+                return line, None
+
+        with ThreadPoolExecutor(workers) as pool:
+            yield from pool.map(safely, those)
 
     def remember() -> None:
         index_file.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
-        order = [line["id"] for line in lines if line["id"] in spoken_texts]
-        rows = [f"  {json.dumps(name)}: {json.dumps(spoken_texts[name], ensure_ascii=False)}" for name in order]
+        rows = [f"  {json.dumps(line['id'])}: {json.dumps(memory[line['id']], ensure_ascii=False)}" for line in lines if line["id"] in memory]
         SPOKEN.write_text("{\n" + ",\n".join(rows) + "\n}\n", encoding="utf-8", newline="\n")
 
-    failures = []
-    with ThreadPoolExecutor(5) as pool:
-        for number, (line, entry) in enumerate(pool.map(work, wanted), 1):
-            name = line["id"]
-            if isinstance(entry, str):
-                failures.append(f"{name}: {entry}")
-                continue
-            index[name] = entry
-            spoken_texts[name] = [line["who"], line["cs"]]
+    def read_all(those: list[dict], number) -> None:
+        for n, (line, _) in enumerate(everybody(lambda line: read_line(speech, line, number(line)), those, args.workers), 1):
+            if n % 20 == 0 or n == len(those):
+                print(f"  read {n} of {len(those)} lines", flush=True)
+        hear_takes(those)
+
+    if speech and not args.check:
+        if args.force:
+            for line in wanted:
+                for old in (TAKES / line["id"]).glob("*"):
+                    old.unlink()
+        ready = {line["id"]: len(takes_of(line)) for line in wanted}
+        read_all(wanted, lambda line: max(role_of(line)["takes"], ready[line["id"]] + 6 if args.retry and settled(line) else 0))
+        # Whoever has not been understood in every sound reads some more times.
+        for _ in range(2):
+            poor = [line for line in wanted if (takes := takes_of(line)) and doubt(takes[0][1]) >= 3 and len(takes) < 20 and not always_the_same(line)]
+            if not poor:
+                break
+            print(f"{len(poor)} lines are read again", flush=True)
+            read_all(poor, lambda line: len(takes_of(line)) + 6)
+        if args.read:
+            for name, failure in failures.items():
+                print("  FAILED", name, failure)
+            return
+    job = (lambda line: index[line["id"]] | {"final": judge(speech, OUT / f"{line['id']}.mp3", line)}) if args.check else (lambda line: finish(speech, line, index.get(line["id"])))
+    for n, (line, entry) in enumerate(everybody(job, wanted, 2), 1):
+        if entry is None:
+            continue
+        index[line["id"]] = entry
+        if not args.check:
+            memory[line["id"]] = [line["who"], line["cs"], recipe(line)]
+        if n % 10 == 0 or n == len(wanted):
             remember()
-            final = entry.get("final")
-            doubt = "" if not final or clear(final) else f"   heard: {final['heard']}"
-            print(f"{number:3}/{len(wanted)} {name:18} {line['who']:9} {entry['take'].split('-')[1]:12} {line['cs']}{doubt}", flush=True)
-    print(f"{len(wanted) - len(failures)} lines ready, {len(failures)} failed")
-    for failure in failures:
-        print("  FAILED", failure)
+            print(f"  finished {n} of {len(wanted)} lines", flush=True)
+    finals = {OUT / f"{line['id']}.mp3": line for line in wanted if line["id"] in index and line["id"] not in failures and "final" in index[line["id"]]}
+    for file, letters in ask_listener(list(finals)).items():
+        line = finals[file]
+        index[line["id"]]["final"] |= {"letters": letters, "strange": round(sum(wrong for _, _, wrong in strange(line, letters)), 2)}
+    remember()
+    doubtful = sorted((line for line in finals.values() if doubt(index[line["id"]]["final"]) >= 3), key=lambda line: -doubt(index[line["id"]]["final"]))
+    print(f"{len(wanted) - len(failures)} lines ready, {len(failures)} failed, {len(doubtful)} doubtful" + (":" if doubtful else ""))
+    for line in doubtful:
+        print(f"  {doubt(index[line['id']]['final']):5.1f}  {report(line, index[line['id']])}")
+    for name, failure in failures.items():
+        print("  FAILED", name, failure)
     if not args.ids:
         # Lines that were taken out of the texts lose their file. The texts are read again: others edit them.
         lines = load_lines()
@@ -610,7 +692,7 @@ def main() -> None:
             if path.stem not in known:
                 print("  no longer in the texts:", path.name)
                 path.unlink()
-                spoken_texts.pop(path.stem, None)
+                memory.pop(path.stem, None)
         remember()
     from manifest import write_manifest
 

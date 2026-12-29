@@ -436,7 +436,9 @@ void main() {
   #ifdef SNOW
     {
       // It lies on what faces up, a little higher where the noise wants it, and glitters.
-      float drift = texture2D(uNoise, vW.xz * 0.06).r * 0.35 + texture2D(uNoise, vW.xz * 0.31 + vW.y * 0.1).g * 0.3;
+      vec2 wall = vec2(vW.x + vW.z, vW.y);
+      wall += texture2D(uNoise, wall * 0.011).rg * 5.0;
+      float drift = mix(texture2D(uNoise, wall * 0.043).r * 0.35 + texture2D(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * wall * 0.13).g * 0.18 + texture2D(uNoise, wall * 0.31).g * 0.12, texture2D(uNoise, vW.xz * 0.06).r * 0.35 + texture2D(uNoise, vW.xz * 0.31).g * 0.3, smoothstep(0.4, 0.75, normalize(vN).y));
       float lies = smoothstep(0.42, 0.62, normalize(vN).y * 0.75 + N.y * 0.1 + drift - 0.22) * uSnow;
       vec3 fresh = vec3(0.86, 0.91, 1.0), soft = normalize(vN + vec3(0.0, 0.35, 0.0));
       #ifdef GROUND

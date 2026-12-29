@@ -93,6 +93,8 @@ export class PostTrack {
   readonly music: string;
   private playing = '';
   private readonly loops = new Map<string, number>();
+  /** Everything that may go on while she is on her way. */
+  private readonly moving: readonly string[];
   /** Units since the last step, and seconds with somebody after her (below 0: since he has lost her). */
   private way = 0;
   private hot = 0;
@@ -110,6 +112,7 @@ export class PostTrack {
     private readonly lockOf: (c: Challenge) => LockName,
   ) {
     this.music = tune(def.music);
+    this.moving = [...new Set([...LOOPS, ...def.stretches.flatMap(({ hum }) => (hum ? [hum] : []))])];
   }
 
   /** Starts, or goes on after a pause. */
@@ -120,7 +123,7 @@ export class PostTrack {
 
   /** What belongs to the movement stops, the place itself can still be heard. */
   hush(): void {
-    for (const id of LOOPS) this.hold(id, 0);
+    for (const id of this.moving) this.hold(id, 0);
   }
 
   /** A sound of world 2. As long as it does not exist, it is silent. */
@@ -140,6 +143,7 @@ export class PostTrack {
     // In front of a task everything that moves is quiet.
     const loud = new Map<string, number>();
     const add = (id: string | undefined, gain: number): void => void (id && gain > 0.06 && loud.set(id, Math.max(gain, loud.get(id) ?? 0)));
+    add(round.stretch.hum, challenge ? 0.25 : 0.6);
     if (!challenge) {
       if (body.mode === 'glide') add('glide_loop', 0.3 + 0.5 * clamp(speed / RUN - 0.3, 0, 1));
       if (body.mode === 'climb' && Math.abs(body.vy) + Math.abs(round.steerX) > 0.6) add('climb_loop', 0.6);
@@ -148,7 +152,7 @@ export class PostTrack {
       if (round.riding) add(RIDES[round.riding], 0.7);
       if (chaser) add(BEHIND[chaser.look], 0.25 + 0.75 * clamp(1 - chaser.gap / (chaser.start * 1.2), 0, 1));
     }
-    for (const id of LOOPS) this.hold(id, loud.get(id) ?? 0, id === 'climb_loop' || id === 'glide_loop' ? 0.2 : 0.5);
+    for (const id of this.moving) this.hold(id, loud.get(id) ?? 0, id === 'climb_loop' || id === 'glide_loop' ? 0.2 : 0.5);
     // Every press shakes the net.
     if (this.held - round.held > 0.1 && round.held > 0) this.hear('wriggle', { gain: 0.8 });
     this.held = round.held;

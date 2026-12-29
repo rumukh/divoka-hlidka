@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import { Random } from '../../core/rng';
 import { type Danger, instances, newInstance, placeDanger } from '../../round/dangers';
-import type { Land } from '../../round/land';
+import type { Floor, Land } from '../../round/land';
 import type { Draft, Hollow, Room, Round, Switch, Way } from '../../round/round';
 import type { Assets } from '../assets';
 import { GLSL_HAZE, GLSL_NOISE, GLSL_SHARED, shared } from '../globals';
@@ -38,12 +38,16 @@ export interface SwitchLook {
   update?(since: number, now: number, dt: number): void;
 }
 export type SwitchMaker = (each: Switch, k: DangerKit) => SwitchLook;
+/** The way into a hollow: origin on the ground in the middle of the entrance, it looks to +Z. */
+export type DoorMaker = (hollow: Hollow, k: DangerKit) => THREE.Object3D;
 
 /** What a round brings for itself. */
 export interface OwnThings {
   dangers?: Readonly<Record<string, DangerMaker>>;
   covers?: Readonly<Record<string, CoverMaker>>;
   switches?: Readonly<Record<string, SwitchMaker>>;
+  /** Entrance of the hollows; otherwise a hole between roots. */
+  door?: DoorMaker;
 }
 
 /** Turns a rolling thing: `axis` across its way. */
@@ -151,7 +155,7 @@ const AIR: Readonly<Record<string, { dots: readonly string[]; glow: string; leaf
   steam: { dots: ['#ffffff', '#dfe9ff'], glow: '#cfe0ff', leafy: false, power: 0.16 },
   smoke: { dots: ['#ffe2b8', '#ffc98a'], glow: '#ffd9a8', leafy: false, power: 0.13 },
   snow: { dots: ['#ffffff', '#dff0ff'], glow: '#bfe0ff', leafy: false, power: 0.12 },
-  aurora: { dots: ['#7dffcf', '#b59cff', '#8affe0'], glow: '#4affb8', leafy: false, power: 0.4 },
+  aurora: { dots: ['#7dffcf', '#b59cff', '#8affe0'], glow: '#4affb8', leafy: false, power: 0.03 },
   music: { dots: ['#ffd24a', '#ff8ab0', '#8ad4ff'], glow: '#ffe29a', leafy: false, power: 0.12 },
 };
 
@@ -306,13 +310,13 @@ export class Things {
   readonly group = new THREE.Group();
   private readonly dangers: { d: Danger; looks: DangerLook[]; shade: THREE.Mesh | null }[] = [];
   private readonly drafts: { draft: Draft; root: THREE.Group; power: number }[] = [];
-  private readonly doors: { hollow: Hollow; root: THREE.Group }[] = [];
+  private readonly doors: { hollow: Hollow; root: THREE.Object3D }[] = [];
   private readonly covers: { s: number; root: THREE.Object3D }[] = [];
   private readonly switches: { each: Switch; look: SwitchLook }[] = [];
   private readonly at = newInstance();
   private readonly land: Land;
 
-  constructor(way: Way, assets: Assets, season: Season, { dangers = {}, covers = {}, switches = {} }: OwnThings, shadow: MoonShadow | null) {
+  constructor(way: Way, assets: Assets, season: Season, { dangers = {}, covers = {}, switches = {}, door }: OwnThings, shadow: MoonShadow | null) {
     this.land = way.land;
     const kit = (name: string): DangerKit => ({ assets, random: new Random(name), season });
     const { path } = way.land;
@@ -339,7 +343,8 @@ export class Things {
       this.drafts.push({ draft, root, power: 1 });
     }
     for (const hollow of way.hollows) {
-      const root = doorway(new Random(`door${hollow.id}`), season);
+      const root = door ? door(hollow, kit(`door${hollow.id}`)) : doorway(new Random(`door${hollow.id}`), season);
+      if (door) shadow?.add(root);
       place(root, path, hollow.s, hollow.x, hollow.y);
       // It looks towards the way.
       root.rotateY(hollow.x < 0 ? 0.75 : -0.75);
@@ -378,9 +383,10 @@ export class Things {
         if (!root.visible) return;
         place(root, land.path, at.s, at.x, at.y);
         if (d.shape === 'bar') root.rotateY(-at.turn);
+        if (d.run?.grow !== undefined) root.scale.setScalar(at.scale);
         update?.(at.power, at.turn, now, dt);
         if (shade) {
-          const floor = land.hole(at.s, at.x)?.y ?? land.ground(at.s);
+          const floor = land.floor(at.s, at.x, at.y, now, 0, 0, under)?.y ?? land.hole(at.s, at.x)?.y ?? land.ground(at.s);
           const high = at.y - floor;
           // Before it falls it trembles, and there is a shadow where it will come down.
           if (d.began < 0 && d.s - s < 26 && d.s > s - 4) root.position.y += Math.sin(now * 30) * 0.05;
@@ -396,7 +402,7 @@ export class Things {
       if (!root.visible) continue;
       // Where it comes and goes one sees it swell.
       const on = !draft.cycle || ((((now / draft.cycle.period + (draft.cycle.phase ?? 0)) % 1) + 1) % 1) * draft.cycle.period < draft.cycle.on;
-      each.power += ((on ? 1 : 0.12) - each.power) * (1 - Math.exp(-dt * 5));
+      each.power += ((draft.woken < 0 ? 0 : on ? 1 : 0.12) - each.power) * (1 - Math.exp(-dt * 5));
       for (const child of root.children) ((child as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>).material.uniforms.uPower as THREE.IUniform).value = each.power;
     }
     for (const { hollow, root } of this.doors) root.visible = hollow.alive && Math.abs(hollow.s - s) < VIEW;
@@ -408,6 +414,7 @@ export class Things {
   }
 }
 
+const under: Floor = { y: 0, solid: null };
 let shadeMaterial: THREE.ShaderMaterial | null = null;
 
 /** A soft dark spot on the ground. */

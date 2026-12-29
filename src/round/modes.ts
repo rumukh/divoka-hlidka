@@ -61,6 +61,7 @@ function mirroredThing(thing: Thing): Thing {
         ...(thing.lean?.x ? { lean: { ...thing.lean, x: -thing.lean.x } } : {}),
         ...(thing.belt?.x ? { belt: { ...thing.belt, x: -thing.belt.x } } : {}),
         ...(thing.move ? { move: other(thing.move) } : {}),
+        ...(thing.wheel?.flat ? { wheel: { ...thing.wheel, flat: thing.wheel.flat === 1 ? -1 : 1 } } : {}),
         ...(thing.call?.x ? { call: { ...thing.call, x: -thing.call.x } } : {}),
       };
     case 'danger': {

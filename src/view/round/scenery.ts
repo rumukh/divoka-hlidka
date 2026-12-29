@@ -4,7 +4,7 @@ import { emptyFrame } from '../../core/path';
 import { Random } from '../../core/rng';
 import type { Land } from '../../round/land';
 import type { Round } from '../../round/round';
-import type { RoundDef, RoundEvent } from '../../round/types';
+import type { FoeKind, FolkId, RoundDef, RoundEvent } from '../../round/types';
 import type { Assets } from '../assets';
 import { type Glow, glowField } from '../effects';
 import { G } from '../globals';
@@ -17,7 +17,9 @@ import type { Season as AnswerSeason } from './answers-board';
 import { Country, type CountryLook, FOREST } from './country';
 import { type DayLook, DaySky, MORNING } from './day';
 import { nightly } from './night';
-import type { ChaserMaker } from './people';
+import type { FoeBody } from './foes-kit';
+import type { ChaserMaker, People } from './people';
+import type { Room } from './inside';
 import { AUTUMN, type PieceMaker, Pieces, type Season } from './pieces';
 import { board, bough, cushion, join, mottled, part, tone } from './shapes';
 import { type OwnThings, Things } from './things';
@@ -66,11 +68,23 @@ export interface RoundLook extends OwnThings {
   hills: (s: number, out: number, side: -1 | 1) => number;
   /** Looks of what she stands on that only this round has. Those of dangers, covers and switches are in `OwnThings`. */
   pieces?: Readonly<Record<string, PieceMaker>>;
+  /** Puts things of this round into its hollows, beside those of their theme. */
+  furnish?: (room: Room) => void;
   /** Whatever comes from behind in a chase, and what she rides on. */
   chasers?: Readonly<Record<string, ChaserMaker>>;
   rides?: Readonly<Record<string, RideMaker>>;
+  /** Who hunts from above instead of the owl. */
+  raptor?: () => FoeBody;
+  /** Puts something on those who are after her: snowshoes, for example. */
+  wear?: (who: FoeKind, root: THREE.Object3D) => void;
+  /** She carries a lantern: how bright it is, 0 to 1. For rounds that are dark anyway. */
+  lantern?: number;
   /** Clothes of the answers, and what her feet stir up. */
   answers?: AnswerSeason;
+  /** From so far ahead on the light models of trees are drawn; 90 without it. */
+  detail?: number;
+  /** Surfaces of trees and buildings whose parts are too small for a shadow: that saves drawing. */
+  shadeless?: readonly string[];
   /** For each zone; `all` for the rest. */
   moods: { all: RoundMood } & Readonly<Record<string, RoundMood>>;
   weather?: readonly (readonly [kind: WeatherKind, amount: number])[];
@@ -83,6 +97,8 @@ export interface RideBody {
   readonly seat: number;
   /** It jumps with her; otherwise it stays down and she comes back to it. */
   readonly leaps: boolean;
+  /** Somebody who otherwise waits at a stop. */
+  readonly who?: FolkId;
   /** `steer` -1 to 1, `air` true while she has jumped. */
   update?(dt: number, state: { speed: number; steer: number; air: boolean }): void;
 }
@@ -116,6 +132,15 @@ export abstract class RoundScenery {
   readonly country: Country;
   readonly pieces: Pieces;
   readonly things: Things;
+  /** What the round wants from the camera: 1 = a look at her from in front, and how much the ground trembles, 0 to 1. The show uses both up. */
+  glance = 0;
+  shaking = 0;
+  /** Like `glance`, but the round itself leads the camera there and back: 0 = behind her, 1 = in front of her. */
+  turned = 0;
+  /** Room for something large that comes from behind: so much farther back and higher the camera goes in a chase. */
+  behind: { back: number; up: number } | null = null;
+  /** How fast the light changes: more than 1 where she comes through a door or a window. */
+  protected haste = 1;
   /** Trees and other large things, and small plants that are drawn only nearby. */
   protected readonly trees: Scatter;
   protected readonly plants: Scatter;
@@ -124,7 +149,8 @@ export abstract class RoundScenery {
   protected readonly frame = emptyFrame();
   protected readonly v = new THREE.Vector3();
   private readonly day = new DaySky();
-  private readonly weather: Weather[] = [];
+  /** In the order in which the look names them. */
+  protected readonly weather: Weather[] = [];
   private readonly light = new THREE.Vector3();
   private lit = false;
   private built = false;
@@ -138,7 +164,7 @@ export abstract class RoundScenery {
     const { land, assets } = c;
     useClimate({ clear: true, ...look.climate });
     this.random = new Random(`${c.def.id} scenery`);
-    this.trees = new Scatter(assets, 60, FAR, 90);
+    this.trees = new Scatter(assets, 60, FAR, look.detail ?? 90);
     this.plants = new Scatter(assets, 30, 120, 120);
     this.country = new Country(land, { ...FOREST, ...look.country }, look.hills, c.quality.mirror);
     this.pieces = new Pieces(land, look.pieces ?? {}, assets, look.season ?? AUTUMN, c.quality.shadows ? c.shadow : null, this.plants);
@@ -158,7 +184,7 @@ export abstract class RoundScenery {
     this.built = true;
     for (const { look, from, to } of this.decks()) this.deck(look, from, to);
     const shadow = this.c.quality.shadows ? this.c.shadow : undefined;
-    this.trees.build(shadow);
+    this.trees.build(shadow, true, this.look.shadeless);
     this.plants.build(undefined, false);
     const byPlace = new Map<string, Glow[]>();
     for (const glow of this.glows) {
@@ -193,11 +219,12 @@ export abstract class RoundScenery {
     const wood = tone(this.look.season.wood);
     const bark = tone(this.look.season.bark);
     const step = 0.78;
-    for (let start = from; start < to; start += 24) {
+    // A short rest belongs to the piece before it.
+    for (let start = from, end = from; to - start > 2; start = end) {
+      end = to - start < 30 ? to : start + 24;
       const boards: THREE.BufferGeometry[] = [];
       const ropes: THREE.BufferGeometry[] = [];
       const posts: THREE.BufferGeometry[] = [];
-      const end = Math.min(to, start + 24);
       const origin = this.point(start, 0, land.ground(start), new THREE.Vector3());
       const local = (s: number, x: number, y: number): THREE.Vector3 => this.point(s, x, y, new THREE.Vector3()).sub(origin);
       for (let s = start; s < end; s += step) {
@@ -325,7 +352,7 @@ export abstract class RoundScenery {
       const color = kind.colors ? random.pick(kind.colors) : undefined;
       // Deep in the wood only the outline of a tree can be seen.
       const deep = Math.abs(x) > 95;
-      this.put(deep ? kind.far : kind.model, s, x, size, { y: -0.2, far: deep ? (kind.model.startsWith('spruce') ? 'spruce_far' : 'round_far') : kind.far, ...(color ? { color, variant: 'dry' } : kind.tints ? { color: random.pick(kind.tints) } : {}) });
+      this.put(deep ? kind.far : kind.model, s, x, size, { y: -0.2, far: deep ? (kind.model.includes('spruce') ? 'spruce_far' : 'round_far') : kind.far, ...(color ? { color, variant: 'dry' } : kind.tints ? { color: random.pick(kind.tints) } : {}) });
     }
   }
 
@@ -383,7 +410,8 @@ export abstract class RoundScenery {
 
   // --------------------------------------------------------------------------- while it runs
 
-  private moodAt(s: number): RoundMood {
+  /** Light and haze of a place; a round may tell inside from outside within a zone. */
+  protected moodAt(s: number): RoundMood {
     const { land, def } = this.c;
     const zone = def.stretches[land.stretch(clamp(s, 0, land.path.length - 1))]?.zone ?? 'all';
     const mood = this.look.moods[zone] ?? this.look.moods.all;
@@ -396,14 +424,19 @@ export abstract class RoundScenery {
     this.adjust(s, 1);
   }
 
+  /** World height of the mist: it lies on the country, wherever that is. */
+  protected mistLevel(s: number, above: number): number {
+    return above + this.c.land.country(s);
+  }
+
   /** Light, sky and haze move towards those of the place she is at. */
   private adjust(s: number, k: number): void {
     const { path } = this.c.land;
     const mood = this.moodAt(s);
     const { post } = this.c;
     blendMood(mood, k, post);
-    // Mist lies on the country, wherever that is.
-    G.uHaze.value.z += (mood.mistHeight + this.c.land.country(clamp(s, 0, path.length)) - G.uHaze.value.z) * k;
+    // Also when she goes down fast.
+    G.uHaze.value.z += (this.mistLevel(clamp(s, 0, path.length), mood.mistHeight) - G.uHaze.value.z) * (1 - (1 - k) ** 4);
     for (const key of GRADES) if (mood.grade?.[key] !== undefined) post.settings[key] += ((mood.grade[key] as number) - post.settings[key]) * k;
     if (mood.sky) this.day.look(mood.sky, k);
     this.day.mesh.visible = mood.sky !== null;
@@ -423,7 +456,7 @@ export abstract class RoundScenery {
   /** Each picture, before it is drawn. */
   update(dt: number, round: Round, _camera: THREE.PerspectiveCamera): void {
     const { s } = round.body;
-    this.adjust(s, 1 - Math.exp(-dt * 0.9));
+    this.adjust(s, 1 - Math.exp(-dt * 0.9 * this.haste));
     this.country.update(s, FAR);
     this.pieces.update(dt, s, round.clock);
     this.things.update(dt, round);
@@ -438,6 +471,9 @@ export abstract class RoundScenery {
     this.country.before(renderer, scene, camera, this.c.round.body.s);
     this.trees.mirror(false);
   }
+
+  /** Everybody who waits for a letter is there. A round may move them: into a door, onto a balcony, along with something that rolls. */
+  meet(_people: People): void {}
 
   /** Named moments of the script. */
   cue(_name: string, _round: Round): void {}

@@ -97,8 +97,9 @@ export function offset(solid: Solid, now: number, out: Offset = still): Offset {
   }
   if (wheel) {
     const a = (now / wheel.period + (wheel.phase ?? 0)) * TAU;
-    out.s += Math.sin(a) * wheel.radius;
-    out.y += Math.cos(a) * wheel.radius;
+    out.s += (wheel.flat ? Math.cos(a) : Math.sin(a)) * wheel.radius;
+    if (wheel.flat) out.x += Math.sin(a) * wheel.radius * wheel.flat;
+    else out.y += Math.cos(a) * wheel.radius;
   }
   if (call && solid.called >= 0) {
     const k = ease(clamp((now - solid.called) / call.time, 0, 1));
@@ -165,8 +166,13 @@ export class Land {
         this.holes.push({ ...gap, from: from + gap.from, to: from + gap.to, left: gap.left ?? -999, right: gap.right ?? 999, y: gap.y === undefined ? Math.min(this.ground(from + gap.from), this.ground(from + gap.to)) - (gap.look === 'water' ? 1.2 : 14) : edge + gap.y });
       }
     });
-    // Behind the end everything goes on as it was.
-    for (let i = Math.floor(length * FINE); i < this.heights.length; i++) this.heights[i] = this.depths[i] = base;
+    // Behind the end everything goes on as it was, also the country below something built.
+    const last = Math.floor(length * FINE);
+    const under = stretches[stretches.length - 1]?.country ? (this.depths[last - 1] as number) : base;
+    for (let i = last; i < this.heights.length; i++) {
+      this.heights[i] = base;
+      this.depths[i] = under;
+    }
     this.holes.sort((a, b) => a.from - b.from);
     for (const solid of this.solids) this.file(solid);
   }

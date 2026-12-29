@@ -48,7 +48,7 @@ export class Weather {
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4));
     g.setAttribute('aTone', new THREE.InstancedBufferAttribute(tone, 3));
     g.instanceCount = n;
-    this.uniforms = { ...shared(), uSpan: { value: span }, uSize: { value: size }, uFall: { value: fall }, uSway: { value: sway }, uPower: { value: 1 } };
+    this.uniforms = { ...shared(), uSpan: { value: span }, uSize: { value: size }, uFall: { value: fall }, uSway: { value: sway }, uPower: { value: 1 }, uShift: { value: new THREE.Vector3() }, uDrift: { value: new THREE.Vector3() } };
     const define = { leaves: 'LEAVES', snow: 'FLAKES', rain: 'RAIN', pollen: 'MOTES', embers: 'MOTES' }[kind];
     const material = new THREE.ShaderMaterial({
       defines: { [define]: 1 },
@@ -62,12 +62,13 @@ export class Weather {
         ${GLSL_SHARED}
         ${GLSL_HAZE}
         uniform float uSpan, uSize, uFall, uSway;
+        uniform vec3 uShift, uDrift;
         varying vec2 vP; varying vec3 vC; varying float vA; varying float vTurn;
         void main() {
           vP = position.xy;
           float t = uTime + aSeed.w * 60.0;
           vec3 way = vec3(uWind.x, 0.0, uWind.z) * uWind.w * (0.8 + aSeed.y) * uSway;
-          vec3 move = way * uTime + vec3(sin(t * (0.6 + aSeed.x)) * uSway, -uFall * (0.7 + 0.6 * aSeed.w) * uTime, cos(t * (0.5 + aSeed.y)) * uSway);
+          vec3 move = uShift + way * uTime + vec3(sin(t * (0.6 + aSeed.x)) * uSway, -uFall * (0.7 + 0.6 * aSeed.w) * uTime, cos(t * (0.5 + aSeed.y)) * uSway);
           vec3 p = (fract(aSeed.xyz + (move - cameraPosition) / uSpan) - 0.5) * uSpan + cameraPosition;
           float d = distance(p, cameraPosition);
           #ifdef LEAVES
@@ -89,8 +90,9 @@ export class Weather {
             vC = aTone * (uAmbientTop * 0.6 + uMoonColor * 0.25 + 0.05);
             vTurn = 0.0;
             vec4 m = viewMatrix * vec4(p, 1.0);
-            vec3 fallen = (viewMatrix * vec4(normalize(vec3(way.x * 0.1, -1.0, way.z * 0.1)), 0.0)).xyz;
-            m.xyz += fallen * position.y * uSize * (0.6 + aSeed.x);
+            vec3 fast = vec3(way.x * 0.1, -1.0, way.z * 0.1) + uDrift / uFall;
+            vec3 fallen = (viewMatrix * vec4(normalize(fast), 0.0)).xyz;
+            m.xyz += fallen * position.y * uSize * (0.6 + aSeed.x) * min(length(fast), 2.2);
             m.x += position.x * 0.012;
             gl_Position = projectionMatrix * m;
           #else
@@ -132,6 +134,14 @@ export class Weather {
     this.mesh = new THREE.Mesh(g, material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 41;
+  }
+
+  /** Wind of a ride: everything is blown away with this speed, in units per second. */
+  blow(speed: THREE.Vector3, dt: number): void {
+    const { uShift, uDrift, uSpan } = this.uniforms;
+    uDrift.value.copy(speed);
+    uShift.value.addScaledVector(speed, dt);
+    for (const axis of ['x', 'y', 'z'] as const) uShift.value[axis] %= uSpan.value;
   }
 
   /** 0 = nothing falls. */

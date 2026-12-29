@@ -61,6 +61,8 @@ const PLANS: readonly Plan[] = [
   { jump: Infinity, hold: 0, wait: 0.4, far: 1.6 },
   { jump: Infinity, hold: 0, wait: 0.9, far: 2.1 },
 ];
+/** Stays on what carries her: a wheel, a lift, a cabin. */
+const STAY: Plan = { jump: Infinity, hold: 0, wait: 9, far: 1.6 };
 /** Those that keep her where she is. */
 const WAITS = PLANS.filter((plan) => plan.jump === Infinity);
 /** Steps of the round between two decisions. */
@@ -178,7 +180,12 @@ export class Bot {
         route.splice(place, 0, { s, x, y: floor + 0.7, goal: true, what: item });
       }
     }
-    const at = this.next[round.way] as number;
+    let at = this.next[round.way] as number;
+    // Nobody can turn round on a ride: what lies behind is lost.
+    if (round.riding) for (let mark = route[at]; mark && mark.s < round.body.s - NEAR; mark = route[at]) {
+      if (mark.goal && mark.what?.alive !== false) this.skipped.push(mark);
+      at++;
+    }
     const now = reached(route, at, round.body, !this.explore, true);
     this.idle = now > at ? 0 : this.idle + STEP;
     this.next[round.way] = now;
@@ -276,6 +283,16 @@ export class Bot {
     return Math.abs(mark.y - 0.7 - body.y) > 0.6 && Math.abs(mark.s - body.on.s) < body.on.halfS + 1.8 && Math.abs(mark.x - body.on.x) < body.on.halfX + 1.8;
   }
 
+  /** Does the mark lie on the way of what carries her: a wheel, or a cabin that has set off? */
+  private brought(mark: Mark): boolean {
+    const { on, mode, s } = this.round.body;
+    if (mode !== 'ground' || !on) return false;
+    const { wheel, call } = on;
+    if (wheel && !wheel.flat) return Math.abs(Math.hypot(mark.s - on.s, mark.y - 0.7 - on.top) - wheel.radius) < 0.9 && Math.abs(mark.x - on.x) < on.halfX;
+    if (!call?.s || on.called < 0 || this.round.clock > on.called + call.time) return false;
+    return mark.s > s - 1 && mark.s < on.s + call.s + on.halfS && Math.abs(mark.x - on.x - (call.x ?? 0) / 2) < on.halfX + Math.abs(call.x ?? 0) / 2;
+  }
+
   private choose(): void {
     const { round } = this;
     // A jump that has begun is carried through, unless it leads nowhere.
@@ -283,13 +300,21 @@ export class Bot {
     const now = this.rate({ ...this.plan, far: Math.max(1, this.plan.far - this.age) }, this.age);
     if (busy && now > 0 && this.age < this.plan.far) return;
     const mark = this.route[this.next[round.way] as number];
+    // What she stands on brings her there: she only has to stay, unless something comes at her.
+    if (mark && this.idle < STUCK * 3 && this.brought(mark) && this.rate(STAY, 0) > -2.8) {
+      this.plan = STAY;
+      this.age = 0;
+      return;
+    }
     let best = RUN_ON;
     // In front of a trunk running into it is enough.
     let most = mark && round.body.mode === 'ground' && this.idle < STUCK * 2 && this.climbs(round.body, mark) ? 9 : this.rate(RUN_ON, 0);
     // As long as running is enough nothing else is needed, and whoever climbs does not leap off without a reason.
     const climbs = round.body.mode === 'climb';
     if (most < (climbs ? 0.8 : 2.4) || this.idle > 0.5) {
-      for (const plan of this.upwards() ? WAITS : PLANS) {
+      const { on } = round.body;
+      const carried = round.body.mode === 'ground' && on && (on.wheel || on.move || on.call);
+      for (const plan of this.upwards() ? WAITS : carried ? [...PLANS, STAY] : PLANS) {
         const value = this.rate(plan, 0) - (climbs ? 1.5 : 0);
         if (value > most + 0.4) {
           most = value;

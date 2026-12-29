@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -65,6 +66,8 @@ class Speech:
     """One Azure AI Services / Speech resource."""
 
     def __init__(self, region: str = "swedencentral"):
+        # When the service has had enough, everybody waits a little between two questions, and less and less when it is well again.
+        self._rest, self._next, self._gate = 0.0, 0.0, threading.Lock()
         key, env_region = os.environ.get("AZURE_SPEECH_KEY"), os.environ.get("AZURE_SPEECH_REGION")
         if key and env_region:
             self.region, self._key = env_region, key
@@ -73,19 +76,29 @@ class Speech:
 
     def _post(self, url: str, data: bytes, headers: dict[str, str], timeout: int = 120) -> bytes:
         headers = {"Ocp-Apim-Subscription-Key": self._key, "User-Agent": "divoka-hlidka", **headers}
-        for attempt in range(6):
+        last = 9
+        for attempt in range(last + 1):
+            with self._gate:
+                wait = self._next - time.monotonic()
+                self._next = max(self._next, time.monotonic()) + self._rest
+            time.sleep(max(wait, 0))
             request = urllib.request.Request(url, data=data, headers=headers, method="POST")
             try:
                 with urllib.request.urlopen(request, timeout=timeout) as response:
-                    return response.read()
+                    answer = response.read()
+                self._rest = 0.96 * self._rest if self._rest > 0.05 else 0.0
+                return answer
             except urllib.error.HTTPError as error:
-                if error.code in RETRY and attempt < 5:
-                    time.sleep(2 * (attempt + 1))
+                if error.code in RETRY and attempt < last:
+                    if error.code == 429:
+                        self._rest = min(max(2 * self._rest, 0.3), 6.0)
+                    asked = error.headers.get("Retry-After", "")
+                    time.sleep(min(max(float(asked) if asked.isdigit() else 0, 2 * (attempt + 1)), 60))
                     continue
                 body = error.read().decode("utf-8", errors="replace")
                 raise RuntimeError(f"HTTP {error.code}: {body[:300]}") from error
             except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError):
-                if attempt == 5:
+                if attempt == last:
                     raise
                 time.sleep(2 * (attempt + 1))
         raise RuntimeError("unreachable")
@@ -134,19 +147,25 @@ class Speech:
         return str(result.get("DisplayText", ""))
 
     def assess(self, wav16k: bytes, reference: str) -> dict:
-        """Pronunciation scores against the text: accuracy, fluency, completeness, words."""
+        """Pronunciation scores against the text: accuracy, fluency, completeness, words, and when every letter
+        of a word was heard: (start in seconds, length in seconds, score)."""
         result = self.recognize(wav16k, reference)
         best = (result.get("NBest") or [{}])[0]
         scores = best.get("PronunciationAssessment") or best
-        words = []
+        words, sounds = [], []
         for word in best.get("Words", []):
             detail = word.get("PronunciationAssessment") or word
             words.append((word.get("Word"), detail.get("AccuracyScore"), detail.get("ErrorType")))
+            sounds.append([
+                (p.get("Offset", 0) / 1e7, p.get("Duration", 0) / 1e7, (p.get("PronunciationAssessment") or p).get("AccuracyScore"))
+                for p in word.get("Phonemes", [])
+            ])
         return {
             "accuracy": scores.get("AccuracyScore"),
             "fluency": scores.get("FluencyScore"),
             "completeness": scores.get("CompletenessScore"),
             "words": words,
+            "sounds": sounds,
         }
 
 

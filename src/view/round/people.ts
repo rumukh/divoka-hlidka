@@ -207,6 +207,8 @@ export class People {
   /** The last one that was after her, and for how long it has given up. */
   private chaser: { body: ChaserBody; gone: number } | null = null;
   private readonly rival: Squirrel | null = null;
+  /** So far the rival keeps to the side of her own way. */
+  private dodge = 0;
   private readonly pose: SquirrelPose = { ...STANDING };
   private turn = 0;
   private readonly ahead = new THREE.Vector3();
@@ -414,7 +416,10 @@ export class People {
     const { root } = this.rival;
     root.visible = round.way === 0;
     v.copy(root.position);
-    round.path.point(rival.s, rival.x, rival.y, root.position);
+    // Side by side they do not run through each other, and nobody stands between her and the camera.
+    const [ahead, aside] = [rival.s - round.body.s, rival.x - round.body.x];
+    this.dodge = damp(this.dodge, ahead > -10 && ahead < 3.5 && Math.abs(aside) < 2.4 ? 2.1 * (aside < -0.3 ? -1 : 1) : 0, 5, dt);
+    round.path.point(rival.s, rival.x + this.dodge, rival.y, root.position);
     const up = root.position.y - v.y;
     v.subVectors(root.position, v).setY(0);
     const pace = v.length() / Math.max(dt, 1e-3) / 11.5;

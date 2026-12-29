@@ -13,7 +13,7 @@ import { Scatter, transform } from '../scatter';
 import { blendMood, type Mood } from '../scenery';
 import type { Lamps } from '../surface';
 import { brackets, lantern, roundWindow } from './houses';
-import { AUTUMN, Pieces, type Season } from './pieces';
+import { AUTUMN, type PieceMaker, Pieces, type Season } from './pieces';
 import { board, bough, clamp, cushion, ease, join, lerp, mottled, part, skin, tone, turned, type Vec } from './shapes';
 import { Things } from './things';
 
@@ -64,7 +64,7 @@ const gable = (low: number) => (t: number, half: number, high: number): readonly
 };
 
 /** The corners along the walls of a room, to be filled with things. */
-interface Room {
+export interface Room {
   random: Random;
   /** Length of the way. */
   long: number;
@@ -405,6 +405,10 @@ export interface InsideContext {
   lamps: Lamps;
   post: Post;
   seed: string;
+  /** Looks of what she stands on that only this round has. */
+  pieces?: Readonly<Record<string, PieceMaker>>;
+  /** What only this round puts into its hollow. */
+  furnish?: (room: Room) => void;
 }
 
 export class Inside {
@@ -430,11 +434,13 @@ export class Inside {
     const highest = land.solids.reduce((most, solid) => Math.max(most, solid.top - land.ground(solid.s)), 0);
     const high = clamp(highest + 6.5, 10, 24);
     this.roof = high - 2.4;
-    this.pieces = new Pieces(land, {}, assets, style.season, null, this.plants);
+    this.pieces = new Pieces(land, c.pieces ?? {}, assets, style.season, null, this.plants);
     this.things = new Things(way, assets, style.season, {}, null);
     this.group.add(this.pieces.group, this.things.group, this.plants.group);
     this.shell(style, high, random);
-    style.furnish(this.room(style, high, random));
+    const room = this.room(style, high, random);
+    style.furnish(room);
+    c.furnish?.(room);
     for (let s = 6; s < land.path.length; s += 13) {
       const light = lantern({ size: 1.5, light: style.lamp });
       const y = high - 2.6;

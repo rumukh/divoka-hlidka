@@ -13,6 +13,42 @@ const MAKERS: Partial<Record<RoundId, () => Promise<RoundSceneryMaker>>> = {
     const { OakScenery } = await import('./oak');
     return (c) => new OakScenery(c);
   },
+  square: async () => {
+    const { SquareScenery } = await import('./square');
+    return (c) => new SquareScenery(c);
+  },
+  roofs: async () => {
+    const { RoofScenery } = await import('./roofs');
+    return (c) => new RoofScenery(c);
+  },
+  brook: async () => {
+    const { BrookScenery } = await import('./brook');
+    return (c) => new BrookScenery(c);
+  },
+  snow: async () => {
+    const { SnowScenery } = await import('./snow');
+    return (c) => new SnowScenery(c);
+  },
+  cable: async () => {
+    const { CableScenery } = await import('./cable');
+    return (c) => new CableScenery(c);
+  },
+  station: async () => {
+    const { StationScenery } = await import('./station');
+    return (c) => new StationScenery(c);
+  },
+  aurora: async () => {
+    const { AuroraScenery } = await import('./aurora');
+    return (c) => new AuroraScenery(c);
+  },
+  camp: async () => {
+    const { CampScenery } = await import('./camp');
+    return (c) => new CampScenery(c);
+  },
+  lodge: async () => {
+    const { LodgeScenery } = await import('./lodge');
+    return (c) => new LodgeScenery(c);
+  },
 };
 
 export interface Needs {
@@ -24,6 +60,15 @@ export interface Needs {
 /** What a scenery needs besides the plants and those who appear in the script. */
 const NEEDS: Partial<Record<RoundId, Needs>> = {
   oak: { models: ['pond', 'town', 'cave'], tiles: ['litter'] },
+  square: { models: ['town', 'isles'], tiles: ['paving'] },
+  roofs: { models: ['town', 'isles'], tiles: ['paving'] },
+  brook: { models: ['pond'], tiles: ['litter'] },
+  snow: { models: ['pond', 'town', 'cave'], tiles: ['snow', 'litter'] },
+  cable: { models: ['pond', 'town', 'cave', 'hunters'], tiles: ['snow', 'litter'] },
+  station: { models: ['town', 'hazards'], tiles: ['gravel', 'paving', 'brick', 'litter'] },
+  aurora: { models: ['pond', 'town', 'cave'], tiles: ['snow', 'litter'] },
+  camp: { models: ['pond', 'town', 'cave', 'hunters'], tiles: ['snow', 'litter'] },
+  lodge: { models: ['town', 'hunters'], tiles: ['parquet', 'paving', 'snow', 'litter'] },
 };
 
 const sceneOf = (def: RoundDef): RoundId => def.scenery ?? (def.id as RoundId);

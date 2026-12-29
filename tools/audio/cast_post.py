@@ -115,7 +115,7 @@ TIMBRE = {
 
 def mice(x: np.ndarray, line: dict) -> np.ndarray:
     """A school class of three. One of them always laughs."""
-    x = chorus(x, ((1.0, 1.0, 0.0, 1.0), (1.1, 1.13, 0.035, 0.5), (0.93, 0.89, 0.062, 0.55)))
+    x = chorus(x, ((1.0, 1.0, 0.0, 1.0), (1.08, 1.12, 0.03, 0.22), (0.94, 0.9, 0.05, 0.24)))
     rng = rng_for(line["id"])
     giggle = high(laugh(rng, 560, 1.7), 500)
     loud = np.sqrt((x**2).mean())

@@ -62,6 +62,22 @@ export function bouncer(at: number, x: number, top: number, high: number, look: 
   return [block(at, x, top, size, size, look, { bounce: Math.sqrt(72 * high), tall: Math.max(0.6, Math.min(top + 0.4, 2)) }), trail([at, x, top + 0.4], [at + 0.8, x, top + high * 0.75])];
 }
 
+/**
+ * Nuts along the arc on which something throws her `high` up: from its upper side `from` to the landing `to`, which is not one of them. Too far
+ * for a runner is a mistake in the script.
+ */
+export function toss(from: Spot, to: Spot, high: number): Thing {
+  const up = Math.sqrt(high / 18);
+  const time = up + Math.sqrt(Math.max(0, from[2] + high - to[2]) / 27);
+  const far = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  if (from[2] + high < to[2] + 0.4 || far > 11.8 * time) throw new Error(`Toss from ${from.join('|')} to ${to.join('|')}: ${far.toFixed(1)} units in ${time.toFixed(2)} s`);
+  const n = Math.max(4, Math.round(time / 0.2));
+  return trail(...times(n, (i): Spot => {
+    const t = (time * i) / n;
+    return [from[0] + ((to[0] - from[0]) * i) / n, from[1] + ((to[1] - from[1]) * i) / n, from[2] + (t < up ? Math.sqrt(72 * high) * t - 18 * t * t : high - 27 * (t - up) ** 2)];
+  }));
+}
+
 /** Stepping stones across a gap: places with a top. Nuts lie on each of them, and in an arc over what is between. */
 export function stones(places: readonly Spot[], size: number, look: string, more: Partial<BlockSpec> = {}): Thing[] {
   return [...places.map(([at, x, y]) => block(at, x, y, size, size, look, { tall: 3, ...more })), trail(...arcs(places))];

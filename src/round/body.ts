@@ -115,7 +115,10 @@ export function move(b: Body, input: WalkInput, w: Around, now: number, then: nu
   }
   if (b.mode === 'ground' && b.on) carry(b, b.on, now, then, dt);
   steer(b, ix, iy, w, dt);
-  if (b.early > 0 && (b.mode === 'ground' || b.coyote > 0)) jump(b, w, tell);
+  if (b.early > 0 && (b.mode === 'ground' || b.coyote > 0)) {
+    if (b.mode === 'ground' && b.on?.call) keepSpeed(b, b.on, now, then, dt);
+    jump(b, w, tell);
+  }
   if (b.mode !== 'ground') fly(b, input.hold, w, now, dt, tell);
   shift(b, ix, iy, w, now, dt, tell);
   // She may have found something to climb.
@@ -129,6 +132,14 @@ function carry(b: Body, on: Solid, now: number, then: number, dt: number): void 
   b.s += o.s - before.s + (on.belt?.s ?? 0) * dt;
   b.x += o.x - before.x + (on.belt?.x ?? 0) * dt;
   b.y += o.y - before.y;
+}
+
+/** Whoever jumps on something that drives away goes on with its speed. */
+function keepSpeed(b: Body, on: Solid, now: number, then: number, dt: number): void {
+  offset(on, now, o);
+  offset(on, then, before);
+  b.vs += (o.s - before.s) / dt;
+  b.vx += (o.x - before.x) / dt;
 }
 
 function steer(b: Body, ix: number, iy: number, w: Around, dt: number): void {
@@ -213,7 +224,7 @@ function shift(b: Body, ix: number, iy: number, w: Around, now: number, dt: numb
   let x = b.x + (b.vx + w.wind.x * push) * dt;
   // A bank that is too steep, or the edge of a gap from below.
   const bank = land.hole(s, x) ? -Infinity : land.ground(s);
-  if (bank - b.y > STEP_UP) {
+  if (bank - b.y > step) {
     if (b.mode !== 'ground' && bank - b.y < REACH) hop(b, bank);
     s = b.s;
     if (!land.hole(s, x) && land.ground(s) - b.y > STEP_UP) x = b.x;

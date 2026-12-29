@@ -254,6 +254,8 @@ export class Cast {
     private readonly sparks: Sparks,
     shells: number,
     shadow: MoonShadow | null,
+    /** What they wear in this round. */
+    wear?: (who: FoeKind, root: THREE.Object3D) => void,
   ) {
     this.owlShade.visible = false;
     this.group.add(this.hold.mesh, this.owlShade);
@@ -261,6 +263,7 @@ export class Cast {
     for (const { foes } of round.ways) {
       for (const foe of foes) {
         const body = BODIES[foe.who](assets, shells, foe.id);
+        wear?.(foe.who, body.root);
         const actor: Actor = { foe, body, gaze: foe.who === 'cat' ? null : new Gaze(), mark: new Mark(), net: new NetShape(), pose: { mode: 'look', t: 0, speed: 0, look: 0 } };
         body.root.visible = false;
         shadow?.add(body.root);

@@ -492,6 +492,14 @@ export const shelf: PieceMaker = (solid, k) => {
   return group(part(join(pieces), 'wood'));
 };
 
+/** A fat round pillow. */
+export const pillow: PieceMaker = (solid, k) => {
+  const r = Math.min(solid.halfX, solid.halfS);
+  const tall = solid.top - solid.bottom;
+  const g = turned([0, -tall * 0.5, 0], [[-tall * 0.5, r * 0.5], [-tall * 0.34, r * 0.94], [0, r * 1.06], [tall * 0.3, r * 0.96], [tall * 0.47, r * 0.6], [tall * 0.5, 0.02]], (_i, a, p, out) => mottled(out, tone(Math.sin(a * 6) > 0 ? '#c8443a' : '#f0dcb4'), p, 0.06, 2), { sides: 28, wobble: 0.05, seed: k.random.range(0, 9) });
+  return group(part(g, 'cloth'), part(disc([0, 0.01, 0], [0, 1, 0], 0.16, tone('#ffc21a'), tone('#c98a1a'), 10), 'cloth'));
+};
+
 /** All looks that more than one round uses. */
 export const PIECES: Readonly<Record<string, PieceMaker>> = {
   log,
@@ -506,6 +514,7 @@ export const PIECES: Readonly<Record<string, PieceMaker>> = {
   root,
   ivyrock,
   shelf,
+  pillow,
   birch: tree('birch'),
   beech: tree('beech'),
   pine: tree('pine'),

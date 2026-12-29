@@ -16,7 +16,7 @@ from sfx_post_folk import feathers, tweet
 from sfx_post_places import church, singing_ice, snap
 from synth import (
     CRYSTAL, METAL, STONE, TAU, WOOD, band, boom, bubble, celesta, choir, count, curve, decay, drive, echoes, fit, high, low, mix,
-    modal, noise, note, pulse, reverb, rng_for, sine, tick, ticks, timpani, unit, whoosh,
+    modal, noise, note, pulse, reverb, rng_for, sine, spring, tick, ticks, timpani, unit, whoosh,
 )
 
 # --- ice and snow ------------------------------------------------------------------------------
@@ -322,6 +322,67 @@ def board_crack(rng):
     layers = [(0, groan, 0.45), (0.15, snap(rng, 430, 0.022), 1.0), (0.18, snap(rng, 610, 0.014), 0.55), (0.15, boom(190, 96, 0.16, 0.035), 0.4), (0.17, crumbs(rng, 24, 0.09, 0.4, WOOD[:4], (800, 3000), (0.003, 0.01)), 0.34)]
     layers += [(0.42, unit(modal(350, WOOD, 0.02, 0.2, rng, attack=0.0016)), 0.2), (0.55, unit(modal(385, WOOD, 0.016, 0.2, rng, attack=0.0016)), 0.1)]
     return fit(reverb(drive(mix(*layers), 0.08), 0.7, 0.14, damping=0.6, seed=350), 0.95)
+
+
+# --- what throws her up, gives way or comes down, by its look -----------------------------------
+
+
+@post(-19, vary=0.02)
+def bough_boing(rng):
+    """A bough has got rid of its load and shoots up: a ruler on the edge of a table, only as thick as an arm."""
+    twang = spring(172, 0.5, 0.11, 13, 0.3)
+    layers = [(0, boing(0.55, (note("E3"), note("B3")), 0.13, (11.0, 7.5), 2.6), 0.62), (0, unit(low(twang, 2600)), 0.42), (0, boom(150, 84, 0.22, 0.04, 0.02), 0.7), (0, unit(low(creak(rng, 0.16, 70, 160, 0.8), 2400)), 0.34)]
+    layers += [(0.0, unit(modal(232, WOOD, 0.024, 0.2, rng, attack=0.002)), 0.4), (0.02, leaves(rng, 0.4, 60, (1.2, 2.2)), 0.3), (0.06, whoosh(rng, 0.3, 0.09, (520, 2000, 1100), q=0.8), 0.2)]
+    return fit(reverb(mix(*layers), 0.3, 0.09, damping=0.65, seed=351), 0.75)
+
+
+@post(-20, vary=0.02)
+def bed_boing(rng):
+    """Feather beds, pillows, a basket full of laundry: first the feathers, then the springs below them."""
+    seconds = 0.4
+    down = unit(low(noise(rng, seconds, -3), 760) * curve(seconds, (0, 0), (0.03, 1), (0.16, 0.35), (seconds, 0)))
+    coils = mix(*[(0.012 * k, unit(low(spring(f, 0.42, 0.09, 11 + k, 0.24), 3200)), 0.5) for k, f in enumerate((262, 330, 393))])
+    layers = [(0, down, 0.9), (0, boom(124, 74, 0.26, 0.05, 0.04), 0.6), (0.03, boing(0.55, (note("F3") * 1.12, note("D4")), 0.13, (8.5, 6.0), 2.8), 0.62), (0.03, unit(coils), 0.2), (0.02, flap(rng, 2.4), 0.36), (0.12, flap(rng, 1.8), 0.16)]
+    return fit(reverb(mix(*layers), 0.25, 0.07, damping=0.75, seed=352), 0.7)
+
+
+@post(-20, vary=0.04)
+def peck(rng):
+    """The beak of a woodpecker comes out of its hole. Tok-tok-tok, and it is gone again."""
+    trunk = rng.uniform(500, 560)
+    layers = [(at, mix((0, unit(modal(trunk * bend, WOOD[:4], 0.016, 0.14, rng, attack=0.001)), 1.0), (0, boom(210, 130, 0.09, 0.02), 0.4), (0, tick(rng, 0.003, 2600), 0.2)), gain) for at, bend, gain in ((0, 1.0, 1.0), (0.075, 1.02, 0.85), (0.15, 0.985, 0.7))]
+    return fit(reverb(mix(*layers), 0.5, 0.14, damping=0.6, seed=353), 0.5)
+
+
+@post(-20)
+def pot_drop(rng):
+    """A flower pot lets go of its window sill, and lands after two thirds of a second. The geranium is all right."""
+    seconds = 0.68
+    t = ticks(seconds)
+    fall = sine(curve(seconds, (0, note("G5")), (seconds, note("G4")), shape="exp") * (1 + 0.006 * np.sin(TAU * 9 * t)), seconds) * curve(seconds, (0, 0), (0.12, 0.6), (0.5, 1), (seconds, 0))
+    land = 0.667
+    pot = [(land + 0.004 * k, unit(modal(f, STONE, 0.02, 0.2, rng, attack=0.0008)), 0.7 - 0.12 * k) for k, f in enumerate((640, 905, 1270))]
+    layers = [(0, unit(modal(520, STONE[:4], 0.012, 0.1, rng)), 0.3), (0.02, unit(fall), 0.2), (land, boom(150, 72, 0.24, 0.05, 0.025), 0.8), *pot, (land, unit(low(noise(rng, 0.16, -2), 1300) * decay(0.16, 0.028, 0.002)), 0.6)]
+    layers += [(land + 0.01, crumbs(rng, 34, 0.1, 0.5, STONE[:4], (700, 2600), (0.004, 0.014)), 0.5), (land + 0.03, leaves(rng, 0.25, 30, (1.2, 2.4)), 0.24), (land + 0.33, unit(modal(720, STONE[:4], 0.012, 0.1, rng)), 0.2), (land + 0.45, unit(modal(760, STONE[:4], 0.01, 0.1, rng)), 0.1)]
+    return fit(reverb(mix(*layers), 0.5, 0.12, damping=0.6, seed=354), 1.45)
+
+
+@post(-21, vary=0.04)
+def flap_clack(rng):
+    """A flap in the floor opens below her: klack, and down it goes."""
+    plate = unit(low(modal(330, METAL[:6], 0.035, 0.26, rng, attack=0.0014, detune=0.002), 3000))
+    layers = [(0, plate, 0.6), (0, unit(modal(410, WOOD, 0.016, 0.14, rng)), 0.8), (0, boom(190, 92, 0.16, 0.036), 0.6), (0, tick(rng, 0.004, 2600), 0.24), (0.03, unit(low(creak(rng, 0.2, 60, 140, 1.4), 3000)), 0.24), (0.19, unit(modal(300, WOOD, 0.02, 0.16, rng, attack=0.0016)), 0.42), (0.2, plate, 0.2)]
+    return fit(reverb(mix(*layers), 0.4, 0.12, damping=0.6, seed=355), 0.55)
+
+
+@post(-21, vary=0.05)
+def tile_crack(rng):
+    """A tile of the roof is loose. It slides, knocks at its neighbours, and stays there."""
+    seconds = 0.32
+    grit = band(noise(rng, seconds, -1), curve(seconds, (0, 1300), (seconds, 2300), shape="exp"), 0.9) * torn(rng, seconds, 60, 1.6) * curve(seconds, (0, 0), (0.05, 1), (seconds, 0.1))
+    layers = [(0, unit(modal(870, STONE, 0.012, 0.1, rng, attack=0.001)), 0.8), (0, boom(200, 120, 0.1, 0.022), 0.4), (0.03, unit(grit), 0.4)]
+    layers += [(at, unit(modal(f, STONE, 0.011, 0.1, rng, attack=0.001)), gain) for at, f, gain in ((0.14, 960, 0.5), (0.25, 790, 0.6), (0.33, 1040, 0.34), (0.44, 910, 0.18))]
+    return fit(reverb(mix(*layers), 0.45, 0.12, damping=0.55, seed=356), 0.75)
 
 
 # --- on the market -----------------------------------------------------------------------------

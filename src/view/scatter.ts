@@ -131,7 +131,8 @@ export class Scatter {
     entry.items.push({ stretch, matrix: matrix.clone(), color: options.color ?? null });
   }
 
-  build(shadow?: MoonShadow, mirrored = true): void {
+  /** `shadeless`: surfaces that throw no shadow, because their parts are small. */
+  build(shadow?: MoonShadow, mirrored = true, shadeless: readonly string[] = []): void {
     if (this.built) return;
     this.built = true;
     const { assets, size, stretches } = this;
@@ -163,7 +164,7 @@ export class Scatter {
           const { mesh } = strip;
           mesh.name = near;
           if (!mirrored) mesh.layers.set(NO_MIRROR);
-          if (cast && shadow && !['window', 'glow'].includes(materialName(source.part.material))) shadow.casters.add(mesh);
+          if (cast && shadow && !['window', 'glow', 'snowcap', ...shadeless].includes(materialName(source.part.material))) shadow.casters.add(mesh);
           this.group.add(mesh);
           return strip;
         });

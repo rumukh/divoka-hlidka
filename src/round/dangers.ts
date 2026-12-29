@@ -51,9 +51,11 @@ export interface Instance {
   turn: number;
   /** 0 = harmless, up to 1 = about to burst out, 2 = hurts. */
   power: number;
+  /** Share of its size, for things that grow. */
+  scale: number;
 }
 
-export const newInstance = (): Instance => ({ s: 0, x: 0, y: 0, turn: 0, power: 0 });
+export const newInstance = (): Instance => ({ s: 0, x: 0, y: 0, turn: 0, power: 0, scale: 1 });
 
 export function dangerOf(spec: DangerSpec, from: number, base: number, zone: string, id: number): Danger {
   const size = typeof spec.size === 'number' ? ([spec.size, spec.size, spec.size] as const) : spec.size;
@@ -98,6 +100,7 @@ export function placeDanger(d: Danger, i: number, now: number, land: Land, out: 
   out.x = d.x;
   out.turn = d.turn * now * TAU;
   out.power = d.cycle ? powerAt(d.cycle, now) : 2;
+  out.scale = 1;
   const { move, run } = d;
   if (move) {
     const k = Math.sin((now / move.period + (move.phase ?? 0)) * TAU);
@@ -113,9 +116,11 @@ export function placeDanger(d: Danger, i: number, now: number, land: Land, out: 
     out.s += (run.s ?? 0) * far;
     out.x += (run.x ?? 0) * far;
     out.turn = t * run.speed;
+    if (run.grow !== undefined) out.scale = run.grow + (1 - run.grow) * far;
     if (run.hop) up = Math.abs(Math.sin((t * run.speed) / 4)) * run.hop;
+    if (run.y) up += run.y * far;
   }
-  out.y = (d.low ? (land.hole(out.s, out.x)?.y ?? land.ground(out.s)) + d.size[2] : d.y) + up;
+  out.y = (d.low ? (land.hole(out.s, out.x)?.y ?? land.ground(out.s)) + d.size[2] * out.scale : d.y) + up;
   if (move) out.y += (move.y ?? 0) * Math.sin((now / move.period + (move.phase ?? 0)) * TAU);
   if (d.drop > 0) {
     const fallen = d.began < 0 ? 0 : 0.5 * G * (now - d.began) ** 2;
@@ -135,7 +140,7 @@ export function gapTo(d: Danger, now: number, land: Land, s: number, x: number, 
     const ds = s - at.s;
     const dx = x - at.x;
     const dy = y + BELLY - at.y;
-    const [a, b, c] = d.size;
+    const [a, b, c] = [d.size[0] * at.scale, d.size[1] * at.scale, d.size[2] * at.scale];
     let gap: number;
     if (d.shape === 'ball') gap = Math.hypot(ds, dx, dy) - a;
     else if (d.shape === 'box') {
