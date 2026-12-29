@@ -69,6 +69,30 @@ describe('running and jumping', () => {
     expect(late.body.s).toBeGreaterThan(26);
   });
 
+  it('counts a glide once, also when the button is let go and pressed again on the way', () => {
+    const fly = (button: (t: number) => boolean): Round => {
+      const round = make(place([part('valley', 260, { width: 12, land: [[4, 0], [8, -40], [260, -40]] })]));
+      Object.assign(round.body, { s: 9, y: 0, vs: 10, mode: 'air', on: null });
+      act(round, 12, (t) => ({ y: 1, hold: button(t) }));
+      return round;
+    };
+    const calm = fly(() => true);
+    const nervous = fly((t) => t % 0.5 > 0.08);
+    expect(calm.glided).toBeGreaterThan(60);
+    expect(nervous.glided).toBeLessThan(calm.glided * 1.05);
+    expect(nervous.points).toBeLessThan(calm.points * 1.6);
+  });
+
+  it('pays for the first jumps on a mushroom, not for ever', () => {
+    const round = make(meadow(60, bouncer(10, 0, 1, 3, 'mushroom')));
+    Object.assign(round.body, { s: 11.5, y: 4, mode: 'air', on: null });
+    act(round, 8, {});
+    const { points } = round;
+    const events = act(round, 12, {});
+    expect(events.filter((event) => event.type === 'jump' && event.bounce).length).toBeGreaterThan(5);
+    expect(round.points).toBe(points);
+  });
+
   describe('kind hands', () => {
     // A stone in the middle of a deep gap, 4 units long and 4 wide.
     const gap = place([part('gap', 90, { width: 12, gaps: [{ from: 20, to: 60, look: 'deep' }] }, block(40, 0, 0, 4, 4, 'rock'))]);

@@ -37,8 +37,8 @@ export const CAMP: RoundDef = {
   motto: { cs: 'Tiše jako sníh. A pak úplně naopak.', en: 'As quiet as snow. And then quite the opposite.' },
   music: 'camp',
   ambience: 'amb_camp',
-  par: 17550,
-  swift: 226,
+  par: 15700,
+  swift: 227,
   skills: ['compare.which', 'compare.times', 'written.divide', 'number.place', 'calc.muldiv', 'grammar.kinds', 'words.family', 'data.chart', 'units.mass', 'units.plan', 'story.steps', 'grammar.verb', 'read.facts'],
   stretches: [
     // The tracks lead to the camp. Nimrod walks up and down; one can keep behind him, or go by above his head.

@@ -76,7 +76,7 @@ export const STATION: RoundDef = {
   motto: { cs: 'Prší, kufry jezdí samy a poštovní vlak nečeká.', en: 'It rains, the suitcases travel by themselves, and the mail train does not wait.' },
   music: 'station',
   ambience: 'amb_station',
-  par: 10250,
+  par: 10050,
   swift: 223,
   skills: ['units.plan', 'units.time', 'calc.addsub', 'number.place', 'geometry.shapes', 'written.divide', 'number.compare', 'grammar.sentence', 'read.whole', 'spell.capitals'],
   stretches: [

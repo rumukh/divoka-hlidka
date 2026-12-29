@@ -12,7 +12,7 @@ export const OAK: RoundDef = {
   motto: { cs: 'Vítr odnesl všechny dopisy. Běž je najít!', en: 'The wind has taken all the letters. Go and find them!' },
   music: 'oak',
   ambience: 'amb_woods',
-  par: 19000,
+  par: 13300,
   swift: 216,
   skills: ['number.place', 'number.compare', 'written.add', 'geometry.lines', 'story.price', 'spell.capitals', 'read.facts', 'read.whole'],
   stretches: [

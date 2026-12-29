@@ -58,7 +58,7 @@ export const CROWNS: RoundDef = {
   motto: { cs: 'Dolů se nekoukej. Nebo jo, je to krása!', en: 'Do not look down. Or do, it is beautiful!' },
   music: 'crowns',
   ambience: 'amb_crowns',
-  par: 13800,
+  par: 12150,
   swift: 214,
   skills: ['number.round', 'written.times', 'grammar.verb', 'read.whole', 'units.time', 'calc.muldiv', 'spell.second', 'parts.of'],
   stretches: [

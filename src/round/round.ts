@@ -28,6 +28,9 @@ const REST = 0.4;
 /** Seconds of trying without getting anywhere until the jay shows the way, and until she carries her on. */
 const LOST = 14;
 const CARRY = 45;
+/** A glide of so many units is worth points, and each thing that throws her up is so many times. */
+const PROUD = 24;
+const BOUNCES = 3;
 /** So many falls at one place, and the jay carries her over. */
 const SLIPS = 3;
 /** What it costs. */
@@ -296,6 +299,9 @@ export class Round {
   private rest = 0;
   /** Seconds since she has got anywhere, and how often she has fallen at the same place. */
   private lost = 0;
+  /** Units of the present glide that have been counted, and how often she has jumped on what. */
+  private told = 0;
+  private readonly bounced = new Map<number, number>();
   private readonly slips = { s: 0, count: 0 };
   private back = { s: 0, x: 0, y: 0 };
   private fellInto = '';
@@ -591,30 +597,41 @@ export class Round {
   private readonly felt = (what: Moment, value: number, solid: Solid | null): void => {
     switch (what) {
       case 'jump':
+        this.told = 0;
         this.events.push({ type: 'jump', bounce: false });
         break;
       case 'bounce':
         this.events.push({ type: 'jump', bounce: true, ...(solid ? { look: solid.look } : {}) });
-        this.reward(5, 0.01);
+        this.told = 0;
+        // Fun for ever, but nobody gets rich on one mushroom.
+        if (solid) {
+          const times = (this.bounced.get(solid.id) ?? 0) + 1;
+          this.bounced.set(solid.id, times);
+          if (times <= BOUNCES) this.reward(5, 0.01);
+        }
         break;
       case 'land':
         if (value > 6) this.thud = clamp(value / 22, 0.25, 1);
         if (value > 3) this.events.push({ type: 'land', speed: value, far: this.body.far });
+        this.told = 0;
         break;
       case 'open':
         this.events.push({ type: 'glide', on: true });
         break;
       case 'fold':
-        this.glided += value;
+        this.glided += value - this.told;
         this.farthest = Math.max(this.farthest, value);
         this.events.push({ type: 'glide', on: false });
-        // A long glide is something to be proud of.
-        if (value > 24) this.reward(Math.round(value / 2) * 2, 0.04);
+        // A long glide is something to be proud of. Whoever folds and opens again in the air is not paid twice for the same way.
+        if (value > PROUD && value - this.told > PROUD / 3) this.reward(Math.round((value - (this.told > PROUD ? this.told : 0)) / 2) * 2, 0.04);
+        this.told = value;
         break;
       case 'grab':
+        this.told = 0;
         this.events.push({ type: 'climb', on: true });
         break;
       case 'leave':
+        this.told = 0;
         this.events.push({ type: 'climb', on: false });
         break;
     }

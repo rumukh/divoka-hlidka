@@ -90,8 +90,8 @@ export const ROOFS: RoundDef = {
   motto: { cs: 'Kouř je výtah, prádelní šňůra je silnice.', en: 'Smoke is a lift, and a washing line is a road.' },
   music: 'roofs',
   ambience: 'amb_roofs',
-  par: 12800,
-  swift: 221,
+  par: 10500,
+  swift: 224,
   skills: ['geometry.symmetry', 'geometry.perimeter', 'pattern.sequence', 'number.round', 'written.divide', 'units.time', 'words.family', 'grammar.kinds', 'grammar.sentence'],
   stretches: [
     // Out of the skylight of the branch office, and over the first ridges.

@@ -28,7 +28,7 @@ export const SNOW: RoundDef = {
   motto: { cs: 'Klouže to, studí to a je to nádhera!', en: 'It is slippery, it is cold, and it is wonderful!' },
   music: 'snow',
   ambience: 'amb_snow',
-  par: 11450,
+  par: 11200,
   swift: 244,
   skills: ['written.times', 'calc.muldiv', 'spell.second', 'units.length', 'number.round', 'grammar.noun', 'unknown.think', 'geometry.symmetry', 'read.facts'],
   stretches: [

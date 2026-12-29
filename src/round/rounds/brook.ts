@@ -56,7 +56,7 @@ export const BROOK: RoundDef = {
   motto: { cs: 'Všechno tu teče. Hlavně nezmokni!', en: 'Everything flows here. Just do not get wet!' },
   music: 'brook',
   ambience: 'amb_brook',
-  par: 12200,
+  par: 11300,
   swift: 230,
   skills: ['written.add', 'written.times', 'geometry.lines', 'geometry.perimeter', 'grammar.noun', 'units.mass', 'spell.capitals', 'story.price'],
   stretches: [

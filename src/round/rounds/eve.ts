@@ -101,8 +101,8 @@ export const EVE: RoundDef = {
   motto: { cs: 'Tři zvony, jeden strom a poslední dopis.', en: 'Three bells, one tree and the last letter.' },
   music: 'eve',
   ambience: 'amb_eve',
-  par: 11000,
-  swift: 227,
+  par: 10800,
+  swift: 226,
   skills: ['number.round', 'story.price', 'grammar.sentence', 'geometry.lines', 'written.add', 'written.divide', 'spell.capitals', 'calc.muldiv', 'read.whole'],
   stretches: [
     // Down the hill on a sledge. Buřt pulls it.

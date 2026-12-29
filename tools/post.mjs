@@ -243,12 +243,22 @@ function install(times) {
     const { run } = game.post ?? {};
     if (!run || !d.on || run.round.finished) return;
     const { round } = run;
-    if (d.run !== run) Object.assign(d, { run, bot: new RoundBot(round, { explore: true }), task: null, cool: 0, jumps: false, finger: false });
+    if (d.run !== run) Object.assign(d, { run, bot: new RoundBot(round, { explore: true }), task: null, cool: 0, jumps: false, finger: false, way: -1, far: 0, tried: 0, left: 0 });
     if (round.counter.open) {
       solve(run);
       return;
     }
     d.task = null;
+    // Whoever does not get something after a few tries runs on without it.
+    const { body, way, time } = round;
+    if (d.way !== way || body.s > d.far + 2) Object.assign(d, { way, far: body.s, tried: time });
+    else if (time - d.tried > 25) {
+      const route = d.bot.routes[way];
+      const next = route.findIndex((mark, i) => i > d.bot.next[way] && mark.s > body.s + 3);
+      if (next >= 0) d.bot.next[way] = next;
+      d.tried = time;
+      d.left++;
+    }
     const want = d.bot.decide();
     steer(want.x, want.y, run);
     if (want.jump) jump(false);
@@ -380,6 +390,10 @@ async function walk(device, stops = Infinity) {
       // On a busy computer a press needs a moment until somebody looks.
       await page.waitForFunction((text) => document.querySelector('.hud .lesson')?.textContent !== text, before, { timeout: 3000 }).catch(() => problem(`${device}: a lesson was not turned`));
     }
+    if (now.time > 2400) {
+      problem(`${device}: still not there after 40 minutes, stands at ${now.s}`);
+      return now;
+    }
     still = now.time === last ? still + 1 : 0;
     last = now.time;
     if (still > 100) {
@@ -452,8 +466,8 @@ for (const id of rounds) {
     if (after.nuts <= before.nuts) problem(`${device}: no nuts were booked`);
     if (after.pause) problem(`${device}: a finished round still waits`);
     const middle = gaps.sort((a, b) => a - b);
-    const { round } = await page.evaluate(() => ({ round: window.game.post.run.round.result() }));
-    console.log(`${id} with ${device}: medal ${round.medal}, ${round.points} points, ${round.firstTry}/${round.answers} at the first try, letters ${round.letters}/${round.lettersAll}, stamps ${round.stamps}, ${round.falls} falls, ${round.bumps} bumps, caught ${round.caught}×, ${Math.round(round.seconds)} s in the game, ${Math.round((Date.now() - began) / 1000)} s here${speed === 1 ? `, a picture every ${middle[Math.floor(middle.length / 2)]?.toFixed(1)} ms, 1 of 100 above ${middle[Math.floor(middle.length * 0.99)]?.toFixed(1)}` : ''}`);
+    const { round, left } = await page.evaluate(() => ({ round: window.game.post.run.round.result(), left: window.driver.left }));
+    console.log(`${id} with ${device}: medal ${round.medal}, ${round.points} points, ${round.firstTry}/${round.answers} at the first try, letters ${round.letters}/${round.lettersAll}, stamps ${round.stamps}, ${round.falls} falls, ${round.bumps} bumps, caught ${round.caught}×, gave up ${left} times, ${Math.round(round.seconds)} s in the game, ${Math.round((Date.now() - began) / 1000)} s here${speed === 1 ? `, a picture every ${middle[Math.floor(middle.length / 2)]?.toFixed(1)} ms, 1 of 100 above ${middle[Math.floor(middle.length * 0.99)]?.toFixed(1)}` : ''}`);
     await page.evaluate(() => window.game.post.goHome());
     await page.waitForFunction(() => window.game.post.home && !window.game.post.run, null, { timeout: 30000 });
   }

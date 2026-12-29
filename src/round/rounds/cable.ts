@@ -64,7 +64,7 @@ export const CABLE: RoundDef = {
   motto: { cs: 'Nad mraky, nad ledem a hlavně nekoukat dolů!', en: 'Above the clouds, above the ice, and whatever you do, do not look down!' },
   music: 'cable',
   ambience: 'amb_peaks',
-  par: 10200,
+  par: 9750,
   swift: 223,
   skills: ['units.mass', 'number.compare', 'grammar.verb', 'geometry.lines', 'story.share', 'spell.capitals', 'story.price', 'grammar.sentence'],
   stretches: [

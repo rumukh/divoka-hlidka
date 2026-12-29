@@ -44,7 +44,7 @@ export const AURORA: RoundDef = {
   motto: { cs: 'Nejkrásnější světla svítí nejtišeji.', en: 'The most beautiful lights are the quietest.' },
   music: 'aurora',
   ambience: 'amb_aurora',
-  par: 19050,
+  par: 14000,
   swift: 233,
   skills: ['pattern.sequence', 'geometry.perimeter', 'grammar.noun', 'unknown.box', 'geometry.lines', 'number.place', 'number.round', 'read.whole', 'written.times', 'words.meaning'],
   stretches: [

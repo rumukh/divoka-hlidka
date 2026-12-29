@@ -186,7 +186,7 @@ come from all over the world. In the short names, `Omni` is `DragonHDOmniLatestN
 | astronomer (`hvezdar`) | `en-US-Davis:Omni` | an old, excited whisper under a dome |
 | station master (`vypravci`) | `zh-CN-YunxiaoMultilingualNeural` | comes out of the loudspeakers, here and at the other end of the platform |
 | mountain hare (`zajic`) | `en-US-Andrew:Omni` | gasps for air before the first word and in every pause |
-| gamekeeper (`hajny`) | `fr-FR-LucienMultilingualNeural` | a calm bass |
+| gamekeeper (`hajny`) | `en-US-Grant:MAI` | a calm bass, 98 Hz, no hurry (his first voice could not say "srnky") |
 | chamois (`kamzik`) | `tr-TR-Aydin:MAI` | flat and terse; the mountain opposite answers |
 | marmot (`svist`) | `pt-PT-Rui:MAI` | dull and slow, half asleep |
 | St Bernard (`bernardyn`) | `es-MX-JorgeMultilingualNeural` | 72 Hz, the biggest mouth of all (22 %) |
@@ -201,6 +201,8 @@ Babička Echo and Kapitán Kaňka keep their voices, Buřt only barks.
   The good ones went on and read lines written for the characters, with acting styles, about 1000 readings in all. What decided: the
   recogniser, the pronunciation score, the age, sex and feeling that a model heard in them, and how different the voices are from
   each other and from those of World 1 (speaker similarity). In the end every character spoke test lines through the whole chain and was understood.
+- **Words that a voice gets wrong**: none of these voices is at home in Czech, and each has words that it mispronounces again and again. `RESPELL` in
+  `cast_post.py` has the spelling that helps ("Nymrod" for the jay, "Ateď" for the postmaster); for single lines there is `say` in `directions.json`.
 - **Acting**: a voice of the `MAI` family has styles with names of its own (`acts` in the cast). Its directions have to use them: happy, joyful,
   excited, determined, hopeful, embarrassed, regretful, confused, surprised, relieved, fearful, angry, sad, disgusted, softvoice, whispering,
   shouting for most of them; Masha and Aydin know encouraging, friendlycheerful, serious, curious, reflective instead, Harry and Sage narrator and
@@ -211,21 +213,33 @@ Babička Echo and Kapitán Kaňka keep their voices, Buřt only barks.
 ```
 python tools\audio\voices.py              speaks everything that is new or changed, then writes the manifest
 python tools\audio\voices.py --list       only shows what that would be
-python tools\audio\voices.py --retry      also gives lines that were not understood more readings
+python tools\audio\voices.py oak.* mysky  only these lines: ids, all lines of a round, all lines of a character
+python tools\audio\voices.py --read ...   only collects the readings; they are finished later
+python tools\audio\voices.py --retry ...  also gives lines that a listener had doubts about more readings
 python tools\audio\voices.py --force ID   another reading of a line that does not please
+python tools\audio\voices.py --shape ...  the same reading, processed again (offline)
+python tools\audio\voices.py --check ...  only listens to the finished files again
 ```
 
 - Write the line into `content/voice-lines.json` or `content/voice-lines-<chapter>.json` and run the
-  first command. That is all. `spoken.json` remembers which text every file says, so that finished lines
-  are left alone, also on another machine. A changed text is spoken again; a line that disappears from
-  the texts loses its file.
+  first command. That is all. `spoken.json` remembers for every file who says it, the text, and how it was made (a hash of voice,
+  directions and spelling), so that finished lines are left alone, also on another machine: a second run costs nothing. When one of
+  these changes, the line is spoken again; a line that disappears from the texts loses its file.
 - **Directions** are optional. Without them the voice takes the styles of its character, or a guess from
   the words ("Uhni!" is urgent, "Pst" is secretive). For more, add a line to `directions.json`:
   `"mine.jump": {"styles": ["shocked", "surprised", "laughing"]}`. Any word for a feeling works as a
   style for the `Omni` voices. `takes` asks for more readings, `say` gives the voice another spelling ("Já se vrátím!" for
   "Já se vrátííím!"). Echo and Bodec have voices that find the tone by themselves.
-- At the end the tool lists what an unbiased recogniser heard differently. Cries such as "Au!" or
-  "Blub!" do not count. `--retry` gives these lines six more readings.
+- Somebody may change his mind in the middle of a line. `play` gives every part a style of its own, and may offer several ways:
+  `"play": [[["angry", "Dopis? Pro mě? To bude omyl."], ["sad", "Mně nikdo nepíše. Ani o Vánocích."]], ...]`.
+  Hushed lines have a low `drama`, so that a lively melody does not win. A single line can also have a `gap`, `pitch`, `speed` or `timbre` of its own.
+- `say` and `play` repeat the words of a line. `text` beside them is the text they were made for: when an author has changed it since, they are
+  left out, and the tool says so.
+- **Two listeners** check every reading and every finished file. The recogniser of Azure knows Czech so well that it guesses: it writes "hoď" when the voice
+  said "hod". Therefore a second one listens (`listen.py`: a wav2vec2 model for Czech that knows no words and writes down the letters it
+  hears; it needs a Python with PyTorch, `HLIDKA_LISTENER`). `czech.py` lays its letters beside the text and counts the wrong sounds of every word; names
+  count twice. A line that is not understood in every sound is read again, up to 24 times. Cries such as "Au!" or "Blub!" do not count.
+- At the end the tool lists the lines that are still doubtful, with what was heard. `--retry` gives them six more readings.
 - A new character needs an entry in `CAST` and, if he should not sound like his voice, in `character()`; in World 2 in `CAST_POST` and `TIMBRE`.
 - Mathematical signs are spoken as words ("6 · 7 = 42" is "šest krát sedm rovná se čtyřicet dva").
 - One second of speech takes about 6 kB, an average line 21 kB.

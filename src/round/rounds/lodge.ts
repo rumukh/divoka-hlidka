@@ -45,8 +45,8 @@ export const LODGE: RoundDef = {
   motto: { cs: 'Lovci spí. Všichni kromě jednoho.', en: 'The hunters are asleep. All but one.' },
   music: 'lodge',
   ambience: 'amb_lodge',
-  par: 10500,
-  swift: 246,
+  par: 11300,
+  swift: 258,
   skills: ['pattern.figure', 'geometry.cubes', 'geometry.symmetry', 'story.steps', 'spell.letters', 'units.time', 'grammar.noun', 'geometry.grid', 'pattern.sequence', 'read.facts'],
   stretches: [
     // In through the letter slot, over a boot and a bench.

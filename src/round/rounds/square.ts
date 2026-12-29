@@ -62,8 +62,8 @@ export const SQUARE: RoundDef = {
   motto: { cs: 'Je trh! Stánky pruží a sýr má naspěch.', en: 'It is market day! The stalls are springy, and the cheese is in a hurry.' },
   music: 'square',
   ambience: 'amb_square',
-  par: 13500,
-  swift: 252,
+  par: 13150,
+  swift: 257,
   skills: ['story.price', 'compare.more', 'written.add', 'number.compare', 'geometry.shapes', 'units.mass', 'spell.capitals', 'grammar.sentence', 'read.facts'],
   stretches: [
     // Over a hay cart, through the gate, and there is the town.
