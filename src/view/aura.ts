@@ -13,29 +13,20 @@ const RINGS = 4;
 const WIDEST = 0.24;
 const RING_LIFE = 0.35;
 
-export class Aura {
+/** The bubble of a shield, and a bead of light for each one that is left. */
+export class Bubble {
   readonly group = new THREE.Group();
   private readonly bubble: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly beads: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
-  private readonly rings: { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; age: number; share: number }[] = [];
-  private readonly wind: Wind;
-  private readonly frame: Frame = emptyFrame();
-  private readonly v = new THREE.Vector3();
-  private readonly w = new THREE.Vector3();
-  /** The bubble: how much of it is there, and how far it has burst. */
-  private whole = 0;
+  /** How much of it is there, and how far it has burst. */
+  private whole: number;
   private burst = 0;
-  private shown = 0;
-  private wide = 1.8;
-  /** How much has been celebrated just now: the next light is fainter then. */
-  private joy = 0;
 
   constructor(
-    private readonly flight: Flight,
-    private readonly sparks: Sparks,
-    private readonly gentle: boolean,
-    amount: number,
+    private shown: number,
+    private readonly wide = 1.8,
   ) {
+    this.whole = shown > 0 ? 1 : 0;
     this.bubble = new THREE.Mesh(
       new THREE.SphereGeometry(1, 40, 28),
       new THREE.ShaderMaterial({
@@ -95,6 +86,56 @@ export class Aura {
     this.beads.frustumCulled = false;
     this.beads.renderOrder = 47;
     this.group.add(this.bubble, this.beads);
+  }
+
+  /** One has been used up. */
+  lose(left: number): void {
+    this.shown = left;
+    this.burst = 0.001;
+  }
+
+  /** There is a new one. */
+  gain(left: number): void {
+    this.shown = left;
+    this.whole = 0;
+    this.burst = 0;
+  }
+
+  update(dt: number, hero: THREE.Object3D): void {
+    const { bubble, beads } = this;
+    this.whole = THREE.MathUtils.damp(this.whole, 1, 5, dt);
+    if (this.burst > 0) {
+      this.burst = Math.min(1, this.burst + dt * 3.6);
+      if (this.burst >= 1) {
+        this.burst = 0;
+        this.whole = 0;
+      }
+    }
+    const here = this.shown > 0 || this.burst > 0;
+    // In front of a task it makes room for the answers.
+    const calm = 1 - 0.6 * G.uFocus.value;
+    bubble.visible = here && this.whole > 0.02;
+    beads.visible = this.shown > 0;
+    const size = this.wide * (0.75 + 0.25 * this.whole) * (1 + this.burst * 0.35) * (1 + 0.02 * Math.sin(G.uTime.value * 3));
+    bubble.position.copy(hero.position);
+    bubble.scale.set(size * 1.12, size * 0.92, size);
+    beads.position.copy(hero.position);
+    beads.quaternion.copy(hero.quaternion);
+    (bubble.material.uniforms.uWhole as THREE.IUniform).value = this.whole * calm;
+    (bubble.material.uniforms.uBurst as THREE.IUniform).value = this.burst;
+    beads.geometry.instanceCount = Math.min(6, this.shown);
+    (beads.material.uniforms.uCount as THREE.IUniform).value = Math.max(1, this.shown);
+  }
+}
+
+/** Thin rings of light around somebody. */
+export class Rings {
+  readonly group = new THREE.Group();
+  private readonly rings: { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; age: number; share: number }[] = [];
+  /** How much has been celebrated just now: the next light is fainter then. */
+  private joy = 0;
+
+  constructor(private readonly gentle: boolean) {
     const disc = new THREE.PlaneGeometry(2, 2);
     for (let i = 0; i < RINGS; i++) {
       const mesh = new THREE.Mesh(
@@ -121,10 +162,59 @@ export class Aura {
       this.rings.push({ mesh, age: 9, share: WIDEST });
       this.group.add(mesh);
     }
+  }
+
+  /** Each ring with its size (1 = the largest). Returns how strong they are. */
+  celebrate(...list: readonly (readonly [color: string, size: number])[]): number {
+    const power = 1 / (1 + 1.5 * this.joy);
+    this.joy += 1;
+    for (const [color, size] of list) {
+      const ring = this.rings.reduce((a, b) => (b.age > a.age ? b : a));
+      ring.age = 0;
+      ring.share = WIDEST * size;
+      (ring.mesh.material.uniforms.uColor as THREE.IUniform<THREE.Color>).value.set(color).multiplyScalar(power * (this.gentle ? 0.5 : 0.85));
+      ring.mesh.visible = true;
+    }
+    return power;
+  }
+
+  update(dt: number, at: THREE.Vector3, camera: THREE.PerspectiveCamera): void {
+    this.joy *= Math.exp(-dt / 1.4);
+    // Width of the picture there.
+    const across = 2 * camera.position.distanceTo(at) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    for (const ring of this.rings) {
+      ring.age += dt;
+      if (!ring.mesh.visible) continue;
+      const t = Math.min(1, ring.age / RING_LIFE);
+      (ring.mesh.material.uniforms.uT as THREE.IUniform).value = t;
+      ring.mesh.scale.setScalar((across * ring.share) / 2);
+      // It moves along: left behind it would hit the camera.
+      ring.mesh.position.copy(at);
+      ring.mesh.quaternion.copy(camera.quaternion);
+      if (t >= 1) ring.mesh.visible = false;
+    }
+  }
+}
+
+export class Aura {
+  readonly group = new THREE.Group();
+  private readonly bubble: Bubble;
+  private readonly rings: Rings;
+  private readonly wind: Wind;
+  private readonly frame: Frame = emptyFrame();
+  private readonly v = new THREE.Vector3();
+  private readonly w = new THREE.Vector3();
+
+  constructor(
+    private readonly flight: Flight,
+    private readonly sparks: Sparks,
+    gentle: boolean,
+    amount: number,
+  ) {
+    this.bubble = new Bubble(flight.shields);
+    this.rings = new Rings(gentle);
     this.wind = new Wind(flight.level.chapter, amount);
-    this.group.add(this.wind.mesh);
-    this.shown = flight.shields;
-    this.whole = this.shown > 0 ? 1 : 0;
+    this.group.add(...this.bubble.group.children, ...this.rings.group.children, this.wind.mesh);
   }
 
   /** `hero`: where he is. `find`: entities by their numbers. */
@@ -135,14 +225,12 @@ export class Aura {
     let power = 1;
     switch (event.type) {
       case 'shield':
-        this.shown = event.left;
         if (event.lost) {
-          this.burst = 0.001;
+          this.bubble.lose(event.left);
           sparks.burst({ position: hero, count: 26, colors: ['#bfe8ff', '#ffffff', '#ffd0f4'], velocity: this.v.set(f.tx, f.ty, f.tz).multiplyScalar(flight.speed), spread: 9, size: 0.4, life: 0.7, radius: 1.7, shape: 3, power: 1.1 }, now);
         } else {
-          this.whole = 0;
-          this.burst = 0;
-          this.celebrate(['#8fd8ff', 1]);
+          this.bubble.gain(event.left);
+          this.rings.celebrate(['#8fd8ff', 1]);
         }
         break;
       case 'near': {
@@ -161,17 +249,17 @@ export class Aura {
         break;
       }
       case 'pass':
-        this.celebrate(['#ffe6a8', 0.85]);
+        this.rings.celebrate(['#ffe6a8', 0.85]);
         sparks.burst({ position: hero, count: 12, colors: ['#fff0c0', '#ffffff'], velocity: this.v.set(f.tx, f.ty, f.tz).multiplyScalar(flight.speed * 0.7), spread: 8, size: 0.26, life: 0.5, radius: 1.4 }, now);
         break;
       case 'formation':
         // A whole swarm: rings of light and a few stars.
-        power = this.celebrate(['#ffb0e0', 1], ['#ffe08a', 0.7]);
+        power = this.rings.celebrate(['#ffb0e0', 1], ['#ffe08a', 0.7]);
         sparks.burst({ position: hero, count: Math.round(6 + 12 * power), colors: ['#ffe27a', '#ffffff', '#ff9ad8', '#9fe8ff'], velocity: this.v.set(f.tx, f.ty, f.tz).multiplyScalar(flight.speed * 0.9), spread: 12, size: 0.32, life: 0.6, shape: 1 }, now);
         break;
       case 'gold':
         if (!event.caught) break;
-        power = this.celebrate(['#ffd24a', 1]);
+        power = this.rings.celebrate(['#ffd24a', 1]);
         sparks.burst({ position: hero, count: Math.round(10 + 18 * power), colors: ['#ffd24a', '#fff2b8', '#ffffff'], velocity: this.v.set(f.tx, f.ty, f.tz).multiplyScalar(flight.speed * 0.9), spread: 13, size: 0.36, life: 0.8, shape: 1 }, now);
         break;
       default:
@@ -179,58 +267,10 @@ export class Aura {
     }
   }
 
-  /** Thin rings of light around the hero, each with its size (1 = the largest). Returns how strong they are. */
-  private celebrate(...list: readonly (readonly [color: string, size: number])[]): number {
-    const power = 1 / (1 + 1.5 * this.joy);
-    this.joy += 1;
-    for (const [color, size] of list) {
-      const ring = this.rings.reduce((a, b) => (b.age > a.age ? b : a));
-      ring.age = 0;
-      ring.share = WIDEST * size;
-      (ring.mesh.material.uniforms.uColor as THREE.IUniform<THREE.Color>).value.set(color).multiplyScalar(power * (this.gentle ? 0.5 : 0.85));
-      ring.mesh.visible = true;
-    }
-    return power;
-  }
-
   update(dt: number, hero: THREE.Object3D, camera: THREE.PerspectiveCamera): void {
-    const { flight, bubble, beads } = this;
-    this.whole = THREE.MathUtils.damp(this.whole, 1, 5, dt);
-    if (this.burst > 0) {
-      this.burst = Math.min(1, this.burst + dt * 3.6);
-      if (this.burst >= 1) {
-        this.burst = 0;
-        this.whole = 0;
-      }
-    }
-    const here = this.shown > 0 || this.burst > 0;
-    // In front of a task it makes room for the answers.
-    const calm = 1 - 0.6 * G.uFocus.value;
-    bubble.visible = here && this.whole > 0.02;
-    beads.visible = this.shown > 0;
-    const size = this.wide * (0.75 + 0.25 * this.whole) * (1 + this.burst * 0.35) * (1 + 0.02 * Math.sin(G.uTime.value * 3));
-    bubble.position.copy(hero.position);
-    bubble.scale.set(size * 1.12, size * 0.92, size);
-    beads.position.copy(hero.position);
-    beads.quaternion.copy(hero.quaternion);
-    (bubble.material.uniforms.uWhole as THREE.IUniform).value = this.whole * calm;
-    (bubble.material.uniforms.uBurst as THREE.IUniform).value = this.burst;
-    beads.geometry.instanceCount = Math.min(6, this.shown);
-    (beads.material.uniforms.uCount as THREE.IUniform).value = Math.max(1, this.shown);
-    this.joy *= Math.exp(-dt / 1.4);
-    // Width of the picture where the hero is.
-    const across = 2 * camera.position.distanceTo(hero.position) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-    for (const ring of this.rings) {
-      ring.age += dt;
-      if (!ring.mesh.visible) continue;
-      const t = Math.min(1, ring.age / RING_LIFE);
-      (ring.mesh.material.uniforms.uT as THREE.IUniform).value = t;
-      ring.mesh.scale.setScalar((across * ring.share) / 2);
-      // It flies along: left behind it would hit the camera.
-      ring.mesh.position.copy(hero.position);
-      ring.mesh.quaternion.copy(camera.quaternion);
-      if (t >= 1) ring.mesh.visible = false;
-    }
+    const { flight } = this;
+    this.bubble.update(dt, hero);
+    this.rings.update(dt, hero.position, camera);
     const f = flight.path.frame(flight.s, this.frame);
     this.v.set(f.rx, f.ry, f.rz).multiplyScalar(flight.wind.x).addScaledVector(this.w.set(f.ux, f.uy, f.uz), flight.wind.y);
     this.wind.update(dt, this.v);

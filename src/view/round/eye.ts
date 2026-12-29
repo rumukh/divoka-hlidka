@@ -41,8 +41,10 @@ export class Eye {
   cover: Cover | null = null;
   /** Height that the camera has to stay below, for hollows and rooms: metres above her. */
   roof = Infinity;
-  /** 0 to 1 while the opening shot runs. */
+  /** 1 to 0 while the opening shot runs. */
   intro = 1;
+  /** 0 to 1: the same way back at the end of a round. */
+  ending = 0;
   /** Trembling, 0 to 1. */
   shake = 0;
   /** 0 = on the move, 1 = in front of a task. */
@@ -52,6 +54,9 @@ export class Eye {
   /** Height that the camera follows: her feet, but not every little jump. */
   private height = 0;
   private lift = 0;
+  /** How far the camera is behind when she has been put somewhere else, and where she was. */
+  private late = 0;
+  private lastS = 0;
   private roll = 0;
   private ease = 0;
   private thinking = false;
@@ -76,7 +81,7 @@ export class Eye {
   /** `country`: height of the ground at a place, below which the camera never goes. */
   update(dt: number, round: Round, camera: THREE.PerspectiveCamera, s: number, x: number, y: number, country: (s: number, x: number) => number): void {
     const { rig, want } = this;
-    const { body, stretch } = round;
+    const { body } = round;
     const c = round.challenge;
     const thinking = c !== null && c.phase !== 'done';
     if (thinking !== this.thinking) {
@@ -89,6 +94,12 @@ export class Eye {
     if (this.first) this.height = y;
     else if (body.mode === 'ground' || body.mode === 'climb' || body.mode === 'glide') this.height = damp(this.height, y, body.mode === 'climb' ? 8 : 6, dt);
     else this.height += clamp(y - this.height, -1.2, 2.8) === y - this.height ? 0 : (y - this.height - clamp(y - this.height, -1.2, 2.8)) * (1 - Math.exp(-dt * 14));
+
+    // Put back after a fall: the camera follows her softly.
+    const leap = this.first ? 0 : s - this.lastS;
+    if (Math.abs(leap) > 1.6) this.late = clamp(this.late - leap, -30, 30);
+    this.late = this.first ? 0 : this.late * Math.exp(-dt * 5.5);
+    this.lastS = s;
 
     const { aspect } = camera;
     want.shift = 0;
@@ -103,11 +114,12 @@ export class Eye {
 
     // The opening: from in front of her around to behind her.
     this.intro = Math.max(0, this.intro - dt / 3.2);
-    const k = this.intro * this.intro * (3 - 2 * this.intro);
+    const open = Math.max(this.intro, this.ending);
+    const k = open * open * (3 - 2 * open);
     const swing = k * Math.PI * 0.82;
     const back = rig.back * (1 - 0.35 * k);
     const base = thinking ? round.counter.floor : this.height;
-    const eyeS = s - Math.cos(swing) * back;
+    const eyeS = s + this.late - Math.cos(swing) * back;
     const eyeX = rig.x + Math.sin(swing) * back;
     let eyeY = base + rig.up * (1 - 0.55 * k);
 
@@ -116,10 +128,8 @@ export class Eye {
     this.lift = this.first ? Math.max(0, room) : damp(this.lift, Math.max(0, room), room > this.lift ? 11 : 3, dt);
     eyeY += this.lift;
 
-    round.path.point(eyeS, eyeX, 0, this.position);
-    this.position.y = eyeY;
-    round.path.point(s + rig.reach * (1 - k), rig.lookX * (1 - k) + x * k, 0, this.target);
-    this.target.y = base + rig.look * (1 - k) + 0.9 * k - this.lift * 0.35;
+    round.path.point(eyeS, eyeX, eyeY, this.position);
+    round.path.point(s + this.late + rig.reach * (1 - k), rig.lookX * (1 - k) + x * k, base + rig.look * (1 - k) + 0.9 * k - this.lift * 0.35, this.target);
 
     this.shake = Math.max(0, this.shake - dt * 2.3);
     const calm = this.gentle ? 0.35 : 1;
@@ -135,7 +145,6 @@ export class Eye {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     this.first = false;
-    void stretch;
   }
 
   /** On the move. */
@@ -176,6 +185,12 @@ export class Eye {
         want.look = 1.15;
         // From a high edge one wants to see what is below.
         if (body.mode === 'air' && body.vy < -10) want.look = -1.5;
+    }
+    if (round.riding) {
+      want.back += 1.6;
+      want.up += 0.9;
+      want.reach += 4;
+      want.fov += 6 * calm;
     }
     if (round.hidden) {
       want.back -= 1.6;

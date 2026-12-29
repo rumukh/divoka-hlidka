@@ -11,10 +11,13 @@ import { G } from '../globals';
 import type { Post, PostSettings } from '../post';
 import { blendMood, type Mood } from '../scenery';
 import { Scatter, transform } from '../scatter';
-import type { Sky } from '../sky';
+import { NIGHT_SKY, type Sky, type SkyLook } from '../sky';
 import { dress, type Lamps, type MoonShadow } from '../surface';
+import type { Season as AnswerSeason } from './answers-board';
 import { Country, type CountryLook, FOREST } from './country';
 import { type DayLook, DaySky, MORNING } from './day';
+import { nightly } from './night';
+import type { ChaserMaker } from './people';
 import { AUTUMN, type PieceMaker, Pieces, type Season } from './pieces';
 import { board, bough, cushion, join, mottled, part, tone } from './shapes';
 import { type DangerMaker, Things } from './things';
@@ -38,6 +41,8 @@ export interface RoundContext {
   post: Post;
   /** Calm mode: no flashes. */
   gentle: boolean;
+  /** The round is walked at night, with a lantern. */
+  night: boolean;
   sound(id: string, options?: { gain?: number; delay?: number; pan?: number; rate?: number }): void;
   quality: { mirror: number; density: number; shadows: boolean };
 }
@@ -46,8 +51,9 @@ export interface RoundContext {
 export interface RoundMood extends Mood {
   /** Where the sun stands: degrees to the right of the way, and above the horizon. */
   sun: readonly [right: number, up: number];
-  /** null = the night sky of world 1. */
+  /** null = the night sky of world 1, with its look in `night`. */
   sky: DayLook | null;
+  night?: SkyLook;
   grade?: Partial<Pick<PostSettings, 'bloom' | 'rays' | 'saturation' | 'contrast' | 'vignette'>>;
 }
 
@@ -59,10 +65,27 @@ export interface RoundLook {
   /** Looks of things that only this round has: what she stands on, and what hurts. */
   pieces?: Readonly<Record<string, PieceMaker>>;
   dangers?: Readonly<Record<string, DangerMaker>>;
+  /** Whatever comes from behind in a chase, and what she rides on. */
+  chasers?: Readonly<Record<string, ChaserMaker>>;
+  rides?: Readonly<Record<string, RideMaker>>;
+  /** Clothes of the answers, and what her feet stir up. */
+  answers?: AnswerSeason;
   /** For each zone; `all` for the rest. */
   moods: { all: RoundMood } & Readonly<Record<string, RoundMood>>;
   weather?: readonly (readonly [kind: WeatherKind, amount: number])[];
 }
+
+/** Something that carries her. Its origin is where its runners or its lowest side touch the ground; it looks towards -Z. */
+export interface RideBody {
+  readonly root: THREE.Object3D;
+  /** She sits so high above the ground. */
+  readonly seat: number;
+  /** It jumps with her; otherwise it stays down and she comes back to it. */
+  readonly leaps: boolean;
+  /** `steer` -1 to 1, `air` true while she has jumped. */
+  update?(dt: number, state: { speed: number; steer: number; air: boolean }): void;
+}
+export type RideMaker = (assets: Assets) => RideBody;
 
 /** A golden autumn morning in the forest. Good to start from. */
 export const GOLDEN: RoundMood = {
@@ -104,10 +127,12 @@ export abstract class RoundScenery {
   private readonly light = new THREE.Vector3();
   private lit = false;
   private built = false;
+  /** Look of the night sky that is set. */
+  private stars: SkyLook | null = null;
 
   constructor(
     protected readonly c: RoundContext,
-    protected readonly look: RoundLook,
+    readonly look: RoundLook,
   ) {
     const { land, assets } = c;
     this.random = new Random(`${c.def.id} scenery`);
@@ -359,7 +384,14 @@ export abstract class RoundScenery {
   private moodAt(s: number): RoundMood {
     const { land, def } = this.c;
     const zone = def.stretches[land.stretch(clamp(s, 0, land.path.length - 1))]?.zone ?? 'all';
-    return this.look.moods[zone] ?? this.look.moods.all;
+    const mood = this.look.moods[zone] ?? this.look.moods.all;
+    return this.c.night ? nightly(mood) : mood;
+  }
+
+  /** The light of the place where she is, at once: after a hollow or a jump to another place. */
+  relight(s: number): void {
+    this.lit = false;
+    this.adjust(s, 1);
   }
 
   /** Light, sky and haze move towards those of the place she is at. */
@@ -374,6 +406,10 @@ export abstract class RoundScenery {
     if (mood.sky) this.day.look(mood.sky, k);
     this.day.mesh.visible = mood.sky !== null;
     this.c.sky.mesh.visible = mood.sky === null;
+    if (!mood.sky && this.stars !== (mood.night ?? NIGHT_SKY)) {
+      this.stars = mood.night ?? NIGHT_SKY;
+      this.c.sky.look(this.stars);
+    }
     const heading = path.heading(clamp(s, 0, path.length)) + (mood.sun[0] * Math.PI) / 180;
     const up = (mood.sun[1] * Math.PI) / 180;
     this.light.set(Math.sin(heading) * Math.cos(up), Math.sin(up), -Math.cos(heading) * Math.cos(up)).normalize();

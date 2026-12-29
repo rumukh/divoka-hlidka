@@ -6,24 +6,26 @@ import type { FoeKind, RoundEvent } from '../../round/types';
 import type { Assets } from '../assets';
 import type { Sparks } from '../effects';
 import { G, shared } from '../globals';
+import type { MoonShadow } from '../surface';
 import { Burt } from './burt';
+import { Cat } from './cat';
 import type { FoeBody, FoeMode, FoePose } from './foes-kit';
 import { Nimrod } from './nimrod';
 import { Pytlik } from './pytlik';
 import { blot } from './things';
 
 /**
- * Those who are after her: hunters and their dog with the light of their eyes on the ground, question and exclamation marks above their
- * hats, flying nets, and the shadow of the owl.
+ * Those who are after her: hunters, their dog and the cats, with the light of their eyes on the ground, question and exclamation marks above
+ * their heads, flying nets, and the shadow of the owl.
  */
 
 const { clamp, damp } = THREE.MathUtils;
 
-/** Bodies of the hunters and of whoever helps them. */
-const BODIES: Readonly<Partial<Record<FoeKind, (assets: Assets, shells: number) => FoeBody>>> = {
+const BODIES: Readonly<Record<FoeKind, (assets: Assets, shells: number, id: number) => FoeBody>> = {
   nimrod: (assets, shells) => new Nimrod(assets, shells),
   pytlik: (assets, shells) => new Pytlik(assets, Math.min(shells, 14)),
   burt: (assets, shells) => new Burt(assets, Math.min(shells, 20)),
+  cat: (assets, shells, id) => new Cat(assets, Math.min(shells, 22), id % 2 ? 'ginger' : 'black'),
 };
 /** Height of a mark above the ground. */
 const HEAD: Readonly<Record<FoeKind, number>> = { nimrod: 4.9, pytlik: 4.1, burt: 2.3, cat: 2.1 };
@@ -106,8 +108,8 @@ class Gaze {
         const a = foe.face + foe.look + ((k / SPOKES) * 2 - 1) * half;
         const s = foe.s + Math.cos(a) * r;
         const x = foe.x + Math.sin(a) * r;
-        land.path.point(s, x, 0, v);
-        place.setXYZ(i * (SPOKES + 1) + k, v.x, land.ground(s) + 0.09, v.z);
+        land.path.point(s, x, land.ground(s) + 0.09, v);
+        place.setXYZ(i * (SPOKES + 1) + k, v.x, v.y, v.z);
       }
     }
     place.needsUpdate = true;
@@ -247,26 +249,26 @@ export class Cast {
   private readonly v = new THREE.Vector3();
 
   constructor(
-    private readonly assets: Assets,
+    assets: Assets,
     private readonly round: Round,
     private readonly sparks: Sparks,
-    private readonly shells: number,
+    shells: number,
+    shadow: MoonShadow | null,
   ) {
     this.owlShade.visible = false;
     this.group.add(this.hold.mesh, this.owlShade);
-  }
-
-  /** Hunters are made when she comes near: their coats are heavy. */
-  private actor(foe: Foe): Actor | null {
-    const found = this.actors.find((actor) => actor.foe === foe);
-    if (found) return found;
-    const make = BODIES[foe.who];
-    if (!make) return null;
-    const actor: Actor = { foe, body: make(this.assets, this.shells), gaze: foe.who === 'cat' ? null : new Gaze(), mark: new Mark(), net: new NetShape(), pose: { mode: 'look', t: 0, speed: 0, look: 0 } };
-    this.group.add(actor.body.root, actor.mark.sprite, actor.net.mesh);
-    if (actor.gaze) this.group.add(actor.gaze.mesh);
-    this.actors.push(actor);
-    return actor;
+    // Everybody is made at the start: later the picture would stop for a moment.
+    for (const { foes } of round.ways) {
+      for (const foe of foes) {
+        const body = BODIES[foe.who](assets, shells, foe.id);
+        const actor: Actor = { foe, body, gaze: foe.who === 'cat' ? null : new Gaze(), mark: new Mark(), net: new NetShape(), pose: { mode: 'look', t: 0, speed: 0, look: 0 } };
+        body.root.visible = false;
+        shadow?.add(body.root);
+        this.group.add(body.root, actor.mark.sprite, actor.net.mesh);
+        if (actor.gaze) this.group.add(actor.gaze.mesh);
+        this.actors.push(actor);
+      }
+    }
   }
 
   /** How near the next hunter is who is awake: 0 = nobody, 1 = he runs after her. */
@@ -286,8 +288,7 @@ export class Cast {
     if (event.type === 'hit' && event.what === 'foe') {
       const foe = round.current.foes.find((each) => each.id === event.id);
       if (!foe) return;
-      round.path.point(foe.s, foe.x, 0, v);
-      v.y = foe.y + HEAD[foe.who] - 1.2;
+      round.path.point(foe.s, foe.x, foe.y + HEAD[foe.who] - 1.2, v);
       this.sparks.burst({ position: v, count: 18, colors: ['#ffe27a', '#fff4d8'], spread: 6, size: 0.4, life: 0.8, shape: 1 }, G.uTime.value);
     }
   }
@@ -295,10 +296,6 @@ export class Cast {
   update(dt: number, hero: THREE.Vector3): void {
     const { round } = this;
     const { path } = round;
-    for (const foe of round.current.foes) {
-      if (Math.abs(foe.s - round.body.s) > VIEW) continue;
-      this.actor(foe);
-    }
     for (const actor of this.actors) {
       const { foe, body, gaze, mark, net, pose } = actor;
       const near = round.current.foes.includes(foe) && Math.abs(foe.s - round.body.s) < VIEW;
@@ -307,8 +304,7 @@ export class Cast {
       if (gaze) gaze.mesh.visible = false;
       net.mesh.visible = false;
       if (!near) continue;
-      path.point(foe.s, foe.x, 0, body.root.position);
-      body.root.position.y = foe.y;
+      path.point(foe.s, foe.x, foe.y, body.root.position);
       const { x, y, z } = body.root.position;
       body.root.rotation.y = Math.PI - (path.heading(foe.s) + foe.face);
       const mode: FoeMode = round.challenge && foe.state !== 'sleep' && foe.state !== 'dizzy' ? 'wait' : foe.state;
@@ -327,8 +323,7 @@ export class Cast {
       mark.update(dt, foe, x, y + HEAD[foe.who], z);
       if (foe.net) {
         const k = clamp(foe.net.t / NET_TIME, 0, 1);
-        path.point(foe.net.s + (foe.net.toS - foe.net.s) * k, foe.net.x + (foe.net.toX - foe.net.x) * k, 0, net.mesh.position);
-        net.mesh.position.y = foe.net.y + (foe.net.toY - foe.net.y) * k + Math.sin(k * Math.PI) * 1.6;
+        path.point(foe.net.s + (foe.net.toS - foe.net.s) * k, foe.net.x + (foe.net.toX - foe.net.x) * k, foe.net.y + (foe.net.toY - foe.net.y) * k + Math.sin(k * Math.PI) * 1.6, net.mesh.position);
         net.mesh.rotation.y = foe.net.t * 9;
         net.uniforms.uSpread.value = k;
         net.uniforms.uFlat.value = 0;
@@ -337,7 +332,7 @@ export class Cast {
       } else if (net.mesh.userData.flying) {
         // It has come down: over her, or it lies on the ground for a while.
         net.mesh.userData.flying = false;
-        if (round.held <= 0) this.drop(net.mesh.position, foe.y);
+        if (round.held <= 0) this.drop(net.mesh.position, body.root.position.y);
       }
     }
     for (let i = this.fallen.length - 1; i >= 0; i--) {
@@ -378,8 +373,7 @@ export class Cast {
     owlShade.visible = owl.phase === 'shadow';
     if (!owlShade.visible) return;
     const k = clamp(owl.t / OWL.shadow, 0, 1);
-    round.path.point(owl.s, owl.x, 0, owlShade.position);
-    owlShade.position.y = Math.max(owl.y, round.land.ground(owl.s)) + 0.12;
+    round.path.point(owl.s, owl.x, Math.max(owl.y, round.land.ground(owl.s)) + 0.12, owlShade.position);
     owlShade.scale.setScalar(OWL.wide * (1.9 - 0.8 * k));
   }
 

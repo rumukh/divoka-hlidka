@@ -3,8 +3,8 @@
  * walk.html?round=oak&s=600              position in units
  * walk.html?round=oak&zone=roots&at=40   so far into a part of the round
  * walk.html?round=oak&stop=2&t=1.5       1.5 s into the task at the second stop
- * walk.html?round=oak&way=1              in the first secret hollow
- * Extra: quality, who, live, explore, child, gentle, task (pick, gates, tunnel, chain, hunt, lock), jump (goes there at once, without
+ * walk.html?round=oak&way=1&s=30         in the first secret hollow; theme=burrow|attic|ice|cellar shows it as another place
+ * Extra: quality, who, live, explore, child, gentle, night, task (pick, gates, tunnel, chain, hunt, lock), jump (goes there at once, without
  * walking), y (height above the ground there), mode (ground, glide, climb), eye=side|front|top (camera for looking at things)
  */
 import { Bot, CHILD, rivalOf } from '../round/bot';
@@ -19,25 +19,22 @@ import { FixedTasks } from './fixed-tasks';
 
 const q = new URLSearchParams(location.search);
 const num = (name: string, fallback: number): number => Number(q.get(name) ?? fallback);
-const def = ROUNDS[(q.get('round') ?? 'oak') as RoundId] as RoundDef;
+const script = ROUNDS[(q.get('round') ?? 'oak') as RoundId] as RoundDef;
+const def: RoundDef = q.has('theme') ? { ...script, secrets: (script.secrets ?? []).map((secret) => ({ ...secret, theme: q.get('theme') as (typeof secret)['theme'] })) } : script;
 const stage = new Stage(document.getElementById('c') as HTMLCanvasElement, (q.get('quality') ?? 'high') as QualityLevel, true);
 stage.resize(innerWidth, innerHeight);
 const needs = needsOf(def);
 await Promise.all([
   stage.loadCore(),
   stage.assets.tiles(needs.tiles),
-  ...['squirrel', 'mail', 'hunters', 'beasts', 'folkwoods', 'folktown', 'folkpeaks', ...needs.models].map((group) => stage.assets.group(group as Parameters<typeof stage.assets.group>[0]).catch(() => console.warn(`missing models ${group}`))),
+  ...needs.models.map((group) => stage.assets.group(group)),
 ]);
-if (!stage.assets.has('#squirrel')) {
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  stage.assets.register('#squirrel', (await new GLTFLoader().loadAsync('/.captures/models/squirrel.glb')).scene);
-}
 const scenery = await roundSceneryFor(def);
 
 const tasks = new FixedTasks();
 const round = new Round(def, tasks, 'preview', { rival: rivalOf(def, new FixedTasks()) });
 const began = performance.now();
-const show = new RoundShow(stage, round, def, { lang: () => 'cs', scenery, gentle: q.has('gentle'), ...(q.has('who') ? { who: q.get('who') as ColleagueId } : {}) });
+const show = new RoundShow(stage, round, def, { lang: () => 'cs', scenery, gentle: q.has('gentle'), night: q.has('night'), ...(q.has('who') ? { who: q.get('who') as ColleagueId } : {}) });
 console.info(`scene built in ${Math.round(performance.now() - began)} ms`);
 if (!q.has('intro')) show.eye.intro = 0;
 
@@ -78,7 +75,7 @@ function jump(s: number, x = 0, y = 0, mode = 'ground'): void {
 
 const zone = q.get('zone');
 const index = def.stretches.findIndex((stretch) => stretch.zone === zone);
-const goal = zone && index >= 0 ? (round.path.starts[index] as number) + num('at', 0) : num('s', q.has('stop') || q.has('way') ? 1e9 : 6);
+const goal = zone && index >= 0 ? (round.path.starts[index] as number) + num('at', 0) : q.has('stop') || q.has('way') ? 1e9 : num('s', 6);
 if (q.has('jump')) {
   jump(goal, num('x', 0), num('y', 0), q.get('mode') ?? 'ground');
   for (let i = 0; i < num('steps', 2); i++) step(null);

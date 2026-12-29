@@ -5,18 +5,24 @@ import { JUMP, RUN } from '../../round/body';
 import { DEFAULT_POST_LOOK, type PostLook } from '../../round/looks';
 import { type Round, STEP } from '../../round/round';
 import type { RoundDef, RoundEvent } from '../../round/types';
-import { Debris, Flash, Ribbon, Sparks } from '../effects';
+import { Debris, Flash, Sparks } from '../effects';
 import { G } from '../globals';
 import { defaultPost } from '../post';
 import { freeGeometry } from '../show';
 import type { Stage } from '../stage';
 import { useClimate } from '../surface';
+import { Answers } from './answers';
 import { Cast } from './cast';
+import { Curtain } from './curtain';
 import { Eye } from './eye';
-import type { RoundContext, RoundScenery } from './scenery';
+import { Inside } from './inside';
+import { LANTERN } from './night';
+import { People } from './people';
+import type { RideBody, RoundContext, RoundScenery } from './scenery';
 import { type ColleagueId, Squirrel, type SquirrelPose, STANDING } from './squirrel';
+import { Traces } from './traces';
 
-/** Shows one round: the postwoman, everybody she meets, the scenery, the camera and all the sparkle. */
+/** Shows one round: the postwoman, everybody she meets, the answers, the scenery and its hollows, the camera and all the sparkle. */
 
 export interface RoundShowOptions {
   look?: PostLook;
@@ -25,12 +31,12 @@ export interface RoundShowOptions {
   scenery: (context: RoundContext) => RoundScenery;
   /** Calm camera and fewer flashes. */
   gentle: boolean;
+  /** The night mail: dark, with a lantern. */
+  night?: boolean;
   sound?: RoundContext['sound'];
 }
 
 const { clamp, damp } = THREE.MathUtils;
-/** Colours of what flies off her when something good happens. */
-const JOY = ['#ffe27a', '#fff4d8', '#ffb347'] as const;
 
 export class RoundShow {
   readonly scene = new THREE.Scene();
@@ -41,17 +47,26 @@ export class RoundShow {
   readonly flash = new Flash();
   readonly scenery: RoundScenery;
   readonly cast: Cast;
+  readonly people: People;
+  readonly answers: Answers;
+  readonly traces: Traces;
+  /** The secret hollows of this round. */
+  readonly insides: readonly Inside[];
+  private readonly curtain: Curtain;
   private readonly pose: SquirrelPose = { ...STANDING };
   private readonly background = new THREE.Color(0, 0, 0);
-  private readonly trail: Ribbon[] = [];
   private readonly v = new THREE.Vector3();
   private readonly w = new THREE.Vector3();
-  private readonly ahead = new THREE.Vector3();
+  private readonly gaze = new THREE.Vector3();
+  private readonly spark = new THREE.Color();
+  private readonly sparkPower: number;
   private turn = 0;
   private flashLight = 0;
   private blur = 0;
   private first = true;
-  ending = 0;
+  /** The way that is shown: 0 = the round, then its hollows. */
+  private way = 0;
+  private ride: { look: string; body: RideBody } | null = null;
 
   constructor(
     private readonly stage: Stage,
@@ -60,12 +75,16 @@ export class RoundShow {
     private readonly options: RoundShowOptions,
   ) {
     const { assets, quality } = stage;
+    const { gentle, night = false, lang } = options;
     this.scene.matrixWorldAutoUpdate = false;
     this.scene.add(stage.sky.mesh);
     stage.shadow.clear();
     stage.lamps.clear();
     G.uEchoPower.value = 0;
-    G.uSparkPower.value = 0.32;
+    this.sparkPower = night ? LANTERN.power : 0.32;
+    this.spark.copy(G.uSparkColor.value);
+    if (night) G.uSparkColor.value.set(LANTERN.color);
+    G.uSparkPower.value = this.sparkPower;
     useClimate({ clear: true });
     this.scenery = options.scenery({
       assets,
@@ -76,49 +95,86 @@ export class RoundShow {
       lamps: stage.lamps,
       shadow: stage.shadow,
       post: stage.post,
-      gentle: options.gentle,
+      gentle,
+      night,
       sound: options.sound ?? (() => undefined),
       quality: { mirror: quality.mirror, density: quality.density, shadows: quality.shadows },
     });
+    const { look } = this.scenery;
+    const season = look.answers ?? 'autumn';
+    const shadow = quality.shadows ? stage.shadow : null;
+    this.insides = (def.secrets ?? []).map(({ theme, stretches }, i) => new Inside({ assets, way: round.ways[i + 1] as (typeof round.ways)[number], stretches, theme, lamps: stage.lamps, post: stage.post, seed: `${def.id}${i}` }));
     this.hero = new Squirrel(assets.scene('squirrel'), { look: options.look ?? DEFAULT_POST_LOOK, who: options.who ?? 'vlocka', shells: quality.shells });
-    this.eye = new Eye(options.gentle);
-    this.cast = new Cast(assets, round, this.sparks, quality.shells);
-    this.scene.add(this.scenery.group, this.cast.group, this.hero.root, this.sparks.mesh, this.debris.mesh, this.flash.mesh);
-    for (let i = 0; i < 2; i++) {
-      const ribbon = new Ribbon(18, 0.05, '#fff4d8');
-      this.trail.push(ribbon);
-      this.scene.add(ribbon.mesh);
-    }
-    if (quality.shadows) {
+    this.eye = new Eye(gentle);
+    this.cast = new Cast(assets, round, this.sparks, quality.shells, shadow);
+    this.people = new People(assets, round, { shells: quality.shells, shadow, chasers: look.chasers ?? {}, floor: (s, x) => this.scenery.country.height(s, x) });
+    this.answers = new Answers(
+      assets,
+      {
+        get challenge() {
+          return round.challenge;
+        },
+        get path() {
+          return round.path;
+        },
+        get s() {
+          return round.counter.s;
+        },
+        get ground() {
+          return round.counter.floor;
+        },
+      },
+      { sparks: this.sparks, flash: this.flash, lang, season, ...(shadow ? { shadow } : {}) },
+    );
+    this.traces = new Traces(round, this.sparks, this.debris, this.flash, options.look ?? DEFAULT_POST_LOOK, season, gentle);
+    this.curtain = new Curtain(gentle);
+    this.scene.add(this.scenery.group, ...this.insides.map((inside) => inside.group), this.cast.group, this.people.group, this.answers.group, this.traces.group, this.hero.root);
+    this.scene.add(this.sparks.mesh, this.debris.mesh, this.flash.mesh, this.curtain.mesh);
+    if (shadow) {
       this.hero.root.traverse((node) => {
-        if (node instanceof THREE.Mesh && node.name === 'shadow') stage.shadow.casters.add(node);
+        if (node instanceof THREE.Mesh && node.name === 'shadow') shadow.casters.add(node);
       });
     }
   }
 
+  /** 0 to 1: the last picture, from in front of her. */
+  get ending(): number {
+    return this.eye.ending;
+  }
+  set ending(value: number) {
+    this.eye.ending = value;
+  }
+
   handle(event: RoundEvent): void {
-    const { round } = this;
-    this.scenery.event(event, round);
+    const { round, eye } = this;
+    // What happens in a hollow does not concern the country outside.
+    if (round.way === 0 || event.type === 'door') this.scenery.event(event, round);
     this.cast.handle(event);
-    this.hero.root.getWorldPosition(this.v).y += 0.6;
-    const now = G.uTime.value;
+    this.people.handle(event);
+    this.answers.handle(event);
+    this.traces.handle(event);
     switch (event.type) {
+      case 'door':
+        this.change();
+        break;
+      case 'carry':
+        this.curtain.fire();
+        eye.jump();
+        break;
       case 'bump':
       case 'caught':
-        this.eye.shake = 1;
+        eye.shake = 1;
+        break;
+      case 'land':
+        if (event.speed > 14) eye.shake = Math.max(eye.shake, 0.3);
         break;
       case 'answer':
         if (event.correct && event.last) this.flashLight = this.options.gentle ? 0.04 : 0.1;
-        if (!event.correct) this.eye.shake = Math.max(this.eye.shake, 0.35);
+        if (!event.correct) eye.shake = Math.max(eye.shake, 0.35);
         break;
-      case 'express':
-        if (event.on) {
-          this.flash.fire(this.v, '#5a4a28', 4, 0.6);
-          this.sparks.burst({ position: this.v, count: 50, colors: JOY, spread: 11, size: 0.26, life: 0.9, shape: 1 }, now);
-        }
-        break;
-      case 'learn':
-        this.sparks.burst({ position: this.v, count: 24, colors: JOY, spread: 6, size: 0.5, life: 1.2, shape: 1 }, now);
+      case 'stop':
+        // Every letter is handed over with a salute.
+        if (event.phase === 'leave') this.hero.play('salute');
         break;
       case 'cue':
         if (round.way === 0) this.scenery.cue(event.cue, round);
@@ -128,21 +184,49 @@ export class RoundShow {
     }
   }
 
+  /** From the round into a hollow or back: behind a curtain everything changes at once. */
+  private change(): void {
+    const { round, eye, insides } = this;
+    if (round.way === this.way) return;
+    insides[this.way - 1]?.leave();
+    this.way = round.way;
+    const inside = insides[this.way - 1];
+    this.scenery.group.visible = !inside;
+    if (inside) {
+      this.stage.sky.mesh.visible = false;
+      inside.enter();
+      this.background.copy(G.uHazeLow.value);
+    } else {
+      this.background.setRGB(0, 0, 0);
+      this.scenery.relight(round.body.s);
+    }
+    eye.roof = inside?.roof ?? Infinity;
+    eye.jump();
+    this.traces.jump();
+    this.curtain.fire();
+  }
+
   /** `alpha` is the part of a simulation step that has passed since the last one. */
   update(dt: number, alpha: number): void {
-    const { round, stage, hero } = this;
-    const { body, path } = round;
+    const { round, stage, hero, scenery } = this;
+    const { body } = round;
     const s = body.s + body.vs * STEP * alpha;
     const x = body.x + body.vx * STEP * alpha;
     const y = body.y + (body.mode === 'ground' ? 0 : body.vy * STEP * alpha);
-
+    const inside = this.insides[this.way - 1];
     this.present(dt, s, x, y);
-    this.eye.update(dt, round, stage.camera, s, x, y, (at, across) => this.scenery.country.height(at, across));
-    this.scenery.update(dt, round, stage.camera);
-    this.cast.update(dt, this.hero.root.position);
+    this.eye.update(dt, round, stage.camera, s, x, y, inside ? (at) => round.land.ground(at) : (at, across) => scenery.country.height(at, across));
+    if (inside) inside.update(dt, round);
+    else scenery.update(dt, round, stage.camera);
+    this.cast.update(dt, hero.root.position);
+    this.people.update(dt, hero.root.position, stage.camera, this.cast.alarm);
+    this.answers.update(dt, stage.camera);
+    this.traces.update(dt, hero.root, stage.camera, this.pose.express);
     stage.lamps.update(this.v);
     this.debris.update(G.uTime.value);
     this.flash.update(dt);
+    this.curtain.update(dt, stage.camera, this.v);
+    G.uFocus.value = this.eye.focus * 0.5;
 
     const post = stage.post.settings;
     this.blur = damp(this.blur, (round.express > 0 ? 0.42 : 0) * (this.options.gentle ? 0.3 : 1), 6, dt);
@@ -150,16 +234,13 @@ export class RoundShow {
     this.flashLight = Math.max(0, this.flashLight - dt * 0.7);
     post.flash = this.flashLight;
     this.first = false;
-    void path;
-    void hero;
   }
 
-  /** The postwoman herself. */
+  /** The postwoman herself, and what she rides on. */
   private present(dt: number, s: number, x: number, y: number): void {
-    const { round, hero, pose, stage } = this;
+    const { round, hero, pose } = this;
     const { body, path } = round;
-    path.point(s, x, 0, hero.root.position);
-    hero.root.position.y = y;
+    path.point(s, x, y, hero.root.position);
     const heading = path.heading(s) + body.face;
     const by = Math.atan2(Math.sin(heading - this.turn), Math.cos(heading - this.turn));
     this.turn += by * (this.first ? 1 : 1 - Math.exp(-dt * (body.mode === 'climb' ? 22 : 15)));
@@ -168,7 +249,7 @@ export class RoundShow {
     pose.mode = round.held > 0 ? 'caught' : round.riding ? 'ride' : body.mode === 'ground' ? (speed > 0.05 ? 'run' : 'stand') : body.mode;
     pose.speed = speed;
     pose.rise = clamp(body.vy / JUMP, -2, 1);
-    pose.steer = clamp(body.mode === 'ground' ? by * 1.6 : round.steerX, -1, 1);
+    pose.steer = clamp(body.mode === 'ground' && !round.riding ? by * 1.6 : round.steerX, -1, 1);
     pose.climbX = round.steerX;
     pose.climbY = round.steerY;
     pose.land = round.thud;
@@ -178,6 +259,14 @@ export class RoundShow {
     pose.hurt = round.hurt;
     pose.hide = damp(pose.hide, round.hidden ? 1 : 0, 9, dt);
     pose.calm = this.eye.focus;
+    this.carry(dt, s, x, y, speed);
+    // She looks at the answer that she aims at.
+    const c = round.challenge;
+    const aim = c && c.phase === 'think' ? this.answers.optionPosition(c.target, this.gaze) : null;
+    if (aim) {
+      hero.root.updateMatrixWorld(true);
+      pose.gaze = hero.root.worldToLocal(aim);
+    } else delete pose.gaze;
     hero.update(dt, pose);
     hero.root.visible = round.away < 0 || round.away < 0.35;
     hero.root.updateMatrixWorld(true);
@@ -185,34 +274,69 @@ export class RoundShow {
     G.uHeroPos.value.copy(this.v);
     this.v.y += 0.6;
     G.uSparkPos.value.copy(this.v);
-    // Two threads of air behind her tail while she flies fast.
-    hero.root.getWorldPosition(this.w);
-    this.trail.forEach((ribbon, i) => {
-      if (this.first) ribbon.reset();
-      this.ahead.set((i ? 1 : -1) * 0.8, 0.7, -0.2).applyQuaternion(hero.root.quaternion).add(hero.root.position);
-      ribbon.push(this.ahead);
-      ribbon.power = (body.mode === 'glide' ? 0.22 : 0) + pose.express * 0.7;
-    });
-    void stage;
+    if (this.options.night) {
+      // The lantern swings a little in front of her.
+      G.uSparkPos.value.y += 0.5;
+      G.uSparkPower.value = this.sparkPower * (1 + 0.06 * Math.sin(G.uTime.value * 9) * Math.sin(G.uTime.value * 3.7));
+    }
+  }
+
+  /** A log, a sledge or whatever she rides on. */
+  private carry(dt: number, s: number, x: number, y: number, speed: number): void {
+    const { round, hero } = this;
+    const look = round.riding;
+    if (!look) {
+      if (this.ride) this.ride.body.root.visible = false;
+      return;
+    }
+    if (this.ride?.look !== look) {
+      if (this.ride) this.scene.remove(this.ride.body.root);
+      const make = this.scenery.look.rides?.[look];
+      if (!make) {
+        console.warn(`Nothing to ride on: ${look}`);
+        return;
+      }
+      this.ride = { look, body: make(this.stage.assets) };
+      this.scene.add(this.ride.body.root);
+      if (this.stage.quality.shadows) this.stage.shadow.add(this.ride.body.root);
+    }
+    const { body } = this.ride;
+    const down = round.land.ground(s);
+    round.path.point(s, x, body.leaps ? Math.max(y, down) : down, body.root.position);
+    const rise = Math.atan2(round.land.ground(s + 1.5) - round.land.ground(s - 1.5), 3);
+    const air = round.body.mode !== 'ground';
+    body.root.rotation.set(damp(body.root.rotation.x, body.leaps && air ? clamp(round.body.vy * 0.02, -0.4, 0.4) : rise, 9, dt), -round.path.heading(s) - round.steerX * 0.2, damp(body.root.rotation.z, -round.steerX * 0.14, 7, dt), 'YXZ');
+    body.root.visible = true;
+    body.update?.(dt, { speed, steer: round.steerX, air });
+    hero.root.position.y += body.seat;
   }
 
   render(): void {
     const { stage } = this;
+    const { camera } = stage;
     this.scene.updateMatrixWorld();
     stage.renderer.setClearColor(this.background, 1);
-    if (stage.quality.shadows) {
-      stage.camera.getWorldDirection(this.ahead);
-      this.ahead.y = 0;
-      stage.shadow.render(stage.renderer, this.scene, this.w.copy(G.uHeroPos.value).addScaledVector(this.ahead.normalize(), 38));
-    }
-    this.scenery.before(stage.renderer, this.scene, stage.camera);
-    stage.post.render(this.scene, stage.camera);
+    if (this.way === 0) {
+      if (stage.quality.shadows) {
+        camera.getWorldDirection(this.w);
+        this.w.y = 0;
+        stage.shadow.render(stage.renderer, this.scene, this.w.normalize().multiplyScalar(38).add(G.uHeroPos.value));
+      }
+      this.scenery.before(stage.renderer, this.scene, camera);
+    } else G.uShadowOn.value = 0;
+    stage.post.render(this.scene, camera);
   }
 
   dispose(): void {
     this.scenery.dispose();
+    for (const inside of this.insides) inside.dispose();
     this.cast.dispose();
+    this.people.dispose();
+    this.answers.dispose();
+    this.traces.dispose();
+    this.curtain.dispose();
     this.debris.dispose();
+    this.hero.dispose();
     freeGeometry(this.scene);
     this.stage.shadow.clear();
     this.stage.lamps.clear();
@@ -220,6 +344,7 @@ export class RoundShow {
     this.stage.camera.clearViewOffset();
     G.uFocus.value = 0;
     G.uSparkPower.value = 1;
+    G.uSparkColor.value.copy(this.spark);
     useClimate(null);
   }
 }
