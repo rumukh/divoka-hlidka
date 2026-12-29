@@ -30,7 +30,7 @@ AUDIO = ROOT / "public" / "audio"
 WORK = ROOT / ".captures" / "audio"
 RATE = 44100
 # Megabytes. Music and voices are loaded one by one when they are needed, effects at the start or with their place.
-MUSIC_LIMIT, EFFECTS_LIMIT, VOICE_LIMIT = 46.0, 11.0, 18.0
+MUSIC_LIMIT, EFFECTS_LIMIT, VOICE_LIMIT = 78.0, 24.0, 40.0
 
 # Level of each track in the game. All files have the same loudness; under speech less is more.
 MUSIC_GAIN = {
@@ -38,9 +38,12 @@ MUSIC_GAIN = {
     "grove": 0.7, "river": 0.7, "mine": 0.7, "reeds": 0.7, "mill": 0.7, "market": 0.7, "clock": 0.68, "castle": 0.7,
     "isles": 0.7, "thunder": 0.72, "duel": 0.75, "chase": 0.75, "patrol": 0.7,
     "library": 0.7, "ink": 0.7, "paper": 0.7, "den": 0.7,
+    # World 2.
+    "post_title": 0.78, "oak": 0.7, "brook": 0.7, "crowns": 0.7, "square": 0.7, "roofs": 0.68, "station": 0.7, "snow": 0.68, "cable": 0.7, "aurora": 0.68,
+    "camp": 0.7, "lodge": 0.7, "eve": 0.7, "post_chase": 0.74, "post_race": 0.74, "daily": 0.7, "post_story": 0.55, "post_victory": 0.9,
 }
 # The others go on where they were when they come back soon.
-MUSIC_FRESH = {"duel", "chase"}
+MUSIC_FRESH = {"duel", "chase", "post_chase", "post_race"}
 
 
 def decode(path: Path) -> np.ndarray:

@@ -1,5 +1,5 @@
 {
-  "_about": "Captions and settings for the ACE-Step 1.5 takes. All keys contain the notes C D E G A, so that the pentatonic sound effects fit. `takes` are seeds, `use` is the chosen one, `loop` lies roughly there (seconds in the take). The first victory entry only supplies the ending of the second.",
+  "_about": "Captions and settings for the ACE-Step 1.5 takes. All keys contain the notes C D E G A, so that the pentatonic sound effects fit. `takes` are seeds, `use` is the chosen one, `loop` lies roughly there (seconds in the take). The first victory entry only supplies the ending of the second. World 2 was rendered with compose.py (post_title with generate.ps1), and `calls` put the post horn into its takes: posthorn.py makes the take `use` out of the take that is named there.",
   "tracks": [
     {
       "id": "title",
@@ -473,6 +473,617 @@
       ],
       "quality": 6,
       "caption": "Sneaky, wobbling comedy march for the den of a very round, hiccuping mosquito captain, animated film score. Tuba, contrabassoon and bass clarinet waddle through a silly, catchy villain tune, accordion and pizzicato strings play off-beat chords, heavy stamping percussion lands on the beat like rubber stamps, xylophone and slide whistle hiccup in between. Muted trombones laugh, a mischievous clarinet runs away, bubbling marimba patterns drip like ink. A darker, more dramatic middle section with low strings, timpani and organ swells up, then the fat march returns even bigger and funnier. Mischievous, pompous, clumsy and energetic, funny rather than frightening, polished cinematic mix, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "post_title",
+      "world": 2,
+      "bpm": 96,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        6101
+      ],
+      "calls": {
+        "take": 6101,
+        "grid": [
+          0.033,
+          0.61862
+        ],
+        "hold": 0.55,
+        "flip": 100,
+        "before": 8,
+        "places": [
+          "-2 full -1 far duck 0: posthorn C4",
+          "24 two -0.5 wide: posthorn C4, 0.25 posthorn C5",
+          "48 two -4 far: horn C4"
+        ]
+      },
+      "use": 6121,
+      "loop": [
+        24.78,
+        143.55
+      ],
+      "bars": 48,
+      "quality": 6,
+      "caption": "Cosy main theme for a little forest post office in an old oak tree on a golden autumn morning, animated film score for a small live acoustic ensemble. A solo post horn opens with a short, bright signal, a rising fifth and octave, ringing out over the valley. A warm, woody clarinet turns this call into a gentle, unforgettable, singable melody; accordion breathes soft chords, pizzicato strings and double bass stroll along at walking pace, celesta and glockenspiel sparkle like dew, light brushes keep the groove. Warm strings, flute and French horn widen the second theme, a tender middle part leaves celesta, harp and clarinet, then the post horn calls again and everyone plays the tune together. Homely, sunny, tender and quietly adventurous, close warm acoustic recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "oak",
+      "world": 2,
+      "bpm": 124,
+      "key": "G major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        6201
+      ],
+      "calls": {
+        "take": 6201,
+        "grid": [
+          1.9433,
+          0.487765
+        ],
+        "hold": 0.6,
+        "places": [
+          "-1 full -2 wide duck 0: posthorn G3, 0.35 posthorn G4",
+          "35 two +0.5 wide: posthorn G3, 0.35 posthorn G4",
+          "57 bar -2.5 wide: posthorn G3, 0.35 posthorn G4",
+          "58 bar -1.5 wide: posthorn D4, 0.2 posthorn D5"
+        ]
+      },
+      "use": 6211,
+      "loop": [
+        17.55,
+        126.81
+      ],
+      "bars": 56,
+      "quality": 6,
+      "caption": "Light-footed running music through a golden forest on the morning after a storm, animated film score for a live folk orchestra. A bright natural horn gives a short post horn signal, a rising fifth and octave, and at once a bouncy, catchy tune hops along on flute, clarinet and oboe like paws over roots. A merry fiddle answers, pizzicato strings and plucked double bass spring underneath, bodhran, tambourine, shaker and woodblock keep a skipping groove. The second theme soars with full strings and French horns like a long glide between the trees, a playful middle part tiptoes with bassoon, celesta and rustling shakers, then the horn calls again and the whole band runs on. Fresh, sunny, nimble and joyful, warm acoustic recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "brook",
+      "world": 2,
+      "bpm": 118,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        6302,
+        6303
+      ],
+      "calls": {
+        "take": 6302,
+        "grid": [
+          0.054,
+          0.508475
+        ],
+        "hold": 0.6,
+        "places": [
+          "0 two -3 far duck 1: horn C4",
+          "36 full -3 far duck 1: horn C4, 0.2 posthorn C5",
+          "55 two +0 wide: horn C4, 0.3 posthorn C5"
+        ]
+      },
+      "use": 6312,
+      "loop": [
+        16.33,
+        122.09
+      ],
+      "bars": 52,
+      "quality": 6,
+      "caption": "Flowing, playful marimba music in C major for a mossy ravine full of waterfalls and busy beavers, animated film score for live orchestra. Rolling marimba and harp patterns ripple like a mountain stream that never stops, and a silvery concert flute skips over them with a catchy, singable melody. A grumbling bass clarinet answers like a good-natured beaver at work; plucked double bass, log drums, woodblock and shaker knock a light, bubbling groove. A French horn calls a short post horn signal, a rising fifth and octave; warm strings open the second theme like sunlight in the spray, a quicker middle part tumbles down the rapids with xylophone, staccato strings and toms, then the flute tune returns with the whole orchestra. Splashing, witty, warm and adventurous, full, rich acoustic recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "crowns",
+      "world": 2,
+      "bpm": 128,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        6406,
+        6407
+      ],
+      "calls": {
+        "take": 6406,
+        "grid": [
+          0.70875,
+          0.46875
+        ],
+        "hold": 0.55,
+        "whole": true,
+        "places": [
+          "16 two +0 wide: horn A3, 0.5 horn A2",
+          "24 two +0.5 wide: horn A3, 0.5 horn A2",
+          "44 two +0.5 wide: horn A3, 0.5 horn A2",
+          "58 two +0 wide: horn A3, 0.5 horn A2"
+        ]
+      },
+      "use": 6416,
+      "loop": [
+        8.21,
+        113.21
+      ],
+      "bars": 56,
+      "quality": 6,
+      "caption": "Exhilarating symphonic folk adventure in A minor: gliding between the crowns of giant pines at sunset, animated film score for live orchestra. A bright, breathy pan flute sings a bold, catchy, unforgettable melody over a driving pulse of staccato violins, marimba, frame drum, shakers and toms that runs along the branches without a break. French horns answer with a short post horn signal, a rising fifth and octave, from tree to tree. The second theme takes off in a long, joyful glide of soaring violins, woodwinds and warm brass; a sneaking middle part with pizzicato, bass clarinet and hand percussion lets the first shadows of the night fall, then the pan flute melody breaks free again with the whole orchestra, higher and brighter. Golden, daring and heart-lifting, rich, clear acoustic recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "square",
+      "world": 2,
+      "bpm": 120,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        6501
+      ],
+      "calls": {
+        "take": 6501,
+        "grid": [
+          0.294,
+          0.5
+        ],
+        "hold": 0.6,
+        "places": [
+          "0 two +0.5 near: posthorn C4, 0.5 posthorn C5",
+          "15 two +0 near: posthorn C4, 0.5 posthorn C5",
+          "31 two +0 near: posthorn C4, 0.5 posthorn C5",
+          "56 two +0.5 near: posthorn C4, 0.5 posthorn C5"
+        ]
+      },
+      "use": 6511,
+      "loop": [
+        16.29,
+        128.29
+      ],
+      "bars": 56,
+      "quality": 6,
+      "caption": "Cheeky village polka for market day in an old Bohemian town square, small live folk band with brass for an animated film. Two clarinets in close harmony play a merry, hummable polka tune with little trills, bright trumpets and flugelhorns answer with a post horn signal, a rising fifth and octave. Tuba and plucked double bass jump on the beat, accordion plays crisp off-beat chords, brushed snare drum, woodblock and small cymbals rattle along like market carts. The trio is a broad, sunny melody for flugelhorns and baritone horn, a funny middle part lets tuba and piccolo tease each other, then the whole band plays the first tune in full swing. Festive, rosy-cheeked, humorous and warm, acoustic open-air recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "roofs",
+      "world": 2,
+      "bpm": 138,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        6601
+      ],
+      "calls": {
+        "take": 6601,
+        "grid": [
+          0.012,
+          0.43802
+        ],
+        "hold": 0.55,
+        "whole": true,
+        "shift": -2,
+        "swing": 0.3,
+        "places": [
+          "7 two -3.5 near duck 0: muted G3",
+          "40 up +0 near: muted G3",
+          "63 two -3 near duck 1: muted G3"
+        ]
+      },
+      "use": 6621,
+      "loop": [
+        21.04,
+        133.17
+      ],
+      "bars": 64,
+      "quality": 6,
+      "caption": "Swinging, tiptoeing jazz over red roofs in the blue hour, animated film score for a small acoustic jazz band with strings. Feather-light brushes and a walking upright bass tiptoe from chimney to chimney, a shimmering vibraphone plays a sly, catchy tune, and a muted trumpet answers with a cheeky post horn signal, a rising fifth and octave. Clarinet and pizzicato strings scurry like small paws on tiles, finger snaps and soft piano chords fill the gaps. The second theme opens up with warm strings and flugelhorn like a glide over lit windows, a stop-time middle part lets bass, vibraphone and trumpet tease each other, then everybody swings the tune home. Elegant, witty, light and cosy, swung eighth notes, warm close club recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "station",
+      "world": 2,
+      "bpm": 132,
+      "key": "E minor",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        6702,
+        6703
+      ],
+      "calls": {
+        "take": 6703,
+        "grid": [
+          0.042,
+          0.451162
+        ],
+        "hold": 0.6,
+        "places": [
+          "0 two -1.5 far duck 1: reed E4, 0.5 reed E3",
+          "56 two -0.5 wide: horn E3, 0.4 reed E4",
+          "64 two -0.5 far: reed E4, 0.5 reed E3"
+        ]
+      },
+      "use": 6713,
+      "loop": [
+        7.26,
+        122.76
+      ],
+      "bars": 64,
+      "quality": 6,
+      "caption": "Folk harmonica tune over a chugging train beat in E minor: a mail train rolls through the autumn rain, animated film score for a small acoustic band with strings. A lonely, warm harmonica plays a simple, touching, singable melody from the first bars on. Brushes on the snare drum chug in steady sixteenth notes like wheels on the rails, plucked double bass and fingerpicked acoustic guitar push gently forward, soft piano notes fall like raindrops on the window. The harmonica calls a post horn signal, a rising fifth and octave, like a locomotive whistle. Broad cellos and violins lift the second theme with longing and hope, a quiet middle part leaves piano, pizzicato and brushes, then the train gathers strength and the harmonica melody returns with full strings. Wistful but hopeful, always moving, warm close recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "snow",
+      "world": 2,
+      "bpm": 126,
+      "key": "G major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        6801
+      ],
+      "calls": {
+        "take": 6801,
+        "grid": [
+          0.066,
+          0.476153
+        ],
+        "hold": 0.55,
+        "whole": true,
+        "flip": 0,
+        "shift": -2,
+        "places": [
+          "8 two +0 wide: horn C4, 0.35 celesta C6",
+          "24 two +0 wide: horn C4, 0.35 celesta C6",
+          "40 two +0.5 wide: horn C4, 0.35 celesta C6",
+          "56 two +0 wide: horn C4, 0.35 celesta C6"
+        ]
+      },
+      "use": 6821,
+      "loop": [
+        22.92,
+        129.58
+      ],
+      "bars": 56,
+      "quality": 6,
+      "caption": "Joyful ride through the first snow of winter with an entirely new tune, animated adventure film score for live orchestra. Jingling sleigh bells, temple blocks and a light, trotting rhythm of pizzicato strings and double bass slide along, a merry fiddle plays a sparkling, catchy melody, and celesta, glockenspiel and flute glitter around it like ice crystals. Bright horns call a short post horn signal, a rising fifth and octave, across the frozen lake. The second theme glides in a wide curve with singing violins, clarinet and harp, a hushed middle part has only celesta, music box and harp like falling snowflakes, then the ride races downhill with the whole orchestra. Crisp, glittering, playful and warm-hearted, clear natural recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "cable",
+      "world": 2,
+      "bpm": 116,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        6901
+      ],
+      "calls": {
+        "take": 6901,
+        "grid": [
+          0.054,
+          0.512821
+        ],
+        "hold": 0.6,
+        "places": [
+          "0 slow -1 far duck 0: alphorn C3",
+          "20 slow +0 wide: horn C4, 0.7 alphorn C3",
+          "40 slow +0 far duck 3: alphorn C3, 0.5 horn C4",
+          "42 slow -5 far duck 1: alphorn C3"
+        ]
+      },
+      "use": 6911,
+      "loop": [
+        16.46,
+        114.93
+      ],
+      "bars": 48,
+      "quality": 6,
+      "caption": "Adventurous ascent into high, snowy mountains, animated film score for live orchestra. A far-off alphorn opens the view with a broad, noble post horn signal, a rising fifth and octave, and echoes roll back from the peaks. Over a steady, striding pulse of staccato strings, timpani and soft toms, four French horns sing a bold, open-hearted, unforgettable melody; trumpets and wide, gleaming violins carry it higher with every phrase, piccolo and glockenspiel flash like sunlight on ice. The second theme glides weightlessly above the clouds with high strings, flute and harp, a windy middle part trembles with tremolo strings and low brass, then the horns bring the melody home in triumph. Majestic, fresh, brave and joyful, spacious natural concert hall sound, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "aurora",
+      "world": 2,
+      "bpm": 96,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        7002,
+        7003
+      ],
+      "calls": {
+        "take": 7002,
+        "grid": [
+          0.691,
+          0.625
+        ],
+        "hold": 0.6,
+        "places": [
+          "0 slow -3 far duck 1: celesta C5, 0.7 vibes C4, 0.35 horn C3",
+          "15 slow -2 far duck 1.5: horn C4, 0.4 celesta C6",
+          "39 two -2.5 far duck 1.5: celesta C5, 0.6 vibes C4",
+          "47 bar -7 far duck 0: horn G3"
+        ]
+      },
+      "use": 7012,
+      "loop": [
+        20.69,
+        120.69
+      ],
+      "bars": 40,
+      "quality": 6,
+      "caption": "Quiet, magical winter night music in C major under the northern lights, full of wonder, animated film score for harp, celesta, glass and soft strings. A harp keeps a gentle, flowing pulse like footsteps in deep snow, and a celesta lets a simple, unforgettable melody shine above it like stars. Tuned wine glasses and bowed vibraphone glow like green and violet light, hushed, warm strings swell and fade in slow waves, a solo flute and a tender French horn answer with a soft post horn signal, a rising fifth and octave, like a letter from home. The second theme opens the whole sky with high violins and shimmering bells, a very quiet middle part has only glass notes and harp, then the melody returns, fuller and warmer. Weightless and luminous, rich natural hall, no drums, no choir, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "camp",
+      "world": 2,
+      "bpm": 108,
+      "key": "D minor",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        7102,
+        7103
+      ],
+      "calls": {
+        "take": 7102,
+        "grid": [
+          0.03,
+          0.560748
+        ],
+        "hold": 0.55,
+        "flip": 100,
+        "places": [
+          "1 two -2.5 near: muted D4, 0.7 reed D3",
+          "29 two -1 near: muted D4, 0.7 reed D3",
+          "57 two -1 near: muted D4, 0.7 reed D3"
+        ]
+      },
+      "use": 7112,
+      "loop": [
+        26.95,
+        134.61
+      ],
+      "bars": 48,
+      "quality": 6,
+      "caption": "Comic tiptoe music in D minor for solo bassoon and pizzicato strings: sneaking around a hunters' camp at night, animated film score for a small live orchestra. A sly, dry bassoon plays a catchy, crooked little tune from the first bars on, plucked double bass and pizzicato strings tiptoe under it, contrabassoon and bass clarinet grumble back like snoring hunters, woodblock, soft timpani and guiro make cautious footsteps. A muted horn whispers a cheeky post horn signal, a rising fifth and octave, a muted trumpet giggles. The second theme struts like a clumsy hunter with tuba and trombone, a hushed middle part has bass, celesta and a lonely clarinet, then everybody sneaks on, bolder than before. Stealthy, funny and warm, close acoustic recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "lodge",
+      "world": 2,
+      "bpm": 112,
+      "key": "C major",
+      "time": "3/4",
+      "seconds": 150,
+      "takes": [
+        7202,
+        7203,
+        7204
+      ],
+      "calls": {
+        "take": 7204,
+        "grid": [
+          0.048,
+          0.53102
+        ],
+        "hold": 0.55,
+        "flip": 0,
+        "places": [
+          "0 waltz +0 wide: horn C4, 0.7 horn C3",
+          "36 waltz +0.5 wide: horn C4, 0.7 horn C3",
+          "68 waltz +0.5 wide: horn C4, 0.7 horn C3"
+        ]
+      },
+      "use": 7214,
+      "loop": [
+        12.79,
+        114.75
+      ],
+      "bars": 64,
+      "quality": 6,
+      "caption": "Pompous, comic waltz in C major for hunting horns, harpsichord and orchestra: the great hall of a vain hunter's lodge, animated film score. Puffed-up French horns swagger through a catchy hunting tune that begins with a post horn signal, a rising fifth and octave, while a nimble harpsichord scurries around them like a small intruder on the dining table. Tuba and plucked double bass stamp the first beat, pizzicato strings and bassoon hop on the other two, clocks tick in the woodblocks, a clarinet calls like a cuckoo. The second theme is an elegant ballroom melody for violins and flute, a sneaking middle part leaves only ticking, harpsichord and pizzicato, then the horns strut back in full splendour. Witty, grand and ridiculous, rich, clear acoustic hall recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "eve",
+      "world": 2,
+      "bpm": 112,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        7301
+      ],
+      "calls": {
+        "take": 7301,
+        "grid": [
+          0.59053,
+          0.536529
+        ],
+        "hold": 0.6,
+        "flip": 200,
+        "places": [
+          "4 two -4 wide duck 1: horn C4, 0.3 celesta C6",
+          "31 bar +0 wide: horn G3, 0.3 posthorn G4",
+          "55 two +0 wide: horn C4, 0.3 posthorn C5, 0.3 celesta C6"
+        ]
+      },
+      "use": 7311,
+      "loop": [
+        17.76,
+        120.8
+      ],
+      "entrances": true,
+      "quality": 6,
+      "caption": "Christmas Eve in a snow-covered old Czech town, warm and festive, animated film score for live orchestra with an entirely new melody. Church bells ring in the distance, glowing strings and pizzicato walk gently through the falling snow, and a flugelhorn begins a heartfelt, singable tune with a post horn signal, a rising fifth and octave. Celesta, glockenspiel and small sleigh bells twinkle like coloured lights, clarinet, oboe and a village fiddle answer like good neighbours. The second theme rises with full strings, French horns and trumpets into a great embrace, a tender middle part has harp, celesta and solo violin by candlelight, then the whole orchestra and all the bells bring the melody home. Cosy, radiant and joyful, rich warm hall sound, no choir, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "post_chase",
+      "world": 2,
+      "bpm": 168,
+      "key": "A minor",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        7401,
+        7402,
+        7403
+      ],
+      "calls": {
+        "take": 7403,
+        "grid": [
+          0.0543,
+          0.371425
+        ],
+        "hold": 0.55,
+        "places": [
+          "0 gallop +1 near: posthorn A3, 0.4 posthorn A4",
+          "16 two +0 near: posthorn A3, 0.4 posthorn A4",
+          "40 gallop +0 near: posthorn A3, 0.4 posthorn A4"
+        ]
+      },
+      "use": 7413,
+      "loop": [
+        11.94,
+        106.75
+      ],
+      "quality": 6,
+      "caption": "Breathless gallop with a hunter right behind, very fast chase music for an animated film, live folk orchestra. From the very first note a furious fiddle races through a whirling, catchy tune in sixteenth notes over galloping hand drums, brushed snare drum, tambourine and a slapped double bass that never lets go. Staccato cellos and low clarinet snap at the heels, xylophone and flute slip away in quick runs, French horns blow an alarmed post horn signal, a rising fifth and octave, over the stampede. The second theme leaps into the open with bright trumpets and soaring violins, a tiny breakdown of toms and pizzicato gasps for air, then everything bolts again, even wilder. Urgent, daring, cheeky and exhilarating, never frightening, tight punchy acoustic recording, relentless constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "post_race",
+      "world": 2,
+      "bpm": 160,
+      "key": "G major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        7502,
+        7503,
+        7504
+      ],
+      "calls": {
+        "take": 7504,
+        "grid": [
+          0.054,
+          0.374977
+        ],
+        "hold": 0.55,
+        "whole": true,
+        "places": [
+          "0 gallop +0.5 near duck 0: posthorn G3, 0.5 posthorn G4",
+          "32 gallop +0 near: posthorn G3, 0.5 posthorn G4",
+          "48 gallop +0 near: posthorn G3, 0.5 posthorn G4",
+          "70+1 bar -3 near: posthorn G3, 0.5 posthorn G4"
+        ]
+      },
+      "use": 7514,
+      "loop": [
+        12.05,
+        132.05
+      ],
+      "bars": 80,
+      "quality": 6,
+      "caption": "Very fast, joyful Moravian folk dance in G major for fiddle and cimbalom: a playful race of two squirrels over the rooftops, animated film score for a live Central European string band. From the very first beat a virtuoso fiddle and a glittering cimbalom chase each other through a merry, catchy tune, overtaking, imitating and teasing; plucked double bass and viola play springy off-beat chords, tambourine, handclaps and hand drums drive them on. A small horn blows a post horn signal, a rising fifth and octave. The second theme glides with singing violins over the whole town, a short middle part hops with pizzicato and woodblock, then fiddle and cimbalom sprint side by side to the finish. Cheerful, sunny and breathless, rich, clear acoustic recording, relentless constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "daily",
+      "world": 2,
+      "bpm": 118,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 150,
+      "takes": [
+        7601
+      ],
+      "calls": {
+        "take": 7601,
+        "grid": [
+          1.06495,
+          0.508475
+        ],
+        "hold": 0.6,
+        "flip": 100,
+        "places": [
+          "1 two -3 near duck 1: posthorn C4, 0.2 posthorn C5",
+          "23 two -0.5 near: posthorn C4, 0.2 posthorn C5",
+          "39 two -0.5 near: posthorn C4, 0.2 posthorn C5",
+          "55 two -0.5 near: posthorn C4, 0.2 posthorn C5"
+        ]
+      },
+      "use": 7611,
+      "loop": [
+        25.47,
+        139.37
+      ],
+      "bars": 56,
+      "quality": 6,
+      "caption": "Happy, easy-going tune for delivering the daily mail on a sunny day, acoustic music for an animated film. A tin whistle and a recorder play a simple, carefree melody that everybody would like to whistle along, strolling over strummed ukulele, plucked double bass and light drums with brushes and handclaps. Glockenspiel and toy piano sparkle along, a small post horn adds its short signal, a rising fifth and octave, like a greeting at the garden gate, clarinet and pizzicato strings nod politely back. The second theme smiles with warm strings and accordion, a little middle part has only ukulele, finger snaps and glockenspiel, then everybody joins in with more joy than before. Friendly, sunny and bouncy, close dry acoustic recording, constant tempo from start to finish, purely instrumental, no vocals."
+    },
+    {
+      "id": "post_story",
+      "world": 2,
+      "bpm": 72,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 130,
+      "takes": [
+        7702,
+        7703,
+        7704,
+        7705,
+        7706
+      ],
+      "calls": {
+        "take": 7705,
+        "grid": [
+          0.05,
+          0.780234
+        ],
+        "hold": 0.55,
+        "whole": true,
+        "before": 4,
+        "places": [
+          "-1 two -4 far duck 0: horn C4"
+        ]
+      },
+      "use": 7715,
+      "loop": [
+        4.82,
+        116.49
+      ],
+      "quality": 6,
+      "caption": "Tender music in C major for reading letters by lamplight, gentle storytelling underscore for an animated film. A harp plays slow, rocking arpeggios, a warm, soft clarinet sings a simple, heartfelt melody close to the ear, and muted strings hold it like a blanket. A faraway horn remembers a post horn signal, very softly, a rising fifth and octave; sparse celesta notes fall like the first snow, a solo cello answers the clarinet. Quiet, slow and intimate, a sparse arrangement that leaves plenty of space for a narrator, even dynamics and constant tempo from start to finish, no drums, no percussion, rich, warm natural room sound, purely instrumental, no vocals."
+    },
+    {
+      "id": "post_victory",
+      "world": 2,
+      "bpm": 112,
+      "key": "C major",
+      "time": "4/4",
+      "seconds": 22,
+      "takes": [
+        7802,
+        7803,
+        7804
+      ],
+      "calls": {
+        "take": 7804,
+        "grid": [
+          1.105,
+          0.5405
+        ],
+        "hold": 0.55,
+        "whole": true,
+        "places": [
+          "0 up +1 wide duck 1.5: posthorn C4, 0.5 posthorn C5, 0.5 horn C3",
+          "7 bar -7 far duck 0: posthorn C4"
+        ]
+      },
+      "use": 7814,
+      "begin": 0.5,
+      "end": 20.0,
+      "fade": 1.0,
+      "quality": 6,
+      "caption": "Triumphant brass fanfare in C major for an animated adventure film, live orchestra. The very first beat is a bright post horn and trumpet signal, a rising fifth and octave, over a cymbal crash and rolling timpani; trumpets, French horns and soaring strings answer with a short, joyful, singable melody and sparkling glockenspiel. Then the orchestra relaxes into warm, tender strings, clarinet and harp with a soft echo of the signal, and closes with one long, fully resolved final chord that rings out and fades to silence. Bright brass section, uplifting and heart-warming, rich natural hall, purely instrumental, no vocals."
     }
   ]
 }

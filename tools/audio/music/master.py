@@ -6,7 +6,10 @@ tracks.json says for each track which take to `use` and roughly where the loop l
 start and end in seconds, at bars that sound alike; see analyse.py). `then` continues with another
 take from a common chord on. `tune` plays a take so many semitones higher or lower, like a tape that
 runs faster or slower: for a key that goes better with the effects. `entrances` is for a take that
-never repeats itself: start and end are two entrances after a breath. This script
+never repeats itself: start and end are two entrances after a breath. `flip`: in some takes one channel
+is upside down above so many Hz (0: everywhere; analyse.py says so). On one loudspeaker the two would
+cancel each other, so it is turned over. `bars`: so many bars long is the loop of a take whose beat runs
+like a clock; then the end follows from the tempo, also where nothing repeats literally. This script
 
 1. aligns both places to the exact sample by comparing their rhythm and waveform,
 2. blends the last moments before the end into the music that leads to the start, and repeats the
@@ -28,7 +31,7 @@ import soxr
 from scipy import signal
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from analyse import beats_in_bar, tempo_of  # noqa: E402
+from analyse import beats_in_bar, tempo_of, upright  # noqa: E402
 from synth import integrated, level_to, true_peak  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -57,12 +60,12 @@ def pulse(onset: np.ndarray, begin: int, beats: int, period: float) -> float:
     return float(np.argmax(librosa.util.localmax(onset)[grid].sum(axis=1) * 1e-6 + onset[grid].sum(axis=1)))
 
 
-def align(x: np.ndarray, start: float, end: float, bpm: float) -> tuple[int, int, dict]:
-    """Moves the end so that the rhythm around it runs exactly like the rhythm around the start."""
+def align(x: np.ndarray, start: float, end: float, bpm: float, play: float = 0.12) -> tuple[int, int, dict]:
+    """Moves the end, `play` seconds at most, so that the rhythm around it runs exactly like the rhythm around the start."""
     mono = x.mean(axis=1).astype(np.float32)
     hop = 64
     onset = librosa.onset.onset_strength(y=mono, sr=RATE, hop_length=hop, n_fft=1024, aggregate=np.median)
-    half, reach = int(3.5 * RATE / hop), int(0.12 * RATE / hop)
+    half, reach = int(3.5 * RATE / hop), int(play * RATE / hop)
     a = int(start * RATE / hop)
     b = int(end * RATE / hop)
     left = min(half, a)
@@ -74,7 +77,7 @@ def align(x: np.ndarray, start: float, end: float, bpm: float) -> tuple[int, int
         other = other - other.mean()
         scores.append(float((pattern * other).sum() / (np.linalg.norm(pattern) * np.linalg.norm(other) + 1e-9)))
     shift = int(np.argmax(scores)) - reach
-    if max(scores) < 0.3:
+    if max(scores) < 0.3 and play > 0.05:
         # Nothing repeats literally: let the beat run on instead.
         period = 60 / bpm * RATE / hop
         soft = np.convolve(onset, np.hanning(13), mode="same")
@@ -147,6 +150,8 @@ def seam_quality(y: np.ndarray, start: float, end: float) -> dict:
 def finish_track(track: dict) -> dict:
     speed = 2 ** (track.get("tune", 0) / 12)
     x = load(TAKES / f"dh-{track['id']}-{track['use']}.flac", speed)
+    if "flip" in track:
+        x = upright(x, track["flip"])
     if "then" in track:
         then = track["then"]
         x = join(x, load(TAKES / f"dh-{track['id']}-{then['use']}.flac"), then["at"], then["from"], then["gain"])
@@ -157,6 +162,9 @@ def finish_track(track: dict) -> dict:
         start, end = (seconds / speed for seconds in track["loop"])
         if track.get("entrances"):
             first, last = (int(to_attack(x, seconds) * RATE) for seconds in (start, end))
+        elif "bars" in track:
+            start = to_attack(x, start)
+            first, last, report["match"] = align(x, start, start + track["bars"] * beats_in_bar(track) * 60 / tempo, tempo, 0.015)
         else:
             first, last, report["match"] = align(x, to_attack(x, start), end, tempo)
         y = seamless(x, first, last)[begin:]

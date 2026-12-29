@@ -18,7 +18,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy import ndimage
+from scipy import ndimage, signal
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from synth import integrated, true_peak  # noqa: E402
@@ -42,6 +42,25 @@ def load(path: Path) -> np.ndarray:
         capture_output=True, check=True,
     ).stdout
     return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+
+
+def upright(x: np.ndarray, corner: float) -> np.ndarray:
+    """Turns the right channel over above `corner` Hz (0: everywhere), with an all-pass that leaves the bass as it is."""
+    if not corner:
+        return x * (1, -1)
+    a = (np.tan(np.pi * corner / RATE) - 1) / (np.tan(np.pi * corner / RATE) + 1)
+    return np.stack([x[:, 0], signal.lfilter([a, 1], [1, a], x[:, 1])], axis=1)
+
+
+def alone(x: np.ndarray) -> float:
+    """What a single loudspeaker leaves of the music, in dB: 0 is all, -3 is normal for a wide recording."""
+    return float(10 * np.log10((x.mean(axis=1) ** 2).mean() / ((x**2).mean() + 1e-12) + 1e-9))
+
+
+def upside_down(x: np.ndarray) -> int | None:
+    """Some takes have one channel upside down: from which frequency on? (`flip` in tracks.json)"""
+    best, corner = max((alone(upright(x, corner)), corner) for corner in (0, 100, 150, 200, 280, 400, 600))
+    return corner if best > alone(x) + 0.8 else None
 
 
 def tempo_of(mono: np.ndarray, bpm: float) -> float:
@@ -98,8 +117,10 @@ def downbeat(mono: np.ndarray, beats: np.ndarray, bar: int) -> int:
     deep = librosa.onset.onset_strength(y=mono.astype(np.float32), sr=RATE, hop_length=HOP, fmax=180, n_mels=12)
     chroma = librosa.feature.chroma_cqt(y=mono.astype(np.float32), sr=RATE, hop_length=HOP)
     frames = librosa.time_to_frames(beats, sr=RATE, hop_length=HOP)
-    synced = librosa.util.sync(chroma, frames, aggregate=np.mean)[:, : len(frames)]
-    change = np.concatenate([[0], np.linalg.norm(np.diff(synced, axis=1), axis=0)])[: len(frames)]
+    # The first column is what comes before the first beat, unless the music begins with it.
+    synced = librosa.util.sync(chroma, frames, aggregate=np.mean)
+    change = np.linalg.norm(np.diff(synced, axis=1), axis=0)
+    change = np.concatenate([np.zeros(int(frames[0] == 0)), change, np.zeros(2)])[: len(frames)]
     hit = np.array([deep[max(f - 2, 0) : f + 3].max() for f in np.minimum(frames, len(deep) - 1)])
     weight = hit / (hit.mean() + 1e-9) + change / (change.mean() + 1e-9)
     return int(np.argmax([weight[phase::bar].mean() for phase in range(bar)]))
@@ -132,6 +153,9 @@ def analyse(path: Path) -> dict:
     name = path.stem.split("-")[1]
     track = CONFIG[name]
     x = load(path)
+    single, flip = alone(x), upside_down(x)
+    if flip is not None:
+        x = upright(x, flip)
     mono = x.mean(axis=1)
     seconds = len(x) / RATE
     level = 20 * np.log10(np.sqrt(ndimage.uniform_filter1d(mono**2, RATE // 5))[:: RATE // 10] + 1e-9)
@@ -148,6 +172,7 @@ def analyse(path: Path) -> dict:
         "tempo": tempo, "nominal": track["bpm"], "steady": steady, "key": key_of(chroma),
         "lowest": float(inner.min() - np.median(inner)), "range": float(np.percentile(inner, 95) - np.percentile(inner, 10)),
         "foreign": float(share[[1, 3, 8]].sum()), "ends": loud[-1] / 10, "width": float(np.std(x[:, 0] - x[:, 1]) / (np.std(x[:, 0] + x[:, 1]) + 1e-9)),
+        "alone": single, "flip": flip,
     }
     figure, axes = plt.subplots(4, 1, figsize=(20, 13), gridspec_kw={"height_ratios": [1, 2.2, 1.2, 1.2]})
     axes[0].plot(np.arange(len(level)) / 10, level, lw=0.8)
@@ -192,6 +217,7 @@ def main() -> None:
         print(
             f"{r['take']:17} {r['seconds']:5.1f} s  {r['lufs']:5.1f} LUFS  peak {r['peak']:4.1f}  tempo {r['tempo']:6.2f}/{r['nominal']}  wobble {100 * r['steady']:4.1f}%"
             f"  {r['key']:40} foreign {100 * r['foreign']:2.0f}%  lowest {r['lowest']:5.1f} dB  range {r['range']:4.1f} dB  ends {r['ends']:5.1f}  width {r['width']:.2f}"
+            + (f"  alone {r['alone']:.1f} dB, better with flip {r['flip']}" if r["flip"] is not None else "")
             + "".join(f"\n{'':19}loop {start:6.2f} to {end:6.2f}: {end - start:5.1f} s, {bars} bars, likeness {score:.2f}" for start, end, bars, score in r.get("loops", [])),
             flush=True,
         )
