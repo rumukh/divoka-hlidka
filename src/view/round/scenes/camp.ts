@@ -480,7 +480,6 @@ export class CampScenery extends CampGround {
           c.sound('cannon', { gain: 1 });
         } else if (look === 'tent') {
           puffs.burst({ position: this.point(s, x, y + 0.2, spot), count: 22, size: 0.6, radius: 2, spread: 5, up: 3.4, life: 1, gravity: 7 });
-          c.sound('tent_bounce', { gain: 0.8 });
         }
         break;
       }

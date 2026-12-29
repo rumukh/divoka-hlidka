@@ -51,9 +51,9 @@ const BOUNCES: Table = [
   [/awning|parasol|umbrella|canopy/, 'awning_boing'],
   [/drum/, 'drum_boing'],
   [/tent/, 'tent_bounce'],
-  [/quilt|mattress|pillow/, 'bed_boing'],
-  [/bough|treetop/, 'branch_crack'],
-  [/spring|vinenet/, 'bough_boing'],
+  [/quilt|mattress|pillow|laundry|pouffe|softdrift/, 'bed_boing'],
+  [/bough|treetop|spring|vinenet/, 'bough_boing'],
+  [/ramp/, 'jump_high'],
 ];
 const BURSTS: Table = [
   [/shutter/, 'shutter'],
@@ -64,22 +64,22 @@ const BURSTS: Table = [
   [/halberd/, 'armour_clank'],
   [/signal/, 'signal'],
   [/smoke/, 'jet_smoke'],
-  [/chunk/, 'icicle_break'],
   [/spout/, 'waterfall_hit'],
-  [/shower/, 'snow_blow'],
+  [/shower|cornice|chunk/, 'snow_blow'],
   [/water|geyser|fountain|\bjet\b|can\b/, 'jet_geyser'],
 ];
 const CRACKS: Table = [
+  [/snowbridge/, 'snow_drop'],
   [/ice|snow/, 'ice_crack'],
   [/leaf|lily/, 'splash_small'],
+  [/flap/, 'flap_clack'],
   [/board|plank/, 'board_crack'],
   [/tiles/, 'tile_crack'],
 ];
 const DROPS: Table = [
-  [/chestnut/, 'chestnut_drop'],
+  [/chestnut|\bcone/, 'chestnut_drop'],
   [/load|snow/, 'snow_drop'],
   [/icicle/, 'icicle_break'],
-  [/\bcone/, 'cone_hit'],
   [/\bpot\b/, 'pot_drop'],
 ];
 const soundOf = (table: Table, look: string | undefined, otherwise: string): string => table.find(([names]) => look !== undefined && names.test(look))?.[1] ?? otherwise;

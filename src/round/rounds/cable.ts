@@ -47,7 +47,7 @@ const boards = Array.from({ length: 24 }, (_, i) => i).reduce<number[]>((all, i)
 const PINNACLES = [[40.4, -0.6, 4.2], [48.6, 0.8, 4.5], [56.8, -0.6, 4.8], [65, 0.6, 5], [73.2, -0.8, 5.2], [81.4, 0.6, 5.5], [89.6, -0.6, 5.7], [97.6, 0.4, 5.9]] as const satisfies readonly Spot[];
 
 /** What comes down from the edge above, again and again, on those who climb. */
-const cornice = (at: number, x: number, y: number, period: number, phase = 0): Thing => ({ kind: 'danger', at, x, y, look: 'spout', shape: 'box', size: [1.1, 1.5, 1.5], cycle: { period, on: 1.1, phase } });
+const cornice = (at: number, x: number, y: number, period: number, phase = 0): Thing => ({ kind: 'danger', at, x, y, look: 'cornice', shape: 'box', size: [1.1, 1.5, 1.5], cycle: { period, on: 1.1, phase } });
 /** A bucket on a long rope that the wind swings to and fro. */
 const bucket = (at: number, y: number, x: number, period: number, phase = 0): Thing => ({ kind: 'danger', at, x: 0, y, look: 'bucket', shape: 'ball', size: 0.95, move: { x, period, phase } });
 const icicle = (at: number, x: number, drop = 13): Thing => ({ kind: 'danger', at, x, look: 'icicle', shape: 'ball', size: 0.8, drop });

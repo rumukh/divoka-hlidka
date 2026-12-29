@@ -133,5 +133,5 @@ const lit = (maker: DangerMaker | undefined): DangerMaker => (d, k) => {
   return look;
 };
 
-export const AURORA_DANGERS: Readonly<Record<string, DangerMaker>> = { icicle: lit(WINTER_DANGERS.icicle), chunk: lit(WINTER_DANGERS.spout), slider };
+export const AURORA_DANGERS: Readonly<Record<string, DangerMaker>> = { icicle: lit(WINTER_DANGERS.icicle), chunk: lit(WINTER_DANGERS.cornice), slider };
 export const AURORA_SWITCHES: Readonly<Record<string, SwitchMaker>> = { iceflower };

@@ -162,11 +162,11 @@ const icicle: DangerMaker = (d, { random }) => {
   };
 };
 
-/** Water that still runs behind the ice spurts out of a hole. */
-const spout: DangerMaker = (d, { random }) => {
+/** Snow that sticks to a wall of ice trembles and comes down. */
+const cornice: DangerMaker = (d, { random }) => {
   const [deep, wide, high] = d.size;
   const root = new THREE.Group();
-  // A cornice of snow that sticks to the ice, with icicles below it.
+  // A lip of snow with icicles below it.
   const lip = new THREE.Group();
   const lumps = [0, 1, 2].map((i) => turned([(i - 1) * wide * 0.62, high * (i === 1 ? 0.12 : 0), -deep + 0.25], [[-0.5, 0.05], [-0.34, wide * 0.5], [0.05, wide * 0.62], [0.42, wide * 0.42], [0.62, 0.02]], (k, _a, p, out) => mottled(out, tone(k < 2 ? '#c3d4f4' : '#ffffff'), p, 0.04, 2), { sides: 13, wobble: 0.24, seed: i * 5, wideZ: 0.9 }));
   lip.add(part(join(lumps), 'snow'));
@@ -259,7 +259,7 @@ const reef: DangerMaker = (d, { season, random }) => {
   return { root };
 };
 
-export const WINTER_DANGERS: Readonly<Record<string, DangerMaker>> = { load, shower, snowball: rolling, icicle, spout, curling, carousel, stub, reef };
+export const WINTER_DANGERS: Readonly<Record<string, DangerMaker>> = { load, shower, snowball: rolling, icicle, cornice, curling, carousel, stub, reef };
 
 /** A branch with so much snow on it that a cone is enough. When it is hit the snow falls and the branch whips up. */
 const loaded: SwitchMaker = (_each, { assets, random }) => {
