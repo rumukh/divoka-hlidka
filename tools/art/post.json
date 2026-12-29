@@ -534,6 +534,14 @@
           "concept/heroine.png",
           "concept/folk1.png"
         ]
+      },
+      {
+        "prompt": "Repair only the masked place of this picture and keep everything else exactly as it is: the same light, colours, sharpness and painting. In the masked place: his whole face below the goggles, as on Image 2, seen a little from the side and turned towards the letter in front of him: smooth, softly rounded, cream-coloured skin from the edge of the leather cap and the goggles down to the chin, one rosy cheek, and exactly one mouth, wide open in an eager, happy smile with a pink tongue, low in the face and close to the paper. As every real snail he has exactly two eyes, and they sit at the ends of his two long feelers above; the face itself consists only of skin, cheek and this one mouth. The skin passes smoothly into the neck below and into the cap, in the same warm evening light; the edge of the paper stays exactly where it is. Nothing is written anywhere: envelopes, papers and signs are blank or carry only a red seal; no words, no alphabet characters, no digits, no logos, no watermark, no frame.",
+        "refs": [
+          "refs/cut-fix-woods-snail.png",
+          "final/face-snek.png"
+        ],
+        "mask": true
       }
     ],
     "by_hand": "the eye of the jay turned from blue to brown"
@@ -775,6 +783,27 @@
     "prompt": "Image 1 is the character, cut out of the reference sheet: the identity authority for face, fur or skin, colours and clothes. Keep the exact design; only the pose, the expression and the background are new.\n\nExpres the snail with leather racing goggles, full of zeal. Behind him a dewy leaf.\n\nExactly as on the sheet: cream-coloured smooth snail with two big eyes on his face and two more on stalks above, a brown leather racing cap with brass goggles pushed up on his forehead, a brown glossy striped shell. He leans forward as if the race had just begun, mouth in an eager smile. Of the shell only the upper rim is seen behind his head, plain and glossy. Both eye stalks with their eyes are completely in the picture. A close portrait: head and eye stalks together take about four fifths of the height of the picture and are centred; the four corners show nothing but blurred background. The picture is a full square painting whose background runs on into all four corners.\n\nThe figure on the reference sheet is the identity authority: keep the exact design. Portrait for a subtitle, shown only about 90 pixels large: head and shoulders, turned slightly to the side but looking at the viewer, the whole head in the picture with a little air around it, face large and clearly lit, background far out of focus. Square. Look: a frame of a big-budget 3D animated family film, the same as in the reference sheets: chunky rounded shapes, big expressive eyes, soft real fur, believable materials, rich cinematic light, great depth, charming and funny, never scary. Nothing is written anywhere: envelopes, papers and signs are blank or carry only a red seal; no words, no alphabet characters, no digits, no logos, no watermark, no frame.",
     "refs": [
       "refs/snek.png"
+    ],
+    "then": [
+      {
+        "prompt": "Repair only the masked place of this picture and keep everything else exactly as it is: the same light, colours, sharpness and painting. In the masked place: his forehead and his cheeks: smooth, softly rounded, cream-coloured skin with the same fine texture and the same light as around it, one even surface from the edge of the leather cap and the goggles down to his upper lip, with a rosy bloom on the cheeks. As every real snail he has exactly two eyes, and they sit at the ends of his two long feelers above; his face below the goggles consists only of cheeks and mouth. Nothing is written anywhere: envelopes, papers and signs are blank or carry only a red seal; no words, no alphabet characters, no digits, no logos, no watermark, no frame.",
+        "refs": [
+          "refs/cut-fix-snek.png"
+        ],
+        "mask": true
+      },
+      {
+        "prompt": "Image 1 is the finished portrait of Expres the snail, the identity authority: smooth cream-coloured snail, brown leather racing cap, brass goggles pushed up on his forehead, brown glossy shell, behind him a dewy green leaf in the morning sun; the same light and the same high finish. Paint his portrait once more, still more charming and full of zeal. As every real snail he has exactly two eyes, and they sit at the ends of his two long feelers. These two eyes carry the whole expression: big, shining, both looking straight at the viewer, the upper lids lowered a little towards the middle, like a racing driver one second before the start. The feelers grow out of the top of the cap, stand close together and lean forward eagerly; both eyes are completely in the picture, well away from its edges. Below the goggles his face consists only of smooth, softly rounded skin with two rosy cheeks and a wide open, eager, happy smile with a pink tongue. The glasses of the goggles are plain dark glass that mirrors only the green light of the leaf. He leans forward as if the race had just begun, a few drops of dew fly past.\n\nA close portrait for a subtitle, shown only about 90 pixels large: head and feelers together take about four fifths of the height of the picture and are centred; the four corners show nothing but blurred background. The picture is a full square painting whose background runs on into all four corners. Look: a frame of a big-budget 3D animated family film: chunky rounded shapes, big expressive eyes, believable materials, rich cinematic light, great depth, charming and funny, never scary. Nothing is written anywhere: envelopes, papers and signs are blank or carry only a red seal; no words, no alphabet characters, no digits, no logos, no watermark, no frame.",
+        "refs": [
+          "first/face-snek-base.png"
+        ]
+      },
+      {
+        "prompt": "Image 1 is the finished portrait of Expres the snail, the identity authority: the same smooth cream-coloured snail with brown leather racing cap, brass goggles pushed up on his forehead and brown glossy shell, the same dewy green leaf, drops, light and high finish. Paint his portrait once more with two changes. First, his expression is pure happy zeal: the two eyes at the ends of his feelers are big, round and wide open, they sparkle and look straight at the viewer; the upper lids are drawn up high like raised eyebrows and only just touch the upper rim of the white, soft and round. He can hardly wait for the start. Second, the camera is closer: the face is about a third larger than in Image 1, of the body only the neck is seen, which leaves the picture at the lower edge, and of the shell only the upper part behind his head; the feelers are a little shorter and thicker, so that both eyes stay completely in the picture, with some air between them and its upper edge. Everything else stays as it is: exactly two eyes, at the ends of the two feelers; below the goggles only smooth, softly rounded skin with two rosy cheeks and the wide open happy smile with the pink tongue; the glasses of the goggles are plain dark glass that mirrors the green light of the leaf.\n\nA close portrait for a subtitle, shown only about 90 pixels large, centred; the four corners show nothing but blurred background, which runs on into all four corners. Look: a frame of a big-budget 3D animated family film: chunky rounded shapes, big expressive eyes, believable materials, rich cinematic light, great depth, charming and funny, never scary. Nothing is written anywhere: envelopes, papers and signs are blank or carry only a red seal; no words, no alphabet characters, no digits, no logos, no watermark, no frame.",
+        "refs": [
+          "first/face-snek-2.png"
+        ]
+      }
     ]
   },
   {
