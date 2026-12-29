@@ -121,7 +121,7 @@ export const STATION: RoundDef = {
     part(
       'belts',
       274,
-      { width: 10.5, turn: 34, say: 'station.luggage', lines: [{ at: 14, line: 'station.stamper' }, { at: 170, line: 'station.escalator' }, { at: 204, line: 'station.flaps' }] },
+      { width: 10.5, turn: 34, say: 'station.stamper', lines: [{ at: 62, line: 'station.luggage' }, { at: 170, line: 'station.escalator' }, { at: 204, line: 'station.flaps' }] },
       trail([3, 0, 0], [12, 0, 0]),
       belt(0, [16, 1.5], [58, 1.5], 6),
       { kind: 'danger', at: 32, x: 0, y: 2.8, look: 'stamper', shape: 'box', size: [1.5, 2, 1.3], cycle: { period: 3.2, on: 0.9 } },
@@ -239,12 +239,12 @@ export const STATION: RoundDef = {
       glide([203.6, 0, 26.8], [288, 0, 0], -5, 0.5),
       trail([291, 0, 0], [298, 0, 0]),
     ),
-    stop('buffet', 'pekarka', { mechanic: 'hunt', skills: ['calc.addsub', 'number.place'] }, { say: 'station.baker' }),
+    stop('buffet', 'pekarka', { mechanic: 'hunt', skills: ['calc.addsub', 'number.place'] }, { say: 'station.baker', lines: [{ at: 22, line: 'station.porters' }] }),
     // Two strange porters. From basket to basket, over a tower of suitcases that wobbles, and above their caps.
     part(
       'porters',
       232,
-      { width: 13.5, turn: -32, say: 'station.porters', lines: [{ at: 26, line: 'station.nimrod' }, { at: 38, line: 'station.pytlik' }, { at: 70, line: 'station.wobble' }] },
+      { width: 13.5, turn: -32, lines: [{ at: 40, line: 'station.wobble' }, { at: 112, line: 'station.nimrod', free: true }, { at: 188, line: 'station.pytlik', free: true }] },
       trail([3, 0, 0], [22, 0, 0]),
       cover(33, -4, 'basket', 5.4, 5.4),
       cover(52, 4.4, 'barrel', 5, 4.8),

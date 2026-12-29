@@ -45,7 +45,7 @@ export const CAMP: RoundDef = {
     part(
       'edge',
       236,
-      { width: 12, turn: 14, say: ['camp.start', 'camp.hello'], lines: [{ at: 38, line: 'camp.nimrod' }, { at: 50, line: 'camp.above' }] },
+      { width: 12, turn: 14, say: 'camp.start', lines: [{ at: 20, line: 'camp.nimrod' }, { at: 50, line: 'camp.above' }, { at: 168, line: 'camp.hello', free: true }] },
       trail([4, 0, 0], [24, 0, 0]),
       block(31, 0.6, 1.4, 2.4, 14, 'log', { tall: 1.5 }),
       trail([24, 0, 0], ...over(31, 0.4, 0, 4.6, 2.9), [42, -1, 0]),

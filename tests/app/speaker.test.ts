@@ -7,6 +7,7 @@ import type { Sound } from '../../src/audio/sound';
 class Voice {
   readonly spoken: { id: string; whole: boolean }[] = [];
   muted = false;
+  seconds = 2;
   private over: ((whole: boolean) => void) | null = null;
 
   hasVoice(): boolean {
@@ -14,7 +15,7 @@ class Voice {
   }
 
   voiceDuration(): number {
-    return 2;
+    return this.seconds;
   }
 
   async say(id: string): Promise<boolean> {
@@ -22,7 +23,7 @@ class Voice {
     if (this.muted) return false;
     const whole = await new Promise<boolean>((resolve) => {
       this.over = resolve;
-      setTimeout(() => resolve(true), 2000);
+      setTimeout(() => resolve(true), this.seconds * 1000);
     });
     this.spoken.push({ id, whole });
     return whole;
@@ -75,5 +76,34 @@ describe('the speaker', () => {
     await vi.advanceTimersByTimeAsync(12000);
     expect(shown).toHaveLength(2);
     expect(speaker.busy).toBe(false);
+  });
+
+  it('leaves out what is only chatter while somebody has more to say', async () => {
+    voice.seconds = 10;
+    speaker.say('l1.captain');
+    await vi.advanceTimersByTimeAsync(1000);
+    speaker.offer('l1.hunt');
+    // A moment before the end it is worth waiting.
+    await vi.advanceTimersByTimeAsync(7500);
+    speaker.offer('l1.lock');
+    speaker.offer('l1.captain2');
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(voice.spoken.map(({ id }) => id)).toEqual(['l1.captain', 'l1.lock']);
+    speaker.offer('l1.hunt');
+    expect(speaker.line).toBe('l1.hunt');
+  });
+
+  it('tells a voice that has got stuck from a long one', async () => {
+    voice.seconds = 10;
+    speaker.say('l1.captain');
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(speaker.stuck).toBe(false);
+    voice.say = () => new Promise(() => undefined);
+    await vi.advanceTimersByTimeAsync(3000);
+    speaker.say('l1.hunt');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(speaker.stuck).toBe(false);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(speaker.stuck).toBe(true);
   });
 });

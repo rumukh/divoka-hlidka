@@ -20,14 +20,14 @@ export const OAK: RoundDef = {
     part(
       'meadow',
       96,
-      { width: 9, turn: 14, land: [[30, 1.2], [60, 0.2], [96, 0.8]], tip: 'run', say: ['oak.start', 'oak.hello'], lines: [{ at: 40, line: 'oak.first' }] },
+      { width: 9, turn: 14, land: [[30, 1.2], [60, 0.2], [96, 0.8]], tip: 'run', say: 'oak.start', lines: [{ at: 34, line: 'oak.first' }] },
       low(trail([6, 0, 0], [24, -2.4, 0], [45, 2.4, 0]), letter(45, 2.4, 0), trail([47, 2.2, 0], [68, -1, 0], [93, 0, 0])),
     ),
     // Jumping: over logs, over a brook, up on stumps.
     part(
       'logs',
       132,
-      { width: 9, turn: -12, gaps: [{ from: 56, to: 63.5, look: 'water' }], tip: 'jump', say: 'oak.jump' },
+      { width: 9, turn: -12, gaps: [{ from: 56, to: 63.5, look: 'water' }], tip: 'jump', say: 'oak.jump', lines: [{ at: 62, line: 'oak.hello', free: true }] },
       block(18, 0, 1.1, 1.6, 14, 'log', { tall: 1.8 }),
       block(36, 0, 1.7, 2.2, 14, 'log', { tall: 2.4 }),
       trail([4, 0, 0], [12, 0, 0], [18, 0, 2.3], [24, 0, 0], [30, 0, 0], [36, 0, 3], [42, 0, 0], [52, 0, 0]),

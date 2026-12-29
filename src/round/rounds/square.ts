@@ -222,12 +222,12 @@ export const SQUARE: RoundDef = {
       glide([140.6, -5, 12], [180, 0, 0], 2),
       trail([182, 0, 0], [212, 0, 0]),
     ),
-    stop('florist', 'kvetinarka', { mechanic: 'pick', skills: ['written.add'] }, { say: 'square.florist' }),
+    stop('florist', 'kvetinarka', { mechanic: 'pick', skills: ['written.add'] }, { say: 'square.florist', lines: [{ at: 33, line: 'square.traders' }] }),
     // Two strange traders at the flea market: from hiding place to hiding place, or over the wardrobes.
     part(
       'junk',
       262,
-      { width: 13.5, turn: 28, say: 'square.traders', lines: [{ at: 34, line: 'square.offer' }, { at: 66, line: 'square.moustache' }, { at: 116, line: 'square.boxes' }, { at: 158, line: 'square.sale' }] },
+      { width: 13.5, turn: 28, say: 'square.boxes', lines: [{ at: 74, line: 'square.offer', free: true }, { at: 124, line: 'square.moustache', free: true }, { at: 170, line: 'square.sale', free: true }] },
       trail([3, 0, 0], [16, 1, 0]),
       // The high way leads over the furniture and the awnings.
       block(21, 9, 1.5, 3.4, 3.6, 'chest', { tall: 1.7 }),

@@ -212,7 +212,8 @@ export interface Stretch extends Pick<PathSection, 'length' | 'turn' | 'width'> 
   /** Voice lines: at the start, together with the first question of the stop, and on the way. */
   say?: string | readonly string[];
   how?: string | readonly string[];
-  lines?: readonly { at: number; line: string }[];
+  /** `free`: only chatter. It is left out when somebody is speaking, so that what helps comes in time. */
+  lines?: readonly { at: number; line: string; free?: boolean }[];
   /** How to do something, shown at the start. */
   tip?: Tip;
   /** Named moments for the scenery. */
@@ -279,7 +280,7 @@ export type Hit = 'foe' | 'letter' | 'stamp' | 'switch' | 'trap' | 'nothing';
 
 export type RoundEvent =
   | { type: 'section'; index: number; zone: string }
-  | { type: 'say'; line: string }
+  | { type: 'say'; line: string; free?: boolean }
   | { type: 'tip'; tip: Tip }
   | { type: 'cue'; cue: string }
   // On the move

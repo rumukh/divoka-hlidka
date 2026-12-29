@@ -12,7 +12,7 @@ import unicodedata
 LONG = dict(zip("áéíóú", "aeiou"))
 VOWELS = set("aeiou") | set(LONG)
 PAIRS = {frozenset(pair) for pair in ("bp", "dt", "ďť", "gk", "zs", "žš", "xh", "vf", "cd", "čd", "cz", "čž")}
-SOFT = {frozenset(pair) for pair in ("dď", "tť", "nň")}
+SOFT = {frozenset(pair) for pair in ("dď", "tť", "nň", "ji", "jí")}
 # Words from elsewhere: "di", "ti" and "ni" are hard in most of them.
 FOREIGN = {
     "nimrod": "nymrod", "maple": "mejpl", "geniá": "genyá", "dirig": "dyrig", "platin": "platyn", "lokomotiv": "lokomotyv", "vanil": "vanyl", "minus": "mynus",

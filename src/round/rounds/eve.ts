@@ -109,7 +109,7 @@ export const EVE: RoundDef = {
     part(
       'hill',
       226,
-      { width: 8.5, turn: 38, tip: 'ride', land: [[0, 0], [26, -1.5], [86, -14], [108, -15.4], [196, -HILL], [226, -HILL]], ride: { look: 'sledge', speed: 14 }, say: ['eve.start', 'eve.hello'], lines: [{ at: 118, line: 'eve.pull' }] },
+      { width: 8.5, turn: 38, tip: 'ride', land: [[0, 0], [26, -1.5], [86, -14], [108, -15.4], [196, -HILL], [226, -HILL]], ride: { look: 'sledge', speed: 14 }, say: ['eve.start', 'eve.hello'], lines: [{ at: 186, line: 'eve.pull', free: true }] },
       low(trail([6, 0, 0], [30, 0, 0], [46, 3.6, 0], [64, -3.6, 0], [80, 0, 0], [92, 0, 0])),
       low(block(46, -1.6, 3.4, 2.8, 3, 'snowman', { tall: 3.4 }), block(64, 1.6, 3.4, 2.8, 3, 'snowman', { tall: 3.4 })),
       // A ramp, and a flight over a sledge with a Christmas tree.

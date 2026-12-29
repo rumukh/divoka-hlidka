@@ -233,7 +233,7 @@ def canon(text: str) -> list[str]:
 
 
 # Cries. A recogniser writes them down in many ways, and nobody has to understand them.
-NOISES = set("á jé haf chrr ťuk buch hahó haho ehm ajaj chá cha ch kvá kva qua hú hů bú bu bů bůh boo mú uá uáá au jau ou ó oh ach uf brr fí fíí fú fu jú ju júú hepčí hepčík pst pšt ps pss psss blub bub bum duc he hm hmm jupí boing boeing ha hik hyk hic".split())
+NOISES = set("á jé haf chrr ťuk buch hahó haho ehm ajaj chá cha ch kvá kva qua hú hů bú bu bů bůů bůh boo mú uá uáá au jau ou ó oh ach uf brr fí fíí fú fu jú ju júú hepčí hepčík pst pšt ps pss psss blub bub bum duc he hm hmm jupí boing boeing ha hik hyk hic".split())
 
 
 def understood(heard: str, text: str) -> bool:
@@ -352,35 +352,41 @@ def clear(verdict: dict | None) -> bool:
 # Names, and words that a child may never have heard: here a mistake counts twice.
 PRECIOUS = re.compile(r"razítk|křikl|nimrod|pytlík|buřt|zrzk|kaňk|stračen|strakapoud|vločk|expres|echo|hráz|pepík|ježíš|sibiř|maple|sakur|eukalypt|tvarůž|kanón|podvlékač|veverkol", re.IGNORECASE)
 # How `strange` counts. Older notes are counted again.
-RULES = 5
+RULES = 7
 
 
-def strange(line: dict, letters: str) -> list[tuple[str, str, float]]:
+def strange(line: dict, letters: list[str]) -> list[tuple[str, str, float]]:
     """Words of which the strict listener wrote down something else: (word, letters, wrong sounds). Cries may sound as they like."""
     words = [word for word in re.split(r"[\s…]+", verbal(line["cs"])) if re.search(r"\w", word)]
-    wrong = [(word, said, 2 * share if PRECIOUS.search(word) else share) for word, said, share in compare(words, letters)]
+    wrong = []
+    for word, *heard in zip(words, *(compare(words, once) for once in letters)):
+        # It listens more than once, and what it has misheard only once does not weigh much.
+        share = sum(bad for _, _, bad in heard) / len(heard) * (2 if PRECIOUS.search(word) else 1)
+        wrong.append((word, max(heard, key=lambda one: one[2])[1], round(share, 2)))
     return [(word, said, share) for word, said, share in wrong if share > 0.35 and not set(canon(word)) <= NOISES]
 
 
-def sum_up(line: dict, letters: str) -> dict:
+def sum_up(line: dict, letters: list[str]) -> dict:
     return {"letters": letters, "strange": round(sum(wrong for _, _, wrong in strange(line, letters)), 2), "rules": RULES}
 
 
 def rate_take(note: dict, line: dict, drama: float) -> float:
     """Marks for a reading: understood, well pronounced, lively, not hurried, and every sound as it is written."""
-    heard = 26 if note["exact"] else 24 if note["same_sounds"] else 0
+    heard = 26 if note["exact"] else 24 if note["same_sounds"] else 20 if note.get("strange") == 0 else 0
     pace = len(re.sub(r"\W", "", line["cs"])) / max(note["seconds"], 0.2)
     hurried = 6 * max(pace - 17, 0) + 4 * max(6 - pace, 0)
     # Some voices are switched on while they already speak, or switched off too early.
     cut = 0.6 * max(note.get("begins", -99) + 30, 0) + 0.6 * max(note.get("ends", -99) + 34, 0)
-    return heard + note["accuracy"] + 0.35 * note["worst"] + drama * min(note["spread"], 7.0) * 2 - hurried - cut - 6 * note.get("strange", 0)
+    return heard + note["accuracy"] + 0.35 * note["worst"] + drama * min(note["spread"], 7.0) * 2 - hurried - cut - 12 * note.get("strange", 0)
 
 
 def doubt(marks: dict | None) -> float:
     """0 for a line that both listeners understood in every sound; from 3 on it should be read again."""
     if not marks:
         return 99.0
-    return (0 if clear(marks) else 12) + max(92 - marks["accuracy"], 0) + 0.2 * max(70 - marks["worst"], 0) + 5 * max(marks.get("strange", 0) - 0.35, 0)
+    # The recogniser guesses when a sentence is unusual ("Čichni si!"). Then it is enough that the other one heard every sound.
+    known = clear(marks) or (marks.get("strange") == 0 and marks["accuracy"] >= 92)
+    return (0 if known else 12) + max(92 - marks["accuracy"], 0) + 0.2 * max(70 - marks["worst"], 0) + 5 * max(marks.get("strange", 0) - 0.35, 0)
 
 
 def request_ids(line: dict) -> dict[str, tuple[str, str]]:
@@ -423,7 +429,7 @@ def read_line(speech: Speech, line: dict, wanted: int) -> None:
         note.write_text(json.dumps(verdict, ensure_ascii=False), encoding="utf-8")
 
 
-def ask_listener(files: list[Path]) -> dict[Path, str]:
+def ask_listener(files: list[Path]) -> dict[Path, list[str]]:
     """The letters that listen.py writes down for these files."""
     if not files or not LISTENER.exists():
         return {}
@@ -453,12 +459,12 @@ def edges(audio: Path) -> dict:
 def hear_takes(lines: list[dict]) -> None:
     """Writes into the notes of all new readings what the strict listener says, and whether they are complete."""
     new = {audio: (line, note) for line in lines for audio, note in takes_of(line) if note.get("rules") != RULES or "begins" not in note}
-    heard = ask_listener([audio for audio, (_, note) in new.items() if "letters" not in note])
+    heard = ask_listener([audio for audio, (_, note) in new.items() if not isinstance(note.get("letters"), list)])
     for audio, (line, note) in new.items():
         if "begins" not in note:
             note |= edges(audio)
         letters = heard.get(audio, note.get("letters"))
-        if letters is not None:
+        if isinstance(letters, list):
             note |= same(line, note["heard"]) | sum_up(line, letters)
         audio.with_suffix(".json").write_text(json.dumps(note, ensure_ascii=False), encoding="utf-8")
 
@@ -498,10 +504,13 @@ def reshape(x: np.ndarray, role: dict) -> np.ndarray:
     target = middle ** (1 - role["pull"]) * role["pitch"] ** role["pull"]
     stretch = float(np.clip(role["lively"] / max(spread, 0.5), 0.9, 1.4))
     sound = parselmouth.Sound(x, SR)
-    changed = call(
-        sound, "Change gender", 75, 700, role["formant"], target, stretch, 1 / role["speed"]
-    )
-    return changed.values[0]
+    for lowest, highest in ((75, 700), (85, 800), (65, 600)):
+        try:
+            return call(sound, "Change gender", lowest, highest, role["formant"], target, stretch, 1 / role["speed"]).values[0]
+        except parselmouth.PraatError as error:
+            # Now and then Praat loses the melody at a place where the voice breaks, and finds it with other limits.
+            problem = error
+    raise problem
 
 
 def character(x: np.ndarray, line: dict) -> np.ndarray:
@@ -583,8 +592,10 @@ def shape(raw: Path, line: dict) -> np.ndarray:
     samples, rate = sf.read(raw, dtype="float64")
     x = signal.resample_poly(samples, SR // 300, rate // 300)
     x = trim(high(x, 55), 0.05, 0.15)
-    x = character(reshape(tighten(x, role["gap"]), role), line | {"timbre": role.get("timbre", {})})
-    return level_to(trim(x), LOUDNESS, CEILING)
+    x = trim(character(reshape(tighten(x, role["gap"]), role), line | {"timbre": role.get("timbre", {})}))
+    done = level_to(x, LOUDNESS, CEILING)
+    # A few words with high peaks cannot become as loud as the others without some help.
+    return done if integrated(done) > LOUDNESS - 0.4 else level_to(compress(x, -26, 3.5), LOUDNESS, CEILING)
 
 
 def encode(x: np.ndarray, target: Path) -> None:
@@ -607,6 +618,10 @@ def recipe(line: dict) -> str:
     return hashlib.sha1(json.dumps([CAST[line["who"]]["voice"], DIRECTIONS.get(line["id"], {}), readable(line)], ensure_ascii=False).encode()).hexdigest()[:10]
 
 
+def entry_of(line: dict, audio: Path, note: dict, x: np.ndarray) -> dict:
+    return {"who": line["who"], "text": line["cs"], "take": audio.name, "duration": round(len(x) / SR, 3), "lufs": round(integrated(x), 1), "raw": note}
+
+
 def finish(speech: Speech | None, line: dict, old: dict | None) -> dict:
     """Shapes the best reading. When it is no longer understood afterwards, the next ones get a try."""
     takes, target = takes_of(line), OUT / f"{line['id']}.mp3"
@@ -619,7 +634,7 @@ def finish(speech: Speech | None, line: dict, old: dict | None) -> dict:
     for audio, note in takes[:4]:
         x = shape(audio, line)
         encode(x, target)
-        entry = {"who": line["who"], "text": line["cs"], "take": audio.name, "duration": round(len(x) / SR, 3), "lufs": round(integrated(x), 1), "raw": note}
+        entry = entry_of(line, audio, note, x)
         if speech is None:
             return entry | ({"final": old["final"]} if old and "final" in old else {})
         entry["final"] = judge(speech, target, line)
@@ -629,6 +644,45 @@ def finish(speech: Speech | None, line: dict, old: dict | None) -> dict:
             break
     encode(best[1], target)
     return best[0]
+
+
+def compete(speech: Speech, lines: list[dict], index: dict, workers: int) -> None:
+    """Shaping can cost clarity. Where a finished file has become doubtful, the next readings are finished as well, and the best file stays."""
+    drafts = WORK / "finals"
+    drafts.mkdir(exist_ok=True)
+    jobs = [(line, take, drafts / f"{line['id']}-{k}.mp3") for line in lines for k, take in enumerate(takes_of(line)[:8]) if take[0].name != index[line["id"]]["take"] and doubt(take[1]) < 6]
+
+    def make(job) -> dict | None:
+        line, (audio, note), target = job
+        try:
+            x = shape(audio, line)
+            encode(x, target)
+            return entry_of(line, audio, note, x) | {"final": judge(speech, target, line)}
+        except Exception as error:
+            print(f"  {line['id']}: {audio.name} cannot be finished ({type(error).__name__})")
+            return None
+
+    with ThreadPoolExecutor(workers) as pool:
+        entries = list(pool.map(make, jobs))
+    heard = ask_listener([target for (_, _, target), entry in zip(jobs, entries) if entry])
+    changed = 0
+    for line in lines:
+        marks = lambda entry: rate_take(entry["raw"] | {key: entry["final"][key] for key in ("exact", "same_sounds", "accuracy", "worst", "strange") if key in entry["final"]}, line, role_of(line)["drama"])
+        best, file = index[line["id"]], None
+        for (owner, _, target), entry in zip(jobs, entries):
+            if owner is not line or not entry:
+                continue
+            if target in heard:
+                entry["final"] |= sum_up(line, heard[target])
+            if marks(entry) > marks(best):
+                best, file = entry, target
+        if file:
+            (OUT / f"{line['id']}.mp3").write_bytes(file.read_bytes())
+            index[line["id"]] = best
+            changed += 1
+    for _, _, target in jobs:
+        target.unlink(missing_ok=True)
+    print(f"  {changed} of {len(lines)} doubtful lines are clearer now", flush=True)
 
 
 def report(line: dict, entry: dict) -> str:
@@ -738,6 +792,10 @@ def main() -> None:
         line = finals[file]
         index[line["id"]]["final"] |= sum_up(line, letters)
     remember()
+    unclear = [line for line in finals.values() if doubt(index[line["id"]]["final"]) >= 2]
+    if speech and unclear:
+        compete(speech, unclear, index, args.workers)
+        remember()
     doubtful = sorted((line for line in finals.values() if doubt(index[line["id"]]["final"]) >= 3), key=lambda line: -doubt(index[line["id"]]["final"]))
     print(f"{len(wanted) - len(failures)} lines ready, {len(failures)} failed, {len(doubtful)} doubtful" + (":" if doubtful else ""))
     for line in doubtful:

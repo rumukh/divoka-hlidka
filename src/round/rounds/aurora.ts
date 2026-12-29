@@ -52,7 +52,7 @@ export const AURORA: RoundDef = {
     part(
       'lanterns',
       176,
-      { width: 10, turn: 16, land: [[34, 1.4], [56, 0.4], [176, 0.4]], say: ['aurora.start', 'aurora.hello'], lines: [{ at: 68, line: 'aurora.flower' }, { at: 90, line: 'aurora.light' }] },
+      { width: 10, turn: 16, land: [[34, 1.4], [56, 0.4], [176, 0.4]], say: 'aurora.start', lines: [{ at: 60, line: 'aurora.flower' }, { at: 90, line: 'aurora.light' }, { at: 146, line: 'aurora.hello', free: true }] },
       low(trail([4, 0, 0], [22, -2.4, 0]), letter(23, -2.6, 0), trail([25, -2.4, 0], [33, 0, 0])),
       block(40, 0.6, 2.9, 5, 6.4, 'snowrock', { tall: 4 }),
       block(45.4, -1.6, 4.1, 5.4, 6, 'snowrock', { tall: 5 }),

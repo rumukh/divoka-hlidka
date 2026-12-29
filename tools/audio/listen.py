@@ -6,8 +6,11 @@ The recogniser of Azure knows Czech so well that it understands what was meant. 
 only knows sounds. When a voice says "snih" instead of "sníh", it writes "snih". voices.py asks it about every reading and lays the letters
 beside the text (czech.py).
 
-`jobs.json` is a list of sound files, `heard.json` becomes {file: letters}. It needs PyTorch and transformers, so voices.py runs it with
-another Python (LISTENER there). The model is fetched once: comodoro/wav2vec2-xls-r-300m-cs-250.
+Even good ears are wrong sometimes. So it listens three times, once to a slightly bigger and once to a slightly smaller version of the
+speaker: what is heard every time was really said.
+
+`jobs.json` is a list of sound files, `heard.json` becomes {file: [letters, letters, letters]}. It needs PyTorch and transformers, so
+voices.py runs it with another Python (LISTENER there). The model is fetched once: comodoro/wav2vec2-xls-r-300m-cs-250.
 """
 
 from __future__ import annotations
@@ -27,6 +30,8 @@ from transformers import AutoModelForCTC, Wav2Vec2FeatureExtractor  # noqa: E402
 
 MODEL = "comodoro/wav2vec2-xls-r-300m-cs-250"
 HOME = Path(__file__).resolve().parents[2] / ".captures" / "audio" / "hf" / "cs250"
+# The sizes of the speaker, as a ratio of two sampling rates.
+SIZES = ((1, 1), (50, 47), (47, 50))
 SILENT = {"[PAD]", "<pad>", "<s>", "</s>", "[UNK]", "<unk>"}
 
 
@@ -48,10 +53,13 @@ def main() -> None:
     for file in json.loads(jobs.read_text(encoding="utf-8")):
         samples, rate = sf.read(file, dtype="float32", always_2d=True)
         small = signal.resample_poly(samples.mean(axis=1), 16000 // 100, rate // 100).astype(np.float32)
-        values = extract(small, sampling_rate=16000, return_tensors="pt").input_values.to(device, kind)
-        best = model(values).logits[0].argmax(-1).tolist()
-        spelled = [signs[k] for n, k in enumerate(best) if (n == 0 or k != best[n - 1]) and signs.get(k, "[UNK]") not in SILENT]
-        heard[file] = "".join(spelled).replace("|", " ").strip()
+        heard[file] = []
+        for up, down in SIZES:
+            speaker = small if up == down else signal.resample_poly(small, up, down).astype(np.float32)
+            values = extract(speaker, sampling_rate=16000, return_tensors="pt").input_values.to(device, kind)
+            best = model(values).logits[0].argmax(-1).tolist()
+            spelled = [signs[k] for n, k in enumerate(best) if (n == 0 or k != best[n - 1]) and signs.get(k, "[UNK]") not in SILENT]
+            heard[file].append("".join(spelled).replace("|", " ").strip())
     answer.write_text(json.dumps(heard, ensure_ascii=False, indent=0), encoding="utf-8")
     print(f"{len(heard)} files heard")
 

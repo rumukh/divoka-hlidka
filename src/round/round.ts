@@ -189,7 +189,7 @@ export interface Way {
   hollows: Hollow[];
   stops: { s: number; stop: Stop; how: readonly string[] }[];
   stretch: number;
-  lines: { s: number; line: string }[];
+  lines: { s: number; line: string; free: boolean }[];
   cues: { s: number; cue: string }[];
   /** Number of the farthest nut of the main trail that she has taken. */
   trail: number;
@@ -381,7 +381,7 @@ export class Round {
     stretches.forEach((stretch, i) => {
       const from = land.path.starts[i] as number;
       const base = land.bases[i] as number;
-      for (const line of stretch.lines ?? []) way.lines.push({ s: from + line.at, line: line.line });
+      for (const line of stretch.lines ?? []) way.lines.push({ s: from + line.at, line: line.line, free: line.free ?? false });
       for (const cue of stretch.cues ?? []) way.cues.push({ s: from + cue.at, cue: cue.cue });
       if (stretch.stop) way.stops.push({ s: from + (stretch.stop.at ?? 14), stop: stretch.stop, how: [stretch.how ?? []].flat() });
       for (const thing of stretch.things ?? []) this.place(way, thing, from, base, stretch, next);
@@ -546,7 +546,10 @@ export class Round {
       this.pursue(stretch);
       if (stretch.race) this.startRace(current.stretch, stretch.race);
     }
-    while (lines[0] && lines[0].s <= s) events.push({ type: 'say', line: (lines.shift() as { line: string }).line });
+    while (lines[0] && lines[0].s <= s) {
+      const { line, free } = lines.shift() as Way['lines'][number];
+      events.push({ type: 'say', line, ...(free ? { free } : {}) });
+    }
     while (cues[0] && cues[0].s <= s) events.push({ type: 'cue', cue: (cues.shift() as { cue: string }).cue });
     const ride = (land.stretches[index] as Stretch).ride ?? null;
     if ((ride?.look ?? null) !== this.riding) {

@@ -38,7 +38,7 @@ function listen(round: Round): { track: PostTrack; heard: Set<string>; music: st
     playMusic: (id: string) => music.push(id),
     setCalm: () => undefined,
   } as unknown as Sound;
-  const speaker = { say: (id: string) => said.add(id), chat: (prefix: string) => said.add(prefix), stop: () => undefined, busy: false } as unknown as Speaker;
+  const speaker = { say: (id: string) => said.add(id), offer: (id: string) => said.add(id), chat: (prefix: string) => said.add(prefix), stop: () => undefined, busy: false } as unknown as Speaker;
   return { track: new PostTrack(sound, speaker, round, OAK, () => 'mail_scales'), heard, music, said };
 }
 

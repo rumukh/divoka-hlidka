@@ -5,7 +5,7 @@ The game has four layers that know little about each other:
 | Layer | Folder | Knows about |
 | --- | --- | --- |
 | Learning core | `src/learn` | subjects, skills, tasks, hints, what comes next. Nothing about bats or 3D. |
-| Flight | `src/game` | path, things along it, challenges, points. No drawing, no browser. |
+| Flight | `src/game`, on foot `src/round` | path, things along it, challenges, points. No drawing, no browser. |
 | View | `src/view` | how a flight looks. |
 | Application | `src/app`, `src/ui`, `src/audio`, `src/save` | screens, input, sound, saving. |
 
@@ -113,7 +113,9 @@ the stretch, `x` goes to the right, `y` is the height above the ground at its st
 - Over water and depth there is always a second, low way for those who come down too early, and a place where one can climb up again.
 - A stop (`stop(…)`) is level, 12 wide and free of danger; on something built it has to reach at least 7.6 to the right, because whoever gets
   the letter stands there. What she says or hears on the way are ids of voice lines: `say` at the start (one or two short sentences;
-  at a stop it is the one who gets the letter who speaks), `lines` on the way, `how` together with the question.
+  at a stop it is the one who gets the letter who speaks), `lines` on the way, `how` together with the question. Lines wait for each
+  other, and a quick runner covers 70 units while one of six seconds is spoken: what helps has to stand well before the place it is
+  about, and what is only fun gets `free: true` and is left out when somebody is still speaking. `hum` lets a loop go on in a part.
 - Hunters walk between the places of their `beat` and see 14 to 18 units ahead; there is always something to hide in, to climb, or a way
   around. Burt can only be left behind up in a tree or with a cone.
 - `call: { …, again: true }` sends something back to its place when she has fallen before its goal. Whoever jumps from something that drives
@@ -165,20 +167,27 @@ none fits. `settle` in `src/save/save.ts` finds out what is new after each fligh
 
 ## A new world
 
-What a new world needs beyond new levels is a new hero and perhaps a new way of moving. These places
-are still written for the bat and would have to be opened up first:
+World 2 shows how it goes. A world has a way of moving of its own, and nearly everything else follows from that:
 
-- `src/view/hero.ts` builds the bat, `src/game/looks.ts` lists her clothes.
-- `src/view/home.ts` is the picture behind the menus, with the bat above Moon Valley.
-- `src/save/save.ts` keeps the flights of one world, and the map in `src/ui` shows its four chapters. A
-  choice of worlds belongs in front of it.
-- The crew, the flight school, the album and the night patrol in `src/game` are about bats.
-- `Komárula`, `Jiskra` and the captains are named in `actors.ts`, `foes.ts` and `hud.ts`.
+| What | World 1 | World 2 |
+| --- | --- | --- |
+| Rules, scripts, crew, course, album, feats, daily mode, without any picture | `src/game` | `src/round` |
+| Pictures | `src/view` | `src/view/round`, on top of the stage, light, water, sparks and surfaces of `src/view` |
+| One level after another, in the browser | `src/app/game.ts` | `src/app/post-run.ts` and `post-world.ts`, loaded when somebody goes there |
+| Menus | `src/ui` | `src/ui/post-*.ts`, opened by `src/app/post-office.ts` |
+| What is kept | `src/save/save.ts` | `src/save/post.ts`, a part of its own in the same saved game (`pilot.post`) |
 
-The learning core needs no change: its state belongs to the child, not to the world, so everything
-learned in world 1 counts in world 2. The Night Library could move into another world as it is: its topics, words and
-pages know nothing about bats, and `src/game/library.ts` holds what is special about its flights. Ideas for the topics and themes of the next worlds are in the
-roadmap of [curriculum.md](curriculum.md).
+Shared by both are the browser, sound, voices, settings and players (`src/app/game.ts`), how an answer is judged and what it is worth
+(`src/game/judge.ts`), the instruments around a task (`src/ui/board.ts`), and the learning core. To add a world:
+
+1. Write down its rules, look and story in one page, as in [world-2.md](world-2.md), and paint the levels before building them.
+2. Its new skills get `world: 3` (`later(…)` in `src/learn/curriculum.ts`), and `WorldNumber` grows. Old skills go on by themselves; if the
+   stories of world 1 do not fit there, a generator looks at `wish.world`. New texts to read are a book of their own in `pages.ts`.
+3. Build the engine with a bot and its tests first, then one level with everything in it, and only then the others.
+4. `Game.toWorld` opens it, `post-door.ts` is the door between the titles, `pilot.world` remembers where the child was.
+
+The learning state belongs to the child, not to the world: everything learned in one world counts in the next. Ideas for the topics and themes of
+the next worlds are in the roadmap of [curriculum.md](curriculum.md).
 
 ## Rules worth keeping
 

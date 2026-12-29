@@ -246,7 +246,8 @@ export class PostTrack {
     const { body } = round;
     switch (event.type) {
       case 'say':
-        speaker.say(event.line);
+        if (event.free) speaker.offer(event.line);
+        else speaker.say(event.line);
         break;
       // On the move
       case 'jump':

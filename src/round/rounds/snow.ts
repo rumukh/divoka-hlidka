@@ -36,7 +36,7 @@ export const SNOW: RoundDef = {
     part(
       'edge',
       180,
-      { width: 10, turn: 12, land: EDGE, gaps: [{ from: 128, to: 133, look: 'water', y: -8.2 }], say: ['snow.start', 'snow.hello'], lines: [{ at: 26, line: 'snow.ice' }, { at: 84, line: 'snow.slide' }] },
+      { width: 10, turn: 12, land: EDGE, gaps: [{ from: 128, to: 133, look: 'water', y: -8.2 }], say: 'snow.start', lines: [{ at: 26, line: 'snow.ice' }, { at: 84, line: 'snow.slide' }, { at: 146, line: 'snow.hello', free: true }] },
       trail([6, 0, 0], [26, -2.4, 0]),
       block(38, -0.6, 0.06, 17, 11, 'ice', { tall: 0.5, slick: 0.9 }),
       trail([29, -3, 0], [36, -2, 0], [45, 2.6, 0]),
@@ -305,12 +305,12 @@ export const SNOW: RoundDef = {
       letter(224.8, 6.4, 34),
       low(trail([236, 0, 0], [296, 0, 0])),
     ),
-    stop('marmot', 'svist', { mechanic: 'lock', skills: ['unknown.think', 'story.share'], or: ['pick'] }, { say: ['snow.marmot', 'snow.borrow'] }),
+    stop('marmot', 'svist', { mechanic: 'lock', skills: ['unknown.think', 'story.share'], or: ['pick'] }, { say: 'snow.marmot' }),
     // The sledge.
     part(
       'sledge',
       226,
-      { width: 9, turn: -28, land: [[14, 0], [62, -10], [112, -18], [164, -30], [226, -40]], tip: 'ride', ride: { look: 'sledge', speed: 15 }, say: 'snow.sledge', lines: [{ at: 150, line: 'snow.whee' }] },
+      { width: 9, turn: -28, land: [[14, 0], [62, -10], [112, -18], [164, -30], [226, -40]], tip: 'ride', ride: { look: 'sledge', speed: 15 }, say: ['snow.borrow', 'snow.sledge'], lines: [{ at: 150, line: 'snow.whee', free: true }] },
       low(trail([6, 0, 0], [24, 0, 0], [40, 3.4, 0], [58, -3.4, 0], [76, 3, 0], [92, 0, 0])),
       low(stub(24, -3), stub(24, 3), stub(40, 0.2), stub(40, 6.4), stub(58, -6.6), stub(58, -0.2), stub(76, 0), stub(76, 6)),
       ramp(103, 0, -16.9, { high: 3.4 }),

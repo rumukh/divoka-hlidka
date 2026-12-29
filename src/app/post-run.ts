@@ -27,6 +27,8 @@ import { PATIENCE } from './speaker';
 const STICK = 0.6;
 /** A click or tap counts for an answer that is no farther away than this, in half heights of the picture. */
 const REACH = 0.34;
+/** So many seconds into a stop a press of the button means that she does not want to wait for what is being said. */
+const IMPATIENT = 2.5;
 /** Seconds for the last picture: the camera goes around her, and nobody interrupts it. */
 const ENDING = 3.4;
 
@@ -63,6 +65,8 @@ export class PostRun {
   booked = false;
   /** A lesson or a letter to read lies open. */
   private page: { next(): void } | null = null;
+  /** She does not want to wait for the end of what is being said. */
+  private hasty = false;
   /** The question still has to be read aloud, because she wants all of them read. */
   private unread = false;
   /** Seconds since the end of the round. */
@@ -149,6 +153,7 @@ export class PostRun {
         express: first && input.take('turbo'),
       };
       first = false;
+      this.hasty ||= step.jump && (round.challenge?.t ?? 0) > IMPATIENT;
       round.step(step);
       for (const event of round.events.splice(0)) this.event(event);
       if (this.gone) return;
@@ -181,7 +186,7 @@ export class PostRun {
     }
   }
 
-  /** Opens a lesson or a letter as soon as nobody speaks any more. */
+  /** Opens a lesson or a letter as soon as nobody speaks any more, or when she presses the button. */
   private turnPage(): void {
     const { round, page } = this;
     const { input, speaker, sound } = this.game;
@@ -192,7 +197,7 @@ export class PostRun {
     if (!lesson && !reading) return;
     // Only what is said about the letter itself may go on while she reads.
     const quiet = !speaker.busy || (!lesson && /\.page$/.test(speaker.line ?? ''));
-    if (!quiet && c.t <= PATIENCE) return;
+    if (!quiet && !this.hasty && !speaker.stuck) return;
     if (!quiet) {
       speaker.stop();
       board.hushSpeech();
@@ -221,6 +226,7 @@ export class PostRun {
     this.track.event(event);
     switch (event.type) {
       case 'challenge':
+        this.hasty = false;
         if (event.phase === 'start') this.unread = pilot.settings.autoRead;
         // The last leap must not become a jump. Words that went wrong and letters that were read are kept, even if she leaves now.
         if (event.phase === 'end') {

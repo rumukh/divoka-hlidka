@@ -34,6 +34,10 @@ export function learnPostLines(): Promise<void> {
 /** So many seconds a lesson, a page or the results wait for whoever is still speaking. A voice that has got stuck must not stop the game. */
 export const PATIENCE = 12;
 
+/** So many milliseconds an offered line waits for the one before it, and a voice may be late before it counts as stuck. */
+const SOON = 2500;
+const STUCK = 4000;
+
 /** Seconds needed to read a subtitle. */
 const reading = (text: string): number => 1.2 + text.length * 0.055;
 
@@ -63,6 +67,16 @@ export class Speaker {
     this.queue.push(id);
     while (this.queue.length > 4) this.queue.shift();
     if (!this.playing) void this.run();
+  }
+
+  /** Something that may be left out: only when nobody speaks, or will have finished in a moment. */
+  offer(id: string): void {
+    if (!this.playing || (this.queue.length === 0 && this.busyUntil - performance.now() < SOON)) this.say(id);
+  }
+
+  /** The voice should have finished long ago. */
+  get stuck(): boolean {
+    return this.playing && performance.now() - this.busyUntil > STUCK;
   }
 
   /** Something short from a group (not one of `except`), only when nobody speaks and not too often. */
