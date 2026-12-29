@@ -637,11 +637,15 @@ def level_to(x: np.ndarray, lufs: float, ceiling: float) -> np.ndarray:
 
 
 def finish(x: np.ndarray, peak: float = -3.0, fade: float | None = None, floor: float = -52.0,
-           max_seconds: float | None = None, lowcut: float = 28.0) -> np.ndarray:
-    """Removes rumble and dead air, starts within a millisecond, ends softly, sets the peak."""
+           max_seconds: float | None = None, lowcut: float = 28.0, whole: bool = False) -> np.ndarray:
+    """Removes rumble and dead air, starts within a millisecond, ends softly, sets the peak.
+    `whole`: the sound is a circle that the game plays as a loop, so nothing is cut or faded."""
+    rumble = signal.butter(2, lowcut, "high", fs=SR, output="sos")
+    if whole:
+        return unit(signal.sosfilt(rumble, np.concatenate([x, x]), axis=0)[len(x) :]) * db(peak)
     if fade is None:
         fade = min(0.2 * len(x) / SR, 0.3)
-    x = signal.sosfilt(signal.butter(2, lowcut, "high", fs=SR, output="sos"), x, axis=0)
+    x = signal.sosfilt(rumble, x, axis=0)
     x = unit(x)
     level = np.abs(x) if x.ndim == 1 else np.abs(x).max(axis=1)
     loud = np.flatnonzero(level > db(-40))

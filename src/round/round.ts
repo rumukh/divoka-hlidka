@@ -5,7 +5,7 @@ import { type Around, type Body, FOOT, type Mode, type Moment, move, newBody, RU
 import { Counter } from './counter';
 import { awayFrom, type Danger, dangerOf, falls, gapTo, powerAt } from './dangers';
 import { type Foe, foeOf, hitFoe, type Prey, stumble, updateFoe } from './foes';
-import { type Floor, Land } from './land';
+import { type Floor, Land, type Solid } from './land';
 import { type PostPerks, POSTWOMAN } from './perks';
 import type { Hit, RoundDef, RoundEvent, RoundResult, Stop, Stretch, Thing, WalkInput } from './types';
 
@@ -82,6 +82,9 @@ export interface Room {
 export interface Draft extends Room {
   lift: number;
   cycle: { period: number; on: number; phase?: number } | null;
+  /** What it waits for, and when it was woken; -1 = it still sleeps. */
+  signal: string | null;
+  woken: number;
 }
 
 export interface Trap {
@@ -402,7 +405,7 @@ export class Round {
         way.covers.push(room(thing, (thing.y ?? 0) - 0.6, (thing.y ?? 0) + (thing.tall ?? 2.4)));
         break;
       case 'draft':
-        way.drafts.push({ ...room(thing, thing.y, thing.y + thing.tall), lift: thing.lift, cycle: thing.cycle ?? null });
+        way.drafts.push({ ...room(thing, thing.y, thing.y + thing.tall), lift: thing.lift, cycle: thing.cycle ?? null, signal: thing.signal ?? null, woken: thing.signal ? -1 : 0 });
         break;
       case 'danger':
         way.dangers.push(dangerOf(thing, from, base, zone, next()));
@@ -583,12 +586,14 @@ export class Round {
   }
 
   /** What the body has to tell. */
-  private readonly felt = (what: Moment, value: number): void => {
+  private readonly felt = (what: Moment, value: number, solid: Solid | null): void => {
     switch (what) {
       case 'jump':
+        this.events.push({ type: 'jump', bounce: false });
+        break;
       case 'bounce':
-        this.events.push({ type: 'jump', bounce: what === 'bounce' });
-        if (what === 'bounce') this.reward(5, 0.01);
+        this.events.push({ type: 'jump', bounce: true, ...(solid ? { look: solid.look } : {}) });
+        this.reward(5, 0.01);
         break;
       case 'land':
         if (value > 6) this.thud = clamp(value / 22, 0.25, 1);
@@ -623,7 +628,7 @@ export class Round {
 
   private lift(s: number, x: number, y: number, now: number): number {
     for (const draft of this.current.drafts) {
-      if (Math.abs(s - draft.s) > draft.halfS || Math.abs(x - draft.x) > draft.halfX || y < draft.low - 0.5 || y > draft.high) continue;
+      if (draft.woken < 0 || Math.abs(s - draft.s) > draft.halfS || Math.abs(x - draft.x) > draft.halfX || y < draft.low - 0.5 || y > draft.high) continue;
       if (!draft.cycle || powerAt(draft.cycle, now) === 2) return draft.lift * clamp((draft.high - y) / 3, 0.12, 1);
     }
     return 0;
@@ -706,7 +711,14 @@ export class Round {
     this.away = -1;
     this.rest = REST;
     this.safe = SAFE.fall;
+    for (const { call, s: from } of this.land.solids) if (call?.again && s < from + (call.s ?? 0)) this.unring(call.signal);
     this.events.push({ type: 'back' });
+  }
+
+  /** Everything that has answered a signal is back at its place, and the signal can be given once more. */
+  private unring(signal: string): void {
+    for (const solid of this.land.solids) if (solid.call?.signal === signal) solid.called = -1;
+    for (const each of this.current.switches) if (each.signal === signal) each.rung = -1;
   }
 
   /** In a net: every press of a button helps. */
@@ -977,6 +989,7 @@ export class Round {
     if (each.rung >= 0) return;
     each.rung = this.clock;
     for (const solid of this.land.solids) if (solid.call?.signal === each.signal) solid.called = this.clock;
+    for (const draft of this.current.drafts) if (draft.signal === each.signal) draft.woken = this.clock;
     if (each.frees) {
       this.freed++;
       this.reward(50, 0.08);

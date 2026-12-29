@@ -34,11 +34,10 @@ import soundfile as sf
 from parselmouth.praat import call
 from scipy import signal
 
+from cast_post import CAST_POST, RESPELL, timbre
 from speech_api import Speech, ssml, to_16k, tokens
-from synth import (
-    SR, TAU, bubble, buzz, compress, count, db, drive, follow, high, integrated, level_to, peak_eq,
-    reverb, rng_for, taper, wander,
-)
+from synth import SR, TAU, compress, count, db, drive, follow, high, integrated, level_to, peak_eq, reverb, taper
+from voice_tools import growl, gurgle, helmet, mosquito
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = [ROOT / "content" / "voice-lines.json", *sorted((ROOT / "content").glob("voice-lines-*.json"))]
@@ -110,6 +109,9 @@ CAST = {
         "lively": 6.2, "speed": 0.98,
     },
 }
+
+# World 2 has a cast of its own.
+CAST |= CAST_POST
 
 DIRECTIONS: dict[str, dict] = json.loads((HERE / "directions.json").read_text(encoding="utf-8"))["lines"]
 
@@ -209,7 +211,7 @@ def canon(text: str) -> list[str]:
 
 
 # Cries. A recogniser writes them down in many ways, and nobody has to understand them.
-NOISES = set("au jau ou ó oh ach uf brr fí fíí fú fu jú ju júú hepčí hepčík pst pšt ps pss psss blub bub bum duc he hm hmm jupí ha hik hyk hic".split())
+NOISES = set("á jé haf chrr ťuk buch hahó haho ehm ajaj chá cha ch kvá kva qua hú hů bú bu bů bůh boo mú uá uáá au jau ou ó oh ach uf brr fí fíí fú fu jú ju júú hepčí hepčík pst pšt ps pss psss blub bub bum duc he hm hmm jupí ha hik hyk hic".split())
 
 
 def understood(heard: str, text: str) -> bool:
@@ -250,8 +252,9 @@ def role_of(line: dict) -> dict:
     cast, directions = CAST[line["who"]], DIRECTIONS.get(line["id"], {})
     role = cast | directions
     if "HDOmni" not in cast["voice"]:
-        # This voice cannot act; it finds the tone by itself.
-        role["styles"] = cast["styles"]
+        # This voice finds the tone by itself, or it has styles with names of their own.
+        if not (cast.get("acts") and "styles" in directions):
+            role["styles"] = cast["styles"]
     elif "styles" not in directions:
         role["styles"] = next((styles for words, styles in MOODS if re.search(words, line["cs"].lower())), cast["styles"])
     return role
@@ -259,7 +262,10 @@ def role_of(line: dict) -> dict:
 
 def readable(line: dict) -> str:
     """The text as the voice gets it: some words need another spelling to sound right."""
-    return DIRECTIONS.get(line["id"], {}).get("say", line["cs"])
+    text = DIRECTIONS.get(line["id"], {}).get("say", line["cs"])
+    for word, spelling in RESPELL.get(line.get("who"), ()):
+        text = re.sub(word, spelling, text)
+    return text
 
 
 def request_for(line: dict, style: str | None) -> str:
@@ -384,65 +390,10 @@ def reshape(x: np.ndarray, role: dict) -> np.ndarray:
     return changed.values[0]
 
 
-def pitch_track(x: np.ndarray, fallback: float) -> np.ndarray:
-    """Continuous pitch curve, bridged over consonants and pauses."""
-    track = parselmouth.Sound(x, SR).to_pitch(0.005, 90, 700)
-    f0, times = track.selected_array["frequency"], track.xs()
-    voiced = f0 > 0
-    if voiced.sum() < 4:
-        return np.full(len(x), fallback)
-    curve = np.interp(np.arange(len(x)) / SR, times[voiced], f0[voiced])
-    return signal.sosfiltfilt(signal.butter(1, 12, fs=SR, output="sos"), curve)
-
-
-def mosquito(x: np.ndarray, name: str, layer: float, rasp: float, beat: float) -> np.ndarray:
-    """Wings that hum along an octave above the voice, and a light ring modulation.
-
-    The hum stays above the vowels and stops with every word, so that the text remains clear."""
-    wings = buzz(2 * pitch_track(x, 240), len(x) / SR, rng_for(name), 0.5, 0.004, 0.15)
-    wings = high(np.concatenate([wings, np.zeros(max(len(x) - len(wings), 0))])[: len(x)], 1200)
-    level = follow(x, 0.006, 0.03)
-    level = level * np.clip((level / level.max() - 0.05) / 0.12, 0, 1)
-    ring = np.sin(TAU * beat * np.arange(len(x)) / SR)
-    return x * (1 - rasp + rasp * ring * 1.25) + layer * wings * level
-
-
-def growl(x: np.ndarray, depth: float) -> np.ndarray:
-    """Gravel: every second swing of the vocal cords is weaker, as in a hoarse, grumbling voice."""
-    half = np.cumsum(pitch_track(x, 120)) / SR / 2
-    return x * (1 - depth * (0.5 - 0.5 * np.cos(TAU * half[: len(x)])))
-
-
-def helmet(x: np.ndarray, freq: float, ring: float, tone: float) -> np.ndarray:
-    """The hollow sound of a head in a metal pot: the voice comes back from the walls."""
-    period = int(SR / freq)
-    b, a = signal.butter(1, tone, fs=SR)
-    # Feedback through a low-pass filter, written as one recursive filter.
-    denominator = np.concatenate([a, np.zeros(period + len(b) - len(a))])
-    denominator[period : period + len(b)] -= ring * b
-    return signal.lfilter(a, denominator, x)
-
-
-def gurgle(x: np.ndarray, name: str, depth: float, level: float) -> np.ndarray:
-    """Water in the helmet: the voice trembles, and small bubbles rise while he talks."""
-    rng = rng_for(name)
-    seconds = len(x) / SR
-    rate = 19 + 7 * wander(rng, seconds + 0.1, 3, False)[: len(x)]
-    wet = x * (1 - depth * (0.5 + 0.5 * np.sin(TAU * np.cumsum(rate) / SR)))
-    loud = follow(x, 0.01, 0.12)
-    out = np.concatenate([wet, np.zeros(count(0.3))])
-    at = 0.03
-    while at < seconds:
-        start = count(at)
-        if start < len(loud) and loud[start] > 0.12 * loud.max():
-            blob = bubble(np.exp(rng.uniform(np.log(380), np.log(1500))), rng.uniform(0.007, 0.02), rng.uniform(0.5, 1.3))
-            out[start : start + len(blob)] += level * rng.uniform(0.3, 1.0) * loud[start] * blob[: len(out) - start]
-        at += rng.exponential(0.07)
-    return out
-
-
 def character(x: np.ndarray, line: dict) -> np.ndarray:
     who = line["who"]
+    if who in CAST_POST:
+        return timbre(x, line)
     if who == "echo":
         # An old voice in a cosy wooden room.
         drift = 1 + 0.0009 * np.sin(TAU * 4.6 * np.arange(len(x)) / SR)

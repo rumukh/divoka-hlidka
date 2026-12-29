@@ -42,9 +42,41 @@ const REPLY: Readonly<Record<Exclude<Mechanic, 'lock'> | LockName, readonly [rig
 const HUH: Readonly<Record<FoeKind, string>> = { nimrod: 'hunter_huh', pytlik: 'hunter_huh', burt: 'dog_sniff', cat: 'warn' };
 const HEY: Readonly<Record<FoeKind, string>> = { nimrod: 'hunter_hey', pytlik: 'hunter_hey', burt: 'dog_bark', cat: 'foe_charge' };
 /** What is behind her, as a loop. */
-const BEHIND: Readonly<Record<string, string>> = { marten: 'marten_run', kuna: 'marten_run', cheese: 'chase_post', snowball: 'chase_post', avalanche: 'avalanche_loop', flood: 'flood_loop' };
+const BEHIND: Readonly<Record<string, string>> = { marten: 'marten_run', kuna: 'marten_run', cheese: 'chase_post', snowball: 'chase_post', avalanche: 'avalanche_loop', flood: 'flood_loop', nimrod: 'hunter_loop' };
 /** What she sits on. */
-const RIDES: Readonly<Record<string, string>> = { sledge: 'sledge_loop', train: 'train_loop', log: 'flood_loop' };
+const RIDES: Readonly<Record<string, string>> = { sledge: 'sledge_loop', train: 'train_loop', log: 'flood_loop', cow: 'cow_loop', burt: 'dog_loop' };
+/** What throws her up, bursts out, breaks or falls, by its look. The first that fits counts. */
+type Table = readonly (readonly [RegExp, string])[];
+const BOUNCES: Table = [
+  [/awning|parasol|umbrella|canopy/, 'awning_boing'],
+  [/drum/, 'drum_boing'],
+  [/tent/, 'tent_bounce'],
+  [/bough|treetop/, 'branch_crack'],
+];
+const BURSTS: Table = [
+  [/shutter/, 'shutter'],
+  [/hammer/, 'hammer_fall'],
+  [/cymbals/, 'cymbals'],
+  [/stamper/, 'stamper'],
+  [/halberd/, 'armour_clank'],
+  [/signal/, 'signal'],
+  [/smoke/, 'jet_smoke'],
+  [/chunk/, 'icicle_break'],
+  [/spout/, 'waterfall_hit'],
+  [/shower/, 'snow_blow'],
+  [/water|geyser|fountain|\bjet\b|can\b/, 'jet_geyser'],
+];
+const CRACKS: Table = [
+  [/ice|snow/, 'ice_crack'],
+  [/leaf|lily/, 'splash_small'],
+  [/board|plank/, 'board_crack'],
+];
+const DROPS: Table = [
+  [/chestnut/, 'chestnut_drop'],
+  [/load|snow/, 'snow_drop'],
+  [/icicle/, 'icicle_break'],
+];
+const soundOf = (table: Table, look: string | undefined, otherwise: string): string => table.find(([names]) => look !== undefined && names.test(look))?.[1] ?? otherwise;
 const LOOPS: readonly string[] = [...new Set(['glide_loop', 'climb_loop', 'wind_loop', 'wind_high', 'turbo_loop', ...Object.values(BEHIND), ...Object.values(RIDES)])];
 const AFTER: ReadonlySet<FoeState> = new Set(['chase', 'aim', 'throw']);
 /** The music of a chase begins when somebody has been after her for so long, and goes on for a while after he has lost her. */
@@ -205,7 +237,7 @@ export class PostTrack {
         break;
       // On the move
       case 'jump':
-        this.hear(event.bounce ? 'bounce' : body.vy > 17 ? 'jump_high' : 'jump', { gain: event.bounce ? 0.9 : 0.55 });
+        this.hear(event.bounce ? soundOf(BOUNCES, event.look, 'bounce') : body.vy > 17 ? 'jump_high' : 'jump', { gain: event.bounce ? 0.9 : 0.55 });
         break;
       case 'land':
         if (event.speed > 15) this.hear('land_hard', { gain: 0.8 });
@@ -222,7 +254,7 @@ export class PostTrack {
         speaker.chat('post.fall.', 0.5, 12);
         break;
       case 'way':
-        sound.play('light', { gain: 0.6 });
+        this.hear('jay', { gain: 0.7 });
         speaker.chat('post.way.', 1, 3);
         break;
       case 'carry':
@@ -272,6 +304,8 @@ export class PostTrack {
       // Hunters
       case 'notice':
         this.hear(HUH[event.who], this.from(event.id));
+        // Jays warn the whole forest.
+        if (event.who !== 'cat') this.hear('jay_warn', { gain: 0.5, delay: 0.25 });
         speaker.chat('post.notice.', event.who === 'cat' ? 0 : 0.35, 12);
         break;
       case 'seen':
@@ -322,16 +356,14 @@ export class PostTrack {
       case 'warn':
         sound.play('warn', { gain: 0.6 });
         break;
-      case 'burst': {
-        const thing = round.current.dangers.find((d) => d.id === event.id);
-        if (thing) sound.play(/smoke/.test(thing.look) ? 'jet_smoke' : /water|geyser|fountain/.test(thing.look) ? 'jet_geyser' : 'jet_steam', { gain: clamp(0.9 - Math.abs(thing.s - body.s) / 60, 0.2, 0.8) });
+      case 'burst':
+        this.thing(event.id, BURSTS, 'jet_steam');
         break;
-      }
       case 'crack':
-        sound.play('topple', { gain: 0.6 });
+        this.hear(soundOf(CRACKS, round.land.solids.find(({ id }) => id === event.id)?.look, 'topple'), { gain: 0.6 });
         break;
       case 'drop':
-        sound.play('drop_down', { gain: 0.7 });
+        this.thing(event.id, DROPS, 'drop_down');
         break;
       case 'near':
         sound.play('near', { gain: 0.6 });
@@ -385,11 +417,21 @@ export class PostTrack {
     }
   }
 
+  /** Something that bursts out or falls: quieter from far away. */
+  private thing(id: number, table: Table, otherwise: string): void {
+    const { body, current } = this.round;
+    const thing = current.dangers.find((d) => d.id === id);
+    if (thing) this.hear(soundOf(table, thing.look, otherwise), { gain: clamp(0.9 - Math.abs(thing.s - body.s) / 60, 0.2, 0.8), pan: clamp((thing.x - body.x) / 14, -0.7, 0.7) });
+  }
+
   private owl(phase: Extract<RoundEvent, { type: 'owl' }>['phase']): void {
     if (phase === 'shadow') {
       this.hear('owl_hoot', { gain: 0.8 });
       this.speaker.chat('post.owl.', 0.6, 14);
-    } else if (phase === 'swoop') this.hear('owl_swoop');
+    } else if (phase === 'swoop') {
+      this.hear('owl_wings', { gain: 0.8 });
+      this.hear('owl_swoop', { delay: 0.25 });
+    }
     else if (phase === 'missed') this.sound.play('near', { gain: 0.6, delay: 0.15 });
   }
 

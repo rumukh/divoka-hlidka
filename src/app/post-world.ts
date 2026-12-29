@@ -57,6 +57,7 @@ export class PostWorld implements PostHost {
   constructor(private readonly game: Game) {
     this.home = this.settleIn();
     this.office = new PostOffice(this);
+    void game.sound.preload('post');
   }
 
   /** What has to be there before the menus of this world can be shown. */

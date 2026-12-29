@@ -677,6 +677,10 @@ def medal_4(rng):
 import sfx_air  # noqa: E402, F401
 import sfx_duel  # noqa: E402, F401
 import sfx_library  # noqa: E402, F401
+import sfx_post  # noqa: E402, F401
+import sfx_post_folk  # noqa: E402, F401
+import sfx_post_places  # noqa: E402, F401
+import sfx_post_scenes  # noqa: E402, F401
 
 
 def render(ids: list[str]) -> dict[str, dict]:

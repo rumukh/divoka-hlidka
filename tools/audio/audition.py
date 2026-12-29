@@ -22,6 +22,7 @@ import numpy as np
 import parselmouth
 import soundfile as sf
 
+from audition_post import PARTS_POST
 from speech_api import Speech, ssml
 from synth import db, follow
 from voices import judge, melody
@@ -152,6 +153,8 @@ PARTS = {
         ],
     },
 }
+# The candidates for World 2 bring their own styles.
+PARTS |= PARTS_POST
 
 
 def roughness(samples: np.ndarray, rate: int) -> float:
@@ -205,7 +208,8 @@ def main() -> None:
     if args.part:
         part = PARTS[args.part]
         lines = part["lines"]
-        tries = [(voice, style) for voice in part["voices"] for style in (part["styles"] if "HDOmni" in voice else [None])]
+        voices = [voice if isinstance(voice, tuple) else (voice, part["styles"] if "HDOmni" in voice else [None]) for voice in part["voices"]]
+        tries = [(voice, style) for voice, styles in voices for style in styles]
     else:
         lines = LINES
         tries = [(voice, None) for voice in NATIVE + MULTILINGUAL]

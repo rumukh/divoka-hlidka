@@ -93,12 +93,15 @@ export interface BlockSpec {
   /** Carries her along, in units per second. */
   belt?: { s?: number; x?: number };
   move?: Sway;
-  /** Turns like a wheel around a point below or above it: how far away, how long one turn takes. */
-  wheel?: { radius: number; period: number; phase?: number };
+  /**
+   * Turns like a wheel around a point below or above it: how far away, how long one turn takes. `flat`: it lies there like a turntable and
+   * goes round to the right (1) or to the left (-1).
+   */
+  wheel?: { radius: number; period: number; phase?: number; flat?: 1 | -1 };
   /** Breaks so many seconds after she has stepped on it, and is back a little later. */
   weak?: number;
-  /** Goes there in `time` seconds as soon as the signal has been given. */
-  call?: { signal: string; s?: number; x?: number; y?: number; time: number };
+  /** Goes there in `time` seconds as soon as the signal has been given. `again`: whoever has fallen off finds it back at its place. */
+  call?: { signal: string; s?: number; x?: number; y?: number; time: number; again?: boolean };
 }
 
 /**
@@ -114,8 +117,11 @@ export interface DangerSpec {
   shape: 'ball' | 'box' | 'bar';
   size: number | readonly [number, number, number];
   move?: Sway;
-  /** Runs from its place by (s, x), again and again, one every `every` seconds. It follows the ground and hops so high. */
-  run?: { s?: number; x?: number; speed: number; every: number; phase?: number; hop?: number };
+  /**
+   * Runs from its place by (s, x), again and again, one every `every` seconds. It follows the ground and hops so high. `grow`: it begins
+   * with this share of its size and gets bigger all the way, like a snowball. `y`: it rises or falls by so much on its way (a slanting belt).
+   */
+  run?: { s?: number; x?: number; y?: number; speed: number; every: number; phase?: number; hop?: number; grow?: number };
   /** Rounds per second of a bar. */
   turn?: number;
   /** Bursts out in a rhythm, after a warning. */
@@ -149,8 +155,8 @@ type Some =
   | { kind: 'cones'; at: number; x: number; y: number }
   /** Hides her as long as she is inside. */
   | { kind: 'cover'; at: number; long: number; x: number; wide: number; y?: number; tall?: number; look: string }
-  /** Air that rises with the speed `lift` and carries a glider. */
-  | { kind: 'draft'; at: number; long: number; x: number; wide: number; y: number; tall: number; lift: number; look: string; cycle?: Cycle }
+  /** Air that rises with the speed `lift` and carries a glider. `signal`: it sleeps until this signal has been given. */
+  | { kind: 'draft'; at: number; long: number; x: number; wide: number; y: number; tall: number; lift: number; look: string; cycle?: Cycle; signal?: string }
   | ({ kind: 'danger' } & DangerSpec)
   /** A trap of the hunters. Snaps when she comes too near; a cone sets it off from afar. */
   | { kind: 'trap'; at: number; x: number; y?: number; look: 'net' | 'box' }
@@ -275,7 +281,8 @@ export type RoundEvent =
   | { type: 'tip'; tip: Tip }
   | { type: 'cue'; cue: string }
   // On the move
-  | { type: 'jump'; bounce: boolean }
+  /** `look`: what has thrown her up. */
+  | { type: 'jump'; bounce: boolean; look?: string }
   | { type: 'land'; speed: number; far: number }
   | { type: 'glide'; on: boolean }
   | { type: 'climb'; on: boolean }
