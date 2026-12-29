@@ -9,7 +9,8 @@ import { GLSL_ATMOSPHERE, GLSL_SHARED, shared } from './globals';
 
 const DISPLAY = "'Baloo 2 Variable', 'Baloo 2', 'Trebuchet MS', sans-serif";
 
-export type LabelStyle = 'lantern' | 'plate' | 'gate';
+/** `sign`: only the ink, for enamel plates and paper in the world itself. */
+export type LabelStyle = 'lantern' | 'plate' | 'gate' | 'sign';
 
 export interface Label {
   texture: THREE.CanvasTexture;
@@ -79,18 +80,20 @@ export function label(text: string, style: LabelStyle): Label {
   if (found) return found;
   if (cache.size > 160) clearLabels();
   // A long name on a gate, like "podstatné jméno", is read more easily in two lines.
-  const lines = style === 'gate' && text.length > 9 ? text.split(' ') : [text];
+  const lines = text.length > (style === 'gate' ? 9 : style === 'sign' ? 12 : Infinity) ? text.split(' ') : [text];
   const [probe, pc] = canvasOf(8, 8);
   void probe;
-  const size = style === 'plate' ? 150 : style === 'gate' ? 190 : text.length > 2 ? 150 : 196;
-  const height = 256 + (lines.length - 1) * size * 0.92;
+  const size = style === 'plate' ? 150 : style === 'gate' || style === 'sign' ? 190 : text.length > 2 ? 150 : 196;
+  // Signs are cut to the ink: numbers fill a plate from top to bottom, words keep room for hooks above and tails below.
+  const cut = style !== 'sign' ? 0 : /\p{L}/u.test(text) ? 14 : /[,;/]/.test(text) ? 32 : 48;
+  const height = 256 - cut * 2 + (lines.length - 1) * size * 0.92;
   pc.font = `800 ${size}px ${DISPLAY}`;
   const inner = Math.ceil(Math.max(...lines.map((line) => wide(pc, line, size))));
-  const width = style === 'plate' ? Math.max(256, inner + 74) : Math.max(256, inner + 40);
+  const width = style === 'plate' ? Math.max(256, inner + 74) : style === 'sign' ? inner + 24 : Math.max(256, inner + 40);
   const [canvas, c] = canvasOf(width, height);
   c.textBaseline = 'alphabetic';
   c.font = `800 ${size}px ${DISPLAY}`;
-  const y = 128 + size * 0.33;
+  const y = 128 - cut + size * 0.33;
   if (style === 'plate') {
     roundRect(c, 8, 26, width - 16, height - 52, 56);
     const g = c.createLinearGradient(0, 20, 0, height - 20);
@@ -114,6 +117,9 @@ export function label(text: string, style: LabelStyle): Label {
       c.fillStyle = '#20104f';
       c.fillText(piece, x, y);
     });
+  } else if (style === 'sign') {
+    c.fillStyle = '#101c4e';
+    lines.forEach((line, i) => write(c, line, width / 2, y + i * size * 0.92, size, (piece, x) => c.fillText(piece, x, y + i * size * 0.92)));
   } else {
     c.shadowColor = 'rgba(120, 220, 255, 0.9)';
     c.shadowBlur = 26;

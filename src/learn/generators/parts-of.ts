@@ -1,34 +1,34 @@
 /** parts.of: a half, a third, a quarter of a number of things; what remains; the whole from a part. */
 
-import { NOUNS, count, fraction, fractionOf, from, many, verb, words } from '../czech';
+import { NOUNS, count, fraction, fractionOf, from, many, past, verb, words } from '../czech';
 import type { Noun } from '../czech';
 import { aFractionEn, countEn, doesEn, fractionEn, fractionOfEn } from '../english';
 import type { Generator, Rng, Text, Tier } from '../types';
-import { BATS, CHILDREN, his, toWhom, twoOf } from './cast';
+import { BATS, CHILDREN, GATHERERS, atPost, his, toWhom, twoOf } from './cast';
 import { EQUAL_PART, asked, bars, capital, chance, join, piece, pose, row, same, say, slip, t, weighted } from './kit';
 import type { Problem, Slip } from './kit';
 import { pairFor } from './pairs';
 
 const SKILL = 'parts.of';
 
-export const partOf: Generator = (tier, mechanic, rng) => pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+export const partOf: Generator = (tier, mechanic, rng, wish) => pose(SKILL, tier, mechanic, rng, problem(tier, rng, atPost(wish)));
 
-function problem(tier: Tier, rng: Rng): Problem {
+function problem(tier: Tier, rng: Rng, post: boolean): Problem {
   if (tier === 1) {
     const parts = rng.pick([2, 2, 3, 4]);
-    return onePart(rng, parts, parts === 2 ? rng.int(3, 12) : rng.int(2, 9));
+    return onePart(rng, parts, parts === 2 ? rng.int(3, 12) : rng.int(2, 9), post);
   }
   if (tier === 2) {
     const parts = rng.pick([3, 4, 5, 5, 6, 10, 10]);
     const size = parts < 5 ? rng.int(8, parts === 3 ? 20 : 15) : rng.int(3, 9);
-    return onePart(rng, parts, size);
+    return onePart(rng, parts, size, post);
   }
   return weighted(rng, [
     [remains, 3],
     [moreByPart, 3],
     [wholeFromPart, 3],
     [severalParts, 2],
-  ])(rng);
+  ])(rng, post);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -78,10 +78,10 @@ function group(
   };
 }
 
-function sharing(rng: Rng): Scene {
+function sharing(rng: Rng, post: boolean): Scene {
   const kids = chance(rng, 0.5);
-  const [giver, taker] = twoOf(rng, kids ? CHILDREN : BATS);
-  const thing: Noun = kids ? rng.pick([NOUNS.strawberry, NOUNS.marble, NOUNS.sticker]) : NOUNS.mosquito;
+  const [giver, taker] = twoOf(rng, kids ? CHILDREN : post ? GATHERERS : BATS);
+  const thing: Noun = kids ? rng.pick(post ? [NOUNS.apple, NOUNS.marble, NOUNS.stamp] : [NOUNS.strawberry, NOUNS.marble, NOUNS.sticker]) : post ? NOUNS.nut : NOUNS.mosquito;
   return {
     id: `${giver.name}-${taker.name}`,
     max: 100,
@@ -103,10 +103,18 @@ const SCENES: readonly Scene[] = [
   group('náměstí', 60, NOUNS.lampion, ['Na náměstí visí', 'in the square'], ['zhasne', 'zhasnou', 'go out'], ['dál svítí', 'dál svítí', 'keep glowing']),
 ];
 
+const POST_SCENES: readonly Scene[] = [
+  group('sojky', 40, NOUNS.jay, ['Na dubu sedí', 'in the oak'], ['spí', 'spí', 'are asleep'], ['nespí', 'nespí', 'are awake']),
+  group('sklep', 60, NOUNS.mouse, ['Ve sklepě bydlí', 'living in the cellar'], ['vyběhne ven', 'vyběhnou ven', 'run outside'], ['zůstane doma', 'zůstanou doma', 'stay at home']),
+  group('věž', 60, NOUNS.window, ['Věž má', 'on the tower'], ['svítí', 'svítí', 'are lit'], ['nesvítí', 'nesvítí', 'are dark']),
+  group('dopisy', 100, NOUNS.letter, ['V pytli leží', 'in the sack'], ['putuje do hor', 'putují do hor', 'go to the mountains'], ['zůstane ve městě', 'zůstanou ve městě', 'stay in the town']),
+  group('náměstí', 60, NOUNS.light, ['Na náměstí svítí', 'in the square'], ['zhasne', 'zhasnou', 'go out'], ['dál svítí', 'dál svítí', 'keep shining']),
+];
+
 /** A scene for a group of `n` things. */
-function sceneFor(rng: Rng, n: number): Scene {
-  if (chance(rng, 0.4)) return sharing(rng);
-  return rng.pick(SCENES.filter(({ max }) => n <= max));
+function sceneFor(rng: Rng, n: number, post: boolean): Scene {
+  if (chance(rng, 0.4)) return sharing(rng, post);
+  return rng.pick((post ? POST_SCENES : SCENES).filter(({ max }) => n <= max));
 }
 
 const nameAcc = (parts: number): Text => t(fraction(parts, 'acc'), aFractionEn(parts).replace('a half', 'half'));
@@ -136,10 +144,10 @@ function usualSlips(whole: number, parts: number, size: number): (Slip | false)[
 const splitStrip = (whole: number, parts: number, size: number, label = '?'): ReturnType<typeof bars> =>
   bars(row(same(parts, size, label === '?' ? 'ask' : 'a', label), String(whole)));
 
-function onePart(rng: Rng, parts: number, size: number): Problem {
+function onePart(rng: Rng, parts: number, size: number, post: boolean): Problem {
   const whole = parts * size;
   const plain = chance(rng, 0.3);
-  const scene = sceneFor(rng, whole);
+  const scene = sceneFor(rng, whole, post);
   const name = fraction(parts);
   return {
     key: `1/${parts} z ${whole}${plain ? '' : `:${scene.id}`}`,
@@ -178,12 +186,12 @@ function onePart(rng: Rng, parts: number, size: number): Problem {
 // ---------------------------------------------------------------------------------------------
 
 /** A third goes away. How many stay? */
-function remains(rng: Rng): Problem {
+function remains(rng: Rng, post: boolean): Problem {
   const parts = rng.int(3, 6);
   const size = rng.int(3, parts > 4 ? 8 : 10);
   const whole = parts * size;
   const answer = whole - size;
-  const scene = sceneFor(rng, whole);
+  const scene = sceneFor(rng, whole, post);
   return {
     key: `zbytek po 1/${parts} z ${whole}:${scene.id}`,
     story: join(scene.whole(whole), partText(scene, parts)),
@@ -218,13 +226,13 @@ function remains(rng: Rng): Problem {
 }
 
 /** "Vlnka jich chytila o třetinu více." */
-function moreByPart(rng: Rng): Problem {
+function moreByPart(rng: Rng, post: boolean): Problem {
   const parts = rng.int(2, 5);
   const size = rng.int(2, parts > 3 ? 8 : 10);
   const known = parts * size;
   const fewer = chance(rng, 0.45);
   const answer = fewer ? known - size : known + size;
-  const pair = pairFor(rng, Math.max(known, answer));
+  const pair = pairFor(rng, Math.max(known, answer), post);
   const name = fraction(parts, 'acc');
   const relation = {
     text: t(`o ${name} ${fewer ? 'méně' : 'více'}`, parts === 2 ? `half as many${fewer ? '' : ' again'}` : `${aFractionEn(parts)} ${fewer ? 'fewer' : 'more'}`),
@@ -268,13 +276,39 @@ function moreByPart(rng: Rng): Problem {
 }
 
 /** "Tvůj netopýr chytil 6 komárů. To je čtvrtina roje." How big was the swarm? */
-function wholeFromPart(rng: Rng): Problem {
+function wholeFromPart(rng: Rng, post: boolean): Problem {
   const parts = rng.int(2, 6);
   const size = rng.int(3, parts > 4 ? 8 : 12);
   const whole = parts * size;
   const name = fraction(parts);
   const child = rng.pick(CHILDREN);
-  const scene = rng.pick([
+  const tower = {
+    id: 'věž',
+    story: t(`Na věži svítí ${count(size, NOUNS.window)}. To je ${name} všech oken.`, `${countEn(size, NOUNS.window)} of the tower are lit. That is ${aFractionEn(parts)} of all its windows.`),
+    ask: t('Kolik oken má věž?', 'How many windows does the tower have?'),
+    claim: (n: number) => t(`Věž má ${count(n, NOUNS.window, 'acc')}.`, `The tower has ${countEn(n, NOUNS.window)}.`),
+  };
+  const scene = rng.pick(post ? [
+    {
+      id: 'pytel',
+      story: t(`Tvoje poletuška roznesla ${count(size, NOUNS.letter, 'acc')}. To je ${name} celého pytle.`, `Your flying squirrel delivered ${countEn(size, NOUNS.letter)}. That is ${aFractionEn(parts)} of the whole sack.`),
+      ask: t('Kolik dopisů bylo v celém pytli?', 'How many letters were in the whole sack?'),
+      claim: (n: number) => t(`V celém pytli ${past(n, NOUNS.letter, 'byl')} ${count(n, NOUNS.letter)}.`, `There ${doesEn(n, 'were')} ${countEn(n, NOUNS.letter)} in the whole sack.`),
+    },
+    {
+      id: 'sklep',
+      story: t(`Ve sklepě už spí ${count(size, NOUNS.mouse)}. To je ${name} všech, co tam bydlí.`, `${countEn(size, NOUNS.mouse)} are already asleep in the cellar. That is ${aFractionEn(parts)} of all that live there.`),
+      ask: t('Kolik myšek bydlí ve sklepě?', 'How many mice live in the cellar?'),
+      claim: (n: number) => t(`Ve sklepě bydlí ${count(n, NOUNS.mouse)}.`, `${countEn(n, NOUNS.mouse)} ${doesEn(n, 'live')} in the cellar.`),
+    },
+    tower,
+    {
+      id: `album ${child.name}`,
+      story: t(`${child.name} nalepí do alba ${count(size, NOUNS.stamp, 'acc')}. To je ${name} ${child.female ? 'její' : 'jeho'} sbírky.`, `${child.name} sticks ${countEn(size, NOUNS.stamp)} into an album. That is ${aFractionEn(parts)} of ${his(child)} collection.`),
+      ask: t('Kolik známek má celá sbírka?', 'How many stamps are in the whole collection?'),
+      claim: (n: number) => t(`Celá sbírka má ${count(n, NOUNS.stamp, 'acc')}.`, `There ${doesEn(n, 'are')} ${countEn(n, NOUNS.stamp)} in the whole collection.`),
+    },
+  ] : [
     {
       id: 'roj',
       story: t(`Tvůj netopýr chytil ${count(size, NOUNS.mosquito, 'acc')}. To je ${name} celého roje.`, `Your bat caught ${countEn(size, NOUNS.mosquito)}. That is ${aFractionEn(parts)} of the whole swarm.`),
@@ -287,12 +321,7 @@ function wholeFromPart(rng: Rng): Problem {
       ask: t('Kolik netopýrů bydlí na půdě?', 'How many bats live in the attic?'),
       claim: (n: number) => t(`Na půdě bydlí ${count(n, NOUNS.bat)}.`, `${countEn(n, NOUNS.bat)} ${doesEn(n, 'live')} in the attic.`),
     },
-    {
-      id: 'věž',
-      story: t(`Na věži svítí ${count(size, NOUNS.window)}. To je ${name} všech oken.`, `${countEn(size, NOUNS.window)} of the tower are lit. That is ${aFractionEn(parts)} of all its windows.`),
-      ask: t('Kolik oken má věž?', 'How many windows does the tower have?'),
-      claim: (n: number) => t(`Věž má ${count(n, NOUNS.window, 'acc')}.`, `The tower has ${countEn(n, NOUNS.window)}.`),
-    },
+    tower,
     {
       id: child.name,
       story: t(`${child.name} dá do vázy ${count(size, NOUNS.tulip, 'acc')}. To je ${name} ${child.female ? 'její' : 'jeho'} kytice.`, `${child.name} puts ${countEn(size, NOUNS.tulip)} in a vase. That is ${aFractionEn(parts)} of ${his(child)} bunch.`),
@@ -333,12 +362,12 @@ function wholeFromPart(rng: Rng): Problem {
 }
 
 /** "Dvě třetiny z nich spí." */
-function severalParts(rng: Rng): Problem {
+function severalParts(rng: Rng, post: boolean): Problem {
   const [filled, parts] = rng.pick([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5]] as const);
   const size = rng.int(2, parts === 5 ? 8 : 10);
   const whole = parts * size;
   const answer = filled * size;
-  const scene = rng.pick(SCENES.filter(({ max }) => whole <= max));
+  const scene = rng.pick((post ? POST_SCENES : SCENES).filter(({ max }) => whole <= max));
   const name = t(fractionOf(filled, parts), fractionOfEn(filled, parts));
   return {
     key: `${filled}/${parts} z ${whole}:${scene.id}`,

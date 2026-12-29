@@ -117,6 +117,38 @@ export const NOUNS = {
   beat: noun('n', 'mávnutí mávnutí mávnutí', null, 'mávnutích', 'beat/beats'),
   batling: noun('n', 'netopýře netopýřata netopýřat', null, 'netopýřatech', 'baby bat/baby bats'),
   child: noun('n', 'dítě děti dětí', null, 'dětech', 'child/children', 'f'),
+
+  // At the post office of world 2 and around it
+  letter: noun('mi', 'dopis dopisy dopisů', null, 'dopisech', 'letter/letters'),
+  parcel: noun('mi', 'balík balíky balíků', null, 'balících', 'parcel/parcels'),
+  sack: noun('mi', 'pytel pytle pytlů', null, 'pytlech', 'sack/sacks'),
+  wagon: noun('mi', 'vagon vagony vagonů', null, 'vagonech', 'wagon/wagons'),
+  nut: noun('mi', 'oříšek oříšky oříšků', null, 'oříšcích', 'nut/nuts'),
+  gingerbread: noun('mi', 'perník perníky perníků', null, 'pernících', 'gingerbread/gingerbreads'),
+  bell: noun('mi', 'zvonek zvonky zvonků', null, 'zvoncích', 'bell/bells'),
+  tea: noun('mi', 'čaj čaje čajů', null, 'čajích', 'tea/teas'),
+  day: noun('mi', 'den dny dní', null, 'dnech', 'day/days'),
+  week: noun('mi', 'týden týdny týdnů', null, 'týdnech', 'week/weeks'),
+  stamp: noun('f', 'známka známky známek', 'známku známky známek', 'známkách', 'stamp/stamps'),
+  postcard: noun('f', 'pohlednice pohlednice pohlednic', 'pohlednici pohlednice pohlednic', 'pohlednicích', 'postcard/postcards'),
+  envelope: noun('f', 'obálka obálky obálek', 'obálku obálky obálek', 'obálkách', 'envelope/envelopes'),
+  cone: noun('f', 'šiška šišky šišek', 'šišku šišky šišek', 'šiškách', 'cone/cones'),
+  jay: noun('f', 'sojka sojky sojek', 'sojku sojky sojek', 'sojkách', 'jay/jays'),
+  pigeon: noun('ma', 'holub holubi holubů', 'holuba holuby holubů', 'holubech', 'pigeon/pigeons'),
+  roof: noun('f', 'střecha střechy střech', 'střechu střechy střech', 'střechách', 'roof/roofs'),
+  mouse: noun('f', 'myška myšky myšek', 'myšku myšky myšek', 'myškách', 'mouse/mice'),
+  cabin: noun('f', 'kabinka kabinky kabinek', 'kabinku kabinky kabinek', 'kabinkách', 'cabin/cabins'),
+  second: noun('f', 'sekunda sekundy sekund', 'sekundu sekundy sekund', 'sekundách', 'second/seconds'),
+  apple: noun('n', 'jablko jablka jablek', null, 'jablkách', 'apple/apples'),
+  squirrelKit: noun('n', 'veverče veverčata veverčat', null, 'veverčatech', 'baby squirrel/baby squirrels'),
+
+  // The places of a number
+  one: noun('f', 'jednotka jednotky jednotek', 'jednotku jednotky jednotek', 'jednotkách', 'one/ones'),
+  ten: noun('f', 'desítka desítky desítek', 'desítku desítky desítek', 'desítkách', 'ten/tens'),
+  hundred: noun('f', 'stovka stovky stovek', 'stovku stovky stovek', 'stovkách', 'hundred/hundreds'),
+  thousand: noun('mi', 'tisíc tisíce tisíc', null, 'tisících', 'thousand/thousands'),
+  tenThousand: noun('mi', 'desetitisíc desetitisíce desetitisíců', null, 'desetitisících', 'ten thousand/ten thousands'),
+  hundredThousand: noun('mi', 'statisíc statisíce statisíců', null, 'statisících', 'hundred thousand/hundred thousands'),
 } as const satisfies Record<string, Noun>;
 
 /** Unit abbreviations and the words they stand for. */
@@ -247,6 +279,7 @@ const HUNDREDS: Record<'two' | 'few' | 'many', Declined> = {
 const THOUSAND = declined('tisíc tisíce tisíci tisíc tisíci tisícem');
 const THOUSANDS_FEW = declined('tisíce tisíc tisícům tisíce tisících tisíci');
 const THOUSANDS_MANY = declined('tisíc tisíc tisícům tisíc tisících tisíci');
+const MILLION = declined('milion milionu milionu milion milionu milionem');
 
 function small(n: number, kase: Case, gender: Gender): string {
   if (n === 1) return ONE[gender][kase];
@@ -257,9 +290,10 @@ function small(n: number, kase: Case, gender: Gender): string {
   return kase === 'nom' || kase === 'acc' ? direct : oblique;
 }
 
-/** A number from 0 to 9999 in words: `words(3, 'ins')` is "třemi", `words(2, 'nom', 'f')` "dvě". */
+/** A number from 0 to a million in words: `words(3, 'ins')` is "třemi", `words(2, 'nom', 'f')` "dvě". */
 export function words(n: number, kase: Case = 'nom', gender: Gender = 'mi'): string {
   if (n === 0) return kase === 'nom' || kase === 'acc' ? 'nula' : 'nuly';
+  if (n === 1_000_000) return MILLION[kase];
   const out: string[] = [];
   let rest = n;
   if (rest >= 1000) {
@@ -318,17 +352,21 @@ export function figure(n: number, form: 'nom' | 'acc' | 'gen' | 'dat' = 'nom'): 
 /** Stems of ordinal numbers; first and third are soft adjectives. */
 const ORDINALS = [
   '', 'prvn', 'druh', 'třet', 'čtvrt', 'pát', 'šest', 'sedm', 'osm', 'devát', 'desát', 'jedenáct',
-  'dvanáct',
+  'dvanáct', 'třináct', 'čtrnáct', 'patnáct', 'šestnáct', 'sedmnáct', 'osmnáct', 'devatenáct', 'dvacát',
 ];
-const HARD = { m: 'ý', f: 'á', n: 'é', genF: 'é', locM: 'ém', accF: 'ou' } as const;
-const SOFT = { m: 'í', f: 'í', n: 'í', genF: 'í', locM: 'ím', accF: 'í' } as const;
+const HARD = { m: 'ý', f: 'á', n: 'é', genF: 'é', genM: 'ého', locM: 'ém', accF: 'ou' } as const;
+const SOFT = { m: 'í', f: 'í', n: 'í', genF: 'í', genM: 'ího', locM: 'ím', accF: 'í' } as const;
 
-/** "pátý" (m), "pátá" (f), "páté" (n, genF), "pátém" (locM), "pátou" (accF); up to twelve. */
+/** "pátý" (m), "pátá" (f), "páté" (n, genF), "pátého" (genM), "pátém" (locM), "pátou" (accF); up to 31. */
 export function ordinal(n: number, form: keyof typeof HARD = 'm'): string {
+  if (n > 20 && n < 32) return [n < 30 ? `dvacát${HARD[form]}` : `třicát${HARD[form]}`, ...(n % 10 ? [ordinal(n % 10, form)] : [])].join(' ');
   const stem = ORDINALS[n];
   if (!stem) throw new Error(`no ordinal for ${n}`);
   return stem + (n === 1 || n === 3 ? SOFT : HARD)[form];
 }
+
+/** Months as they stand in a date: "27. října". */
+export const MONTHS = 'ledna února března dubna května června července srpna září října listopadu prosince'.split(' ');
 
 /** Names of unit fractions: třetina, třetiny, třetinu… */
 const PART_STEMS: Record<number, string> = {
@@ -366,7 +404,7 @@ function spokenFirst(n: number): number {
   if (n < 100) return Math.floor(n / 10);
   if (n < 200) return 100;
   if (n < 1000) return Math.floor(n / 100);
-  return n < 2000 ? 1000 : Math.floor(n / 1000);
+  return n < 2000 ? 1000 : spokenFirst(Math.floor(n / 1000));
 }
 
 /** dva, tři, čtyři, dvanáct, třináct, čtrnáct, sto: hard to say right after v, k, s, z. */

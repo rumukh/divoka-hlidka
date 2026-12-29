@@ -1,14 +1,17 @@
 """Checks the Czech material of the game with the morphological dictionary MorfFlex CZ 2.0.
 
-Run by hand after a change of tools/czech/source.mjs, content/words.json or content/pages.json. It needs
-`pip install ufal.morphodita` and the model for MorphoDiTa (http://hdl.handle.net/11234/1-4794, CC BY-NC-SA).
-The model is only a tool: it is never committed, and nothing from it is copied into the game.
+Run by hand after a change of tools/czech/source.mjs or source-post.mjs, content/pages.json or
+content/letters.json. It needs `pip install ufal.morphodita` and the model for MorphoDiTa
+(http://hdl.handle.net/11234/1-4794, CC BY-NC-SA). The model is only a tool: it is never committed, and
+nothing from it is copied into the game.
 
     python tools/czech/check.py <path to czech-morfflex2.0-220710.dict>
 
 It reports words the dictionary does not know, gaps in which another letter also makes a word (those belong
 into `TWINS` and are asked only in a sentence), words that can be of another class than ours, and unknown
-words in sentences and pages. It ends with an error when something has to be repaired.
+words in sentences and pages. For world 2 it looks up gender, number and case of every noun, person, number and
+tense of every verb, and other words that a missing capital letter would make. Forms that only their sentence
+decides are listed: somebody has to read them. It ends with an error when something has to be repaired.
 """
 import json
 import re
@@ -25,7 +28,7 @@ if morpho is None:
     sys.exit(f"cannot load {sys.argv[1]}")
 
 #: Names of the game that no dictionary knows.
-NAMES = {"Vlnka", "Rezek", "Jiskra", "Kaňka", "Komárula", "Vousáč", "Tlapka", "Vrápek", "Fousek", "Šiška", "Kaňko", "Kaňky", "Rezku", "Rezka", "Hůkalka", "Hůkalky", "Jiskřina", "Jiskřin"}
+NAMES = {"Vlnka", "Rezek", "Jiskra", "Kaňka", "Komárula", "Vousáč", "Tlapka", "Vrápek", "Fousek", "Šiška", "Kaňko", "Kaňky", "Rezku", "Rezka", "Hůkalka", "Hůkalky", "Jiskřina", "Jiskřin", "Bodlík", "hik"}
 CLASSES = {"noun": "N", "adj": "A", "pron": "P", "num": "C", "verb": "V", "adv": "D", "prep": "R", "conj": "J", "part": "T", "interj": "I"}
 #: Czech schools and the dictionary put these into different classes; the school decides.
 SCHOOL = {("num", "D"), ("num", "A"), ("pron", "A"), ("interj", "N"), ("interj", "T"), ("adv", "T"), ("conj", "T"), ("adv", "J"), ("prep", "D")}
@@ -48,13 +51,35 @@ def words_of(text):
     return re.findall(r"[^\W\d_]+", text)
 
 
-#: What has been looked at by hand: other words that are too rare, and words whose class is plain at school.
-reviewed = json.loads(subprocess.run(["node", "--input-type=module", "-e", "import { PLAIN, RARE } from './tools/czech/source.mjs'; console.log(JSON.stringify({ PLAIN, RARE }))"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8"))
-RARE = set(reviewed["RARE"].split())
-PLAIN = set(reviewed["PLAIN"].split())
+def marked_in(text):
+    return re.search(r"\*(.+?)\*", text).group(1)
+
+
+def check_words(text):
+    for word in words_of(text):
+        if not known(word) and word not in NAMES:
+            faults.append(f'"{word}" is unknown in "{text}"')
+
+
+def shapes(form):
+    """What a form tells of number, case, person and tense; adverbs and the like tell nothing."""
+    return {(tag[0], tag[2] if tag[0] in "AV" else "", tag[3:5], tag[7:9]) if tag[0] in "NAVPC" else ("",) for _, tag in tags(form)}
+
+
+def lists_of(source, *names):
+    """Lists from one of the source files: what has been looked at by hand."""
+    script = f"import {{ {', '.join(names)} }} from './tools/czech/{source}'; console.log(JSON.stringify({{ {', '.join(names)} }}))"
+    found = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, check=True)
+    return {name: set(text.split()) for name, text in json.loads(found.stdout.decode("utf-8")).items()}
+
+
+#: Other words that are too rare, and words whose class is plain at school.
+RARE, PLAIN = lists_of("source.mjs", "RARE", "PLAIN").values()
+RARE_NAMES = lists_of("source-post.mjs", "RARE_NAMES")["RARE_NAMES"]
 
 data = json.loads((ROOT / "content/words.json").read_text(encoding="utf-8"))
-faults, notes = [], []
+#: `looked_at`: forms that only the sentence decides, for somebody to read through.
+faults, notes, looked_at = [], [], []
 
 twins = []
 for entry in data["spelled"]:
@@ -121,7 +146,7 @@ for entry in data["marked"]:
             faults.append(f'"{word}" is unknown in "{text}"')
     classes(re.search(r"\*(.+?)\*", entry["s"]).group(1).lower(), entry["kind"])
 
-pages = json.loads((ROOT / "content/pages.json").read_text(encoding="utf-8"))["pages"]
+pages = [page for name in ("pages", "letters") for page in json.loads((ROOT / f"content/{name}.json").read_text(encoding="utf-8"))["pages"]]
 for page in pages:
     texts = [page["title"]["cs"], *page["text"], *page["word"]["answers"]]
     for fact in page["facts"]:
@@ -134,6 +159,143 @@ for page in pages:
         for word in words_of(text):
             if not known(word) and word not in NAMES:
                 faults.append(f'"{word}" is unknown on the page {page["id"]}: "{text}"')
+    # A word that may take the place of another one has the same form.
+    for answer in page["word"]["answers"]:
+        if " " not in page["word"]["of"] + answer and not shapes(page["word"]["of"]) & shapes(answer):
+            looked_at.append(f'"{answer}" has another form than "{page["word"]["of"]}": {page["id"]}')
+
+# ------------------------------------------------------------------------------------ world 2
+
+ALPHABET = [*"aábcčdďeéěfghiíjklmnňoópqrřsštťuúůvwxyýzž", "ch"]
+post = json.loads((ROOT / "content/post-words.json").read_text(encoding="utf-8"))
+capitals, nouns, verbs, sentences = (post[part] for part in ("capitals", "nouns", "verbs", "sentences"))
+
+
+def usual(form):
+    """Tags of a form without old, rare and colloquial ones, and without parts of compounds."""
+    return [(lemma, tag) for lemma, tag in tags(form) if tag[14] in "-1" and tag[:2] != "S2"]
+
+
+def fault(condition, message):
+    if condition:
+        faults.append(message)
+
+
+# A capital letter must be the answer whatever other letter one reads into the gap.
+for entry in capitals["names"]:
+    big = entry["l"] != entry["l"].lower()
+    clash = set()
+    for letter in ALPHABET:
+        word = entry["w"].replace("_", letter)
+        other = word if big else word[0].upper() + word[1:]
+        clash |= {other for lemma, _ in usual(other) if lemma[0].isupper() != big and other not in RARE_NAMES}
+    word = entry["w"].replace("_", entry["l"])
+    fault(clash, f'{entry["w"]} ({word}) could also be {sorted(clash)}')
+    fault(not any(lemma[0].isupper() == big for lemma, _ in usual(word)), f'"{word}" is not known as {"a name" if big else "a word"}')
+for entry in capitals["pairs"]:
+    first, second = entry["l"]
+    check_words(entry["s"].replace("_", first, 1).replace("_", second, 1))
+
+GENDER = {"ma": "M", "mi": "I", "f": "F", "n": "N"}
+SCHOOL_GENDER = {"M": "m", "I": "m", "F": "f", "N": "n"}
+
+
+def genders(word):
+    return {SCHOOL_GENDER.get(tag[2], tag[2]) for _, tag in usual(word) if tag[:2] == "NN" and tag[3:5] == "S1"}
+
+
+for gender, listed in nouns["genders"].items():
+    for word in listed:
+        fault(genders(word) != {gender}, f'"{word}" is {sorted(genders(word))}, not {gender}')
+for trio in nouns["trios"]:
+    fault([genders(word) for word in trio] != [{"m"}, {"f"}, {"n"}], f"{trio} are {[sorted(genders(word)) for word in trio]}")
+for noun in nouns["forms"]:
+    letter = GENDER[noun["g"]]
+    mine = {}
+    for count, forms in (("S", noun["sg"]), ("P", noun["pl"])):
+        for kase, form in enumerate(forms, 1):
+            mine.setdefault(form, set()).add(kase)
+            fault(not any(tag[:5] == f"NN{letter}{count}{kase}" for _, tag in usual(form)), f'"{form}" is not case {kase} {count} of {noun["w"]}')
+    for form, kase in noun.get("also", []):
+        mine[form].add(kase)
+    for form, known_cases in mine.items():
+        others = {int(tag[4]) for _, tag in usual(form) if tag[:2] == "NN" and tag[4].isdigit()} - known_cases
+        fault(others, f'"{form}" of {noun["w"]} can also be case {sorted(others)}: it belongs in ALSO')
+for entry in nouns["inSentences"]:
+    check_words(entry["s"].replace("*", ""))
+    word = marked_in(entry["s"]).lower()
+    count = "S" if entry["number"] == "one" else "P"
+    found = {(tag[3], int(tag[4])) for _, tag in usual(word) if tag[:2] == "NN" and SCHOOL_GENDER.get(tag[2]) == entry["g"] and tag[4].isdigit()}
+    fault((count, entry["kase"]) not in found, f'"{word}" is {sorted(found)} in "{entry["s"]}"')
+    before = words_of(entry["s"].split("*")[0])
+    governed = {int(tag[4]) for _, tag in usual(before[-1].lower()) if tag[0] == "R" and tag[4].isdigit()} if before else set()
+    left = {form for form in found if form[1] in governed} if governed else found
+    if len(left) > 1:
+        looked_at.append(f'case {entry["kase"]} {count}, by form also {sorted(left - {(count, entry["kase"])})}: {entry["s"]}')
+
+
+def tense(form):
+    """Tenses of a verb as a school sees them: "napíše" is the future."""
+    return {"past" if tag[1] == "p" else "inf" if tag[1] == "f" else "later" if tag[8] == "F" or tag[12] == "P" else "now" for _, tag in usual(form) if tag[0] == "V" and tag[1] in "Bpf"}
+
+
+def persons(form):
+    return {(int(tag[7]), "one" if tag[3] == "S" else "many") for _, tag in usual(form) if tag[:2] == "VB"}
+
+
+for verb in verbs["times"]:
+    for time, form in verb.items():
+        fault(tense(form) != {time}, f'"{form}" is {sorted(tense(form))}, not {time}')
+for verb in verbs["persons"]:
+    fault(tense(verb["inf"]) != {"inf"}, f'"{verb["inf"]}" is no infinitive')
+    for at, form in enumerate(verb["forms"]):
+        wanted = {(place % 3 + 1, "one" if place < 3 else "many") for place, other in enumerate(verb["forms"]) if other == form}
+        fault(persons(form) != wanted or tense(form) != {"now"}, f'"{form}" is {sorted(persons(form))} {sorted(tense(form))}')
+for entry in verbs["tenses"]:
+    check_words(entry["s"].replace("*", ""))
+    names = tense(marked_in(entry["s"]).lower())
+    fault(names != {entry["time"]}, f'{sorted(names)}, not {entry["time"]}: {entry["s"]}')
+for entry in verbs["inSentences"]:
+    check_words(entry["s"].replace("*", ""))
+    form = marked_in(entry["s"]).lower().split()
+    if entry.get("inf"):
+        fault(tense(form[0]) != {"inf"} or len(form) > 1, f'no infinitive: {entry["s"]}')
+        continue
+    helper = next((word for word in form if any(tag[:2] == "VB" for _, tag in usual(word))), None)
+    main = next((word for word in form if word != helper), helper)
+    names = tense(helper) if len(form) == 2 and tense(main) == {"inf"} else tense(main)
+    fault(names != {entry["time"]}, f'{sorted(names)}, not {entry["time"]}: {entry["s"]}')
+    who = persons(helper) if helper else {(3, "one" if tag[3] in "SW" else "many") for _, tag in usual(main) if tag[:2] == "Vp"}
+    if (entry["person"], entry["number"]) not in who:
+        faults.append(f'{sorted(who)}, not {entry["person"]} {entry["number"]}: {entry["s"]}')
+    elif len(who) > 1:
+        looked_at.append(f'{entry["person"]} {entry["number"]}, by form also others {sorted(who)}: {entry["s"]}')
+for time, listed in verbs["twoWords"].items():
+    for form in listed:
+        main, helper = form.split() if time == "past" else reversed(form.split())
+        fault(tense(main) != {"past" if time == "past" else "inf"} or tense(helper) != {"now" if time == "past" else "later"}, f'"{form}" is not {time}')
+for word in verbs["infinitives"]:
+    fault(tense(word) != {"inf"}, f'"{word}" is {sorted(tense(word))}, not an infinitive')
+for word in verbs["like"]:
+    fault(not usual(word) or tense(word), f'"{word}" is a verb')
+
+for entry in sentences["kinds"]:
+    check_words(entry["s"])
+for entry in sentences["clauses"]:
+    check_words(entry["s"].replace("*", ""))
+    for word in words_of(re.sub(r"\*.+?\*", " ", entry["s"])):
+        found = usual(word.lower())
+        fault(found and all(tag[:2] in ("VB", "Vp", "Vi") for _, tag in found), f'"{word}" is a verb that is not marked: {entry["s"]}')
+for entry in sentences["joins"]:
+    check_words(entry["s"].replace("_", entry["right"]))
+    # "aby" needs a past participle, so it does not fit anywhere else.
+    behind = entry["s"].split("_")[1]
+    fault("aby" in entry["wrong"] and any(tag[:2] == "Vp" for word in words_of(behind) for _, tag in usual(word.lower())), f'"aby" would fit: {entry["s"]}')
+for entry in sentences["commas"]:
+    check_words(entry["s"].replace("_", ""))
+
+for line in looked_at:
+    print("by the sentence:", line)
 for note in notes:
     print("note  ", note)
 for fault in faults:

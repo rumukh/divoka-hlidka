@@ -19,6 +19,8 @@ export type SubjectId = (typeof SUBJECTS)[number];
 
 export const STRANDS = [
   'calc',
+  'number',
+  'written',
   'unknown',
   'compare',
   'parts',
@@ -38,6 +40,12 @@ export const SKILLS = [
   'calc.addsub',
   'calc.muldiv',
   'calc.order',
+  'number.place',
+  'number.compare',
+  'number.round',
+  'written.add',
+  'written.times',
+  'written.divide',
   'unknown.box',
   'unknown.think',
   'compare.more',
@@ -47,23 +55,31 @@ export const SKILLS = [
   'parts.of',
   'story.steps',
   'story.share',
+  'story.price',
   'pattern.sequence',
   'pattern.figure',
   'units.time',
   'units.length',
   'units.mass',
+  'units.plan',
   'geometry.shapes',
   'geometry.symmetry',
   'geometry.grid',
   'geometry.cubes',
   'geometry.line',
+  'geometry.perimeter',
+  'geometry.lines',
   'data.chart',
   'spell.first',
   'spell.second',
   'spell.letters',
+  'spell.capitals',
   'words.family',
   'words.meaning',
   'grammar.kinds',
+  'grammar.noun',
+  'grammar.verb',
+  'grammar.sentence',
   'read.facts',
   'read.whole',
 ] as const;
@@ -94,7 +110,7 @@ export interface BarsFigure {
 /** Groups of little creatures or lights to count. */
 export interface DotsFigure {
   kind: 'dots';
-  icon: 'mosquito' | 'firefly' | 'star' | 'frog' | 'fish' | 'lantern' | 'coin';
+  icon: 'mosquito' | 'firefly' | 'star' | 'frog' | 'fish' | 'lantern' | 'coin' | 'letter' | 'nut';
   /** Number of items in each group; groups are drawn separately, in rows of at most five. */
   groups: number[];
   /** How many items (counted from the end, over all groups) are crossed out. */
@@ -114,6 +130,10 @@ export interface NumberLineFigure {
   /** Tick marked by an arrow with a question mark (or with `markLabel`). */
   mark?: number;
   markLabel?: string;
+  /** A number anywhere on the line, also between two ticks: an arrow with its value. */
+  spot?: number;
+  /** Drawn in less width, so that its few numbers are larger. */
+  narrow?: boolean;
   /** Curved arrows above the line, e.g. "+ 7". */
   jumps?: { from: number; to: number; label?: string }[];
 }
@@ -204,6 +224,8 @@ export interface TableFigure {
   kind: 'table';
   head: Text[];
   rows: (Text | string)[][];
+  /** Narrow columns, for the page of a calendar. */
+  dense?: boolean;
 }
 
 /** The first members of a growing pattern; each member is a set of dots at grid positions. */
@@ -231,6 +253,84 @@ export interface PaperFigure {
   lines: string[];
 }
 
+/** Digits in a table of places, the ones at the right. */
+export interface PlacesFigure {
+  kind: 'places';
+  /** One number in each row. `□` is a digit that is asked for, a space an empty place. */
+  rows: string[];
+  /** The place that matters, counted from the right: 0 for the ones. */
+  mark?: number;
+}
+
+/** Cards with a digit on each, in the order in which they lie there. */
+export interface CardsFigure {
+  kind: 'cards';
+  cards: string[];
+}
+
+/** A number laid out: a hundred is a square, a ten a strip and a one a little square. */
+export interface BlocksFigure {
+  kind: 'blocks';
+  hundreds: number;
+  tens: number;
+  ones: number;
+}
+
+/** A calculation on paper, the digits neatly under each other. */
+export interface ColumnFigure {
+  kind: 'column';
+  sign: '+' | '−' | '·';
+  /** The numbers above the line. `□` is a missing digit. */
+  rows: string[];
+  /** Below the line, ending with the ones. A space is a digit that is not written yet. */
+  result?: string;
+  /** Small digits that are carried, ending with the ones: "11 " has a 1 above the tens and one above the hundreds. */
+  carry?: string;
+  /** The column to work on, counted from the right: 0 for the ones. */
+  mark?: number;
+}
+
+/** A division as Czech schools write it: what is left stands below, with the next digit brought down. */
+export interface DivisionFigure {
+  kind: 'division';
+  dividend: number;
+  divisor: number;
+  /** What is known of the quotient. */
+  quotient?: string;
+  /** Lines below the dividend. `end` is the digit of the dividend, counted from 0, under which a line ends. */
+  steps?: { text: string; end: number }[];
+  /** So many digits of the dividend are looked at first. */
+  mark?: number;
+}
+
+/** A shape with straight sides, drawn to scale, with lengths beside them. */
+export interface PolygonFigure {
+  kind: 'polygon';
+  /** Corners one after another, clockwise, in units of length; y grows downwards. */
+  corners: [number, number][];
+  /** `sides[i]` stands beside the side from corner `i` to the next one: "7 cm", "?", or nothing. */
+  sides: string[];
+  /** Corners with a right angle that is marked. */
+  right?: number[];
+  /** Sides in another colour. */
+  mark?: number[];
+}
+
+/** A place on a sheet of 100 by 100; y grows downwards. */
+export type Spot = [x: number, y: number];
+
+/** Points, straight lines and circles as drawn with a ruler and compasses. */
+export interface LinesFigure {
+  kind: 'lines';
+  /** A segment ends in both points, a ray begins in `a` and goes on behind `b`, a line goes on at both ends. */
+  lines: { type: 'segment' | 'ray' | 'line'; a: Spot; b: Spot; name?: string; tone?: 'a' | 'b' }[];
+  /** A point on a line is a short mark across it, any other one a little cross. */
+  points?: { at: Spot; name: string }[];
+  circles?: { center: Spot; radius: number }[];
+  /** Right angles that are marked: the corner, and the direction in degrees from which the arc turns clockwise. */
+  right?: { at: Spot; from: number }[];
+}
+
 export type Figure =
   | BarsFigure
   | DotsFigure
@@ -244,7 +344,14 @@ export type Figure =
   | TableFigure
   | PatternFigure
   | ExprFigure
-  | PaperFigure;
+  | PaperFigure
+  | PlacesFigure
+  | CardsFigure
+  | BlocksFigure
+  | ColumnFigure
+  | DivisionFigure
+  | PolygonFigure
+  | LinesFigure;
 
 // ---------------------------------------------------------------------------------------------
 // Tasks
@@ -360,7 +467,12 @@ export interface SkillInfo {
    * who knows how "kobyla" is spelled need not know "netopýr"; with the rules of maths it is different.
    */
   words?: number;
+  /** Taught from world 2 on. World 1 never asks for it, not even when the parents have switched off everything else. */
+  world?: 2;
 }
+
+/** The worlds in the order in which they teach. */
+export type WorldNumber = 1 | 2;
 
 /** Seeded random source; see `src/core/rng.ts`. */
 export interface Rng {
@@ -379,6 +491,8 @@ export interface Wish {
   /** The page to ask about, and the questions that have been asked already. */
   page?: string;
   asked?: readonly number[];
+  /** Where the story takes place, when it is not world 1: at the post office of world 2. */
+  world?: WorldNumber;
 }
 
 export type Generator = (tier: Tier, mechanic: Mechanic, rng: Rng, wish?: Wish) => Task;
@@ -453,6 +567,8 @@ export interface TaskRequest {
   mechanic: Mechanic;
   /** Other ways to ask, if the parents left no skill that can be played with `mechanic`. */
   or?: readonly Mechanic[];
+  /** Where it is asked. World 1 if left out: it keeps to its own skills and pages. */
+  world?: WorldNumber;
   /** The page that lies open. Its other questions come before a new page. */
   page?: string;
   /** Prefer a due review from the candidates when there is one. */

@@ -16,6 +16,20 @@ const WORDS = [
   'twelve',
 ];
 
+const TEENS = ['thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+/** Any number below a million: "two hundred and five thousand and thirty". */
+export function numberEn(n: number): string {
+  if (n < 13) return WORDS[n] as string;
+  if (n < 20) return TEENS[n - 13] as string;
+  const [size, name] = n < 100 ? [10, ''] : n < 1000 ? [100, ' hundred'] : [1000, ' thousand'];
+  const [front, rest] = [Math.floor(n / size), n % size];
+  const start = size === 10 ? (TENS[front - 2] as string) : numberEn(front) + name;
+  if (rest === 0) return start;
+  return start + (size === 10 ? '-' : size === 1000 && rest >= 100 ? ', ' : ' and ') + numberEn(rest);
+}
+
 /** Small numbers in words, larger ones in digits. */
 export const wordsEn = (n: number): string => WORDS[n] ?? num(n);
 

@@ -1,9 +1,9 @@
 /**
- * Questions about a page of the Kniha nocí. Several tasks in a row can ask about the same page; the
+ * Questions about a page of the Kniha nocí or a letter of world 2. Several tasks in a row can ask about the same page; the
  * learner says which page lies open and what has been asked about it.
  */
 
-import { PAGES, pageOf } from '../pages';
+import { pageOf, pagesOf } from '../pages';
 import type { Ask, Page } from '../pages';
 import type { Explanation, Generator, Mechanic, Rng, SkillId, Task, Tier, Wish } from '../types';
 import { keyOf, say, shuffleOptions, t, unsupported, verdict } from './kit';
@@ -18,7 +18,8 @@ const WHOLE: readonly (readonly [RegExp, Explanation])[] = [
   [/nadpis/, say('Nadpis se má hodit k celému textu, ne jen k jedné větě.', 'A title should suit the whole text, not just one sentence.')],
   [/^Proč/, say('Hledej důvod. Bývá v sousední větě nebo za slovy protože, aby, proto.', 'Look for the reason. It is often in the next sentence, or behind words such as protože, aby, proto.')],
   [/nejdřív|naposled|^Kdy|hned po/, say('Projdi si text znovu a ukazuj si prstem, jak šly věci po sobě.', 'Go through the text again and point with your finger at what happened, one thing after another.')],
-  [/učí|hlavně|celý text|tento text|Jaký text/, say('Jedna věta nestačí. Co mají všechny věty společného?', 'One sentence is not enough. What do all the sentences have in common?')],
+  [/^Komu |^Kdo (?:je asi|koho|.*(?:napsal|poslal))/, say('Kdo komu píše? Napoví oslovení, podpis, nebo to, o čem se v dopise mluví.', 'Who writes to whom? The greeting, the name at the end or what the letter tells will help.')],
+  [/učí|poučení|hlavně|celý text|tento text|Jaký text/, say('Jedna věta nestačí. Co mají všechny věty společného?', 'One sentence is not enough. What do all the sentences have in common?')],
   [/./, say('Najdi v textu místo, kde se o tom píše. Teprve potom vybírej.', 'Find the place in the text that is about this. Only then choose.')],
 ];
 const wayTo = (ask: Ask): Explanation => (ask.mechanic === 'tunnel' ? STATEMENT : ask.word ? WORD : (WHOLE.find(([question]) => question.test(ask.text.cs.replace(/\u00a0/g, ' ')))?.[1] as Explanation));
@@ -38,7 +39,7 @@ function choose(page: Page, skill: SkillId, mechanic: Mechanic, rng: Rng, asked:
 }
 
 function question(skill: 'read.facts' | 'read.whole', tier: Tier, mechanic: Mechanic, rng: Rng, wish: Wish = {}): Task {
-  const page = (wish.page === undefined ? undefined : pageOf(wish.page)) ?? rng.pick(PAGES.filter((each) => each.tier === tier));
+  const page = (wish.page === undefined ? undefined : pageOf(wish.page)) ?? rng.pick(pagesOf(wish.world ?? 1).filter((each) => each.tier === tier));
   const at = choose(page, skill, mechanic, rng, wish.asked ?? []);
   const ask = page.asks[at] as Ask;
   const solution: Explanation = { text: ask.why, ...(ask.at.length > 0 ? { look: ask.at } : {}) };

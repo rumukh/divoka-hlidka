@@ -1,12 +1,14 @@
 /**
- * The pages of the Kniha nocí: short texts to read, and six questions about each of them. The texts live
- * in content/pages.json and are always Czech; the questions exist in both languages.
+ * Short texts to read, and six questions about each of them: the pages of the Kniha nocí in world 1 and the
+ * letters that have lost their envelopes in world 2. The texts live in content/pages.json and
+ * content/letters.json and are always Czech; the questions exist in both languages.
  */
 
+import post from '../../content/letters.json';
 import data from '../../content/pages.json';
 import { typo } from './czech';
 import { t } from './generators/kit';
-import type { Text, Tier } from './types';
+import type { Text, Tier, WorldNumber } from './types';
 
 export interface Answer {
   text: Text;
@@ -70,9 +72,15 @@ function read(from: Source): Page {
   return { id: from.id, tier: from.tier as Tier, title: t(from.title.cs, from.title.en), text: from.text.map(typo), asks: [...facts, word, ...whole] };
 }
 
-/** All pages, the easy ones first. */
+/** All pages of the Kniha nocí, the easy ones first. */
 export const PAGES: readonly Page[] = (data.pages as Source[]).map(read);
+/** The letters of world 2, the easy ones first. */
+export const POST_PAGES: readonly Page[] = (post.pages as Source[]).map(read);
+export const ALL_PAGES: readonly Page[] = [...PAGES, ...POST_PAGES];
 
-const BY_ID = new Map(PAGES.map((page) => [page.id, page]));
+/** What is read in a world. Each keeps to its own. */
+export const pagesOf = (world: WorldNumber): readonly Page[] => (world === 2 ? POST_PAGES : PAGES);
+
+const BY_ID = new Map(ALL_PAGES.map((page) => [page.id, page]));
 
 export const pageOf = (id: string): Page | undefined => BY_ID.get(id);

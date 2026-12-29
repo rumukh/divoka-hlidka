@@ -3,12 +3,13 @@
 import { NOUNS, count, words } from '../czech';
 import { countEn, wordsEn } from '../english';
 import type { Explanation, Generator, PickTask, Rng, ShapeFigure, ShapeName, Text, Tier, TunnelTask } from '../types';
+import { inWorld } from './cast';
 import { capital, chance, keyOf, optionCount, range, say, shuffleOptions, t, unsupported, verdict, weighted } from './kit';
 
 const SKILL = 'geometry.shapes';
 
-export const shapes: Generator = (tier, mechanic, rng) => {
-  if (mechanic === 'gates') return gates(tier, rng);
+export const shapes: Generator = (tier, mechanic, rng, wish) => {
+  if (mechanic === 'gates') return inWorld(wish, gates(tier, rng));
   if (mechanic === 'tunnel') return tunnel(tier, rng);
   return unsupported(SKILL, mechanic);
 };

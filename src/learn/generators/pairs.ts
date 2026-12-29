@@ -8,7 +8,7 @@ import { NOUNS, count, many, times } from '../czech';
 import type { Noun } from '../czech';
 import { countEn, manyEn, thanOrAs, timesAsMany } from '../english';
 import type { Rng, Text } from '../types';
-import { BATS, CHILDREN, FROGS, did, didBoth, twoOf } from './cast';
+import { BATS, CHILDREN, FROGS, GATHERERS, POST, did, didBoth, twoOf } from './cast';
 import type { Person } from './cast';
 import { capital, t } from './kit';
 
@@ -81,6 +81,7 @@ interface Deed {
 
 const CATCH: Deed = { cs: 'chytil', en: 'caught', base: 'catch' };
 const GATHER: Deed = { cs: 'nasbíral', en: 'collected', base: 'collect' };
+const DELIVER: Deed = { cs: 'roznesl', en: 'delivered', base: 'deliver' };
 const HAVE: Deed = { cs: 'má', en: 'has', base: 'have', present: true };
 
 function people(who: readonly [Person, Person], thing: Noun, deed: Deed): Pair {
@@ -243,6 +244,22 @@ const BANKS = [
   place('lekníny', 'na leknínech', 'lilies', 'on the water lilies'),
 ] as const;
 
+const OFFICES = [
+  place('pošta', 'na poště', 'post', 'at the post office'),
+  place('nádraží', 'na nádraží', 'station', 'at the station'),
+  place('vlak', 've vlaku', 'train', 'on the train'),
+] as const;
+const TREES = [
+  place('dub', 'na dubu', 'oak', 'in the oak'),
+  place('buk', 'na buku', 'beech', 'in the beech'),
+  place('jedle', 'na jedli', 'fir', 'in the fir tree'),
+] as const;
+const NESTS = [
+  place('sklep', 've sklepě', 'cellar', 'in the cellar'),
+  place('půda', 'na půdě', 'attic', 'in the attic'),
+  place('mlýn', 've mlýně', 'mill', 'in the mill'),
+] as const;
+
 const LIT_WINDOW: Noun = { ...NOUNS.window, en: ['lit window', 'lit windows'] };
 
 interface Situation {
@@ -269,6 +286,20 @@ const SITUATIONS: readonly Situation[] = [
   { max: 40, make: (rng) => places(twoPlaces(rng, BANKS), NOUNS.frog, 'sedí') },
 ];
 
-/** A situation in which amounts up to `biggest` are believable. */
-export const pairFor = (rng: Rng, biggest: number): Pair =>
-  rng.pick(SITUATIONS.filter(({ max }) => max >= biggest)).make(rng);
+const AT_POST: readonly Situation[] = [
+  { max: 120, make: (rng) => people(twoOf(rng, GATHERERS), NOUNS.nut, GATHER) },
+  { max: 120, make: (rng) => people(twoOf(rng, POST), NOUNS.letter, DELIVER) },
+  { max: 120, make: (rng) => people(twoOf(rng, CHILDREN), NOUNS.stamp, HAVE) },
+  { max: 120, make: (rng) => people(twoOf(rng, CHILDREN), NOUNS.marble, HAVE) },
+  { max: 120, make: (rng) => people(twoOf(rng, CHILDREN), NOUNS.cone, GATHER) },
+  { max: 100, make: (rng) => places(twoPlaces(rng, OFFICES), NOUNS.parcel, 'leží') },
+  { max: 60, make: (rng) => places(twoPlaces(rng, STREETS), NOUNS.light, 'svítí') },
+  { max: 40, make: (rng) => people(twoOf(rng, GATHERERS), NOUNS.mushroom, GATHER) },
+  { max: 40, make: (rng) => places(twoPlaces(rng, HOUSES), LIT_WINDOW, 'svítí') },
+  { max: 40, make: (rng) => places(twoPlaces(rng, TREES), NOUNS.jay, 'sedí') },
+  { max: 40, make: (rng) => places(twoPlaces(rng, NESTS), NOUNS.mouse, 'spí') },
+];
+
+/** A situation in which amounts up to `biggest` are believable, in the valley or at the post office. */
+export const pairFor = (rng: Rng, biggest: number, post = false): Pair =>
+  rng.pick((post ? AT_POST : SITUATIONS).filter(({ max }) => max >= biggest)).make(rng);

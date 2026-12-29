@@ -2,13 +2,14 @@
 
 import { NOUNS, count, verb, words } from '../czech';
 import type { ExprFigure, Generator, Rng, Tier } from '../types';
+import { ICONS, atPost } from './cast';
 import { chance, expr, farApart, line, pose, say, slip, t, weighted } from './kit';
 import type { Problem, Slip } from './kit';
 
 const SKILL = 'calc.order';
 
 /** Going from left to right can lead to huge numbers; those do not stand among the options. */
-export const order: Generator = (tier, mechanic, rng) => pose(SKILL, tier, mechanic, rng, { ...problem(tier, rng), max: tier === 3 ? 500 : 150 });
+export const order: Generator = (tier, mechanic, rng, wish) => pose(SKILL, tier, mechanic, rng, { ...problem(tier, rng, atPost(wish)), max: tier === 3 ? 500 : 150 });
 
 type Op = '+' | '−' | '·' | ':';
 
@@ -30,8 +31,8 @@ const compute = ({ a, op, b }: Operation): number =>
 
 const show = ({ a, op, b }: Operation): string => `${a} ${op} ${b}`;
 
-const problem = (tier: Tier, rng: Rng): Problem =>
-  tier === 1 ? timesFirst(rng) : tier === 2 ? brackets(rng) : weighted(rng, [
+const problem = (tier: Tier, rng: Rng, post: boolean): Problem =>
+  tier === 1 ? timesFirst(rng, post) : tier === 2 ? brackets(rng) : weighted(rng, [
     [twoProducts, 3],
     [lessQuotient, 3],
     [bracketsAndMore, 2],
@@ -71,7 +72,7 @@ const TIMES_FIRST = ['Krát má přednost.', 'Times goes first.'] as const;
 // Tier 1: a + b · c
 // ---------------------------------------------------------------------------------------------
 
-function timesFirst(rng: Rng): Problem {
+function timesFirst(rng: Rng, post: boolean): Problem {
   const b = rng.int(2, 6);
   const c = b === 2 ? rng.int(3, 9) : rng.int(2, b > 4 ? 5 : 6);
   const product = b * c;
@@ -104,7 +105,7 @@ function timesFirst(rng: Rng): Problem {
   const behind = kind === 'behind';
   const text = behind ? `${inner} + ${a}` : `${a} + ${inner}`;
   const left = behind ? `${product} + ${a}` : `${a} + ${product}`;
-  const icon = rng.pick(['firefly', 'star', 'mosquito'] as const);
+  const icon = rng.pick(ICONS[post ? 1 : 0]);
   const drawable = answer <= 36 && a <= 10;
   return build({
     text,

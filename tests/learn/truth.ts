@@ -5,6 +5,7 @@
  */
 
 import type { ClockFigure, Figure, GridFigure, Task } from '../../src/learn/types';
+import { POST_SOLVERS } from './truth-post';
 
 /** Plain spaces, and thousands without a gap. */
 export const plain = (text: string): string => text.replace(/\u00A0/g, ' ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1');
@@ -67,10 +68,16 @@ export function fillIn(equation: string): number {
   return fits[0] as number;
 }
 
+/** "437 : 5 = 87 a zbudou 2": the whole, the divisor, the result and the remainder. */
+const WITH_REST = /(\d+) : (\d+) = (\d+)(?: a zbud(?:e|ou) |, remainder )(\d+)/g;
+/** Is every division with a remainder right, and the remainder smaller than the divisor? */
+export const divides = (text: string): boolean =>
+  [...plain(text).matchAll(WITH_REST)].every(([, whole, divisor, result, rest]) => Number(result) * Number(divisor) + Number(rest) === Number(whole) && Number(rest) < Number(divisor));
+
 /** Equations without □ in running text: "Zkouška: 7 · 8 = 56, a to je moc." */
 export function equations(text: string): string[] {
   // A colon in prose ("Zkouška: 3 + 4") has no space before it; it ends what stands to its left.
-  const found = plain(text).replace(/(\S): /g, '$1; ').match(/[(\d□][\d□()+−·: ]*(?:= ?[\d□(][\d□()+−·: ]*)+/g) ?? [];
+  const found = plain(text).replace(WITH_REST, '').replace(/(\S): /g, '$1; ').match(/[(\d□][\d□()+−·: ]*(?:= ?[\d□(][\d□()+−·: ]*)+/g) ?? [];
   return found.map((each) => each.replace(/[\s:+−·(]+$/, '')).filter((each) => !each.includes('□') && /[+−·]| : /.test(each) && /=\s*\S/.test(each));
 }
 
@@ -79,7 +86,7 @@ export function equations(text: string): string[] {
 // ---------------------------------------------------------------------------------------------
 
 const WORDS: Record<string, number> = {
-  jeden: 1, jedna: 1, jedno: 1, jednu: 1, jedné: 1, dva: 2, dvě: 2, dvou: 2, dvěma: 2, tři: 3, tří: 3, třemi: 3, čtyři: 4, čtyř: 4, čtyřmi: 4,
+  jeden: 1, jedna: 1, jedno: 1, jednu: 1, jedné: 1, dva: 2, dvě: 2, dvou: 2, dvěma: 2, tři: 3, tří: 3, třech: 3, třemi: 3, čtyři: 4, čtyř: 4, čtyřech: 4, čtyřmi: 4,
   pět: 5, pěti: 5, šest: 6, šesti: 6, sedm: 7, sedmi: 7, osm: 8, osmi: 8, devět: 9, devíti: 9, deset: 10, deseti: 10, jedenáct: 11, dvanáct: 12,
 };
 const ORDINALS: Record<string, number> = {
@@ -87,7 +94,7 @@ const ORDINALS: Record<string, number> = {
 };
 const PARTS: Record<string, number> = { polovin: 2, třetin: 3, čtvrtin: 4, pětin: 5, šestin: 6, sedmin: 7, osmin: 8, devítin: 9, desetin: 10 };
 
-const word = (text: string): number => {
+export const word = (text: string): number => {
   const value = WORDS[text.toLowerCase()];
   if (value === undefined) throw new Error(`no number: "${text}"`);
   return value;
@@ -121,7 +128,7 @@ function fraction(text: string): [number, number] | undefined {
 
 export type Truth = number | string | boolean;
 
-interface Read {
+export interface Read {
   task: Task;
   story: string;
   prompt: string;
@@ -139,12 +146,12 @@ export function solve(task: Task): Truth | undefined {
     figure: task.figure,
     claim: task.mechanic === 'tunnel',
   };
-  return SOLVERS[task.skill]?.(read);
+  return (SOLVERS[task.skill] ?? POST_SOLVERS[task.skill])?.(read);
 }
 
 /** The number a statement claims; the last one that is not part of the question. */
-const claimed = (text: string): number => numbers(text).at(-1) as number;
-const answer = (read: Read, value: number, said = claimed(read.prompt)): Truth => (read.claim ? said === value : value);
+export const claimed = (text: string): number => numbers(text).at(-1) as number;
+export const answer = (read: Read, value: number, said = claimed(read.prompt)): Truth => (read.claim ? said === value : value);
 
 const SOLVERS: Partial<Record<Task['skill'], (read: Read) => Truth | undefined>> = {
   'calc.addsub': calculation,
@@ -174,7 +181,7 @@ function calculation(read: Read): Truth {
   if (story === '') return read.claim ? holds(prompt) : evaluate((/Kolik je (.*)\?/.exec(prompt) as RegExpExecArray)[1] as string);
   const [a, b] = numbers(story) as [number, number];
   if (/^(Na|V) každ/.test(story)) return answer(read, a * b);
-  return answer(read, /zhasn|chytí|vyš(?:el|la)/.test(story) ? a - b : a + b);
+  return answer(read, /zhasn|chytí|roznese|vyš(?:el|la)/.test(story) ? a - b : a + b);
 }
 
 /** "Když ho vynásobím třemi, vyjde mi 21." */
@@ -211,8 +218,8 @@ function relation(text: string): (n: number) => number {
 }
 
 /** Who is meant: the name or the place at the start of a sentence or behind the verb. */
-const VERB = /(?<!\p{L})(?:chytila?|nasbírala?|má|svítí|spí|visí|sedí)(?!\p{L})/u;
-const NAME = '(?:Rezek|Fousek|Vrápek|Vlnka|Šiška|Tlapka|Kuňka|Skokan|Ema|Klára|Matěj|Vojta|[Nn]ad rybníkem|[Nn]ad loukou|[Uu] mlýna|[Vv] zahradě|[Vv]e škole|[Vv] hostinci|[Nn]a radnici|[Vv]e mlýně|[Vv] dutém dubu|[Vv]e věži|[Vv] jeskyni|[Nn]a půdě|[Vv] Dlouhé ulici|[Nn]a náměstí|[Nn]a mostě|[Vv] rákosí|[Nn]a břehu|[Nn]a leknínech)';
+const VERB = /(?<!\p{L})(?:chytila?|nasbírala?|roznesla?|má|svítí|spí|visí|sedí|leží)(?!\p{L})/u;
+const NAME = '(?:Rezek|Fousek|Vrápek|Vlnka|Šiška|Tlapka|Kuňka|Skokan|Ema|Klára|Matěj|Vojta|Zrzka|Křikla|Pytlík|Buřt|Razítko|[Nn]a poště|[Nn]a nádraží|[Vv]e vlaku|[Nn]a dubu|[Nn]a buku|[Nn]a jedli|[Vv]e sklepě|[Nn]ad rybníkem|[Nn]ad loukou|[Uu] mlýna|[Vv] zahradě|[Vv]e škole|[Vv] hostinci|[Nn]a radnici|[Vv]e mlýně|[Vv] dutém dubu|[Vv]e věži|[Vv] jeskyni|[Nn]a půdě|[Vv] Dlouhé ulici|[Nn]a náměstí|[Nn]a mostě|[Vv] rákosí|[Nn]a břehu|[Nn]a leknínech)';
 const names = (text: string): string[] => (text.match(new RegExp(NAME, 'g')) ?? []).map((name) => name.toLowerCase());
 
 function comparison(read: Read): Truth {
@@ -283,17 +290,17 @@ function steps(read: Read): Truth | undefined {
     [/K večeři jich/, () => a + b - c],
     [/odletí a \d+ nových přiletí/, () => a - b + c],
     [/oken\. V osm hodin/, () => a - b - c],
-    [/krabič|pytlík/, () => a * b + c],
-    [/peče koláče/, () => a * b - c],
-    [/letí v[e]? \d+ řadách/, () => a * b - c],
+    [/(?:krabič|pytlík|obál)\p{L}* a v každ/u, () => a * b + c],
+    [/peče (?:koláče|perníky)/, () => a * b - c],
+    [/(?:letí|leží) ve? \d+ řadách/, () => a * b - c],
     [/Na každ(?:é|ém) z.*(?:odletí|zhasne|zhasnou|odskočí)/, () => a * b - c],
     [/Na každ(?:é|ém) z.*(?:přiletí|přiskočí|rozsvítí)/, () => a * b + c],
-    [/loděk|loďky/, () => a * b + c],
-    [/^Lampion stojí/, () => a + b * c],
+    [/loděk|loďky|kabin/, () => a * b + c],
+    [/^(?:Lampion|Čaj) stojí/, () => a + b * c],
     [/V kapse má ale jen/, () => a * b - c],
     [/Koupí \d+/, () => a - b * c],
-    // Superfluous numbers: moths, windows.
-    [/každou noc/, () => c * a - d],
+    // Superfluous numbers: moths, cones, windows.
+    [/každ(?:ou noc|ý den)/, () => c * a - d],
     [/^Věž má/, () => a - c - d],
   ];
   const found = patterns.find(([pattern]) => pattern.test(story));
@@ -306,7 +313,7 @@ function division(read: Read): Truth {
   const { story, prompt } = read;
   const n = numbers(story);
   const [a, b] = n as [number, number];
-  const inWords = /do (\p{L}+) krabiček/u.exec(story);
+  const inWords = /do (\p{L}+) (?:krabiček|pytlů|obálek)/u.exec(story);
   if (inWords) return a / word(inWords[1] as string);
   if (/sešlo/.test(story)) {
     let minutes = 1;
@@ -493,7 +500,7 @@ function masses(read: Read): Truth | undefined {
     if (/sbírá/.test(story)) return kilo - (n[0] as number);
     if (/levé misce/.test(story)) return measure(story.split(',')[0] as string, IN_G) - measure(story.split(',')[1] as string, IN_G);
     if (/má v košíku/.test(story)) return (n[0] as number) + (n[1] as number);
-    if (/Ježek Bodlík váží/.test(story)) return (n[0] as number) - (n[1] as number);
+    if (/Ježek Bodlík váží|Velký balík váží/.test(story)) return (n[0] as number) - (n[1] as number);
     if (/odsype/.test(story)) {
       const [bag, out] = story.split(/(?<=\.) /) as [string, string];
       return measure(bag, IN_G) - measure(out, IN_G);
@@ -587,6 +594,7 @@ function line({ story, prompt, figure }: Read): Truth {
 
 const PLACES: Record<string, string> = {
   'v lese': 'les', 'na louce': 'louka', 'u rybníka': 'rybník', 'na mostě': 'most', 'v sadu': 'sad',
+  'na poště': 'pošta', 'na nádraží': 'nádraží', 've škole': 'škola', 've mlýně': 'mlýn',
   'v pondělí': 'pondělí', 'v úterý': 'úterý', 've středu': 'středa', 've čtvrtek': 'čtvrtek', 'v pátek': 'pátek',
 };
 

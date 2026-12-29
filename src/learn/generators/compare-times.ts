@@ -3,6 +3,7 @@
 import { count, times } from '../czech';
 import { timesAsMany, timesEn } from '../english';
 import type { Explanation, Generator, Rng, Tier } from '../types';
+import { atPost } from './cast';
 import { EQUAL_PART, bars, capital, chance, join, piece, pose, row, same, say, slip, t, weighted } from './kit';
 import type { Problem, Slip } from './kit';
 import { byTimes, pairFor } from './pairs';
@@ -10,13 +11,13 @@ import type { Pair, Side } from './pairs';
 
 const SKILL = 'compare.times';
 
-export const timesMore: Generator = (tier, mechanic, rng) => pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+export const timesMore: Generator = (tier, mechanic, rng, wish) => pose(SKILL, tier, mechanic, rng, problem(tier, rng, atPost(wish)));
 
-const problem = (tier: Tier, rng: Rng): Problem =>
-  tier === 1 ? forwards(rng) : tier === 2 ? backwards(rng) : weighted(rng, [
+const problem = (tier: Tier, rng: Rng, post: boolean): Problem =>
+  tier === 1 ? forwards(rng, post) : tier === 2 ? backwards(rng, post) : weighted(rng, [
     [together, 3],
     [split, 2],
-  ])(rng);
+  ])(rng, post);
 
 /** How often and how much: small products at tier 1, harder tables later. */
 function numbers(rng: Rng, tier: Tier): { factor: number; small: number; big: number } {
@@ -57,11 +58,11 @@ const near = (small: number, tried: number): Slip =>
   slip(tried * small, `Tolik je ${tried} · ${small}. Přepočítej to ještě jednou.`, `That is ${tried} · ${small}. Count again.`);
 
 /** "Rezek chytil 6 komárů. Vlnka jich chytila třikrát více." */
-function forwards(rng: Rng): Problem {
+function forwards(rng: Rng, post: boolean): Problem {
   const { factor, small, big } = numbers(rng, 1);
   const fewer = chance(rng, 0.4);
   const [known, answer] = fewer ? [big, small] : [small, big];
-  const pair = pairFor(rng, big);
+  const pair = pairFor(rng, big, post);
   const sum = fewer ? `${big} : ${factor}` : `${factor} · ${small}`;
   return {
     key: `${known} ${fewer ? ':' : '·'}${factor}:${pair.id}`,
@@ -113,11 +114,11 @@ function forwards(rng: Rng): Problem {
 }
 
 /** "Vlnka chytila 18 komárů. To je třikrát více než Rezek." How many did Rezek catch? */
-function backwards(rng: Rng): Problem {
+function backwards(rng: Rng, post: boolean): Problem {
   const { factor, small, big } = numbers(rng, 2);
   const fewer = chance(rng, 0.4);
   const [known, answer] = fewer ? [small, big] : [big, small];
-  const pair = pairFor(rng, big);
+  const pair = pairFor(rng, big, post);
   const bigger: Side = fewer ? 1 : 0;
   const sum = fewer ? `${factor} · ${small}` : `${big} : ${factor}`;
   const wrongWay = fewer ? small / factor : big * factor;
@@ -162,12 +163,12 @@ function backwards(rng: Rng): Problem {
 }
 
 /** "Rezek chytil 6 komárů. Vlnka jich chytila třikrát více." How many together? */
-function together(rng: Rng): Problem {
+function together(rng: Rng, post: boolean): Problem {
   const { factor, small, big } = numbers(rng, 3);
   const fewer = chance(rng, 0.35);
   const [known, second] = fewer ? [big, small] : [small, big];
   const answer = small + big;
-  const pair = pairFor(rng, big);
+  const pair = pairFor(rng, big, post);
   const sum = fewer ? `${big} : ${factor}` : `${factor} · ${small}`;
   const parts = factor + 1;
   return {
@@ -205,13 +206,13 @@ function together(rng: Rng): Problem {
 }
 
 /** "Rezek a Vlnka chytili dohromady 24 komárů. Vlnka jich chytila třikrát více." */
-function split(rng: Rng): Problem {
+function split(rng: Rng, post: boolean): Problem {
   const factor = rng.int(2, 4);
   const small = rng.int(2, 10);
   const big = factor * small;
   const total = small + big;
   const parts = factor + 1;
-  const pair = pairFor(rng, big);
+  const pair = pairFor(rng, big, post);
   const askSmall = chance(rng, 0.65);
   const answer = askSmall ? small : big;
   const picture = (label: string, sum?: string) => strips(pair, 1, factor, small, { short: label, long: label === '?' ? '' : label, ...(sum ? { total: sum } : {}) });

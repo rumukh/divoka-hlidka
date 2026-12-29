@@ -4,12 +4,13 @@ import { NOUNS, count, many, ordinal, verb } from '../czech';
 import type { Noun } from '../czech';
 import { countEn, ordinalEn } from '../english';
 import type { Explanation, Generator, GridFigure, PatternFigure, Rng, TableFigure, Text, Tier } from '../types';
+import { atPost } from './cast';
 import { capital, chance, expr, join, pose, range, say, slip, t, weighted } from './kit';
 import type { Problem } from './kit';
 
 const SKILL = 'pattern.figure';
 
-export const figurePattern: Generator = (tier, mechanic, rng) => pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+export const figurePattern: Generator = (tier, mechanic, rng, wish) => pose(SKILL, tier, mechanic, rng, problem(tier, rng, atPost(wish)));
 
 type Cell = [number, number];
 
@@ -110,25 +111,25 @@ const ICONS: readonly [PatternFigure['icon'], Noun][] = [
   ['square', NOUNS.tile],
 ];
 
-function problem(tier: Tier, rng: Rng): Problem {
-  if (tier === 1) return howMany(rng, rng.pick(EASY), chance(rng, 0.6) ? 4 : 5);
+function problem(tier: Tier, rng: Rng, post: boolean): Problem {
+  if (tier === 1) return howMany(rng, post, rng.pick(EASY), chance(rng, 0.6) ? 4 : 5);
   if (tier === 2) {
     return chance(rng, 0.25)
-      ? howManyMore(rng, rng.pick([SQUARE, RECTANGLE, STAIRS, PYRAMID, WIDE]), chance(rng, 0.6) ? 4 : 5)
-      : howMany(rng, rng.pick(HARDER), chance(rng, 0.5) ? 4 : 5);
+      ? howManyMore(rng, post, rng.pick([SQUARE, RECTANGLE, STAIRS, PYRAMID, WIDE]), chance(rng, 0.6) ? 4 : 5)
+      : howMany(rng, post, rng.pick(HARDER), chance(rng, 0.5) ? 4 : 5);
   }
   return weighted(rng, [
-    [() => howManyMore(rng, rng.pick([SQUARE, RECTANGLE, WIDE, STAIRS, PYRAMID]), rng.int(4, 6)), 3],
-    [() => whichOne(rng, rng.pick([SQUARE, STAIRS, CROSS, FRAME, VEE, THREE_ARMS, strip(4)])), 3],
-    [() => howMany(rng, rng.pick([SQUARE, RECTANGLE, STAIRS, FRAME, CROSS]), 6), 2],
+    [() => howManyMore(rng, post, rng.pick([SQUARE, RECTANGLE, WIDE, STAIRS, PYRAMID]), rng.int(4, 6)), 3],
+    [() => whichOne(rng, post, rng.pick([SQUARE, STAIRS, CROSS, FRAME, VEE, THREE_ARMS, strip(4)])), 3],
+    [() => howMany(rng, post, rng.pick([SQUARE, RECTANGLE, STAIRS, FRAME, CROSS]), 6), 2],
   ])();
 }
 
 /** Pictures the child gets to see. */
 const SHOWN = 3;
 
-function gallery(rng: Rng, family: Family): { figure: PatternFigure; thing: Noun; counts: number[] } {
-  const [icon, thing] = rng.pick(ICONS);
+function gallery(rng: Rng, post: boolean, family: Family): { figure: PatternFigure; thing: Noun; counts: number[] } {
+  const [icon, thing] = rng.pick(post ? ICONS.filter(([icon]) => icon !== 'firefly') : ICONS);
   const members = range(1, SHOWN).map(family.draw);
   return { figure: { kind: 'pattern', icon, members, ask: true }, thing, counts: members.map((m) => m.length) };
 }
@@ -162,8 +163,8 @@ const gaps = (counts: readonly number[]): Explanation['figure'] =>
   expr(...counts.slice(1).map((value, i) => `${counts[i]} + □ = ${value}`));
 
 /** How many stars are in the n-th picture? */
-function howMany(rng: Rng, family: Family, wanted: number): Problem {
-  const { figure, thing, counts } = gallery(rng, family);
+function howMany(rng: Rng, post: boolean, family: Family, wanted: number): Problem {
+  const { figure, thing, counts } = gallery(rng, post, family);
   const answer = size(family, wanted);
   const steady = isSteady(family);
   const last = counts[SHOWN - 1] as number;
@@ -202,8 +203,8 @@ function howMany(rng: Rng, family: Family, wanted: number): Problem {
 }
 
 /** How many more than in the picture before? */
-function howManyMore(rng: Rng, family: Family, wanted: number): Problem {
-  const { figure, thing, counts } = gallery(rng, family);
+function howManyMore(rng: Rng, post: boolean, family: Family, wanted: number): Problem {
+  const { figure, thing, counts } = gallery(rng, post, family);
   const answer = growth(family, wanted);
   const [now, before] = [size(family, wanted), size(family, wanted - 1)];
   const [name, nameEn] = [ordinal(wanted), ordinalEn(wanted)];
@@ -235,9 +236,9 @@ function howManyMore(rng: Rng, family: Family, wanted: number): Problem {
 }
 
 /** Which picture has 25 stars? */
-function whichOne(rng: Rng, family: Family): Problem {
+function whichOne(rng: Rng, post: boolean, family: Family): Problem {
   const answer = rng.int(5, family === SQUARE || family === STAIRS ? 7 : 6);
-  const { figure, thing, counts } = gallery(rng, family);
+  const { figure, thing, counts } = gallery(rng, post, family);
   const amount = size(family, answer);
   const check = (n: number, already: string, alreadyEn: string) =>
     slip(

@@ -1,6 +1,7 @@
 /** compare.more: "o 5 více", "o 5 méně", asked forwards, backwards and together. */
 
 import type { Generator, Rng, Tier } from '../types';
+import { atPost } from './cast';
 import { asked, bars, chance, join, piece, pose, row, say, slip, t, weighted } from './kit';
 import type { Problem } from './kit';
 import { byAmount, pairFor } from './pairs';
@@ -8,13 +9,13 @@ import type { Pair, Side } from './pairs';
 
 const SKILL = 'compare.more';
 
-export const more: Generator = (tier, mechanic, rng) => pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+export const more: Generator = (tier, mechanic, rng, wish) => pose(SKILL, tier, mechanic, rng, problem(tier, rng, atPost(wish)));
 
-const problem = (tier: Tier, rng: Rng): Problem =>
-  tier === 1 ? forwards(rng) : tier === 2 ? backwards(rng) : weighted(rng, [
+const problem = (tier: Tier, rng: Rng, post: boolean): Problem =>
+  tier === 1 ? forwards(rng, post) : tier === 2 ? backwards(rng, post) : weighted(rng, [
     [together, 4],
     [split, 1],
-  ])(rng);
+  ])(rng, post);
 
 /** Two strips; the longer one is the shorter one and the difference. `short` is written inside. */
 function strips(
@@ -30,12 +31,12 @@ function strips(
 }
 
 /** "Rezek chytil 12 komárů. Vlnka jich chytila o 5 více." */
-function forwards(rng: Rng): Problem {
+function forwards(rng: Rng, post: boolean): Problem {
   const difference = rng.int(2, 15);
   const fewer = chance(rng, 0.45);
   const known = fewer ? difference + rng.int(3, 30) : rng.int(4, 35);
   const answer = fewer ? known - difference : known + difference;
-  const pair = pairFor(rng, Math.max(known, answer));
+  const pair = pairFor(rng, Math.max(known, answer), post);
   const sum = `${known} ${fewer ? '−' : '+'} ${difference}`;
   const other = fewer ? known + difference : known - difference;
   return {
@@ -85,12 +86,12 @@ function forwards(rng: Rng): Problem {
 }
 
 /** "Vlnka chytila 12 komárů. To je o 4 více než Rezek." How many did Rezek catch? */
-function backwards(rng: Rng): Problem {
+function backwards(rng: Rng, post: boolean): Problem {
   const difference = rng.int(3, 18);
   const fewer = chance(rng, 0.45);
   const known = fewer ? rng.int(4, 42) : difference + rng.int(3, 40);
   const answer = fewer ? known + difference : known - difference;
-  const pair = pairFor(rng, Math.max(known, answer));
+  const pair = pairFor(rng, Math.max(known, answer), post);
   const sum = `${known} ${fewer ? '+' : '−'} ${difference}`;
   const wrongWay = fewer ? known - difference : known + difference;
   const bigger: Side = fewer ? 1 : 0;
@@ -133,13 +134,13 @@ function backwards(rng: Rng): Problem {
 }
 
 /** "Rezek chytil 12 komárů. Vlnka jich chytila o 4 více." How many together? */
-function together(rng: Rng): Problem {
+function together(rng: Rng, post: boolean): Problem {
   const difference = rng.int(2, 15);
   const fewer = chance(rng, 0.4);
   const known = fewer ? difference + rng.int(4, 30) : rng.int(6, 40);
   const second = fewer ? known - difference : known + difference;
   const answer = known + second;
-  const pair = pairFor(rng, Math.max(known, second));
+  const pair = pairFor(rng, Math.max(known, second), post);
   const sum = `${known} ${fewer ? '−' : '+'} ${difference}`;
   const wrongSecond = fewer ? known + difference : known - difference;
   return {
@@ -176,12 +177,12 @@ function together(rng: Rng): Problem {
 }
 
 /** "Dohromady chytili 14 komárů. Vlnka jich chytila o 2 více než Rezek." How many did Rezek catch? */
-function split(rng: Rng): Problem {
+function split(rng: Rng, post: boolean): Problem {
   const small = rng.int(3, 15);
   const difference = 2 * rng.int(1, 4);
   const big = small + difference;
   const total = small + big;
-  const pair = pairFor(rng, big);
+  const pair = pairFor(rng, big, post);
   const askSmall = chance(rng, 0.6);
   const answer = askSmall ? small : big;
   return {

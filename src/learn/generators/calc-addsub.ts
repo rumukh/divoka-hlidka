@@ -3,18 +3,18 @@
 import { NOUNS, count, from as z, ofThem, plural, verb } from '../czech';
 import { countEn } from '../english';
 import type { Explanation, Generator, HuntTask, Rng, Text, Tier } from '../types';
-import { CHILDREN, did, his } from './cast';
+import { CHILDREN, atPost, did, his } from './cast';
 import { asked, bars, chance, expr, farApart, hunt, jumpLine, piece, pose, range, row, say, slip, t, weighted } from './kit';
 import type { Problem, Slip } from './kit';
 
 const SKILL = 'calc.addsub';
 
-export const addsub: Generator = (tier, mechanic, rng) =>
-  mechanic === 'hunt' ? swarm(tier, rng) : pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+export const addsub: Generator = (tier, mechanic, rng, wish) =>
+  mechanic === 'hunt' ? swarm(tier, rng) : pose(SKILL, tier, mechanic, rng, problem(tier, rng, atPost(wish)));
 
-function problem(tier: Tier, rng: Rng): Problem {
-  if (tier === 1) return easy(rng);
-  if (tier === 2) return carrying(rng);
+function problem(tier: Tier, rng: Rng, post: boolean): Problem {
+  if (tier === 1) return easy(rng, post);
+  if (tier === 2) return carrying(rng, post);
   return weighted(rng, [
     [threeNumbers, 3],
     [takeTwice, 2],
@@ -31,7 +31,7 @@ type Steps = Pick<Problem, 'hints' | 'solution'>;
 // ---------------------------------------------------------------------------------------------
 
 /** Within 100, no ten is ever crossed. */
-function easy(rng: Rng): Problem {
+function easy(rng: Rng, post: boolean): Problem {
   const kind = weighted(rng, [
     ['tens', 1],
     ['ones', 2],
@@ -44,11 +44,11 @@ function easy(rng: Rng): Problem {
   const partOnes = kind === 'tens' || kind === 'mixed' ? 0 : rng.int(2, ones - 1);
   const whole = tens * 10 + ones;
   const part = partTens * 10 + partOnes;
-  return chance(rng, 0.5) ? subtraction(rng, whole, part) : addition(rng, whole - part, part);
+  return chance(rng, 0.5) ? subtraction(rng, post, whole, part) : addition(rng, post, whole - part, part);
 }
 
 /** Within 100, a ten is always crossed. */
-function carrying(rng: Rng): Problem {
+function carrying(rng: Rng, post: boolean): Problem {
   const kind = weighted(rng, [
     ['ones', 3],
     ['both', 6],
@@ -58,13 +58,13 @@ function carrying(rng: Rng): Problem {
     // From a round number: 60 − 24, 100 − 36.
     const whole = rng.pick([50, 60, 70, 80, 90, 100, 100]);
     const part = rng.int(1, whole / 10 - 2) * 10 + rng.int(1, 9);
-    return subtraction(rng, whole, part);
+    return subtraction(rng, post, whole, part);
   }
   const partOnes = rng.int(3, 9);
   const tens = rng.int(3, 9);
   const whole = tens * 10 + rng.int(1, partOnes - 1);
   const part = partOnes + (kind === 'ones' ? 0 : 10 * rng.int(1, tens - 2));
-  return chance(rng, 0.5) ? subtraction(rng, whole, part) : addition(rng, whole - part, part);
+  return chance(rng, 0.5) ? subtraction(rng, post, whole, part) : addition(rng, post, whole - part, part);
 }
 
 const tenTooMany = (value: number): Slip =>
@@ -78,13 +78,13 @@ const wasPlus = (value: number): Slip =>
 const wasMinus = (value: number): Slip =>
   slip(value, 'Tohle vyjde, když se čísla sečtou. Tady je ale minus.', 'That is what you get by adding. But this is a minus.');
 
-function addition(rng: Rng, a: number, b: number): Problem {
+function addition(rng: Rng, post: boolean, a: number, b: number): Problem {
   const total = a + b;
   const carry = (a % 10) + (b % 10) >= 10;
   const text = `${a} + ${b}`;
   return {
     key: text,
-    ...frame(rng, a, b, '+'),
+    ...frame(rng, post, a, b, '+'),
     answer: total,
     slips: [
       carry && forgotTen(total - 10),
@@ -100,7 +100,7 @@ function addition(rng: Rng, a: number, b: number): Problem {
   };
 }
 
-function subtraction(rng: Rng, a: number, b: number): Problem {
+function subtraction(rng: Rng, post: boolean, a: number, b: number): Problem {
   const rest = a - b;
   const [aOnes, bOnes] = [a % 10, b % 10];
   const borrow = aOnes < bOnes;
@@ -108,7 +108,7 @@ function subtraction(rng: Rng, a: number, b: number): Problem {
   const swapped = (Math.floor(a / 10) - Math.floor(b / 10)) * 10 + (bOnes - aOnes);
   return {
     key: text,
-    ...frame(rng, a, b, '−'),
+    ...frame(rng, post, a, b, '−'),
     answer: rest,
     max: 130,
     slips: [
@@ -373,29 +373,73 @@ interface Frame {
   claim: (value: number) => Text;
 }
 
+/** "Přiletí 7 dalších", "Přiletí 3 další" */
+const others = (n: number): string => (plural(n) === 2 ? 'dalších' : 'další');
+
+const firefliesAndLanterns = (a: number, b: number): Frame[] => [
+  {
+    story: t(
+      `Nad loukou svítí ${count(a, NOUNS.firefly)}. Přiletí ${b} ${others(b)}.`,
+      `There are ${countEn(a, NOUNS.firefly)} over the meadow. Then ${b} more arrive.`,
+    ),
+    prompt: t('Kolik jich svítí teď?', 'How many are there now?'),
+    claim: (n) => t(`Teď svítí ${count(n, NOUNS.firefly)}.`, `Now there are ${countEn(n, NOUNS.firefly)}.`),
+  },
+  {
+    story: t(
+      `Na náměstí visí ${count(a, NOUNS.lampion)}. Děti pověsí ještě ${b}.`,
+      `There are ${countEn(a, NOUNS.lampion)} in the square. The children hang up ${b} more.`,
+    ),
+    prompt: t('Kolik jich tam bude viset?', 'How many will there be?'),
+    claim: (n) => t(`${verb(n, 'Bude', 'Budou')} tam viset ${count(n, NOUNS.lampion)}.`, `There will be ${countEn(n, NOUNS.lampion)}.`),
+  },
+];
+
+const pigeonsAndLetters = (a: number, b: number): Frame[] => [
+  {
+    story: t(
+      `Na střeše sedí ${count(a, NOUNS.pigeon)}. Přiletí ${b} ${others(b)}.`,
+      `There are ${countEn(a, NOUNS.pigeon)} on the roof. Then ${b} more arrive.`,
+    ),
+    prompt: t('Kolik jich tam sedí teď?', 'How many are there now?'),
+    claim: (n) => t(`Teď na střeše sedí ${count(n, NOUNS.pigeon)}.`, `Now there are ${countEn(n, NOUNS.pigeon)}.`),
+  },
+  {
+    story: t(
+      `Na poště leží ${count(a, NOUNS.letter)}. Křikla přinese ještě ${b}.`,
+      `There are ${countEn(a, NOUNS.letter)} at the post office. Křikla brings ${b} more.`,
+    ),
+    prompt: t('Kolik jich tam bude ležet?', 'How many will there be?'),
+    claim: (n) => t(`${verb(n, 'Bude', 'Budou')} tam ležet ${count(n, NOUNS.letter)}.`, `There will be ${countEn(n, NOUNS.letter)}.`),
+  },
+];
+
+const fromTheSwarm = (a: number, b: number): Frame => ({
+  story: t(
+    `V roji letí ${count(a, NOUNS.mosquito)}. Tvůj netopýr ${ofThem(b)}chytí ${b}.`,
+    `A swarm of ${countEn(a, NOUNS.mosquito)} flies by. Your bat catches ${b}.`,
+  ),
+  prompt: t('Kolik jich zbude?', 'How many are left?'),
+  claim: (n) =>
+    t(`${verb(n, 'Zbude', 'Zbudou')} ${count(n, NOUNS.mosquito)}.`, `${countEn(n, NOUNS.mosquito)} ${n === 1 ? 'is' : 'are'} left.`),
+});
+
+const fromTheSack = (a: number, b: number): Frame => ({
+  story: t(
+    `V pytli ${verb(a, 'je', 'jsou')} ${count(a, NOUNS.letter)}. Tvoje poletuška ${ofThem(b)}roznese ${b}.`,
+    `There are ${countEn(a, NOUNS.letter)} in the sack. Your flying squirrel delivers ${b}.`,
+  ),
+  prompt: t('Kolik jich zbude?', 'How many are left?'),
+  claim: (n) => t(`${verb(n, 'Zbude', 'Zbudou')} ${count(n, NOUNS.letter)}.`, `${countEn(n, NOUNS.letter)} ${n === 1 ? 'is' : 'are'} left.`),
+});
+
 /** The bare sum, or in about a third of the tasks a one-step story around it. */
-function frame(rng: Rng, a: number, b: number, sign: Sign): Pick<Problem, 'prompt' | 'story' | 'claim'> {
+function frame(rng: Rng, post: boolean, a: number, b: number, sign: Sign): Pick<Problem, 'prompt' | 'story' | 'claim'> {
   const sum = `${a} ${sign} ${b}`;
   if (a < 11 || !chance(rng, 0.35)) return bare(sum);
   const child = rng.pick(CHILDREN);
-  const more = plural(b) === 2 ? 'dalších' : 'další';
   const arriving: Frame[] = [
-    {
-      story: t(
-        `Nad loukou svítí ${count(a, NOUNS.firefly)}. Přiletí ${b} ${more}.`,
-        `There are ${countEn(a, NOUNS.firefly)} over the meadow. Then ${b} more arrive.`,
-      ),
-      prompt: t('Kolik jich svítí teď?', 'How many are there now?'),
-      claim: (n) => t(`Teď svítí ${count(n, NOUNS.firefly)}.`, `Now there are ${countEn(n, NOUNS.firefly)}.`),
-    },
-    {
-      story: t(
-        `Na náměstí visí ${count(a, NOUNS.lampion)}. Děti pověsí ještě ${b}.`,
-        `There are ${countEn(a, NOUNS.lampion)} in the square. The children hang up ${b} more.`,
-      ),
-      prompt: t('Kolik jich tam bude viset?', 'How many will there be?'),
-      claim: (n) => t(`${verb(n, 'Bude', 'Budou')} tam viset ${count(n, NOUNS.lampion)}.`, `There will be ${countEn(n, NOUNS.lampion)}.`),
-    },
+    ...(post ? pigeonsAndLetters : firefliesAndLanterns)(a, b),
     {
       story: t(
         `${child.name} vyjde na věž ${count(a, NOUNS.step, 'acc')}, vydechne si a vyjde ještě ${b}.`,
@@ -406,15 +450,7 @@ function frame(rng: Rng, a: number, b: number, sign: Sign): Pick<Problem, 'promp
     },
   ];
   const leaving: Frame[] = [
-    {
-      story: t(
-        `V roji letí ${count(a, NOUNS.mosquito)}. Tvůj netopýr ${ofThem(b)}chytí ${b}.`,
-        `A swarm of ${countEn(a, NOUNS.mosquito)} flies by. Your bat catches ${b}.`,
-      ),
-      prompt: t('Kolik jich zbude?', 'How many are left?'),
-      claim: (n) =>
-        t(`${verb(n, 'Zbude', 'Zbudou')} ${count(n, NOUNS.mosquito)}.`, `${countEn(n, NOUNS.mosquito)} ${n === 1 ? 'is' : 'are'} left.`),
-    },
+    (post ? fromTheSack : fromTheSwarm)(a, b),
     {
       story: t(
         `V městečku svítí ${count(a, NOUNS.window)}. Potom ${count(b, NOUNS.window)} ${verb(b, 'zhasne', 'zhasnou')}.`,

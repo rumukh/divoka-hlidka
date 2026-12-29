@@ -5,6 +5,8 @@
 
 import { asked, bars, expr, jumpLine, line, piece, row, same, say, t } from './generators/kit';
 import { CZECH_LESSONS } from './lessons-czech';
+import { POST_LESSONS } from './lessons-post';
+import { POST_CZECH_LESSONS } from './lessons-post-czech';
 import type { ChartFigure, ClockFigure, Explanation, Figure, GridFigure, Lesson, NumberLineFigure, PatternFigure, SkillId, Text, Tier } from './types';
 
 type Step = readonly [cs: string, en: string, figure: Figure];
@@ -400,6 +402,8 @@ export const LESSONS: readonly Lesson[] = [
   ),
 
   ...CZECH_LESSONS,
+  ...POST_LESSONS,
+  ...POST_CZECH_LESSONS,
 ];
 
 const BY_KEY: ReadonlyMap<string, Lesson> = new Map(LESSONS.map((each) => [`${each.skill} ${each.tier}`, each]));

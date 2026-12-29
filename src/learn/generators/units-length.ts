@@ -3,22 +3,24 @@
 import { NOUNS, count, num, verb } from '../czech';
 import { countEn } from '../english';
 import type { Explanation, Generator, HuntTask, Rng, Text, Tier } from '../types';
-import { CHILDREN, SKOKAN } from './cast';
+import { BURT, CHILDREN, SKOKAN, atPost } from './cast';
 import { CM_MM, KM_M, M_CM, convert, convertBack, missing, partOfUnit, wrongSize } from './changes';
 import { asked, bars, chance, expr, farApart, hunt, piece, pose, row, same, say, slip, t, weighted } from './kit';
 import type { Problem } from './kit';
 
 const SKILL = 'units.length';
 
-export const length: Generator = (tier, mechanic, rng) =>
-  mechanic === 'hunt' ? swarm(tier, rng) : pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+export const length: Generator = (tier, mechanic, rng, wish) =>
+  mechanic === 'hunt' ? swarm(tier, rng) : pose(SKILL, tier, mechanic, rng, problem(tier, rng, atPost(wish)));
 
-const problem = (tier: Tier, rng: Rng): Problem =>
+type Ask = (rng: Rng, post: boolean) => Problem;
+
+const problem = (tier: Tier, rng: Rng, post: boolean): Problem =>
   tier === 1
-    ? weighted(rng, [[metresToCentimetres, 5], [toOneMetre, 2], [tieOn, 2]])(rng)
+    ? weighted<Ask>(rng, [[metresToCentimetres, 5], [toOneMetre, 2], [tieOn, 2]])(rng, post)
     : tier === 2
-      ? weighted(rng, [[small, 4], [far, 4], [toOneKilometre, 2]])(rng)
-      : weighted(rng, [[cutOff, 4], [equalPieces, 2], [gaps, 3], [together, 2]])(rng);
+      ? weighted<Ask>(rng, [[small, 4], [far, 4], [toOneKilometre, 2]])(rng, post)
+      : weighted<Ask>(rng, [[cutOff, 4], [equalPieces, 2], [gaps, 3], [together, 2]])(rng, post);
 
 // ---------------------------------------------------------------------------------------------
 // Tier 1: metres and centimetres
@@ -42,18 +44,19 @@ function metresToCentimetres(rng: Rng): Problem {
   return whole === 1 && rest === 0 ? convert(M_CM, rng.int(2, 6), 0) : convert(M_CM, whole, rest);
 }
 
-function toOneMetre(rng: Rng): Problem {
+function toOneMetre(rng: Rng, post: boolean): Problem {
   const have = rng.pick([45, 55, 60, 65, 70, 75, 80, 85, 90]);
+  const [who, whoEn] = post ? [BURT.name, `${BURT.name} the dachshund`] : [`Žabák ${SKOKAN.name}`, `${SKOKAN.name} the frog`];
   return missing(
     M_CM,
     have,
-    t(`Žabák ${SKOKAN.name} skočil do dálky ${have} cm.`, `${SKOKAN.name} the frog jumped ${have} cm.`),
+    t(`${who} skočil do dálky ${have} cm.`, `${whoEn} jumped ${have} cm.`),
     t('Kolik centimetrů mu chybí do 1 m?', 'How many centimetres is he short of 1 m?'),
     (n) => t(`Do 1 m mu ${verb(n, 'chybí', 'chybí')} ${n} cm.`, `He is ${n} cm short of 1 m.`),
   );
 }
 
-function tieOn(rng: Rng): Problem {
+function tieOn(rng: Rng, post: boolean): Problem {
   const child = rng.pick(CHILDREN);
   const whole = rng.int(1, 2);
   const extra = rng.pick([5, 8, 15, 20, 25, 30, 40, 50, 60, 75]);
@@ -61,7 +64,7 @@ function tieOn(rng: Rng): Problem {
   return {
     ...base,
     key: `${whole} m + ${extra} cm`,
-    story: t(`Provázek na lampiony měří ${whole} m. ${child.name} k němu přiváže ještě ${extra} cm.`, `The string for the lanterns is ${whole} m long. ${child.name} ties on ${extra} cm more.`),
+    story: t(`Provázek na ${post ? 'balíky' : 'lampiony'} měří ${whole} m. ${child.name} k němu přiváže ještě ${extra} cm.`, `The string for the ${post ? 'parcels' : 'lanterns'} is ${whole} m long. ${child.name} ties on ${extra} cm more.`),
     prompt: t('Kolik centimetrů měří teď?', 'How many centimetres is it now?'),
     claim: (n) => t(`Teď měří ${num(n)} cm.`, `Now it is ${num(n)} cm long.`),
   };
@@ -71,13 +74,13 @@ function tieOn(rng: Rng): Problem {
 // Tier 2: millimetres and kilometres
 // ---------------------------------------------------------------------------------------------
 
-function small(rng: Rng): Problem {
+function small(rng: Rng, post: boolean): Problem {
   if (chance(rng, 0.3)) return convertBack(CM_MM, rng.int(2, 9));
   const whole = rng.int(1, 9);
   const rest = chance(rng, 0.65) ? rng.int(1, 9) : 0;
   const base = whole === 1 && rest === 0 ? convert(CM_MM, rng.int(2, 9), 0) : convert(CM_MM, whole, rest);
   if (whole <= 2 && rest > 0 && chance(rng, 0.6)) {
-    const [animal, animalEn] = whole === 1 ? ['Světluška', 'A firefly'] : ['Chroust', 'A cockchafer'];
+    const [animal, animalEn] = post ? (whole === 1 ? ['Oříšek', 'A nut'] : ['Známka', 'A stamp']) : whole === 1 ? ['Světluška', 'A firefly'] : ['Chroust', 'A cockchafer'];
     return {
       ...base,
       story: t(`${animal} měří ${whole} cm ${rest} mm.`, `${animalEn} is ${whole} cm ${rest} mm long.`),
@@ -180,33 +183,35 @@ function equalPieces(rng: Rng): Problem {
   };
 }
 
-/** Five lanterns have only four gaps between them. */
-function gaps(rng: Rng): Problem {
+/** Five lanterns have only four gaps between them, and so have five letters that dry on a string after the storm. */
+function gaps(rng: Rng, post: boolean): Problem {
+  const thing = post ? NOUNS.letter : NOUNS.lampion;
+  const [hang, hangEn, things] = post ? ['se suší', 'are drying on a string', 'letters'] : ['visí', 'hang on a string', 'lanterns'];
   const lanterns = rng.int(4, 7);
   const gap = rng.pick([20, 25, 30, 40, 50]);
   const answer = (lanterns - 1) * gap;
   return {
-    key: `${lanterns} lampionů po ${gap} cm`,
+    key: `${lanterns} ${thing.nom[2]} po ${gap} cm`,
     story: t(
-      `Na provázku ${verb(lanterns, 'visí', 'visí')} ${count(lanterns, NOUNS.lampion)}. Mezi sousedními je vždy ${gap} cm.`,
-      `${countEn(lanterns, NOUNS.lampion)} hang on a string. There are always ${gap} cm between neighbours.`,
+      `Na provázku ${hang} ${count(lanterns, thing)}. Mezi sousedními je vždy ${gap} cm.`,
+      `${countEn(lanterns, thing)} ${hangEn}. There are always ${gap} cm between neighbours.`,
     ),
     prompt: t('Kolik centimetrů je od prvního k poslednímu?', 'How many centimetres is it from the first to the last?'),
     claim: (n) => t(`Od prvního k poslednímu je to ${num(n)} cm.`, `From the first to the last it is ${num(n)} cm.`),
     answer,
     unit: 'cm',
     slips: [
-      slip(lanterns * gap, 'Mezer je o jednu méně než lampionů. Nakresli si to.', 'There is one gap fewer than lanterns. Draw it.'),
+      slip(lanterns * gap, `Mezer je o jednu méně než ${thing.nom[2]}. Nakresli si to.`, `There is one gap fewer than ${things}. Draw it.`),
       slip((lanterns - 2) * gap, 'Jedna mezera tu ještě chybí. Nakresli si to.', 'One gap is still missing. Draw it.'),
       slip(gap, 'To je jen jedna mezera.', 'That is only one gap.'),
       slip(answer + 10, 'Skoro, jen je tu o jednu desítku více.', 'Almost, just one ten too many.'),
       slip(answer - 10, 'Skoro, jen tu jedna desítka chybí.', 'Almost, just one ten is missing.'),
     ],
     hints: [
-      say('Kolik je mezi nimi mezer? Spočítej mezery, ne lampiony.', 'How many gaps are there? Count the gaps, not the lanterns.', {
-        kind: 'dots', icon: 'lantern', groups: Array.from({ length: lanterns }, () => 1),
+      say(`Kolik je mezi nimi mezer? Spočítej mezery, ne ${thing.acc[1]}.`, `How many gaps are there? Count the gaps, not the ${things}.`, {
+        kind: 'dots', icon: post ? 'letter' : 'lantern', groups: Array.from({ length: lanterns }, () => 1),
       }),
-      say(`Mezi ${lanterns} lampiony ${verb(lanterns - 1, 'je', 'jsou')} ${lanterns - 1} ${lanterns - 1 < 5 ? 'mezery' : 'mezer'} po ${gap} cm.`, `Between ${lanterns} lanterns there are ${lanterns - 1} gaps of ${gap} cm.`),
+      say(`Mezi ${lanterns} ${thing.nom[1]} ${verb(lanterns - 1, 'je', 'jsou')} ${lanterns - 1} ${lanterns - 1 < 5 ? 'mezery' : 'mezer'} po ${gap} cm.`, `Between ${lanterns} ${things} there are ${lanterns - 1} gaps of ${gap} cm.`),
     ],
     solution: say(`${count(lanterns - 1, NOUNS.gap)}: ${lanterns - 1} · ${gap} = ${answer}.`, `${lanterns - 1} gaps: ${lanterns - 1} · ${gap} = ${answer}.`, bars(row(same(lanterns - 1, gap), String(answer)))),
   };

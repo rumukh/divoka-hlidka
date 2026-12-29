@@ -4,29 +4,30 @@ import { NOUNS, count, figure, many, verb, words } from '../czech';
 import { countEn } from '../english';
 import type { Noun } from '../czech';
 import type { ChainTask, DotsFigure, Generator, HuntTask, Rng, Tier } from '../types';
+import { ICONS, atPost } from './cast';
 import { capital, chain, chance, expr, hunt, jumpLine, line, pose, range, say, slip, t, weighted } from './kit';
 import type { Problem } from './kit';
 
 const SKILL = 'calc.muldiv';
 
-export const muldiv: Generator = (tier, mechanic, rng) => {
+export const muldiv: Generator = (tier, mechanic, rng, wish) => {
   if (mechanic === 'chain') return multiples(tier, rng);
   if (mechanic === 'hunt') return tier === 3 && chance(rng, 0.6) ? sameProduct(rng) : catchMultiples(tier, rng);
-  return pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+  return pose(SKILL, tier, mechanic, rng, problem(tier, rng, atPost(wish)));
 };
 
 const HARD = [6, 7, 8, 9] as const;
 
-function problem(tier: Tier, rng: Rng): Problem {
+function problem(tier: Tier, rng: Rng, post: boolean): Problem {
   if (tier === 1) {
     const [a, b] = rng.shuffle([rng.pick([2, 3, 4, 5, 3, 4, 5, 10]), rng.int(3, 9)]) as [number, number];
-    return product(rng, a, b);
+    return product(rng, post, a, b);
   }
   if (tier === 2) {
     const factor = rng.pick(HARD);
     if (chance(rng, 0.5)) {
       const [a, b] = rng.shuffle([factor, rng.int(3, 9)]) as [number, number];
-      return product(rng, a, b);
+      return product(rng, post, a, b);
     }
     const divisor = chance(rng, 0.7) ? factor : rng.int(2, 5);
     return quotient(divisor, rng.int(divisor < 6 ? 5 : 3, 9));
@@ -49,11 +50,11 @@ const question = (text: string) => t(`Kolik je ${text}?`, `What is ${text}?`);
 /** Confusions of children who learn the tables by ear. */
 const MIXED_UP: Record<number, number> = { 54: 56, 56: 54, 42: 48, 48: 42, 63: 64, 64: 63, 72: 74, 49: 48, 36: 32, 24: 28, 28: 24, 32: 36 };
 
-function product(rng: Rng, a: number, b: number): Problem {
+function product(rng: Rng, post: boolean, a: number, b: number): Problem {
   const text = `${a} · ${b}`;
   const result = a * b;
-  const story = chance(rng, 0.35) && a >= 3 && a <= 9 && b <= 9 ? groupStory(rng, a, b) : undefined;
-  const icon = story?.icon ?? rng.pick(['firefly', 'star', 'mosquito'] as const);
+  const story = chance(rng, 0.35) && a >= 3 && a <= 9 && b <= 9 ? groupStory(rng, post, a, b) : undefined;
+  const icon = story?.icon ?? rng.pick(ICONS[post ? 1 : 0]);
   return {
     key: [a, b].sort((x, y) => x - y).join(' · '),
     ...(story?.texts ?? { prompt: question(text), claim: equals(text) }),
@@ -171,9 +172,17 @@ const SCENES: readonly Scene[] = [
   { each: 'V každé krabičce', eachEn: 'in every box', place: NOUNS.box, thing: NOUNS.crystal, icon: 'star', verbs: ['je', 'jsou'], max: 9 },
 ];
 
+const POST_SCENES: readonly Scene[] = [
+  { each: 'V každé obálce', eachEn: 'in every envelope', place: NOUNS.envelope, thing: NOUNS.stamp, icon: 'star', verbs: ['je', 'jsou'], max: 9 },
+  { each: 'Na každé větvi', eachEn: 'on every branch', place: NOUNS.branch, thing: NOUNS.jay, icon: 'star', verbs: ['sedí', 'sedí'], max: 9 },
+  { each: 'V každém domě', eachEn: 'in every house', place: NOUNS.house, thing: LIT_WINDOW, icon: 'star', verbs: ['svítí', 'svítí'], max: 9 },
+  { each: 'V každém pytli', eachEn: 'in every sack', place: NOUNS.sack, thing: NOUNS.letter, icon: 'letter', verbs: ['je', 'jsou'], max: 9 },
+  { each: 'V každém pytlíku', eachEn: 'in every bag', place: NOUNS.bag, thing: NOUNS.nut, icon: 'nut', verbs: ['je', 'jsou'], max: 9 },
+];
+
 /** "Na každém leknínu sedí 4 žáby. Leknínů je 6." */
-function groupStory(rng: Rng, a: number, b: number): { texts: Pick<Problem, 'story' | 'prompt' | 'claim'>; icon: DotsFigure['icon'] } {
-  const { each, eachEn, place, thing, icon, verbs } = rng.pick(SCENES.filter(({ max }) => b <= max));
+function groupStory(rng: Rng, post: boolean, a: number, b: number): { texts: Pick<Problem, 'story' | 'prompt' | 'claim'>; icon: DotsFigure['icon'] } {
+  const { each, eachEn, place, thing, icon, verbs } = rng.pick((post ? POST_SCENES : SCENES).filter(({ max }) => b <= max));
   const places = a >= 5 ? `${capital(many(place))} je` : `${capital(place.nom[1])} jsou`;
   return {
     icon,

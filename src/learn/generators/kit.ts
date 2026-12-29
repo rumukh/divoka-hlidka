@@ -19,9 +19,11 @@ import type {
   PickTask,
   Rng,
   SkillId,
+  TableFigure,
   Task,
   Text,
   Tier,
+  TunnelTask,
 } from '../types';
 
 // ---------------------------------------------------------------------------------------------
@@ -140,6 +142,16 @@ export const bars = (...rows: BarRow[]): BarsFigure => ({ kind: 'bars', rows });
 /** Equal segments: `same(3, 6)` are three sixes. */
 export const same = (times: number, size: number, tone: Tone = 'a', label = num(size)): BarRow['segments'] =>
   Array.from({ length: times }, () => piece(size, tone, label));
+
+export const tableOf = (head: readonly (readonly [string, string])[], rows: TableFigure['rows']): TableFigure => ({
+  kind: 'table',
+  head: head.map(([cs, en]) => t(cs, en)),
+  rows,
+});
+
+/** Only some lines of a table. */
+export const someRows = (figure: TableFigure, which: readonly number[]): TableFigure => ({ ...figure, rows: figure.rows.filter((_, i) => which.includes(i)) });
+
 // ---------------------------------------------------------------------------------------------
 // Questions with one number as the answer
 // ---------------------------------------------------------------------------------------------
@@ -158,6 +170,8 @@ export interface Problem {
   prompt: Text;
   story?: Text;
   figure?: Figure;
+  /** The picture of a statement, when it has to show the number that is claimed. */
+  shown?: (value: number) => Figure;
   answer: number;
   /** Written behind the numbers on lanterns and behind the input of a lock. */
   unit?: string;
@@ -313,6 +327,7 @@ export function pose(
     const shown = truth ? problem.answer : tunnelSlip(rng, problem);
     return {
       ...base,
+      ...(problem.shown ? { figure: problem.shown(shown) } : {}),
       mechanic,
       prompt: problem.claim(shown),
       truth,
@@ -349,6 +364,57 @@ function tunnelSlip(rng: Rng, problem: Problem): number {
 export function unsupported(skill: SkillId, mechanic: Mechanic): never {
   throw new Error(`${skill} cannot be played as "${mechanic}"`);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Questions whose answers are more than numbers
+// ---------------------------------------------------------------------------------------------
+
+type Told = Pick<PickTask, 'key' | 'prompt' | 'story' | 'figure' | 'hints' | 'solution'>;
+
+export interface Choice extends Told {
+  right: Option;
+  /** The most telling ones first; only as many as there are lanterns are taken. */
+  wrong: readonly Option[];
+}
+
+/** Names, days, times or pictures to choose from. A long answer stands on the card, and only its letter on the lantern. */
+export function offer(skill: SkillId, tier: Tier, mechanic: 'pick' | 'gates', rng: Rng, { key, right, wrong, ...told }: Choice): PickTask {
+  const { options, correct } = shuffleOptions(rng, right, wrong.slice(0, optionCount(tier, rng) - 1));
+  return { skill, tier, mechanic, key: keyOf(skill, key), ...told, options: options.map((option, i) => (option.text ? { ...option, label: 'ABCD'[i] as string } : option)), correct };
+}
+
+/** A question with a name, a time or a day as the answer. */
+export interface Named extends Told {
+  /** The statement for tunnels: "Vlak do Dubiny jede v 8:05." */
+  claim: (label: string) => Text;
+  right: string;
+  /** The most telling ones first; what comes twice is left out. */
+  wrong: readonly { label: string; why: Text }[];
+}
+
+/** Turns it into lanterns or tunnels. */
+export function poseNamed(skill: SkillId, tier: Tier, mechanic: Mechanic, rng: Rng, { claim, right, wrong, ...told }: Named): Task {
+  const others = wrong.filter(({ label }, i) => label !== right && wrong.findIndex((each) => each.label === label) === i);
+  if (mechanic === 'pick') return offer(skill, tier, mechanic, rng, { ...told, right: { label: right }, wrong: others });
+  if (mechanic !== 'tunnel') return unsupported(skill, mechanic);
+  const truth = chance(rng, 0.5);
+  const said = truth ? right : weighted(rng, others.slice(0, 3).map(({ label }, i) => [label, 3 - i] as const));
+  return state(skill, tier, { ...told, prompt: claim(said), truth });
+}
+
+export interface Statement extends Told {
+  truth: boolean;
+}
+
+/** A sentence that is true or not. */
+export const state = (skill: SkillId, tier: Tier, { key, solution, ...told }: Statement): TunnelTask => ({
+  skill,
+  tier,
+  mechanic: 'tunnel',
+  key: keyOf(skill, key),
+  ...told,
+  solution: verdict(solution, told.truth),
+});
 
 // ---------------------------------------------------------------------------------------------
 // Swarms and rows

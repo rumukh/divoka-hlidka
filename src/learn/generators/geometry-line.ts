@@ -2,20 +2,22 @@
 
 import { NOUNS, count, from as outOf, num, toNum, verb } from '../czech';
 import type { Generator, NumberLineFigure, Rng, Tier } from '../types';
-import { BATS, SKOKAN } from './cast';
+import { BATS, BURT, KRIKLA, SKOKAN, atPost } from './cast';
 import { chance, pose, range, say, slip, t, weighted } from './kit';
 import type { Problem } from './kit';
 
 const SKILL = 'geometry.line';
 
-export const numberLine: Generator = (tier, mechanic, rng) => pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+export const numberLine: Generator = (tier, mechanic, rng, wish) => pose(SKILL, tier, mechanic, rng, problem(tier, rng, atPost(wish)));
 
-const problem = (tier: Tier, rng: Rng): Problem =>
+type Ask = (rng: Rng, post: boolean) => Problem;
+
+const problem = (tier: Tier, rng: Rng, post: boolean): Problem =>
   tier === 1
-    ? weighted(rng, [[easyRead, 6], [frogJumps, 2]])(rng)
+    ? weighted<Ask>(rng, [[easyRead, 6], [frogJumps, 2]])(rng, post)
     : tier === 2
-      ? weighted(rng, [[findStep, 6], [jumpsBack, 2]])(rng)
-      : weighted(rng, [[middle, 5], [bigRead, 4], [howFar, 2]])(rng);
+      ? weighted<Ask>(rng, [[findStep, 6], [jumpsBack, 2]])(rng, post)
+      : weighted<Ask>(rng, [[middle, 5], [bigRead, 4], [howFar, 2]])(rng, post);
 
 /** "dílek" is the distance between two neighbouring marks. */
 const gapsOf = (n: number): string => count(n, NOUNS.unitSide);
@@ -85,7 +87,8 @@ function easyRead(rng: Rng): Problem {
 }
 
 /** The frog jumps along the line. */
-function frogJumps(rng: Rng): Problem {
+function frogJumps(rng: Rng, post: boolean): Problem {
+  const jumper = post ? BURT : SKOKAN;
   const jump = rng.pick([2, 3, 4, 5, 10]);
   const times = rng.int(3, 5);
   const start = jump === 10 ? rng.int(1, 9) * 5 : rng.int(1, 12);
@@ -104,7 +107,7 @@ function frogJumps(rng: Rng): Problem {
   });
   return {
     key: `skoky ${start} + ${times} · ${jump}`,
-    story: t(`Žabák ${SKOKAN.name} stojí na čísle ${start}. Každým skokem se posune o ${jump} dopředu.`, `${SKOKAN.name} the frog stands on number ${start}. Every jump takes him ${jump} forwards.`),
+    story: t(`${post ? BURT.name : `Žabák ${SKOKAN.name}`} stojí na čísle ${start}. Každým skokem se posune o ${jump} dopředu.`, `${jumper.name} the ${post ? 'dachshund' : 'frog'} stands on number ${start}. Every jump takes him ${jump} forwards.`),
     prompt: t(`Na kterém čísle bude po ${count(times, NOUNS.jump, 'loc')}?`, `Which number will he be on after ${times} jumps?`),
     figure: line(1),
     claim: (n) => t(`Po ${count(times, NOUNS.jump, 'loc')} bude na čísle ${n}.`, `After ${times} jumps he will be on number ${n}.`),
@@ -114,10 +117,10 @@ function frogJumps(rng: Rng): Problem {
       slip(answer + jump, 'Tady je jeden skok navíc.', 'That is one jump too many.'),
       slip(start + times, `Každý skok je dlouhý ${jump}, ne 1.`, `Every jump is ${jump} long, not 1.`),
       slip(answer + 2 * jump, 'Tady jsou dva skoky navíc.', 'Those are two jumps too many.'),
-      slip(jump * times, `${SKOKAN.name} nezačíná na nule, ale na čísle ${start}.`, `${SKOKAN.name} does not start at zero but at ${start}.`),
+      slip(jump * times, `${jumper.name} nezačíná na nule, ale na čísle ${start}.`, `${jumper.name} does not start at zero but at ${start}.`),
     ],
     hints: [
-      say(`Kde bude ${SKOKAN.name} po prvním skoku? A po druhém?`, `Where will ${SKOKAN.name} be after the first jump? And after the second?`, line(2)),
+      say(`Kde bude ${jumper.name} po prvním skoku? A po druhém?`, `Where will ${jumper.name} be after the first jump? And after the second?`, line(2)),
       say(`${count(times, NOUNS.jump)} po ${jump} je ${times} · ${jump}. Začni na čísle ${start}.`, `${times} jumps of ${jump} make ${times} · ${jump}. Start at ${start}.`),
     ],
     solution: say(`${start} + ${times} · ${jump} = ${answer}.`, `${start} + ${times} · ${jump} = ${answer}.`, line(times)),
@@ -179,8 +182,8 @@ function beyond(rng: Rng, line: { from: number; to: number; step: number; labels
 }
 
 /** Jumps backwards, or the start of the jumps is asked. */
-function jumpsBack(rng: Rng): Problem {
-  const bat = rng.pick(BATS);
+function jumpsBack(rng: Rng, post: boolean): Problem {
+  const bat = post ? KRIKLA : rng.pick(BATS);
   const jump = rng.pick([3, 4, 5, 6]);
   const times = rng.int(3, 5);
   const answer = rng.int(4, 40 - jump * times + 10);
@@ -277,7 +280,7 @@ function bigRead(rng: Rng): Problem {
 }
 
 /** The distance of two arrows. */
-function howFar(rng: Rng): Problem {
+function howFar(rng: Rng, post: boolean): Problem {
   const step = rng.pick([5, 10, 20, 50]);
   const every = step === 5 ? 2 : 5;
   const block = step * every;
@@ -292,9 +295,9 @@ function howFar(rng: Rng): Problem {
   const jumps = [{ from: a, to: b, label: '?' }];
   return {
     key: `vzdálenost ${a} a ${b} po ${step}`,
-    prompt: t('O kolik se posune světluška, když přeletí podle šipky?', 'How far does the firefly move when it follows the arrow?'),
+    prompt: t(`O kolik se posune ${post ? 'sojka' : 'světluška'}, když přeletí podle šipky?`, `How far does the ${post ? 'jay' : 'firefly'} move when it follows the arrow?`),
     figure: { kind: 'numberline', from, to, step, labels, jumps },
-    claim: (n) => t(`Světluška se podle šipky posune o ${num(n)}.`, `Following the arrow, the firefly moves by ${num(n)}.`),
+    claim: (n) => t(`${post ? 'Sojka' : 'Světluška'} se podle šipky posune o ${num(n)}.`, `Following the arrow, the ${post ? 'jay' : 'firefly'} moves by ${num(n)}.`),
     answer,
     near: [step, -step, 2 * step, -2 * step],
     slips: [

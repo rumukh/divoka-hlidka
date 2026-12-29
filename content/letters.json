@@ -1,0 +1,864 @@
+{
+  "pages": [
+    {
+      "id": "post.dvere",
+      "tier": 1,
+      "title": { "cs": "Lístek na dveřích", "en": "A note on the door" },
+      "text": [
+        "Pošta je dnes zavřená.",
+        "Bouřka nám v noci rozbila okno a vítr odnesl všechny dopisy.",
+        "Kdo nějaký najde, ať ho hodí do schránky.",
+        "V pondělí zase otevřeme.",
+        "Děkuje poštmistr Razítko."
+      ],
+      "facts": [
+        { "cs": "Okno na poště rozbila bouřka.", "en": "A storm broke the window of the post office.", "is": true, "at": [1], "why": { "cs": "Bouřka v noci rozbila okno a vítr pak odnesl dopisy.", "en": "At night a storm broke the window, and the wind carried off the letters." } },
+        { "cs": "Kdo dopis najde, může si ho nechat.", "en": "Whoever finds a letter may keep it.", "is": false, "at": [2], "why": { "cs": "Nalezený dopis se má hodit do schránky.", "en": "A letter that has been found should go into the letterbox." } },
+        { "cs": "V pondělí bude pošta otevřená.", "en": "On Monday the post office will be open.", "is": true, "at": [3], "why": { "cs": "Zavřená je jen dnes, v pondělí zase otevřou.", "en": "It is closed only today. On Monday it opens again." } }
+      ],
+      "word": { "of": "odnesl", "en": "carried off", "at": 1, "answers": ["odvál", "přinesl", "přečetl"] },
+      "whole": [
+        {
+          "cs": "Kdo tenhle lístek napsal?",
+          "en": "Who wrote this note?",
+          "at": [4],
+          "answers": [
+            ["Ten, kdo vede poštu.", "The one who runs the post office."],
+            ["Ten, kdo našel dopis.", "Somebody who has found a letter.", "Kdo dopis najde, toho lístek teprve prosí o pomoc.", "Those who find a letter are asked for help here."],
+            ["Ten, kdo rozbil okno.", "The one who broke the window.", "Okno rozbila bouřka, a ta psát neumí.", "The storm broke the window, and it cannot write."]
+          ],
+          "why": { "cs": "Pod lístkem je podepsaný poštmistr, a ten vede poštu.", "en": "It is signed by the postmaster, who runs the post office." }
+        },
+        {
+          "cs": "Proč poštmistr prosí o pomoc?",
+          "en": "Why does the postmaster ask for help?",
+          "at": [1, 2],
+          "answers": [
+            ["Chce najít dopisy.", "He wants to find the letters."],
+            ["Chce opravit okno.", "He wants to mend the window.", "O opravu okna neprosí. Co se má házet do schránky?", "He does not ask for help with the window. What should go into the letterbox?"],
+            ["Nemá žádné známky.", "He has no stamps.", "O známkách se na lístku nepíše.", "The note says nothing about stamps."]
+          ],
+          "why": { "cs": "Vítr dopisy odnesl a poštmistr je chce zpátky.", "en": "The wind carried the letters off, and the postmaster wants them back." }
+        }
+      ]
+    },
+    {
+      "id": "post.listonoska",
+      "tier": 1,
+      "title": { "cs": "Představujeme", "en": "Please welcome" },
+      "text": [
+        "Naše nová listonoška je poletuška.",
+        "Vypadá jako šedá veverka s velkýma očima.",
+        "Křídla nemá, klouže vzduchem na bláně mezi tlapkami.",
+        "Balíky neunese, sama váží jen 150 gramů.",
+        "Pozdravte ji!"
+      ],
+      "facts": [
+        { "cs": "Poletuška má křídla jako pták.", "en": "A flying squirrel has wings like a bird.", "is": false, "at": [2], "why": { "cs": "Křídla nemá. Klouže na bláně mezi tlapkami.", "en": "It has no wings. It glides on the skin between its paws." } },
+        { "cs": "Nová listonoška je hodně lehká.", "en": "The new postwoman weighs very little.", "is": true, "at": [3], "why": { "cs": "Váží jen 150 gramů.", "en": "She weighs only 150 grams." } },
+        { "cs": "Poletuška je podobná veverce.", "en": "A flying squirrel looks like a squirrel.", "is": true, "at": [1], "why": { "cs": "Vypadá jako šedá veverka s velkýma očima.", "en": "It looks like a grey squirrel with large eyes." } }
+      ],
+      "word": { "of": "neunese", "en": "cannot carry", "at": 3, "answers": ["neuzvedne", "neotevře", "nekoupí"] },
+      "whole": [
+        {
+          "cs": "Proč nová listonoška nebude nosit balíky?",
+          "en": "Why will the new postwoman not carry parcels?",
+          "at": [3],
+          "answers": [
+            ["Jsou na ni moc těžké.", "They are too heavy for her."],
+            ["Balíky nemá ráda.", "She does not like parcels.", "O tom, co má ráda, se nepíše. Kolik váží?", "The text does not say what she likes. How much does she weigh?"],
+            ["Neumí lézt na strom.", "She cannot climb trees.", "O lezení se nepíše. Kolik listonoška váží?", "The text says nothing about climbing. How much does she weigh?"]
+          ],
+          "why": { "cs": "Balík by mohl být mnohem těžší než ona sama.", "en": "A parcel could be much heavier than she is." }
+        },
+        {
+          "cs": "Proč tenhle lístek na poště visí?",
+          "en": "Why does this note hang in the post office?",
+          "at": [0, 4],
+          "answers": [
+            ["Aby listonošku každý poznal.", "So that everybody knows the postwoman."],
+            ["Aby si ji někdo koupil.", "So that somebody buys her.", "Poletuška není na prodej, pracuje na poště.", "The flying squirrel is not for sale, she works here."],
+            ["Aby se jí všichni báli.", "So that everybody is afraid of her.", "Přečti si poslední větu. Co máme udělat?", "Read the last sentence. What are we asked to do?"]
+          ],
+          "why": { "cs": "Lístek říká, kdo je a jak vypadá, a prosí o pozdrav.", "en": "The note says who she is and what she looks like, and asks us to say hello." }
+        }
+      ]
+    },
+    {
+      "id": "post.snek",
+      "tier": 1,
+      "title": { "cs": "Pozdrav z cesty", "en": "Greetings from the road" },
+      "text": [
+        "Milá sestro, už třetí den putuji přes zahradu.",
+        "Včera jsem přelezl celý záhon!",
+        "Spím dobře, domeček mám s sebou.",
+        "Zítra večer dorazím k salátu.",
+        "Zdraví tě tvůj bratr Expres."
+      ],
+      "facts": [
+        { "cs": "Bratr je na cestě už několik dní.", "en": "The brother has been travelling for several days.", "is": true, "at": [0], "why": { "cs": "Píše, že putuje už třetí den.", "en": "He writes that this is his third day on the road." } },
+        { "cs": "Bratr nemá kde spát.", "en": "The brother has nowhere to sleep.", "is": false, "at": [2], "why": { "cs": "Domeček má s sebou, a tak se mu spí dobře.", "en": "He has his little house with him, and so he sleeps well." } },
+        { "cs": "K salátu se dostane zítra.", "en": "He will reach the lettuce tomorrow.", "is": true, "at": [3], "why": { "cs": "Dorazí k němu zítra večer.", "en": "He will arrive there tomorrow evening." } }
+      ],
+      "word": { "of": "dorazím", "en": "I will arrive", "at": 3, "answers": ["přijdu", "odejdu", "zamávám"] },
+      "whole": [
+        {
+          "cs": "Kdo pohled napsal?",
+          "en": "Who wrote the postcard?",
+          "at": [1, 2],
+          "answers": [
+            ["Šnek.", "A snail."],
+            ["Zajíc.", "A hare.", "Zajíc by byl u salátu za chvilku. Kdo si nosí domeček s sebou?", "A hare would be there in no time. Who carries a little house along?"],
+            ["Listonoška.", "The postwoman.", "Listonoška domeček na zádech nemá. Kdo ano?", "The postwoman has no house on her back. Who does?"]
+          ],
+          "why": { "cs": "Leze pomalu a domeček má pořád s sebou. To je šnek.", "en": "He crawls slowly and always has his house with him. That is a snail." }
+        },
+        {
+          "cs": "Co udělal bratr včera?",
+          "en": "What did the brother do yesterday?",
+          "at": [1],
+          "answers": [
+            ["Přelezl záhon.", "He crawled across a flower bed."],
+            ["Snědl salát.", "He ate the lettuce.", "K salátu dorazí až zítra.", "He will not reach the lettuce until tomorrow."],
+            ["Zmokl v dešti.", "He got wet in the rain.", "O dešti se v pohledu nepíše.", "The postcard says nothing about rain."]
+          ],
+          "why": { "cs": "Včera záhon, zítra salát: tak jde cesta po sobě.", "en": "Yesterday the flower bed, tomorrow the lettuce: that is the order." }
+        }
+      ]
+    },
+    {
+      "id": "post.oslava",
+      "tier": 1,
+      "title": { "cs": "Pozvánka", "en": "An invitation" },
+      "text": [
+        "Milé myšky, v sobotu slavím narozeniny.",
+        "Přijďte ve tři hodiny pod starý dub.",
+        "Upeču jablečný koláč.",
+        "Balonky radši nenoste, vždycky mi prasknou.",
+        "Těší se na vás ježek Bodlík."
+      ],
+      "facts": [
+        { "cs": "Koláč mají přinést myšky.", "en": "The mice are to bring the cake.", "is": false, "at": [2], "why": { "cs": "Koláč upeče ježek sám.", "en": "The hedgehog will bake it himself." } },
+        { "cs": "Oslava bude venku.", "en": "The party will be outdoors.", "is": true, "at": [1], "why": { "cs": "Všichni se sejdou pod starým dubem.", "en": "They will meet under the old oak." } },
+        { "cs": "Slavit se bude v sobotu.", "en": "The party is on Saturday.", "is": true, "at": [0], "why": { "cs": "Ježek slaví narozeniny v sobotu.", "en": "The hedgehog celebrates his birthday on Saturday." } }
+      ],
+      "word": { "of": "prasknou", "en": "burst", "at": 3, "answers": ["puknou", "uletí", "zmizí"] },
+      "whole": [
+        {
+          "cs": "Proč ježkovi balonky vždycky prasknou?",
+          "en": "Why do balloons always burst at the hedgehog’s?",
+          "at": [3, 4],
+          "answers": [
+            ["Píchne do nich bodlinou.", "He pricks them with a spine."],
+            ["Nafoukne je moc.", "He blows them up too much.", "O nafukování se nepíše. Co má ježek na zádech?", "It does not say that. What does a hedgehog have on his back?"],
+            ["Kousnou do nich myšky.", "The mice bite them.", "Myšky za to nemohou. Co má ježek na zádech?", "The mice cannot help it. What does a hedgehog have on his back?"]
+          ],
+          "why": { "cs": "Ježek má na zádech samé bodliny a balonek se o ně píchne.", "en": "A hedgehog’s back is full of spines, and a balloon gets pricked." }
+        },
+        {
+          "cs": "Kdo koho zve?",
+          "en": "Who invites whom?",
+          "at": [0, 4],
+          "answers": [
+            ["Ježek myšky.", "The hedgehog invites the mice."],
+            ["Myšky ježka.", "The mice invite the hedgehog.", "Kdo je pod pozvánkou podepsaný?", "Whose name is below the invitation?"],
+            ["Sousedé ježka.", "The neighbours invite the hedgehog.", "O sousedech se nepíše. Kdo je podepsaný dole?", "It does not mention neighbours. Whose name is at the bottom?"]
+          ],
+          "why": { "cs": "Na začátku je „milé myšky“ a dole podpis ježka.", "en": "It begins with “dear mice”, and the hedgehog’s name is at the bottom." }
+        }
+      ]
+    },
+    {
+      "id": "post.omluva",
+      "tier": 1,
+      "title": { "cs": "Promiň!", "en": "Sorry!" },
+      "text": [
+        "Milá sovo, promiň, že jsem tě včera v poledne vzbudila.",
+        "Křičela jsem na celý les, že jde lovec.",
+        "Zapomněla jsem, že ty ve dne spíš.",
+        "Příště křiknu jen jednou.",
+        "Tvoje hlasitá sousedka, sojka Křikla."
+      ],
+      "facts": [
+        { "cs": "Sova v poledne spala.", "en": "The owl was asleep at noon.", "is": true, "at": [0, 2], "why": { "cs": "Sova ve dne spí a sojka ji vzbudila.", "en": "The owl sleeps by day, and the jay woke her." } },
+        { "cs": "Sojka křičela, protože měla hlad.", "en": "The jay screamed because she was hungry.", "is": false, "at": [1], "why": { "cs": "Křičela, protože šel lovec.", "en": "She screamed because a hunter was coming." } },
+        { "cs": "Sojka slibuje, že už nikdy nekřikne.", "en": "The jay promises never to scream again.", "is": false, "at": [3], "why": { "cs": "Příště křikne, ale jen jednou.", "en": "She will scream next time, but only once." } }
+      ],
+      "word": { "of": "vzbudila", "en": "woke", "at": 0, "answers": ["probudila", "uspala", "potkala"] },
+      "whole": [
+        {
+          "cs": "Co sojku mrzí?",
+          "en": "What is the jay sorry about?",
+          "at": [0, 2],
+          "answers": [
+            ["Že vzbudila sovu.", "That she woke the owl."],
+            ["Že viděla lovce.", "That she saw the hunter.", "Lovce viděla, ale omlouvá se za něco jiného.", "She did see him, but she is sorry about something else."],
+            ["Že ve dne spala.", "That she slept by day.", "Ve dne spí sova, ne sojka.", "It is the owl who sleeps by day, not the jay."]
+          ],
+          "why": { "cs": "Hned v první větě prosí sovu o odpuštění, že ji vzbudila.", "en": "In the very first sentence she asks the owl to forgive her for waking her." }
+        },
+        {
+          "cs": "Proč sojka křičela na celý les?",
+          "en": "Why did the jay shout to the whole forest?",
+          "at": [1],
+          "answers": [
+            ["Aby všechny varovala.", "To warn everybody."],
+            ["Aby vzbudila spící sovu.", "To wake the sleeping owl.", "Sovu vzbudit nechtěla, je jí to líto.", "She did not mean to wake the owl, she is sorry for it."],
+            ["Aby přilákala lovce.", "To attract the hunter.", "Před lovcem se zvířata schovávají. Komu pomůže, když o něm ví?", "Animals hide from hunters. Who is better off for knowing about him?"]
+          ],
+          "why": { "cs": "Když ostatní vědí, že jde lovec, stihnou se schovat.", "en": "When the others know that a hunter is coming, they have time to hide." }
+        }
+      ]
+    },
+    {
+      "id": "post.kanka",
+      "tier": 1,
+      "title": { "cs": "Dopis s kaňkou", "en": "A letter with a blot" },
+      "text": [
+        "Milá babičko Echo, konečně umím psát a tohle je můj první dopis.",
+        "Trval mi celé tři dny.",
+        "Inkoust jsem nevypil, jen třikrát olízl.",
+        "Kaňky dělám dál, ale už jen na okraj.",
+        "Tvůj kapitán Kaňka, hik!"
+      ],
+      "facts": [
+        { "cs": "Kapitán už napsal mnoho dopisů.", "en": "The captain has written many letters.", "is": false, "at": [0], "why": { "cs": "Tohle je jeho první dopis.", "en": "This is his first letter." } },
+        { "cs": "Psaní mu trvalo tři dny.", "en": "Writing took him three days.", "is": true, "at": [1], "why": { "cs": "Dopis mu trval celé tři dny.", "en": "The letter took him three whole days." } },
+        { "cs": "Kapitán inkoust vypil.", "en": "The captain drank the ink.", "is": false, "at": [2], "why": { "cs": "Nevypil ho, jen ho třikrát olízl.", "en": "He did not drink it, he only licked it three times." } }
+      ],
+      "word": { "of": "olízl", "en": "licked", "at": 2, "answers": ["ochutnal", "rozlil", "schoval"] },
+      "whole": [
+        {
+          "cs": "Komu kapitán píše?",
+          "en": "To whom does the captain write?",
+          "at": [0],
+          "answers": [
+            ["Babičce Echo.", "To Grandma Echo."],
+            ["Listonošce.", "To the postwoman.", "Ta dopis jen doručí. Koho kapitán oslovuje hned na začátku?", "She only delivers it. Whom does the captain address at the beginning?"],
+            ["Jiným kaňkám.", "To other blots.", "Podívej se na oslovení. Jak dopis začíná?", "Look at the greeting. How does the letter begin?"]
+          ],
+          "why": { "cs": "Dopis začíná slovy „milá babičko Echo“.", "en": "The letter begins with “dear Grandma Echo”." }
+        },
+        {
+          "cs": "Co se kapitán naučil?",
+          "en": "What has the captain learned?",
+          "at": [0],
+          "answers": [
+            ["Psát.", "To write."],
+            ["Dělat kaňky.", "To make blots.", "Kaňky dělal už dřív a dělá je dál. Co umí nového?", "He made blots before and goes on making them. What is new?"],
+            ["Vařit inkoust.", "To make ink.", "Inkoust jen olízl, o vaření se nepíše.", "He only licked the ink. It says nothing about making it."]
+          ],
+          "why": { "cs": "Sám píše, že konečně umí psát.", "en": "He says himself that he can write at last." }
+        }
+      ]
+    },
+    {
+      "id": "post.telegram",
+      "tier": 1,
+      "title": { "cs": "Telegram", "en": "A telegram" },
+      "text": [
+        "Za každé slovo se platí, a tak píšu krátce.",
+        "Jdu na celou zimu spát.",
+        "Nebuďte mě.",
+        "Přijďte až v dubnu.",
+        "Přineste velkou snídani.",
+        "Zdraví vás svišť."
+      ],
+      "facts": [
+        { "cs": "Dlouhý telegram stojí víc než krátký.", "en": "A long telegram costs more than a short one.", "is": true, "at": [0], "why": { "cs": "Platí se za každé slovo. Víc slov, víc peněz.", "en": "Every word has to be paid for. More words, more money." } },
+        { "cs": "Svišť chce, aby ho někdo vzbudil.", "en": "The marmot wants somebody to wake him.", "is": false, "at": [2], "why": { "cs": "Prosí právě naopak: nebuďte mě.", "en": "He asks for the contrary: do not wake me." } },
+        { "cs": "Přátelé mají přijít v dubnu.", "en": "His friends are to come in April.", "is": true, "at": [3], "why": { "cs": "Svišť píše: přijďte až v dubnu.", "en": "The marmot writes: do not come before April." } }
+      ],
+      "word": { "of": "krátce", "en": "briefly", "at": 0, "answers": ["stručně", "potichu", "ošklivě"] },
+      "whole": [
+        {
+          "cs": "Proč mají přátelé přijít až v dubnu?",
+          "en": "Why should his friends wait until April?",
+          "at": [1, 2, 3],
+          "answers": [
+            ["Do dubna bude svišť spát.", "The marmot will sleep until April."],
+            ["Do dubna bude na výletě.", "He will be on a trip until April.", "Kam svišť jde? Přečti si druhou větu.", "Where is the marmot going? Read the second sentence."],
+            ["V dubnu má svátek.", "April is his name day.", "O svátku se v telegramu nepíše.", "The telegram says nothing about a name day."]
+          ],
+          "why": { "cs": "Svišti přespí celou zimu a vzbudí se až na jaře.", "en": "Marmots sleep all winter and do not wake up until spring." }
+        },
+        {
+          "cs": "Co bude svišť chtít, až se vzbudí?",
+          "en": "What will the marmot want when he wakes up?",
+          "at": [4],
+          "answers": [
+            ["Najíst se.", "Something to eat."],
+            ["Napsat dopis.", "To write a letter.", "Co mu mají přátelé přinést?", "What should his friends bring him?"],
+            ["Znovu usnout.", "To fall asleep again.", "Spát bude do dubna. Co mu mají přátelé přinést?", "He will sleep until April. What should his friends bring?"]
+          ],
+          "why": { "cs": "Po dlouhém spánku má hlad, a tak si píše o velkou snídani.", "en": "After his long sleep he is hungry, and so he asks for a big breakfast." }
+        }
+      ]
+    },
+    {
+      "id": "post.jezisek",
+      "tier": 1,
+      "title": { "cs": "Přání", "en": "A wish" },
+      "text": [
+        "Milý Ježíšku, prosím o novou šálu.",
+        "Kus té staré mi ukousl brácha.",
+        "A přines, prosím, večeři i sově.",
+        "Když má hlad, čeká na nás u díry.",
+        "Děkuje myšák Fík."
+      ],
+      "facts": [
+        { "cs": "Starou šálu poničil bratr.", "en": "His brother damaged the old scarf.", "is": true, "at": [1], "why": { "cs": "Kus šály mu brácha ukousl.", "en": "His brother bit off a piece of the scarf." } },
+        { "cs": "Myšák si přeje i nové boty.", "en": "The mouse also wishes for new shoes.", "is": false, "at": [0, 2], "why": { "cs": "Prosí jen o šálu a o večeři pro sovu.", "en": "He only asks for a scarf and for the owl’s supper." } },
+        { "cs": "Hladová sova hlídá u myší díry.", "en": "The hungry owl keeps watch at the mouse hole.", "is": true, "at": [3], "why": { "cs": "Když má hlad, čeká tam na myšky.", "en": "When she is hungry, she waits there for the mice." } }
+      ],
+      "word": { "of": "ukousl", "en": "bit off", "at": 1, "answers": ["uhryzl", "upletl", "koupil"] },
+      "whole": [
+        {
+          "cs": "Proč má Ježíšek nakrmit i sovu?",
+          "en": "Why should Ježíšek feed the owl as well?",
+          "at": [2, 3],
+          "answers": [
+            ["Aby nelovila myši.", "So that she does not hunt mice."],
+            ["Protože má narozeniny.", "Because it is her birthday.", "O narozeninách se nepíše. Na co sova u díry čeká?", "It says nothing about a birthday. What is the owl waiting for?"],
+            ["Protože ho o to prosila.", "Because she asked him to.", "To v dopise není. Na co sova u díry čeká?", "The letter does not say that. What is the owl waiting for?"]
+          ],
+          "why": { "cs": "Hladová sova čeká u díry na myš. Kdo je po večeři, ten lovit nemusí.", "en": "A hungry owl waits at the hole for a mouse. Whoever has had supper need not hunt." }
+        },
+        {
+          "cs": "Kdo dopis napsal?",
+          "en": "Who wrote the letter?",
+          "at": [4],
+          "answers": [
+            ["Myšák.", "A mouse."],
+            ["Sova.", "The owl.", "O sově se v dopise jen píše. Kdo se podepsal?", "The letter is only about her. Whose name is at the bottom?"],
+            ["Ježíšek.", "Ježíšek.", "Ježíšek dopis teprve dostane.", "Ježíšek is the one who will get it."]
+          ],
+          "why": { "cs": "Dole je podepsaný myšák Fík.", "en": "At the bottom there is the name of Fík, the mouse." }
+        }
+      ]
+    },
+    {
+      "id": "post.balik",
+      "tier": 2,
+      "title": { "cs": "Než půjdeš na poštu", "en": "Before you go to the post office" },
+      "text": [
+        "Na dno krabice dej seno nebo zmačkaný papír.",
+        "Křehké věci zabal každou zvlášť.",
+        "Krabici zavři a zatřes s ní.",
+        "Když to uvnitř chrastí, přidej ještě papír.",
+        "Adresu napiš nahoru, velkými a čitelnými písmeny.",
+        "Nakonec balík převaž provázkem.",
+        "Zmrzlinu ani sněhuláka neposílej."
+      ],
+      "facts": [
+        { "cs": "Dva hrnečky se mají zabalit dohromady.", "en": "Two cups should be wrapped together.", "is": false, "at": [1], "why": { "cs": "Hrnečky jsou křehké, a tak se balí každý zvlášť.", "en": "Cups are fragile, so each of them is wrapped by itself." } },
+        { "cs": "Když balík chrastí, chybí v něm papír.", "en": "When the parcel rattles, it needs more paper.", "is": true, "at": [3], "why": { "cs": "Věci se v něm hýbou, a proto se papír přidá.", "en": "The things inside are moving, so paper is added." } },
+        { "cs": "Adresa se má dát dobře přečíst.", "en": "The address should be easy to read.", "is": true, "at": [4], "why": { "cs": "Píše se nahoru, velkými a čitelnými písmeny.", "en": "It is written on top, in large and clear letters." } }
+      ],
+      "word": { "of": "Křehké", "en": "fragile", "at": 1, "answers": ["Rozbitné", "Těžké", "Staré"] },
+      "whole": [
+        {
+          "cs": "K čemu je dobré krabicí zatřást?",
+          "en": "What is shaking the box good for?",
+          "at": [2, 3],
+          "answers": [
+            ["Uslyšíš, jestli se v ní něco hýbe.", "You can hear whether something moves."],
+            ["Věci se v ní hezky promíchají.", "The things inside get nicely mixed.", "Věci se v balíku hýbat nemají. Co děláš, když to chrastí?", "The things should not move. What do you do when it rattles?"],
+            ["Adresa na ní bude lépe držet.", "The address will stick better.", "Adresa se píše až potom.", "The address is written only later."]
+          ],
+          "why": { "cs": "Když to chrastí, věci se hýbou a mohly by se rozbít.", "en": "When it rattles, things are moving and could break." }
+        },
+        {
+          "cs": "Proč se nemá posílat sněhulák?",
+          "en": "Why should you not send a snowman?",
+          "at": [6],
+          "answers": [
+            ["Cestou by roztál.", "He would melt on the way."],
+            ["Neměl by adresu.", "He would have no address.", "Adresa patří na krabici. Co se stane se sněhem v teple?", "The address is on the box. What happens to snow in the warmth?"],
+            ["Moc by chrastil.", "He would rattle too much.", "Sníh nechrastí. Co se s ním stane v teple?", "Snow does not rattle. What happens to it in the warmth?"]
+          ],
+          "why": { "cs": "Sněhulák i zmrzlina drží tvar jen v mrazu. V teple z nich bude voda.", "en": "A snowman and ice cream keep their shape only in the cold. In the warmth they turn into water." }
+        }
+      ]
+    },
+    {
+      "id": "post.pocasi",
+      "tier": 2,
+      "title": { "cs": "Hlásí se vám…", "en": "This is…" },
+      "text": [
+        "Dobrý den, tady Rosnička a zítřejší počasí.",
+        "Ráno bude v údolí mlha, vezměte si lucernu.",
+        "Odpoledne se vyjasní a zesílí vítr, drakům se to bude líbit.",
+        "Večer přijde déšť a já se na něj moc těším.",
+        "Kdo suší prádlo venku, ať ho sundá před večeří.",
+        "Počasí nehádám ze žebříčku, ale z mraků."
+      ],
+      "facts": [
+        { "cs": "Zítra ráno bude špatně vidět na cestu.", "en": "Tomorrow morning it will be hard to see the way.", "is": true, "at": [1], "why": { "cs": "V údolí bude mlha, proto se hodí lucerna.", "en": "There will be fog in the valley, so a lantern is useful." } },
+        { "cs": "Nejvíc bude foukat ráno.", "en": "It will be windiest in the morning.", "is": false, "at": [2], "why": { "cs": "Vítr zesílí až odpoledne.", "en": "The wind will get stronger in the afternoon." } },
+        { "cs": "Rosnička má déšť ráda.", "en": "Rosnička likes the rain.", "is": true, "at": [3], "why": { "cs": "Na večerní déšť se moc těší.", "en": "She is looking forward to the rain in the evening." } }
+      ],
+      "word": { "of": "sundá", "en": "take down", "at": 4, "answers": ["sklidí", "vypere", "pověsí"] },
+      "whole": [
+        {
+          "cs": "Proč se má prádlo sundat před večeří?",
+          "en": "Why should the washing be taken down before supper?",
+          "at": [3, 4],
+          "answers": [
+            ["Večer by zmoklo.", "It would get wet in the evening."],
+            ["Večer by zmrzlo.", "It would freeze in the evening.", "O mrazu se nepíše. Co přijde večer?", "It says nothing about frost. What comes in the evening?"],
+            ["Večer by odletělo.", "It would fly away in the evening.", "Vítr zesílí odpoledne. Co přijde večer?", "The wind is strongest in the afternoon. What comes in the evening?"]
+          ],
+          "why": { "cs": "Večer přijde déšť a prádlo venku by zmoklo.", "en": "Rain comes in the evening, and the washing would get wet." }
+        },
+        {
+          "cs": "Kdy bude nejlepší pouštět draka?",
+          "en": "When will be the best time to fly a kite?",
+          "at": [1, 2, 3],
+          "answers": [
+            ["Odpoledne.", "In the afternoon."],
+            ["Ráno.", "In the morning.", "Ráno bude mlha, draka by nikdo neviděl.", "In the morning there will be fog, and nobody would see the kite."],
+            ["Večer.", "In the evening.", "Večer bude pršet.", "It will rain in the evening."]
+          ],
+          "why": { "cs": "Odpoledne bude jasno a silný vítr.", "en": "In the afternoon it will be clear and windy." }
+        }
+      ]
+    },
+    {
+      "id": "post.inzerat",
+      "tier": 2,
+      "title": { "cs": "Inzerát", "en": "An advertisement" },
+      "text": [
+        "Největší lovec na světě koupí živou poletušku.",
+        "Musí být šedá, zdravá a nesmí kousat.",
+        "Dám za ni tři klobásy a skoro nový klobouk.",
+        "Kdo ví, kde bydlí, ať mi napíše tajným písmem.",
+        "Oprava: klobásy už jsou jen dvě, jednu snědl náš pes.",
+        "Dopisy posílejte do stanu za lesem na jméno Nimrod."
+      ],
+      "facts": [
+        { "cs": "Lovec ví, kde poletuška bydlí.", "en": "The hunter knows where the flying squirrel lives.", "is": false, "at": [3], "why": { "cs": "Neví to, a proto prosí, ať mu to někdo napíše.", "en": "He does not, and that is why he asks somebody to write to him." } },
+        { "cs": "Kromě klobás nabízí lovec i klobouk.", "en": "Besides the sausages the hunter offers a hat.", "is": true, "at": [2], "why": { "cs": "Přidá k nim skoro nový klobouk.", "en": "He adds a nearly new hat." } },
+        { "cs": "Lovec teď nabízí tři klobásy.", "en": "The hunter now offers three sausages.", "is": false, "at": [2, 4], "why": { "cs": "Jednu snědl pes, a tak zbyly dvě.", "en": "The dog has eaten one of them, so two are left." } }
+      ],
+      "word": { "of": "skoro", "en": "nearly", "at": 2, "answers": ["téměř", "úplně", "opravdu"] },
+      "whole": [
+        {
+          "cs": "Co si lovec myslí sám o sobě?",
+          "en": "What does the hunter think of himself?",
+          "at": [0],
+          "answers": [
+            ["Že je lepší než ostatní.", "That he is better than the others."],
+            ["Že je moc chudý.", "That he is very poor.", "O penězích nepíše. Jak si říká hned v první větě?", "He does not mention money. What does he call himself in the first sentence?"],
+            ["Že je líný na psaní.", "That he is too lazy to write.", "Inzerát přece napsal. Jak si v něm říká?", "He did write this. What does he call himself in it?"]
+          ],
+          "why": { "cs": "Říká o sobě, že je největší lovec na světě.", "en": "He calls himself the greatest hunter in the world." }
+        },
+        {
+          "cs": "Proč je v inzerátu oprava?",
+          "en": "Why is there a correction in the advertisement?",
+          "at": [4],
+          "answers": [
+            ["Odměna se zmenšila.", "The reward has become smaller."],
+            ["Klobouk se ztratil.", "The hat got lost.", "Klobouk pořád nabízí. Co se stalo s klobásami?", "He still offers the hat. What happened to the sausages?"],
+            ["Poletuška se našla.", "The flying squirrel was found.", "Poletušku lovec pořád hledá.", "The hunter is still looking for her."]
+          ],
+          "why": { "cs": "Pes snědl jednu klobásu a lovec jich už nemá tolik.", "en": "The dog ate a sausage, and the hunter does not have as many as before." }
+        }
+      ]
+    },
+    {
+      "id": "post.kuna",
+      "tier": 2,
+      "title": { "cs": "Pozor!", "en": "Look out!" },
+      "text": [
+        "Pozor, v korunách stromů loví kuna!",
+        "Poznáte ji podle žluté skvrny na krku.",
+        "Šplhá stejně dobře jako veverka a ze stromu sleze i hlavou dolů.",
+        "Vychází hlavně v noci, ve dne spí třeba ve velké dutině.",
+        "Do malé díry se ale nevejde.",
+        "Při roznášce se proto držte poblíž malých děr."
+      ],
+      "facts": [
+        { "cs": "Kuna dokáže vylézt na strom.", "en": "A marten is able to climb a tree.", "is": true, "at": [0, 2], "why": { "cs": "Šplhá stejně dobře jako veverka.", "en": "It climbs as well as a squirrel." } },
+        { "cs": "Kuna loví hlavně ve dne.", "en": "The marten hunts mostly by day.", "is": false, "at": [3], "why": { "cs": "Vychází hlavně v noci a ve dne spí.", "en": "It mostly comes out at night and sleeps by day." } },
+        { "cs": "Kuna má na krku bílou skvrnu.", "en": "The marten has a white patch on its neck.", "is": false, "at": [1], "why": { "cs": "Skvrna na krku je žlutá.", "en": "The patch on its neck is yellow." } }
+      ],
+      "word": { "of": "Vychází", "en": "comes out", "at": 3, "answers": ["Vylézá", "Usíná", "Zpívá"] },
+      "whole": [
+        {
+          "cs": "Kde se před kunou nejlépe schováš?",
+          "en": "Where is the best place to hide from a marten?",
+          "at": [2, 3, 4],
+          "answers": [
+            ["V malé díře.", "In a small hole."],
+            ["Vysoko na stromě.", "High up in a tree.", "Tam kuna vyleze taky.", "The marten can climb up there, too."],
+            ["Ve velké dutině.", "In a large hollow.", "V takové dutině kuna ve dne spí.", "That is where the marten sleeps by day."]
+          ],
+          "why": { "cs": "Na strom kuna vyleze, ale do malé díry se nevejde.", "en": "A marten climbs trees, but it does not fit into a small hole." }
+        },
+        {
+          "cs": "Pro koho je tento text?",
+          "en": "Who is this text for?",
+          "at": [0, 5],
+          "answers": [
+            ["Pro ty, kdo roznášejí poštu.", "For those who deliver the mail."],
+            ["Pro kuny, které hledají byt.", "For martens that look for a home.", "Kuna je tu ta, před kterou se varuje.", "The marten is the one that everybody is warned of."],
+            ["Pro lidi, kteří chovají kuny.", "For people who keep martens.", "O chovu se nepíše. Kdo dělá roznášku?", "It says nothing about keeping them. Who delivers things?"]
+          ],
+          "why": { "cs": "Radí, co dělat při roznášce, a tu dělají listonoši.", "en": "It gives advice for delivery rounds, and those are made by postmen." }
+        }
+      ]
+    },
+    {
+      "id": "post.sojka",
+      "tier": 2,
+      "title": { "cs": "Děkovný dopis", "en": "A thank-you letter" },
+      "text": [
+        "Vážená sojko, děkuji ti za nový dubový les.",
+        "Na podzim schováš do země tisíce žaludů.",
+        "Většinu z nich v zimě sníš.",
+        "Na některé ale zapomeneš a na jaře z nich vyrostou doubky.",
+        "Já sázím stromky rýčem a večer mě bolí záda.",
+        "Ty jich zasadíš víc a ještě u toho křičíš.",
+        "Klobouk dolů, tvůj hajný."
+      ],
+      "facts": [
+        { "cs": "Sojka si schovává jídlo na zimu.", "en": "The jay hides food for the winter.", "is": true, "at": [1, 2], "why": { "cs": "Na podzim schová žaludy a v zimě je jí.", "en": "In autumn it hides acorns, and in winter it eats them." } },
+        { "cs": "Sojka si pamatuje každý žalud.", "en": "The jay remembers every acorn.", "is": false, "at": [3], "why": { "cs": "Na některé zapomene, a proto z nich vyrostou doubky.", "en": "It forgets some, and that is why little oaks grow from them." } },
+        { "cs": "Hajného sázení unaví.", "en": "Planting makes the gamekeeper tired.", "is": true, "at": [4], "why": { "cs": "Večer ho z toho bolí záda.", "en": "In the evening his back hurts." } }
+      ],
+      "word": { "of": "schováš", "en": "hide", "at": 1, "answers": ["ukryješ", "natrháš", "vyhrabeš"] },
+      "whole": [
+        {
+          "cs": "Proč hajný sojce děkuje?",
+          "en": "Why does the gamekeeper thank the jay?",
+          "at": [0, 3, 5],
+          "answers": [
+            ["Díky ní rostou nové duby.", "Because of her new oaks grow."],
+            ["Půjčila mu svůj rýč.", "She lent him her spade.", "Rýčem sází hajný. Sojka to umí jinak.", "It is the gamekeeper who uses a spade. The jay has another way."],
+            ["Přestala v lese křičet.", "She has stopped screaming.", "Přečti si předposlední větu. Křičí i při práci.", "Read the last sentence but one. She screams while she works."]
+          ],
+          "why": { "cs": "Ze žaludů, na které zapomene, je dubový les.", "en": "The acorns that she forgets become an oak forest." }
+        },
+        {
+          "cs": "V čem sází sojka jinak než hajný?",
+          "en": "How does the jay plant in a different way from the gamekeeper?",
+          "at": [3, 4],
+          "answers": [
+            ["Sojka sází nechtěně.", "The jay does it without meaning to."],
+            ["Sojka sází jen smrky.", "The jay plants only spruces.", "Co vyroste ze žaludu?", "What grows from an acorn?"],
+            ["Sojka sází pomaleji.", "The jay is slower.", "Přečti si předposlední větu. Kdo jich zasadí víc?", "Read the last sentence but one. Who plants more?"]
+          ],
+          "why": { "cs": "Žaludy si chtěla sníst, jen na ně zapomněla. Hajný sází schválně.", "en": "She meant to eat the acorns and only forgot them. The gamekeeper plants on purpose." }
+        }
+      ]
+    },
+    {
+      "id": "post.afrika",
+      "tier": 2,
+      "title": { "cs": "Pohled z tepla", "en": "A postcard from a warm place" },
+      "text": [
+        "Zdravím z Afriky, letěl jsem sem skoro tři měsíce.",
+        "Je tu horko a kobylky chutnají výborně.",
+        "Můj soused je hroch, ale moc toho nenamluví.",
+        "Stýská se mi po našem komíně.",
+        "Až ho budeš čistit, nech mi na něm hnízdo.",
+        "Na konci března jsem zpátky."
+      ],
+      "facts": [
+        { "cs": "Cesta do Afriky byla dlouhá.", "en": "The journey to Africa was long.", "is": true, "at": [0], "why": { "cs": "Trvala skoro tři měsíce.", "en": "It took nearly three months." } },
+        { "cs": "Hroch si s ním pořád povídá.", "en": "The hippo keeps talking to him.", "is": false, "at": [2], "why": { "cs": "Hroch toho moc nenamluví.", "en": "The hippo does not say much." } },
+        { "cs": "Domů se vrátí na jaře.", "en": "He will be back in spring.", "is": true, "at": [5], "why": { "cs": "Zpátky bude na konci března, a to už je jaro.", "en": "He will be back at the end of March, and that is spring." } }
+      ],
+      "word": { "of": "výborně", "en": "excellent", "at": 1, "answers": ["skvěle", "hořce", "divně"] },
+      "whole": [
+        {
+          "cs": "Kdo pohled poslal?",
+          "en": "Who sent the postcard?",
+          "at": [0, 3, 4],
+          "answers": [
+            ["Čáp.", "The stork."],
+            ["Hroch.", "The hippo.", "Hroch je jen soused. Kdo má na komíně hnízdo?", "The hippo is only a neighbour. Who has a nest on a chimney?"],
+            ["Kominice.", "The chimney sweep.", "Kominice komín čistí. Kdo má na něm hnízdo?", "The chimney sweep cleans it. Who has a nest on it?"]
+          ],
+          "why": { "cs": "Na zimu letí do Afriky a doma má hnízdo na komíně: to je čáp.", "en": "Somebody who flies to Africa for the winter and has a nest on a chimney: that is a stork." }
+        },
+        {
+          "cs": "Komu pohled patří?",
+          "en": "Who should get the postcard?",
+          "at": [4],
+          "answers": [
+            ["Kominici.", "The chimney sweep."],
+            ["Hrochovi.", "The hippo.", "Hrocha má čáp hned vedle, tomu psát nemusí.", "The hippo lives next to him, there is no need to write."],
+            ["Listonošce.", "The postwoman.", "Listonoška ho jen doručí. Kdo čistí komíny?", "The postwoman only delivers it. Who cleans chimneys?"]
+          ],
+          "why": { "cs": "Komíny čistí kominice, a tak prosí ji.", "en": "Chimneys are cleaned by a chimney sweep, and so he asks her." }
+        }
+      ]
+    },
+    {
+      "id": "post.sibir",
+      "tier": 2,
+      "title": { "cs": "Z velké dálky", "en": "From far away" },
+      "text": [
+        "Milá vnučko, u nás na Sibiři už napadl sníh.",
+        "Děda nanosil do dutiny jehnědy, do jara nám vystačí.",
+        "Ve dne spíme všichni u sebe a navzájem se hřejeme.",
+        "Kuna šla dvakrát kolem, ale díra je jí malá.",
+        "Upletla jsem ti čepici, prý u vás hodně fouká.",
+        "Piš nám, ať víme, že jsi v pořádku."
+      ],
+      "facts": [
+        { "cs": "Rodina má do jara co jíst.", "en": "The family has enough food until spring.", "is": true, "at": [1], "why": { "cs": "Děda nanosil jehnědy a do jara jim vystačí.", "en": "Grandpa has brought catkins, and they will last until spring." } },
+        { "cs": "Každý spí ve své vlastní dutině.", "en": "Everybody sleeps in a hollow of their own.", "is": false, "at": [2], "why": { "cs": "Spí všichni u sebe, aby jim bylo teplo.", "en": "All of them sleep together to keep warm." } },
+        { "cs": "Kuna se dostala až dovnitř.", "en": "The marten got inside.", "is": false, "at": [3], "why": { "cs": "Díra je pro kunu moc malá.", "en": "The hole is too small for a marten." } }
+      ],
+      "word": { "of": "vystačí", "en": "last", "at": 1, "answers": ["vydrží", "uschnou", "ztvrdnou"] },
+      "whole": [
+        {
+          "cs": "Kdo dopis napsal?",
+          "en": "Who wrote the letter?",
+          "at": [0, 1, 4],
+          "answers": [
+            ["Babička.", "Grandma."],
+            ["Děda.", "Grandpa.", "Děda nanosil jehnědy. Ale kdo upletl čepici?", "Grandpa brought the catkins. But who knitted the cap?"],
+            ["Vnučka.", "The granddaughter.", "Vnučka dopis dostane. Je hned v oslovení.", "The granddaughter gets the letter. It is addressed to her."]
+          ],
+          "why": { "cs": "Píše vnučce „upletla jsem ti čepici“. To neříká děda, ale babička.", "en": "She tells her granddaughter “upletla jsem” (I knitted), as a woman says it. That is not Grandpa, it is Grandma." }
+        },
+        {
+          "cs": "Proč vnučka dostane čepici?",
+          "en": "Why does the granddaughter get a cap?",
+          "at": [4],
+          "answers": [
+            ["Aby jí nebyla zima.", "To keep her warm."],
+            ["Aby ji kuna nepoznala.", "So that the marten does not recognise her.", "Kuna je na Sibiři. Jaké počasí je prý u vnučky?", "The marten is in Siberia. What is the weather like where she lives?"],
+            ["Aby v ní spal děda.", "So that Grandpa can sleep in it.", "Děda zůstal doma. Komu se čepice posílá?", "Grandpa has stayed at home. Who gets the cap?"]
+          ],
+          "why": { "cs": "U vnučky prý hodně fouká a čepice ji zahřeje.", "en": "They say it is very windy where she lives, and a cap keeps her warm." }
+        }
+      ]
+    },
+    {
+      "id": "post.denik",
+      "tier": 3,
+      "title": { "cs": "Z deníku listonošky", "en": "From the postwoman’s diary" },
+      "text": [
+        "Pondělí: Nesla jsem dopis rysovi, ale třikrát jsem se vrátila.",
+        "Všichni říkají, že je zlý.",
+        "Úterý: Zaťukala jsem a rychle vylezla na strom.",
+        "Rys otevřel, přečetl si dopis a dlouho si utíral oči.",
+        "Psala mu sestra, poprvé po deseti letech.",
+        "Středa: Přede dveřmi mám misku oříšků.",
+        "Příště se půjdu nejdřív podívat, jaký kdo doopravdy je."
+      ],
+      "facts": [
+        { "cs": "Rys dostal dopis až v úterý.", "en": "The lynx did not get his letter until Tuesday.", "is": true, "at": [0, 2, 3], "why": { "cs": "V pondělí se listonoška vrátila. Zaťukala až v úterý.", "en": "On Monday the postwoman turned back. She knocked on Tuesday." } },
+        { "cs": "V textu se píše, co sestra rysovi napsala.", "en": "The text says what his sister wrote to the lynx.", "is": false, "at": [], "why": { "cs": "Píše se, že psala poprvé po deseti letech. Co, to se nedozvíš.", "en": "It says that she wrote for the first time in ten years, but not what." } },
+        { "cs": "Rys byl dlouho bez zpráv od sestry.", "en": "The lynx had not heard from his sister for a long time.", "is": true, "at": [4], "why": { "cs": "Psala mu poprvé po deseti letech.", "en": "It was her first letter in ten years." } }
+      ],
+      "word": { "of": "Zaťukala", "en": "knocked", "at": 2, "answers": ["Zaklepala", "Zazpívala", "Zakopla"] },
+      "whole": [
+        {
+          "cs": "Kdo dal listonošce před dveře oříšky?",
+          "en": "Who put the nuts in front of the postwoman’s door?",
+          "at": [3, 5],
+          "answers": [
+            ["Nejspíš rys.", "Probably the lynx."],
+            ["Nejspíš poštmistr.", "Probably the postmaster.", "O poštmistrovi se nepíše. Kdo měl důvod poděkovat?", "The text does not mention him. Who had a reason to say thank you?"],
+            ["Nejspíš rysova sestra.", "Probably the sister of the lynx.", "Sestra je daleko, proto píše. Kdo dostal dopis?", "The sister is far away, that is why she writes. Who got the letter?"]
+          ],
+          "why": { "cs": "Rys měl z dopisu radost a takhle poděkoval.", "en": "The lynx was happy about his letter, and this was his way of saying thank you." }
+        },
+        {
+          "cs": "Jaké poučení si z toho listonoška vzala?",
+          "en": "What has the postwoman learned from it?",
+          "at": [1, 5, 6],
+          "answers": [
+            ["Nevěřit všemu, co se povídá.", "Not to believe everything people say."],
+            ["Nechodit k cizím dveřím.", "Not to go to strange doors.", "Kdyby nešla, rys by dopis nedostal. Jaký nakonec byl?", "Had she not gone, the lynx would have no letter. What was he like in the end?"],
+            ["Nosit dopisy jen v noci.", "To deliver letters only at night.", "O noci se nepíše. Co se o rysovi říkalo a jaký byl?", "It says nothing about the night. What did people say about the lynx, and what was he like?"]
+          ],
+          "why": { "cs": "Všichni říkali, že je rys zlý, a on byl vděčný a hodný.", "en": "Everybody said that the lynx was mean, but he was grateful and kind." }
+        }
+      ]
+    },
+    {
+      "id": "post.znamka",
+      "tier": 3,
+      "title": { "cs": "Jak to bylo dřív", "en": "How it used to be" },
+      "text": [
+        "Před dvěma sty lety platil za dopis ten, kdo ho dostal.",
+        "Kdo neměl peníze nebo chuť, dopis prostě nevzal.",
+        "Angličan Rowland Hill navrhl, ať platí ten, kdo píše.",
+        "V roce 1840 tak vyšla první známka na světě, černá s královnou Viktorií.",
+        "Neměla zoubky, na poště ji stříhali nůžkami.",
+        "Razítko na ní ale nebylo dobře vidět.",
+        "Za rok ji proto vystřídala červená."
+      ],
+      "facts": [
+        { "cs": "Dřív se stávalo, že dopis nikdo nechtěl.", "en": "In former times it happened that nobody wanted a letter.", "is": true, "at": [1], "why": { "cs": "Kdo za něj nemohl nebo nechtěl zaplatit, nevzal si ho.", "en": "Those who could not or would not pay did not take it." } },
+        { "cs": "První známky se trhaly po zoubcích.", "en": "The first stamps were torn along their teeth.", "is": false, "at": [4], "why": { "cs": "Zoubky neměly, stříhaly se nůžkami.", "en": "They had no teeth, they were cut with scissors." } },
+        { "cs": "V textu se píše, kdo byl na první známce.", "en": "The text says who was on the first stamp.", "is": true, "at": [3], "why": { "cs": "Byla na ní královna Viktorie.", "en": "It was Queen Victoria." } }
+      ],
+      "word": { "of": "prostě", "en": "simply", "at": 1, "answers": ["zkrátka", "nerad", "omylem"] },
+      "whole": [
+        {
+          "cs": "Proč byla další známka červená?",
+          "en": "Why was the next stamp red?",
+          "at": [5, 6],
+          "answers": [
+            ["Aby bylo vidět razítko.", "So that the postmark could be seen."],
+            ["Aby se královna nezlobila.", "So that the Queen was not angry.", "O zlosti se nepíše. Co nebylo na černé dobře vidět?", "It says nothing about being angry. What was hard to see on black?"],
+            ["Aby se dala lépe stříhat.", "So that it could be cut more easily.", "Barva stříhání nepomůže. Co nebylo na černé dobře vidět?", "A colour does not help with cutting. What was hard to see on black?"]
+          ],
+          "why": { "cs": "Na černé se razítko ztrácelo, na červené bylo vidět lépe.", "en": "The postmark got lost on black, and on red it could be seen better." }
+        },
+        {
+          "cs": "Co se díky Rowlandu Hillovi změnilo?",
+          "en": "What changed because of Rowland Hill?",
+          "at": [0, 2, 3],
+          "answers": [
+            ["Dopis platí odesílatel.", "The sender pays for the letter."],
+            ["Dopisy se nosí zdarma.", "Letters are delivered for free.", "Platí se dál. Kdo platil dřív a kdo potom?", "They still have to be paid for. Who paid before, and who paid later?"],
+            ["Dopisy píše královna.", "The Queen writes the letters.", "Královna je jen na obrázku.", "The Queen is only in the picture."]
+          ],
+          "why": { "cs": "Dřív platil ten, kdo dopis dostal. Se známkou platí ten, kdo ho posílá.", "en": "It used to be the one who got the letter. With a stamp the one who sends it pays." }
+        }
+      ]
+    },
+    {
+      "id": "post.balon",
+      "tier": 3,
+      "title": { "cs": "Paříž, zima 1870", "en": "Paris, winter 1870" },
+      "text": [
+        "V roce 1870 obklíčilo Paříž cizí vojsko a vlaky přestaly jezdit.",
+        "Dopisy proto odlétaly balonem.",
+        "Vzlétlo přes šedesát balonů a odneslo přes dva miliony dopisů.",
+        "Balon ale nejde řídit, letí, kam ho žene vítr.",
+        "Jeden přistál až v Norsku.",
+        "Zpátky by žádný netrefil, a tak s sebou piloti brali poštovní holuby.",
+        "Ti pak přinesli do města odpovědi."
+      ],
+      "facts": [
+        { "cs": "Piloti si vybírali, kam poletí.", "en": "The pilots chose where to fly.", "is": false, "at": [3], "why": { "cs": "Balon se řídit nedá. Letí, kam ho žene vítr.", "en": "A balloon cannot be steered. It goes where the wind drives it." } },
+        { "cs": "Odpovědi se do Paříže vracely vzduchem.", "en": "The answers came back to Paris through the air.", "is": true, "at": [5, 6], "why": { "cs": "Přinesli je poštovní holubi.", "en": "Carrier pigeons brought them." } },
+        { "cs": "V textu se píše, jak dlouho letěl balon do Norska.", "en": "The text says how long the balloon flew to Norway.", "is": false, "at": [], "why": { "cs": "Píše se jen, že tam jeden přistál. Jak dlouho letěl, se nedozvíš.", "en": "It only says that one of them landed there, not how long it took." } }
+      ],
+      "word": { "of": "přistál", "en": "landed", "at": 4, "answers": ["dosedl", "vzlétl", "zabloudil"] },
+      "whole": [
+        {
+          "cs": "Proč se piloti nevraceli do města balonem?",
+          "en": "Why did the pilots not come back to the city by balloon?",
+          "at": [3, 5],
+          "answers": [
+            ["Balon nejde řídit.", "A balloon cannot be steered."],
+            ["Balon je moc drahý.", "A balloon is too expensive.", "O penězích se nepíše. Proč by balon netrefil?", "It says nothing about money. Why would a balloon not find its way?"],
+            ["Holubi ho nechtěli.", "The pigeons did not want it.", "Holubi letěli s ním. Proč by balon netrefil?", "The pigeons flew with it. Why would a balloon not find its way?"]
+          ],
+          "why": { "cs": "Vítr by balon zanesl kamkoli. Holub cestu domů zná.", "en": "The wind could blow a balloon anywhere. A pigeon knows its way home." }
+        },
+        {
+          "cs": "Který nadpis se k textu nejlépe hodí?",
+          "en": "Which title suits the text best?",
+          "at": [1, 3, 5],
+          "answers": [
+            ["Pošta, která uměla létat", "The mail that could fly"],
+            ["Zimní dovolená v Norsku", "A winter holiday in Norway", "V Norsku přistál jen jeden balon, a ne na dovolenou.", "Only one balloon landed in Norway, and not for a holiday."],
+            ["Jak se staví železnice", "How a railway is built", "Vlaky právě nejezdily. O čem mluví většina vět?", "The trains were not running. What are most of the sentences about?"]
+          ],
+          "why": { "cs": "Balony i holubi nosili dopisy vzduchem.", "en": "Balloons and pigeons both carried letters through the air." }
+        }
+      ]
+    },
+    {
+      "id": "post.prednaska",
+      "tier": 3,
+      "title": { "cs": "Zdvořilá odpověď", "en": "A polite answer" },
+      "text": [
+        "Vážený pane profesore, děkujeme za pozvání na přednášku.",
+        "Rády bychom přišly, ale začíná o půlnoci a na plakátu stojí: Večeře bude.",
+        "Četly jsme, že sova slyší myš i pod sněhem a polyká ji celou.",
+        "Nechceme nikoho podezírat.",
+        "Přesto prosíme, abyste přednášel z okna.",
+        "Budeme sedět naproti za plotem a všechno si zapíšeme.",
+        "S úctou celá myší třída."
+      ],
+      "facts": [
+        { "cs": "V textu se píše, v kolik hodin přednáška začíná.", "en": "The text says at what time the lecture begins.", "is": true, "at": [1], "why": { "cs": "Začíná o půlnoci, tedy ve dvanáct hodin v noci.", "en": "It begins at midnight, which is twelve o’clock at night." } },
+        { "cs": "Myšky si sednou do první řady v sále.", "en": "The mice will sit in the front row of the hall.", "is": false, "at": [4, 5], "why": { "cs": "Zůstanou venku za plotem.", "en": "They will stay outside behind a fence." } },
+        { "cs": "V textu se píše, jak se pan profesor jmenuje.", "en": "The text says what the professor is called.", "is": false, "at": [], "why": { "cs": "Píše se jen „vážený pane profesore“. Jméno tam není.", "en": "It only says “dear professor”. His name is not there." } }
+      ],
+      "word": { "of": "polyká", "en": "swallows", "at": 2, "answers": ["hltá", "žvýká", "hledá"] },
+      "whole": [
+        {
+          "cs": "Čeho se myšky bojí?",
+          "en": "What are the mice afraid of?",
+          "at": [1, 2],
+          "answers": [
+            ["Že večeře budou ony.", "That they will be the supper."],
+            ["Že o půlnoci usnou.", "That they will fall asleep at midnight.", "Spát nechtějí, chtějí si všechno zapsat. Co četly o sovách?", "They do not want to sleep but to write it all down. What have they read about owls?"],
+            ["Že zapadnou do sněhu.", "That they will sink into the snow.", "Sníh je jen v tom, co četly. O kom to četly?", "The snow is only in what they have read. Which animal was it about?"]
+          ],
+          "why": { "cs": "Sovy jedí myši, a tak je slovo večeře vyděsilo.", "en": "Owls eat mice, and so the word supper gave them a fright." }
+        },
+        {
+          "cs": "Kdo je asi pan profesor?",
+          "en": "Who is the professor likely to be?",
+          "at": [2, 3],
+          "answers": [
+            ["Sova.", "An owl."],
+            ["Myšák.", "A mouse.", "Myšáka by se nebály. Proč píšou zrovna o sovách?", "They would not be afraid of a mouse. Why do they write about owls?"],
+            ["Ježek.", "A hedgehog.", "O ježcích se nepíše. O kom si myšky četly?", "There is nothing about hedgehogs. Which animal have the mice read about?"]
+          ],
+          "why": { "cs": "Myšky zdvořile píšou, co o sovách četly, a dovnitř nechtějí.", "en": "The mice politely mention what they have read about owls, and they do not want to come in." }
+        }
+      ]
+    },
+    {
+      "id": "post.bozidar",
+      "tier": 3,
+      "title": { "cs": "Schránka v horách", "en": "A letterbox in the mountains" },
+      "text": [
+        "Boží Dar v Krušných horách je nejvýš položené město v Česku.",
+        "Od roku 1994 má Ježíškovu poštu.",
+        "Její schránka čeká na dopisy celý rok.",
+        "V prosinci na ně tisknou zvláštní vánoční razítko.",
+        "Potom dopisy putují dál, na adresy, které mají na obálce.",
+        "Některý se tak vrátí do města, odkud vyjel.",
+        "Přes hory cestoval jen kvůli jednomu otisku."
+      ],
+      "facts": [
+        { "cs": "Do schránky se dá hodit dopis i v červenci.", "en": "You can post a letter there even in July.", "is": true, "at": [2], "why": { "cs": "Schránka čeká na dopisy celý rok, i v létě.", "en": "The letterbox is open for letters all year, in summer, too." } },
+        { "cs": "Vánoční razítko se tiskne po celý rok.", "en": "The Christmas postmark is used all year round.", "is": false, "at": [3], "why": { "cs": "Vánoční razítko tisknou jen v prosinci.", "en": "The Christmas postmark is used only in December." } },
+        { "cs": "V textu se píše, kolik dopisů tam přijde.", "en": "The text says how many letters arrive there.", "is": false, "at": [], "why": { "cs": "Píše se, co se s dopisy děje. Kolik jich je, se nedozvíš.", "en": "It says what happens to the letters, but not how many there are." } }
+      ],
+      "word": { "of": "putují", "en": "travel", "at": 4, "answers": ["cestují", "čekají", "zpívají"] },
+      "whole": [
+        {
+          "cs": "Proč lidé posílají dopisy přes Boží Dar?",
+          "en": "Why do people send letters through Boží Dar?",
+          "at": [3, 6],
+          "answers": [
+            ["Chtějí vánoční razítko.", "They want the Christmas postmark."],
+            ["Je to nejkratší cesta.", "It is the shortest way.", "Některý dopis se vrátí, odkud vyjel. To kratší není.", "Some letters come back to where they started. That is not shorter."],
+            ["Nemusí psát adresu.", "They need not write an address.", "Přečti si pátou větu. Kam dopisy putují?", "Read the fifth sentence. Where do the letters travel?"]
+          ],
+          "why": { "cs": "Dopis cestuje přes hory jen kvůli otisku razítka.", "en": "The letter crosses the mountains only for the print of a postmark." }
+        },
+        {
+          "cs": "Co se s dopisem stane, když dostane razítko?",
+          "en": "What happens to a letter when it has got its postmark?",
+          "at": [4],
+          "answers": [
+            ["Odjede na svou adresu.", "It goes to its address."],
+            ["Zůstane ve schránce.", "It stays in the letterbox.", "Ve schránce jen čeká. Kam putuje potom?", "It only waits there. Where does it go afterwards?"],
+            ["Přečte ho starosta.", "The mayor reads it.", "O starostovi se nepíše, a cizí dopisy se nečtou.", "The text does not mention a mayor, and nobody reads other people’s letters."]
+          ],
+          "why": { "cs": "Potom putuje dál, na adresu, kterou má na obálce.", "en": "Then it travels on, to the address on its envelope." }
+        }
+      ]
+    }
+  ]
+}

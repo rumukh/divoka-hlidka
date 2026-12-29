@@ -4,24 +4,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { Random } from '../../src/core/rng';
 import { SKILL_INFO, TIERS } from '../../src/learn/curriculum';
 import { GENERATORS } from '../../src/learn/generators';
-import { PAGES, pageOf } from '../../src/learn/pages';
+import { PAGES, POST_PAGES, pageOf } from '../../src/learn/pages';
+import { CAPITALS_SPOKEN } from '../../src/learn/post-words';
 import type { PickTask, Task, Text } from '../../src/learn/types';
 import { WORDS, full } from '../../src/learn/words';
 import { CZECH, checkFigure, checkText, draw, each, explanations, must, whys } from './checks';
 import type { Combination } from './checks';
+import { judgePost } from './judge-post';
+import { READER, reader } from './second-reader';
 import { plain } from './truth';
 
 /**
  * Czech tasks are made of material that somebody wrote, so they are judged by somebody else: another AI
  * model answered every gap, family, meaning, word class and page question without seeing our key
- * (tools/czech/blind.mjs). Its answers are the second opinion here.
+ * (tools/czech/blind.mjs). Its answers are the second opinion here; judge-post.ts knows what is new in world 2.
  */
-const READER = JSON.parse(readFileSync(new URL('second-reader.json', import.meta.url), 'utf8')) as { versions: Record<string, string>; answers: Record<string, string | string[]> };
-function reader(id: string): string | string[] {
-  const answer = READER.answers[id];
-  if (answer === undefined) throw new Error(`the second reader has not answered "${id}": run tools/czech/blind.mjs`);
-  return answer;
-}
 
 vi.setConfig({ testTimeout: 60_000 });
 const SEEDS = 250;
@@ -46,6 +43,8 @@ function judge(task: Task): { fits?: (label: string) => boolean; truth?: boolean
     const long = (label: string): string => plain((task as PickTask).options.find((option) => option.label === label)?.text?.cs ?? label);
     return { fits: (label) => long(label) === answer };
   }
+  const post = judgePost(task);
+  if (post) return post;
   switch (task.skill.split('.')[0]) {
     case 'spell': {
       if (task.mechanic === 'tunnel') return { truth: missing(onPaper(task)) === /patří „?(\p{L}+)“?\./u.exec(prompt)?.[1] };
@@ -118,7 +117,7 @@ function checkCzech(task: Task, { skill, tier, mechanic }: Combination): void {
     must(new Set(labels(task)).size === task.items.length, 'items repeat');
     for (const label of labels(task)) must(label.length <= 9, `long label "${label}"`);
   }
-  if (!task.page) must(task.item !== undefined || task.mechanic === 'hunt', 'the learner cannot bring it back');
+  if (SKILL_INFO[skill].words) must(task.item !== undefined || task.mechanic === 'hunt', 'the learner cannot bring it back');
 }
 
 /** Gaps in which the other letter makes a word as well: "vír" is no mistake, it only means something else. */
@@ -162,7 +161,20 @@ describe.each(CZECH.map((combination) => [name(combination), combination] as con
     });
   }
 
-  if (skill.startsWith('spell.')) {
+  if (skill === 'spell.capitals') {
+    it('shows neither a misspelled word nor the word that is asked for', () => {
+      each(tasks, (task) => {
+        const seen = visible(task).flatMap(wordsOf).map((word) => word.toLowerCase());
+        const gaps = [onPaper(task), ...labels(task)].flatMap(wordsOf).filter((word) => word.includes('_'));
+        for (const [gap, whole] of CAPITALS_SPOKEN) if (gaps.includes(gap)) must(!seen.includes(whole.toLowerCase()), `"${whole}" is shown before the answer`);
+      });
+    });
+
+    it('needs a capital letter as often as a small one', () => {
+      const letters = tasks.flatMap((task) => (task.mechanic === 'pick' && onPaper(task) ? (task.options[task.correct]?.label.split(', ') as string[]) : []));
+      if (letters.length > 0) expect(Math.abs(letters.filter((letter) => letter !== letter.toLowerCase()).length / letters.length - 0.5)).toBeLessThan(0.12);
+    });
+  } else if (skill.startsWith('spell.')) {
     it('shows neither a misspelled word nor the word that is asked for', () => {
       each(tasks, (task) => {
         const seen = visible(task).flatMap(wordsOf).map((word) => word.toLowerCase());
@@ -227,30 +239,51 @@ describe('words that went wrong', () => {
   });
 });
 
-describe('the pages', () => {
+/** The pages of world 1 and the letters of world 2: how many of each tier, and how many sentences they may have. */
+const TEXTS = [
+  { name: 'the pages of the Kniha nocí', pages: PAGES, file: 'pages', tiers: [8, 8, 8], sentences: [3, 9] },
+  { name: 'the letters', pages: POST_PAGES, file: 'letters', tiers: [8, 7, 5], sentences: [4, 8] },
+] as const;
+
+describe.each(TEXTS)('$name', ({ pages, file, tiers, sentences: [fewest, most] }) => {
   it('have three statements, a question about a word and two about the whole', () => {
-    expect(PAGES).toHaveLength(24);
-    for (const page of PAGES) {
+    for (const page of pages) {
       expect(page.asks.map(({ skill, mechanic, word }) => `${skill} ${mechanic}${word ? ' word' : ''}`)).toEqual([...Array<string>(3).fill('read.facts tunnel'), 'read.facts pick word', 'read.whole pick', 'read.whole pick']);
       const text = page.text.join(' ');
       // More would not fit next to the tunnels on a small screen.
       expect(text.length, page.id).toBeLessThanOrEqual([200, 290, 350][page.tier - 1] as number);
-      expect(page.text.length).toBeGreaterThanOrEqual(3);
-      expect(page.text.length).toBeLessThanOrEqual(9);
+      expect(page.text.length, page.id).toBeGreaterThanOrEqual(fewest);
+      expect(page.text.length, page.id).toBeLessThanOrEqual(most);
+      checkText(page.title);
       for (const sentence of page.text) checkText({ cs: sentence, en: 'Czech only.' });
       for (const { at, word } of page.asks) {
         expect(at.every((i) => i in page.text)).toBe(true);
         if (word) expect(page.text[at[0] as number], `${page.id}: the word that is asked for`).toMatch(new RegExp(`(^|[^\\p{L}])${word.of}([^\\p{L}]|$)`, 'u'));
       }
     }
-    for (const tier of [1, 2, 3]) expect(PAGES.filter((page) => page.tier === tier)).toHaveLength(8);
-    expect(PAGES.map(({ tier }) => tier)).toEqual([...PAGES.map(({ tier }) => tier)].sort());
+    expect(TIERS.map((tier) => pages.filter((page) => page.tier === tier).length)).toEqual(tiers);
+    expect(pages.map(({ tier }) => tier)).toEqual([...pages.map(({ tier }) => tier)].sort());
+  });
+
+  it('ask nothing that the second reader answers in another way', () => {
+    for (const page of pages) {
+      page.asks.forEach(({ skill, mechanic }, i) => {
+        const asked = page.asks.flatMap((_, at) => (at === i ? [] : [at]));
+        const task = GENERATORS[skill](page.tier, mechanic, new Random(`${page.id} ${i}`), { page: page.id, asked });
+        each([task], () => {
+          must(task.page?.ask === i, 'another question');
+          checkCzech(task, { skill, tier: page.tier, mechanic });
+          const { fits, truth } = judge(task);
+          must(task.mechanic === 'tunnel' ? task.truth === truth : 'options' in task && task.options.every(({ label }, at) => fits!(label) === (at === task.correct)), 'the second reader says something else');
+        });
+      });
+    }
   });
 
   it('have been read by the second reader in just this version', () => {
     type Source = { id: string; text: string[]; facts: { cs: string }[]; word: { of: string; answers: string[] }; whole: { cs: string; answers: string[][] }[] };
-    const { pages } = JSON.parse(readFileSync(new URL('../../content/pages.json', import.meta.url), 'utf8')) as { pages: Source[] };
-    for (const { id, text, facts, word, whole } of pages) {
+    const source = JSON.parse(readFileSync(new URL(`../../content/${file}.json`, import.meta.url), 'utf8')) as { pages: Source[] };
+    for (const { id, text, facts, word, whole } of source.pages) {
       const all = [...text, ...facts.map(({ cs }) => cs), word.of, ...word.answers, ...whole.flatMap(({ cs, answers }) => [cs, ...answers.map(([answer]) => answer as string)])];
       let h = 2166136261;
       for (const c of all.join('|')) h = Math.imul(h ^ (c.codePointAt(0) as number), 16777619);
@@ -259,12 +292,31 @@ describe('the pages', () => {
   });
 
   it('do not give the right answer away by its length', () => {
-    const asks = PAGES.flatMap(({ asks: all }) => all.filter(({ answers }) => answers));
+    const asks = pages.flatMap(({ asks: all }) => all.filter(({ answers }) => answers));
     const longest = asks.filter(({ answers }) => answers!.slice(1).every((answer) => (answer as { text: Text }).text.cs.length < (answers![0] as Text).cs.length)).length;
     expect(longest / asks.length).toBeLessThan(0.55);
   });
 
   it('say NO only where it can be found out: a sentence decides, or nothing in the text does', () => {
-    for (const page of PAGES) for (const { mechanic, at, text, truth } of page.asks) if (at.length === 0) expect([mechanic, truth, /^V textu se píše/.test(plain(text.cs))], page.id).toEqual(['tunnel', false, true]);
+    for (const page of pages) for (const { mechanic, at, text, truth } of page.asks) if (at.length === 0) expect([mechanic, truth, /^V textu se píše/.test(plain(text.cs))], page.id).toEqual(['tunnel', false, true]);
+  });
+});
+
+describe('the letters', () => {
+  it('say YES as often as NO, also about what the text tells', () => {
+    const facts = POST_PAGES.flatMap(({ asks }) => asks.filter(({ mechanic }) => mechanic === 'tunnel'));
+    expect(Math.abs(facts.filter(({ truth }) => truth).length / facts.length - 0.5)).toBeLessThan(0.1);
+    expect(new Set(facts.filter(({ text }) => /^V textu se píše/.test(plain(text.cs))).map(({ truth }) => truth)).size).toBe(2);
+  });
+
+  it('do not tell for whom the last letter of the story is', () => {
+    for (const { id, text } of POST_PAGES) expect(text.join(' '), id).not.toMatch(/Nimrodovi|pro Nimroda|(?:Milý|Vážený) Nimrode/);
+  });
+
+  it('are what is read in world 2, and pages in world 1', () => {
+    for (const [world, pages] of [[1, PAGES], [2, POST_PAGES]] as const) {
+      const found = Array.from({ length: 200 }, (_, i) => GENERATORS['read.whole'](1, 'pick', new Random(`${world} ${i}`), { world }).page?.id);
+      expect(new Set(found)).toEqual(new Set(pages.filter(({ tier }) => tier === 1).map(({ id }) => id)));
+    }
   });
 });

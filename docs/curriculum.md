@@ -2,8 +2,8 @@
 
 The game grows from the 3rd class towards one goal: the entrance exam to an eight-year gymnasium,
 CERMAT *Matematika 5*. A child who is in the 3rd class in the school year 2026/27 sits it in April
-2029. This page explains what the exam asks for, how the 23 mathematical skills of the learning core lead to it,
-what world 1 covers, and what later worlds have to bring.
+2029. This page explains what the exam asks for, how the 23 mathematical skills of world 1 lead to it, what world 1
+and the ten new skills of world 2 cover, and what later worlds have to bring.
 
 The exam has a second part of equal weight, Czech. It has [a page of its own](curriculum-czech.md).
 
@@ -198,13 +198,44 @@ What is still open after one run comes back in the night patrol.
 | --- | --- | --- | --- | --- | --- | --- |
 | `data.chart` | One value; the most and the least. | Two values; a column between two lines. | Together, *kolikrát*, is the statement true? | 3, 3, 4 | pick, tunnel, lock | 5, 6, 7, 8, 10, 13 |
 
+### World 2: the next rung
+
+The [Letecká pošta](world-2.md) goes on in the spring of the 3rd class and in the 4th, with ten new skills and numbers up to a
+million. For written calculation the child may take pencil and paper, and the lessons say so.
+
+| Skill | Tier 1 | Tier 2 | Tier 3 | Classes | Played as |
+| --- | --- | --- | --- | --- | --- |
+| `number.place` Digits and places | Hundreds, tens and ones: *tři sta sedm* is 307. | To 10,000: what a digit is worth, splitting and putting together. | To a million: number words, digit cards. | 3, 4, 4 | pick, tunnel, lock, hunt |
+| `number.compare` Greater and smaller numbers | Ordering; just before and just after. | To 10,000; counting on in tens, hundreds and thousands across zeros. | To a million. | 3, 4, 4 | pick, tunnel, hunt, chain |
+| `number.round` Rounding and estimating | To tens. | To hundreds and thousands. | Estimates; which numbers round to 4,000. | 3, 4, 4 | pick, tunnel, lock, hunt |
+| `written.add` Adding and subtracting on paper | Three digits, one carry. | Several carries, four digits, borrowing over a zero. | A missing digit; three addends. | 3, 4, 4 | pick, tunnel, lock |
+| `written.times` Multiplying larger numbers | In parts: 4 · 23 = 80 + 12. | Three digits times one digit. | Four digits; times whole tens. | 3, 4, 4 | pick, tunnel, lock |
+| `written.divide` Dividing larger numbers | In parts: 72 : 3 = 20 + 4. | Three digits by one digit, also with a zero in the result. | The remainder and the check. | 3, 4, 4 | pick, tunnel, lock |
+| `geometry.perimeter` Perimeter from the sides | All sides are written. | Only the necessary sides. | A side from the perimeter; L, T and stairs. | 3, 4, 4 | pick, tunnel, lock |
+| `geometry.lines` Lines and triangles | *Úsečka, polopřímka, přímka.* | Parallel, intersecting, perpendicular. | Kinds of triangles, radius and diameter. | 3, 4, 4 | gates, tunnel |
+| `units.plan` Timetables and calendars | Reading them; weeks and days, minutes and seconds. | How long it takes and when it ends. | A change of trains; days across the end of a month. | 3, 4, 4 | pick, tunnel, lock |
+| `story.price` Prices and postage | Reading a price list, adding. | Several pieces, the change. | The cheaper of two ways; how many at most. | 3, 4, 4 | pick, tunnel, lock |
+
+The old skills come back there with the same maths and other stories: letters, nuts and jays instead of mosquitoes and bats.
+
+Where schools and textbooks differ, the game keeps to one way:
+
+- **Subtraction in columns** the Czech way: what was borrowed is added to the lower digit of the next column.
+- **Division** is written from the left, digit by digit, and a remainder in words: *437 : 5 = 87 a zbudou 2*.
+- **Perpendicular lines** intersect as well, so nobody is asked whether they are *různoběžky*. In the same way a picture of an
+  equilateral triangle never stands beside the question about *rovnoramenný*.
+- **Days in the calendar.** The sentence always says what is counted: how many days are left until a date, or how many days
+  something lasts with the first and the last one.
+- **Prices** are made up, but close to those of 2026: a letter costs about 30 Kč. Everything costs whole crowns.
+
 ## 5. How a task is made
 
 Tasks are generated, not stored: one generator per skill, driven by a seeded random source, so a child
 practically never meets the same task twice and every task can be reproduced in a test.
 
 - **A new idea is taught first.** Babička Echo explains it in two or three steps, each with a
-  picture. There are 65 of these lessons. A tier has none only where nothing new appears.
+  picture. There are 65 of these lessons, and Razítko, the postmaster of world 2, tells 30 more. A tier has none
+  only where nothing new appears.
 - **Wrong answers are real mistakes.** Every wrong lantern carries the number a child gets by one
   particular slip, and a kind sentence that names it. If your child breaks a lantern, that sentence
   tells you what happened in her head:
@@ -221,6 +252,18 @@ practically never meets the same task twice and every task can be reproduced in 
 | Squares instead of sides | the area when the question was the perimeter |
 | Only what can be seen | hidden cubes left out |
 | One tick aside | counting the lines on a number line, not the gaps |
+
+And in world 2:
+
+| Slip | Looks like this |
+| --- | --- |
+| The lost zero | *tři sta sedm* written as 370; 612 : 6 = 12 |
+| Rounded twice | 8,496 to thousands: first 8,500, then 9,000 |
+| The smaller digit from the greater one | 452 − 238 = 226 |
+| Borrowed, but not taken away | 452 − 238 = 224 |
+| Only the ones multiplied | 4 · 23 = 32 |
+| Two sides instead of four | 6 cm and 4 cm make a perimeter of 10 cm |
+| The price of one piece | five stamps for the price of one |
 
 - **Hints belong to this exact task.** The first asks a guiding question or draws the picture, the
   second goes one step further. Neither gives the result away. The solution then shows all of it.
@@ -255,7 +298,8 @@ Some things a flying game cannot teach, and pretending otherwise would cost poin
 - **Constructions** (task 7, about 12 % of the exam). Ten minutes a week with a sharp pencil, a ruler, a
   set square and compasses do more than any screen. The 3rd class can start with straight lines,
   marked points, circles and copying a figure in a square grid.
-- **Written algorithms.** The digits have to stand neatly under each other in a real exercise book.
+- **Written algorithms.** World 2 explains them and asks for results. But the digits have to stand neatly under each
+  other in a real exercise book, and only writing makes them stand there.
 - **Writing results into a form.** In the 5th class the child should fill in a real answer sheet
   several times before April.
 
@@ -278,7 +322,7 @@ on paper. The older papers counted above still contain some of these things.
 | World | When | New mathematics | Exam tasks it opens | Theme idea |
 | --- | --- | --- | --- | --- |
 | 1 Noční křídla | 3rd class | this page | the first rung | bats and mosquitoes |
-| 2 | 4th class, autumn | Numbers to 10,000 and then to a million, place value, rounding and estimating. Written addition and subtraction, multiplying and dividing by one digit. Perimeter of squares, rectangles and triangles. Neighbouring units of length. Seconds, days, timetables. | 1, 2, 6, 9 | ladybirds and aphids |
+| 2 Letecká pošta | 3rd class, spring, and 4th class, autumn | The ten skills of section 4: numbers to a million, rounding and estimating, written calculation with one digit, perimeters, lines and triangles, timetables, price lists. | 1, 2, 6, 9 | a flying squirrel who delivers letters |
 | 3 | 4th class, spring | Fractions: writing, comparing, adding with equal denominators. “By a third more.” Written multiplication by two digits. Area in cm² and m². Finding **all** possibilities. Completing tables, stacked columns. Views and plans of cube buildings. | 2, 5, 8, 11, 13 | the woodpecker and the bark beetle |
 | 4 | 5th class, autumn | Stories in three and four steps, prices and rates, proportion by reasoning. Logic and overlapping groups. Compound perimeters, plans and scale. Cuboids, painted cubes. The rule of a growing pattern. Decimal and negative numbers on the number line. | 3 to 6, 9 to 14 | the cleaner wrasse and the parasites of reef fish |
 | 5 | 5th class, January to April | No new material. Whole papers with 14 tasks, the answer sheet, choosing the order, checking, 70 minutes. A repair list made from the child's own mistakes. | all | oxpeckers and ticks |

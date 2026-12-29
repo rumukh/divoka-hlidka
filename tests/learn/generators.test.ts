@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GENERATORS } from '../../src/learn/generators';
-import { Random } from '../../src/core/rng';
-import type { ClockFigure, Explanation, FractionFigure, GridFigure, PickTask, SkillId, Task } from '../../src/learn/types';
-import { COMBINATIONS, checkTask, draw, each, explanations } from './checks';
+import type { ClockFigure, Explanation, FractionFigure, GridFigure, LinesFigure, PickTask, PolygonFigure, SkillId, Task } from '../../src/learn/types';
+import { AT_POST, COMBINATIONS, checkTask, draw, each, explanations, texts } from './checks';
 import { dial, evaluate, measure, mirrored, nextMembers, numbers, plain, solve, spokenTime } from './truth';
 import type { Truth } from './truth';
+import { POST_SWARMS, pictured } from './truth-post';
 
 vi.setConfig({ testTimeout: 60_000 });
 
 const SEEDS = 250;
-const name = ({ skill, tier, mechanic }: (typeof COMBINATIONS)[number]): string => `${skill}, tier ${tier}, ${mechanic}`;
+const name = ({ skill, tier, mechanic, world }: (typeof COMBINATIONS)[number]): string => `${skill}, tier ${tier}, ${mechanic}${world ? ', in world 2' : ''}`;
 
 /** "130 cm" → 130, "7:30" and "Vlnka" stay as they are. */
 const worth = (label: string): number | string => {
@@ -29,7 +28,9 @@ function agree(task: Task): boolean {
   }
   if (task.mechanic === 'hunt') {
     const prompt = plain(task.prompt.cs);
+    const caught = POST_SWARMS[task.skill]?.(prompt);
     const fits = (label: string): boolean => {
+      if (caught) return caught(label);
       if (/delší|kratší/.test(prompt)) {
         const scale = { mm: 1, cm: 10, m: 1000, km: 1_000_000 };
         const [item, border] = [measure(plain(label), scale), measure(prompt, scale)];
@@ -50,7 +51,7 @@ function agree(task: Task): boolean {
   return true;
 }
 
-describe.each(COMBINATIONS.map((each) => [name(each), each] as const))('%s', (_, combination) => {
+describe.each([...COMBINATIONS, ...AT_POST].map((each) => [name(each), each] as const))('%s', (_, combination) => {
   const { skill, tier, mechanic } = combination;
   const tasks = draw(combination, SEEDS);
 
@@ -59,7 +60,7 @@ describe.each(COMBINATIONS.map((each) => [name(each), each] as const))('%s', (_,
   });
 
   it('has the right answer', () => {
-    if (mechanic === 'gates' || skill.startsWith('geometry.s')) return; // pictures: see below
+    if (mechanic === 'gates' || skill.startsWith('geometry.s') || skill === 'geometry.lines') return; // pictures: see below
     let unchecked = 0;
     each(tasks, (task) => {
       if (!agree(task)) unchecked++;
@@ -71,7 +72,7 @@ describe.each(COMBINATIONS.map((each) => [name(each), each] as const))('%s', (_,
   it('is varied, balanced and repeatable', () => {
     const keys = new Set(tasks.slice(0, 60).map(({ key }) => key));
     expect(keys.size).toBeGreaterThanOrEqual(ARITHMETIC.has(skill) ? 40 : 12);
-    expect(GENERATORS[skill](tier, mechanic, new Random(`${skill}/${tier}/${mechanic}/0`))).toEqual(tasks[0]);
+    expect(draw(combination, 1)).toEqual(tasks.slice(0, 1));
 
     if (mechanic === 'tunnel') {
       const share = tasks.filter((task) => task.mechanic === 'tunnel' && task.truth).length / SEEDS;
@@ -112,13 +113,37 @@ describe.each(COMBINATIONS.map((each) => [name(each), each] as const))('%s', (_,
   });
 });
 
-const ARITHMETIC = new Set<SkillId>(['calc.addsub', 'calc.order', 'unknown.box', 'compare.more', 'compare.times', 'compare.which', 'story.steps']);
+const ARITHMETIC = new Set<SkillId>([
+  'calc.addsub', 'calc.order', 'unknown.box', 'compare.more', 'compare.times', 'compare.which', 'story.steps',
+  'number.place', 'number.compare', 'number.round', 'written.add', 'written.times', 'written.divide', 'story.price',
+]);
+
+// ---------------------------------------------------------------------------------------------
+// Old skills in world 2
+// ---------------------------------------------------------------------------------------------
+
+describe('at the post office', () => {
+  /** Who and what lives only in world 1, and its gates and lanterns in the air. */
+  const VALLEY = /komár|netopýr|můr[ayou]?(?!\p{L})|[Žž]áb|moucha|mouchy|[Ss]větluš|[Ll]ampion|[Ll]ucern|chytil|Rezek|Fousek|Vrápek|Vlnk|Tlapk|Kuňk|Skokan|Jiskr|Hůkalk|brán|Leť/u;
+  const VALLEY_EN = /mosquito|\bbats?\b|\bmoth|\bfrog|(?:\d|many) flies\b|firefl|lantern|\bgate|Fly on/i;
+
+  it.each(AT_POST.map((each) => [name(each), each] as const))('%s tells of other people and things', (_, combination) => {
+    each(draw(combination, 250), (task) => {
+      for (const { cs, en } of texts(task)) {
+        expect(plain(cs)).not.toMatch(VALLEY);
+        expect(plain(en)).not.toMatch(VALLEY_EN);
+      }
+      const icons = [task.figure, ...explanations(task).map(({ figure }) => figure)].flatMap((figure) => (figure && 'icon' in figure ? [figure.icon] : []));
+      for (const icon of icons) expect(['star', 'square', 'letter', 'nut']).toContain(icon);
+    });
+  });
+});
 
 // ---------------------------------------------------------------------------------------------
 // Answers that are pictures
 // ---------------------------------------------------------------------------------------------
 
-const pictures = (skill: SkillId): Task[] => COMBINATIONS.filter((c) => c.skill === skill && (c.mechanic === 'gates' || c.mechanic === 'tunnel')).flatMap((c) => draw(c, SEEDS));
+const pictures = (skill: SkillId): Task[] => [...COMBINATIONS, ...AT_POST].filter((c) => c.skill === skill && (c.mechanic === 'gates' || c.mechanic === 'tunnel')).flatMap((c) => draw(c, SEEDS));
 
 /** Exactly the marked option fits. */
 const onlyRight = (task: Task, fits: (figure: never, label: string) => boolean): void => {
@@ -173,6 +198,14 @@ describe('pictures as answers', () => {
     const letters = pictures('geometry.symmetry').filter((task) => task.mechanic === 'gates' && task.options[0]?.label !== '');
     expect(letters.length).toBeGreaterThan(20);
     each(letters, (task) => onlyRight(task, (_, label: string) => 'AHIMOTUVWXY'.includes(label)));
+  });
+
+  it('geometry.lines: only one picture fits, and statements agree with their picture', () => {
+    each(pictures('geometry.lines'), (task) => {
+      const prompt = plain(task.prompt.cs);
+      if (task.mechanic === 'tunnel') expect(pictured(prompt, task.figure as LinesFigure | PolygonFigure)).toBe(task.truth);
+      onlyRight(task, (figure: LinesFigure | PolygonFigure) => pictured(prompt, figure));
+    });
   });
 
   it('shows the picture that the question is about', () => {

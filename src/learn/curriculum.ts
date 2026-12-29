@@ -6,7 +6,7 @@
 
 import { typo } from './czech';
 import { SKILLS, STRANDS } from './types';
-import type { Mechanic, SkillId, SkillInfo, StrandId, SubjectId, Text, Tier } from './types';
+import type { Mechanic, SkillId, SkillInfo, StrandId, SubjectId, Text, Tier, WorldNumber } from './types';
 
 export const TIERS: readonly Tier[] = [1, 2, 3];
 
@@ -29,6 +29,8 @@ export const SUBJECT_NAME: Record<SubjectId, Text> = {
 
 export const STRAND_INFO: Record<StrandId, StrandInfo> = {
   calc: strand('calc', text('Počítání', 'Calculation'), text('Velký netopýr', 'The Great Bat')),
+  number: strand('number', text('Velká čísla', 'Large numbers'), text('Poštovní vůz', 'The Mail Coach')),
+  written: strand('written', text('Písemné počítání', 'Written calculation'), text('Kapka inkoustu', 'The Drop of Ink')),
   unknown: strand('unknown', text('Neznámé číslo', 'Unknown numbers'), text('Zlatý klíč', 'The Golden Key')),
   compare: strand('compare', text('Porovnávání', 'Comparing'), text('Měsíční váhy', 'The Moon Scales')),
   parts: strand('parts', text('Části celku', 'Parts of a whole'), text('Půlměsíc', 'The Half Moon')),
@@ -57,6 +59,9 @@ function skill(id: SkillId, name: Text, grades: Grades, goals: readonly [Text, T
     ...(words ? { words } : {}),
   };
 }
+
+/** What world 2 brings. */
+const later = (info: SkillInfo): SkillInfo => ({ ...info, world: 2 });
 
 export const SKILL_INFO: Record<SkillId, SkillInfo> = {
   'calc.addsub': skill(
@@ -95,6 +100,78 @@ export const SKILL_INFO: Record<SkillId, SkillInfo> = {
     text('Úloha 1: výpočet se závorkami a více operacemi je v testu každý rok.', 'Task 1: a calculation with brackets and several operations appears every year.'),
     ['pick', 'tunnel', 'lock'],
   ),
+  'number.place': later(skill(
+    'number.place',
+    text('Číslice a řády', 'Digits and places'),
+    [3, 4, 4],
+    [
+      text('Ví, kolik stovek, desítek a jednotek má trojciferné číslo, a nesplete se ani s nulou uprostřed.', 'Knows how many hundreds, tens and ones a three-digit number has and is not misled by a zero in the middle.'),
+      text('Rozloží a složí čísla do 10 000 a ví, jakou hodnotu má která číslice.', 'Takes apart and puts together numbers to 10,000 and knows the value of each digit.'),
+      text('Čte, zapisuje a skládá čísla do milionu.', 'Reads, writes and builds numbers to a million.'),
+    ],
+    text('Zápis čísel, rozklad podle řádů a úlohy s kartičkami číslic.', 'Writing numbers, splitting them by place value, and tasks with digit cards.'),
+    ['pick', 'tunnel', 'lock', 'hunt'],
+  )),
+  'number.compare': later(skill(
+    'number.compare',
+    text('Větší a menší čísla', 'Greater and smaller numbers'),
+    [3, 4, 4],
+    [
+      text('Porovná a seřadí čísla do 1 000 a ví, které číslo je hned před a hned za.', 'Compares and orders numbers to 1,000 and knows which number comes just before and just after.'),
+      text('Porovná čísla do 10 000 a počítá po desítkách, stovkách a tisících i přes nulu.', 'Compares numbers to 10,000 and counts in tens, hundreds and thousands, also across zeros.'),
+      text('Porovná a seřadí čísla do milionu.', 'Compares and orders numbers to a million.'),
+    ],
+    text('Řazení čísel, nejmenší a největší možné číslo, čtení hodnot v tabulkách.', 'Ordering numbers, the smallest and the greatest possible number, reading values in tables.'),
+    ['pick', 'tunnel', 'hunt', 'chain'],
+  )),
+  'number.round': later(skill(
+    'number.round',
+    text('Zaokrouhlování a odhad', 'Rounding and estimating'),
+    [3, 4, 4],
+    [
+      text('Zaokrouhlí číslo na desítky.', 'Rounds a number to tens.'),
+      text('Zaokrouhlí číslo na stovky a na tisíce.', 'Rounds a number to hundreds and to thousands.'),
+      text('Odhadne výsledek a pozná, která čísla se zaokrouhlí stejně.', 'Estimates a result and sees which numbers round to the same one.'),
+    ],
+    text('Odhady výsledků a kontrola, jestli odpověď dává smysl.', 'Estimating results and checking whether an answer makes sense.'),
+    ['pick', 'tunnel', 'lock', 'hunt'],
+  )),
+  'written.add': later(skill(
+    'written.add',
+    text('Písemné sčítání a odčítání', 'Written addition and subtraction'),
+    [3, 4, 4],
+    [
+      text('Sečte a odečte pod sebou trojciferná čísla s jedním přechodem.', 'Adds and subtracts three-digit numbers in columns with one carry.'),
+      text('Zvládne i více přechodů a čtyřciferná čísla.', 'Also handles several carries and four-digit numbers.'),
+      text('Doplní chybějící číslice a sečte tři čísla najednou.', 'Fills in missing digits and adds three numbers at once.'),
+    ],
+    text('Výpočty s většími čísly ve slovních úlohách a doplňování číslic.', 'Calculations with larger numbers in word problems, and filling in digits.'),
+    ['pick', 'tunnel', 'lock'],
+  )),
+  'written.times': later(skill(
+    'written.times',
+    text('Násobení větších čísel', 'Multiplying larger numbers'),
+    [3, 4, 4],
+    [
+      text('Násobí dvojciferné číslo po částech: 4 · 23 = 80 + 12.', 'Multiplies a two-digit number in parts: 4 · 23 = 80 + 12.'),
+      text('Násobí písemně trojciferné číslo jednociferným.', 'Multiplies a three-digit number by one digit on paper.'),
+      text('Násobí i čtyřciferná čísla a celé desítky, například 24 · 30.', 'Also multiplies four-digit numbers and whole tens, such as 24 · 30.'),
+    ],
+    text('Výpočty v úloze 1 a násobení cen, vzdáleností a počtů ve slovních úlohách.', 'Calculations in task 1 and multiplying prices, distances and amounts in word problems.'),
+    ['pick', 'tunnel', 'lock'],
+  )),
+  'written.divide': later(skill(
+    'written.divide',
+    text('Dělení větších čísel', 'Dividing larger numbers'),
+    [3, 4, 4],
+    [
+      text('Dělí dvojciferné číslo po částech: 72 : 3 = 20 + 4.', 'Divides a two-digit number in parts: 72 : 3 = 20 + 4.'),
+      text('Dělí písemně trojciferné číslo jednociferným.', 'Divides a three-digit number by one digit on paper.'),
+      text('Dělí se zbytkem a ověří výsledek zkouškou.', 'Divides with a remainder and checks the result.'),
+    ],
+    text('Výpočty v úloze 1 a rozdělování na stejné části ve slovních úlohách.', 'Calculations in task 1 and dividing into equal parts in word problems.'),
+    ['pick', 'tunnel', 'lock'],
+  )),
   'unknown.box': skill(
     'unknown.box',
     text('Chybějící číslo', 'The missing number'),
@@ -203,6 +280,18 @@ export const SKILL_INFO: Record<SkillId, SkillInfo> = {
     text('Otázky „kolik nejméně“ a „kolik nejvíce“, dělení se zbytkem, řady a sloupce.', 'Questions about the fewest and the most, remainders, rows and columns.'),
     ['pick', 'lock'],
   ),
+  'story.price': later(skill(
+    'story.price',
+    text('Ceny a poštovné', 'Prices and postage'),
+    [3, 4, 4],
+    [
+      text('Najde cenu v ceníku a sečte, kolik se zaplatí.', 'Finds a price in a price list and adds up what has to be paid.'),
+      text('Vynásobí cenu počtem kusů a zjistí, kolik se vrátí.', 'Multiplies a price by the number of pieces and finds the change.'),
+      text('Vybere levnější možnost a zjistí, kolik kusů se dá nejvýš koupit.', 'Chooses the cheaper way and finds how many pieces can be bought at most.'),
+    ],
+    text('Úlohy 3, 4 a 9: ceny a sazby, často s tabulkou a na více kroků.', 'Tasks 3, 4 and 9: prices and rates, often with a table and in several steps.'),
+    ['pick', 'tunnel', 'lock'],
+  )),
   'pattern.sequence': skill(
     'pattern.sequence',
     text('Číselné řady', 'Number sequences'),
@@ -263,6 +352,18 @@ export const SKILL_INFO: Record<SkillId, SkillInfo> = {
     text('Úlohy o ceně za 100 g nebo za kilogram a o vahách v rovnováze.', 'Problems about the price of 100 g or a kilogram and about balanced scales.'),
     ['pick', 'tunnel', 'lock'],
   ),
+  'units.plan': later(skill(
+    'units.plan',
+    text('Jízdní řád a kalendář', 'Timetables and calendars'),
+    [3, 4, 4],
+    [
+      text('Vyčte z jízdního řádu, kdy co jede, a převádí týdny na dny a minuty na sekundy.', 'Reads from a timetable what leaves when, and turns weeks into days and minutes into seconds.'),
+      text('Zjistí, jak dlouho cesta trvá a kdy skončí, i přes celou hodinu.', 'Finds how long a journey takes and when it ends, also across the full hour.'),
+      text('Najde spojení s přestupem a počítá dny v kalendáři i přes konec měsíce.', 'Finds a connection with a change and counts days in the calendar, also across the end of a month.'),
+    ],
+    text('Úlohy o čase a jízdních řádech v úlohách 2 a 12.', 'Problems about time and timetables in tasks 2 and 12.'),
+    ['pick', 'tunnel', 'lock'],
+  )),
   'geometry.shapes': skill(
     'geometry.shapes',
     text('Tvary', 'Shapes'),
@@ -323,6 +424,30 @@ export const SKILL_INFO: Record<SkillId, SkillInfo> = {
     text('Čtení stupnic a os v grafech a úlohy o vzdálenostech na přímce.', 'Reading scales and chart axes, and problems about distances on a line.'),
     ['pick', 'lock'],
   ),
+  'geometry.perimeter': later(skill(
+    'geometry.perimeter',
+    text('Obvod z délek stran', 'Perimeter from the sides'),
+    [3, 4, 4],
+    [
+      text('Sečte strany trojúhelníku nebo obdélníku.', 'Adds up the sides of a triangle or a rectangle.'),
+      text('Vypočítá obvod čtverce a obdélníku, i když jsou popsané jen potřebné strany.', 'Works out the perimeter of a square and a rectangle when only the necessary sides are given.'),
+      text('Z obvodu zjistí chybějící stranu a zvládne i tvar složený z obdélníků.', 'Finds a missing side from the perimeter and handles a shape made of rectangles.'),
+    ],
+    text('Obvody a délky složených obrazců v úlohách 6, 11 a 12.', 'Perimeters and lengths of compound shapes in tasks 6, 11 and 12.'),
+    ['pick', 'tunnel', 'lock'],
+  )),
+  'geometry.lines': later(skill(
+    'geometry.lines',
+    text('Přímky a trojúhelníky', 'Lines and triangles'),
+    [3, 4, 4],
+    [
+      text('Rozliší úsečku, polopřímku a přímku.', 'Tells apart a segment, a half-line and a line.'),
+      text('Pozná rovnoběžky, různoběžky a kolmice.', 'Recognises parallel, intersecting and perpendicular lines.'),
+      text('Pozná rovnostranný, rovnoramenný a pravoúhlý trojúhelník a poloměr a průměr kružnice.', 'Recognises equilateral, isosceles and right-angled triangles, and the radius and the diameter of a circle.'),
+    ],
+    text('Slova, bez kterých se nedá narýsovat konstrukční úloha 7.', 'The words without which the construction in task 7 cannot be drawn.'),
+    ['gates', 'tunnel'],
+  )),
   'data.chart': skill(
     'data.chart',
     text('Grafy a tabulky', 'Charts and tables'),
@@ -374,6 +499,19 @@ export const SKILL_INFO: Record<SkillId, SkillInfo> = {
     ['pick', 'tunnel', 'hunt'],
     6,
   ),
+  'spell.capitals': later(skill(
+    'spell.capitals',
+    text('Velká písmena', 'Capital letters'),
+    [3, 4, 4],
+    [
+      text('Píše velké písmeno ve jménech lidí, zvířat a měst a malé v obyčejných slovech.', 'Writes a capital letter in the names of people, animals and towns and a small one in ordinary words.'),
+      text('Zvládne i ulice, řeky, hory a státy, jak stojí na adresách.', 'Also handles streets, rivers, mountains and countries as they stand on addresses.'),
+      text('Nesplete se u slov jako „pražský“, „Karlův“, „Vánoce“ a „vánoční“.', 'Is not misled by words such as “pražský”, “Karlův”, “Vánoce” and “vánoční”.'),
+    ],
+    text('Chyby v textu: v testu se hledají slova, která jsou napsaná špatně.', 'Mistakes in a text: the exam asks for the words that are spelled wrongly.'),
+    ['pick', 'tunnel', 'hunt'],
+    5,
+  )),
   'words.family': skill(
     'words.family',
     text('Příbuzná slova', 'Word families'),
@@ -413,6 +551,44 @@ export const SKILL_INFO: Record<SkillId, SkillInfo> = {
     ['pick', 'gates', 'tunnel', 'hunt'],
     5,
   ),
+  'grammar.noun': later(skill(
+    'grammar.noun',
+    text('Podstatná jména', 'Nouns'),
+    [3, 3, 4],
+    [
+      text('Určí u podstatného jména rod a číslo.', 'Names the gender and the number of a noun.'),
+      text('Zeptá se pádovou otázkou a pozná pád.', 'Asks the question of a case and recognises the case.'),
+      text('Určí pád, číslo a rod slova ve větě.', 'Names the case, the number and the gender of a word in a sentence.'),
+    ],
+    text('Tvary podstatných jmen; slovní druhy a tvary slov dávají asi 9 bodů z 50.', 'Forms of nouns; kinds and forms of words bring about 9 points of 50.'),
+    ['pick', 'gates', 'tunnel', 'hunt'],
+    4,
+  )),
+  'grammar.verb': later(skill(
+    'grammar.verb',
+    text('Slovesa', 'Verbs'),
+    [3, 3, 4],
+    [
+      text('Pozná, jestli se něco stalo, děje se to, nebo se to teprve stane.', 'Sees whether something has happened, is happening or is still going to happen.'),
+      text('Určí osobu a číslo slovesa.', 'Names the person and the number of a verb.'),
+      text('Určí osobu, číslo a čas i u složených tvarů a pozná neurčitek.', 'Names person, number and tense, also of forms with two words, and recognises the infinitive.'),
+    ],
+    text('Tvary sloves; slovní druhy a tvary slov dávají asi 9 bodů z 50.', 'Forms of verbs; kinds and forms of words bring about 9 points of 50.'),
+    ['pick', 'gates', 'tunnel', 'hunt'],
+    4,
+  )),
+  'grammar.sentence': later(skill(
+    'grammar.sentence',
+    text('Věty a spojky', 'Sentences and conjunctions'),
+    [3, 3, 4],
+    [
+      text('Pozná větu oznamovací, tázací, rozkazovací a přací.', 'Recognises statements, questions, commands and wishes.'),
+      text('Rozliší větu jednoduchou a souvětí.', 'Tells a simple sentence from a compound one.'),
+      text('Spojí věty správnou spojkou a ví, před kterou se píše čárka.', 'Joins sentences with the right conjunction and knows which ones need a comma.'),
+    ],
+    text('Věta jednoduchá a souvětí, spojky a stavba vět; asi 2 body z 50, a pomáhá i při čtení.', 'Simple and compound sentences, conjunctions; about 2 points of 50, and a help in reading.'),
+    ['pick', 'gates', 'tunnel'],
+  )),
   'read.facts': skill(
     'read.facts',
     text('Co se v textu píše', 'What the text says'),
@@ -454,6 +630,9 @@ export const STAR_MAP: readonly { strand: StrandInfo; skills: readonly SkillInfo
 
 export const supports = (id: SkillId, mechanic: Mechanic, tier: Tier): boolean => SKILL_INFO[id].mechanics[tier].includes(mechanic);
 
-/** All skills of a subject that can be played with this mechanic. */
-export const skillsWith = (mechanic: Mechanic, tier: Tier = 1, subject: SubjectId = 'maths'): SkillId[] =>
-  SKILLS.filter((each) => subjectOf(each) === subject && supports(each, mechanic, tier));
+/** Is this skill taught in that world, or before it? */
+export const knownIn = (id: SkillId, world: WorldNumber): boolean => (SKILL_INFO[id].world ?? 1) <= world;
+
+/** All skills of a subject that can be played with this mechanic in a world. */
+export const skillsWith = (mechanic: Mechanic, tier: Tier = 1, subject: SubjectId = 'maths', world: WorldNumber = 1): SkillId[] =>
+  SKILLS.filter((each) => subjectOf(each) === subject && knownIn(each, world) && supports(each, mechanic, tier));

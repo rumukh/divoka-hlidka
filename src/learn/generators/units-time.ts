@@ -3,17 +3,19 @@
 import { NOUNS, count, figure, from as outOf, inNum, ordinal, plural, times, toNum, verb, words } from '../czech';
 import { countEn, timesEn, wordsEn } from '../english';
 import type { ClockFigure, Generator, PickTask, Rng, Text, Tier } from '../types';
-import { BATS, BODLIK, CHILDREN, did, he } from './cast';
+import { BATS, BODLIK, CHILDREN, GATHERERS, POST, RAZITKO, atPost, did, he } from './cast';
+import type { Person } from './cast';
 import { capital, chance, keyOf, optionCount, pose, say, shuffleOptions, slip, t, weighted } from './kit';
 import type { Problem, Slip } from './kit';
 
 const SKILL = 'units.time';
 
-export const time: Generator = (tier, mechanic, rng) => {
+export const time: Generator = (tier, mechanic, rng, wish) => {
+  const post = atPost(wish);
   if (mechanic === 'gates') return gates(tier, rng);
   const reading = mechanic !== 'lock' && tier < 3 && chance(rng, 0.45);
   const leaving = mechanic !== 'lock' && tier === 3 && chance(rng, 0.3);
-  return pose(SKILL, tier, mechanic, rng, reading ? readClock(tier, rng, mechanic === 'tunnel') : leaving ? whenDidItStart(rng) : minutes(tier, rng));
+  return pose(SKILL, tier, mechanic, rng, reading ? readClock(tier, rng, mechanic === 'tunnel') : leaving ? whenDidItStart(rng, post) : minutes(tier, rng, post));
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -280,12 +282,14 @@ function readClock(tier: Tier, rng: Rng, inWords: boolean): Problem {
 
 const NOT_A_HUNDRED = ['Hodina nemá 100 minut, ale 60.', 'An hour has 60 minutes, not 100.'] as const;
 
-const minutes = (tier: Tier, rng: Rng): Problem =>
+type Ask = (rng: Rng, post: boolean) => Problem;
+
+const minutes = (tier: Tier, rng: Rng, post: boolean): Problem =>
   tier === 1
-    ? weighted(rng, [[fact, 4], [hourAndMinutes, 3], [halfAndMore, 3]])(rng)
+    ? weighted<Ask>(rng, [[fact, 4], [hourAndMinutes, 3], [halfAndMore, 3]])(rng, post)
     : tier === 2
-      ? weighted(rng, [[howLong, 4], [untilFullHour, 3]])(rng, false)
-      : weighted<(rng: Rng, across: boolean) => Problem>(rng, [[howLong, 4], [severalTimes, 3], [workAndRest, 2]])(rng, true);
+      ? weighted<Ask>(rng, [[(r, p) => howLong(r, p, false), 4], [untilFullHour, 3]])(rng, post)
+      : weighted<Ask>(rng, [[(r, p) => howLong(r, p, true), 4], [severalTimes, 3], [workAndRest, 2]])(rng, post);
 
 const minuteTask = (rest: Omit<Problem, 'unit'>): Problem => ({ ...rest, unit: 'min' });
 
@@ -415,9 +419,46 @@ function hourAndMinutes(rng: Rng): Problem {
   });
 }
 
+type Both = readonly [cs: string, en: string];
+
+/** What takes so long: hunting, or gathering nuts. */
+interface Work {
+  who: readonly Person[];
+  does: Both;
+  /** "oříšky", with a space in front. */
+  what: string;
+  /** After "How many minutes does she …" */
+  base: string;
+  first: Both;
+  only: Both;
+  /** "Lov byl" dvakrát; "There were two" hunts. */
+  often: Both;
+}
+const WORK: Record<'valley' | 'post', Work> = {
+  valley: {
+    who: BATS,
+    does: ['loví', 'hunts'],
+    what: '',
+    base: 'hunt',
+    first: ['To je jen první lov. Byl ještě druhý.', 'That is only the first hunt. There was another one.'],
+    only: ['To je jen lov.', 'That is only the hunting.'],
+    often: ['Lov byl', 'hunts'],
+  },
+  post: {
+    who: GATHERERS,
+    does: ['sbírá', 'gathers nuts'],
+    what: ' oříšky',
+    base: 'gather nuts',
+    first: ['To je jen první část. Byla ještě druhá.', 'That is only the first part. There was another one.'],
+    only: ['To je jen sbírání.', 'That is only the gathering.'],
+    often: ['Sbíralo se', 'rounds of gathering'],
+  },
+};
+
 /** Half an hour and ten more minutes. */
-function halfAndMore(rng: Rng): Problem {
-  const bat = rng.pick(BATS);
+function halfAndMore(rng: Rng, post: boolean): Problem {
+  const { who, does: [does, doesEn], what, base, first } = post ? WORK.post : WORK.valley;
+  const bat = rng.pick(who);
   const [part, partEn, value, asHundred, other, otherWhy, otherWhyEn] = rng.pick([
     ['půl hodiny', 'for half an hour', 30, 50, 15, 'Půl hodiny je víc než čtvrthodina.', 'Half an hour is more than a quarter.'],
     ['čtvrt hodiny', 'for a quarter of an hour', 15, 25, 30, 'Čtvrt hodiny je méně než půlhodina.', 'A quarter of an hour is less than half an hour.'],
@@ -426,14 +467,14 @@ function halfAndMore(rng: Rng): Problem {
   const answer = value + extra;
   return minuteTask({
     key: `${part} + ${extra}`,
-    story: t(`${bat.name} loví ${part}. Pak si odpočine a loví dalších ${extra} minut.`, `${bat.name} hunts ${partEn}. Then ${he(bat)} has a rest and hunts for ${extra} more minutes.`),
-    prompt: t(`Kolik minut ${bat.name} loví celkem?`, `How many minutes does ${bat.name} hunt in all?`),
-    claim: (n) => t(`${bat.name} loví celkem ${count(n, NOUNS.minute, 'acc')}.`, `${bat.name} hunts for ${countEn(n, NOUNS.minute)} in all.`),
+    story: t(`${bat.name} ${does}${what} ${part}. Pak si odpočine a ${does} dalších ${extra} minut.`, `${bat.name} ${doesEn} ${partEn}. Then ${he(bat)} has a rest and ${doesEn} for ${extra} more minutes.`),
+    prompt: t(`Kolik minut ${bat.name} ${does} celkem?`, `How many minutes does ${bat.name} ${base} in all?`),
+    claim: (n) => t(`${bat.name} ${does} celkem ${count(n, NOUNS.minute, 'acc')}.`, `${bat.name} ${doesEn} for ${countEn(n, NOUNS.minute)} in all.`),
     answer,
     slips: [
       slip(asHundred + extra, ...NOT_A_HUNDRED),
       slip(other + extra, otherWhy, otherWhyEn),
-      slip(value, 'To je jen první lov. Byl ještě druhý.', 'That is only the first hunt. There was another one.'),
+      slip(value, ...first),
       slip(answer + 10, 'Skoro, jen je tu o jednu desítku více.', 'Almost, just one ten too many.'),
       answer > 20 && slip(answer - 10, 'Skoro, jen tu jedna desítka chybí.', 'Almost, just one ten is missing.'),
     ],
@@ -446,7 +487,7 @@ function halfAndMore(rng: Rng): Problem {
 }
 
 /** From one time to another, with or without a full hour in between. */
-function howLong(rng: Rng, across: boolean): Problem {
+function howLong(rng: Rng, post: boolean, across: boolean): Problem {
   const hour = rng.int(18, 22);
   let from: number;
   let length: number;
@@ -462,8 +503,24 @@ function howLong(rng: Rng, across: boolean): Problem {
   const to = from + length;
   const [, a] = split(from);
   const [, b] = split(to);
-  const bat = rng.pick(BATS);
-  const scene = rng.pick([
+  const bat = rng.pick(post ? POST : BATS);
+  const scene = rng.pick(post ? [
+    {
+      story: t(`${bat.name} odejde z pošty ${at(from)} a vrátí se ${at(to)}.`, `${bat.name} leaves the post office at ${digital(from)} and comes back at ${digital(to)}.`),
+      ask: t(`Kolik minut je ${bat.name} pryč?`, `How many minutes is ${bat.name} away?`),
+      claim: (n: number) => t(`${bat.name} je pryč ${count(n, NOUNS.minute, 'acc')}.`, `${bat.name} is away for ${countEn(n, NOUNS.minute)}.`),
+    },
+    {
+      story: t(`Koncert dechovky začíná ${at(from)} a končí ${at(to)}.`, `The concert of the brass band starts at ${digital(from)} and ends at ${digital(to)}.`),
+      ask: t('Kolik minut koncert trvá?', 'How many minutes does the concert last?'),
+      claim: (n: number) => t(`Koncert trvá ${count(n, NOUNS.minute, 'acc')}.`, `The concert lasts ${countEn(n, NOUNS.minute)}.`),
+    },
+    {
+      story: t(`Poštovní vlak vyjede ${at(from)} a do hor přijede ${at(to)}.`, `The mail train leaves at ${digital(from)} and reaches the mountains at ${digital(to)}.`),
+      ask: t('Kolik minut vlak jede?', 'How many minutes does the train take?'),
+      claim: (n: number) => t(`Vlak jede ${count(n, NOUNS.minute, 'acc')}.`, `The train takes ${countEn(n, NOUNS.minute)}.`),
+    },
+  ] : [
     {
       story: t(`${bat.name} vyletí ${at(from)} a vrátí se ${at(to)}.`, `${bat.name} flies out at ${digital(from)} and comes back at ${digital(to)}.`),
       ask: t(`Kolik minut je ${bat.name} pryč?`, `How many minutes is ${bat.name} away?`),
@@ -548,14 +605,17 @@ function untilFullHour(rng: Rng): Problem {
 }
 
 /** Three times twenty minutes: how many hours or minutes? */
-function severalTimes(rng: Rng): Problem {
+function severalTimes(rng: Rng, post: boolean): Problem {
   const [howOften, each] = rng.pick([
     [3, 20], [2, 30], [4, 15], [3, 40], [4, 30], [6, 20], [4, 45], [6, 30], [2, 45], [3, 30], [3, 25], [2, 35], [3, 15], [5, 20], [3, 50],
   ] as const);
   const total = howOften * each;
   const inHours = total % 60 === 0 && chance(rng, 0.7);
   const child = rng.pick(CHILDREN);
-  const story = rng.pick([
+  const story = rng.pick(post ? [
+    t(`Poštmistr ${RAZITKO.name} si za den ${times(howOften)} zdřímne, vždy na ${each} minut.`, `${RAZITKO.name} the postmaster takes a nap ${timesEn(howOften)} a day, always for ${each} minutes.`),
+    t(`${child.name} cvičí na trubku ${times(howOften)} ${each} minut.`, `${child.name} practises the trumpet ${timesEn(howOften)}, ${each} minutes each time.`),
+  ] : [
     t(`Ježek ${BODLIK.name} si za den ${times(howOften)} zdřímne, vždy na ${each} minut.`, `${BODLIK.name} the hedgehog takes a nap ${timesEn(howOften)} a day, always for ${each} minutes.`),
     t(`${child.name} hlídkuje na věži ${times(howOften)} ${each} minut.`, `${child.name} keeps watch on the tower ${timesEn(howOften)}, ${each} minutes each time.`),
   ]);
@@ -607,8 +667,9 @@ function severalTimes(rng: Rng): Problem {
 }
 
 /** Twice 25 minutes of hunting and a quarter of an hour of rest. */
-function workAndRest(rng: Rng): Problem {
-  const bat = rng.pick(BATS);
+function workAndRest(rng: Rng, post: boolean): Problem {
+  const { who, does: [does, doesEn], what, base, only, often } = post ? WORK.post : WORK.valley;
+  const bat = rng.pick(who);
   const howOften = rng.int(2, 3);
   const each = rng.pick([15, 20, 25, 30, 35]);
   const [rest, restEn, value, asHundred] = rng.pick([
@@ -619,19 +680,19 @@ function workAndRest(rng: Rng): Problem {
   const answer = product + value;
   return minuteTask({
     key: `${howOften}×${each} + ${rest}`,
-    story: t(`${bat.name} loví ${times(howOften)} ${each} minut a ${rest} odpočívá.`, `${bat.name} hunts ${timesEn(howOften)} for ${each} minutes and rests for ${restEn}.`),
+    story: t(`${bat.name} ${does}${what} ${times(howOften)} ${each} minut a ${rest} odpočívá.`, `${bat.name} ${doesEn} ${timesEn(howOften)} for ${each} minutes and rests for ${restEn}.`),
     prompt: t('Kolik minut to trvá celkem?', 'How many minutes does it all take?'),
     claim: (n) => t(`Celkem to trvá ${count(n, NOUNS.minute, 'acc')}.`, `It all takes ${countEn(n, NOUNS.minute)}.`),
     answer,
     slips: [
       slip(product + asHundred, ...NOT_A_HUNDRED),
-      slip(each + value, `Lov byl ${times(howOften)}, ne jednou.`, `There were ${howOften} hunts, not one.`),
-      slip(product, `To je jen lov. ${bat.name} také ${did(bat, 'odpočíval')}.`, `That is only the hunting. ${bat.name} had a rest too.`),
+      slip(each + value, `${often[0]} ${times(howOften)}, ne jednou.`, `There were ${howOften} ${often[1]}, not one.`),
+      slip(product, `${only[0]} ${bat.name} také ${did(bat, 'odpočíval')}.`, `${only[1]} ${bat.name} had a rest too.`),
       slip(answer + 10, 'Skoro, jen je tu o jednu desítku více.', 'Almost, just one ten too many.'),
       slip(answer - 10, 'Skoro, jen tu jedna desítka chybí.', 'Almost, just one ten is missing.'),
     ],
     hints: [
-      say(`Kolik minut ${bat.name} loví? A kolik minut je ${rest}?`, `How many minutes does ${bat.name} hunt? And how many minutes is ${restEn}?`),
+      say(`Kolik minut ${bat.name} ${does}? A kolik minut je ${rest}?`, `How many minutes does ${bat.name} ${base}? And how many minutes is ${restEn}?`),
       say(`${howOften} · ${each} = ${product} a ${rest} je ${value} minut. Teď to sečti.`, `${howOften} · ${each} = ${product} and ${restEn} is ${value} minutes. Now add them.`),
     ],
     solution: say(`${howOften} · ${each} = ${product} a ${product} + ${value} = ${answer}.`, `${howOften} · ${each} = ${product} and ${product} + ${value} = ${answer}.`),
@@ -639,7 +700,7 @@ function workAndRest(rng: Rng): Problem {
 }
 
 /** Back from the end to the start; the answer is a time of day. */
-function whenDidItStart(rng: Rng): Problem {
+function whenDidItStart(rng: Rng, post: boolean): Problem {
   const bat = rng.pick(BATS);
   const hour = rng.int(19, 22);
   const b = 5 * rng.int(1, 5);
@@ -647,14 +708,26 @@ function whenDidItStart(rng: Rng): Problem {
   const length = b + 5 * rng.int(2, 6);
   const from = to - length;
   const full = hour * 60;
+  const texts: Pick<Problem, 'story' | 'prompt' | 'claim'> = post
+    ? {
+        story: t(
+          `Poštovní vlak přijel do hor ${at(to)}. Jel ${count(length, NOUNS.minute, 'acc')}.`,
+          `The mail train reached the mountains at ${digital(to)}. The journey took ${countEn(length, NOUNS.minute)}.`,
+        ),
+        prompt: t('Kdy vlak vyjel?', 'When did the train leave?'),
+        claim: (n) => t(`Vlak vyjel ${at(n)}.`, `The train left at ${digital(n)}.`),
+      }
+    : {
+        story: t(
+          `${bat.name} ${did(bat, 'přiletěl')} domů ${at(to)}. ${did(bat, 'Letěl')} ${count(length, NOUNS.minute, 'acc')}.`,
+          `${bat.name} got home at ${digital(to)}. The flight took ${countEn(length, NOUNS.minute)}.`,
+        ),
+        prompt: t(`Kdy ${bat.name} ${did(bat, 'vyletěl')}?`, `When did ${bat.name} set off?`),
+        claim: (n) => t(`${bat.name} ${did(bat, 'vyletěl')} ${at(n)}.`, `${bat.name} set off at ${digital(n)}.`),
+      };
   return {
     key: `${digital(to)} − ${length}`,
-    story: t(
-      `${bat.name} ${did(bat, 'přiletěl')} domů ${at(to)}. ${did(bat, 'Letěl')} ${count(length, NOUNS.minute, 'acc')}.`,
-      `${bat.name} got home at ${digital(to)}. The flight took ${countEn(length, NOUNS.minute)}.`,
-    ),
-    prompt: t(`Kdy ${bat.name} ${did(bat, 'vyletěl')}?`, `When did ${bat.name} set off?`),
-    claim: (n) => t(`${bat.name} ${did(bat, 'vyletěl')} ${at(n)}.`, `${bat.name} set off at ${digital(n)}.`),
+    ...texts,
     answer: from,
     label: digital,
     near: [5, -5, 60, -60],

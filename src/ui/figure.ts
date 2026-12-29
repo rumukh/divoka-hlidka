@@ -1,4 +1,5 @@
-import type { Figure, Lang, ShapeName, Text } from '../learn/types';
+import { num } from '../learn/czech';
+import type { BlocksFigure, CardsFigure, ColumnFigure, DivisionFigure, Figure, Lang, LinesFigure, PlacesFigure, PolygonFigure, ShapeName, Spot, Text } from '../learn/types';
 
 /**
  * Draws the structured figures of the learning core as SVG: on the task card (inline, with the
@@ -96,6 +97,10 @@ function icon(kind: string, x: number, y: number, size: number): string {
       return g(`<path d="M0.45 0L0.95 -0.4V0.4Z" fill="#ff9a4d"/><ellipse cx="-0.1" rx="0.68" ry="0.42" fill="#ffb45e"/><circle cx="-0.48" cy="-0.08" r="0.09" fill="#10152e"/>`);
     case 'lantern':
       return g(`<circle r="0.8" fill="#ffc45a" opacity="0.25"/><rect x="-0.42" y="-0.5" width="0.84" height="1.05" rx="0.3" fill="#ffc45a" stroke="#d9a441" stroke-width="0.1"/><path d="M-0.2 -0.5V-0.75H0.2V-0.5" fill="none" stroke="#d9a441" stroke-width="0.1"/>`);
+    case 'letter':
+      return g('<rect x="-0.86" y="-0.58" width="1.72" height="1.16" rx="0.14" fill="#fff4d8" stroke="#e0b35a" stroke-width="0.09"/><path d="M-0.8 -0.5L0 0.16L0.8 -0.5" fill="none" stroke="#c98a2b" stroke-width="0.11" stroke-linecap="round" stroke-linejoin="round"/><circle cy="0.14" r="0.19" fill="#d8343a"/>');
+    case 'nut':
+      return g('<path d="M0 0.9C-0.95 0.45 -0.78 -0.42 0 -0.42C0.78 -0.42 0.95 0.45 0 0.9Z" fill="#c47a35"/><path d="M-0.74 -0.14C-0.68 -0.78 0.68 -0.78 0.74 -0.14C0.32 0.06 -0.32 0.06 -0.74 -0.14Z" fill="#8a9a45"/><path d="M-0.3 0.34C-0.28 0.12 -0.2 0.08 -0.1 0.06" fill="none" stroke="#f0b878" stroke-width="0.12" stroke-linecap="round"/>');
     default:
       return g(`<circle r="0.8" fill="#ffd36b" stroke="#c98a1c" stroke-width="0.12"/><path d="M0 -0.4V0.4M-0.25 -0.2H0.25" stroke="#a86a10" stroke-width="0.12"/>`);
   }
@@ -119,6 +124,237 @@ function clockFace(cx: number, cy: number, radius: number, hour: number, minute:
   out += hand(((hour % 12) + minute / 60) / 12, radius * 0.48, 6.5, '#ffab3d');
   out += hand(minute / 60, radius * 0.74, 4, '#7fd8ff');
   return `${out}<circle cx="${cx}" cy="${cy}" r="5" fill="#fff"/>`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// What stands in an exercise book: places, columns, shapes with lengths, lines
+// ---------------------------------------------------------------------------------------------
+
+const PAPER = '#1b2162';
+const GLOW = 'fill="#ffab3d" fill-opacity="0.24" stroke="#ffab3d" stroke-width="2.5"';
+const PINK = 'style="fill:#ff9ac8"';
+
+/** A digit, or the dashed box of one that is missing. */
+function digit(x: number, y: number, value: string, size: number): string {
+  if (value === ' ') return '';
+  if (value !== '□') return text(x, y, value, size, value === '?' ? PINK : '');
+  const w = size * 0.74;
+  return `<rect x="${r1(x - w / 2)}" y="${r1(y - size * 0.44)}" width="${r1(w)}" height="${r1(size * 0.84)}" rx="5" fill="${TONES.ask}" fill-opacity="0.2" stroke="${TONES.ask}" stroke-width="2.5" stroke-dasharray="5 3.5"/>`;
+}
+
+/** Names of the places above their columns, from the ones up, as Czech schools shorten them. */
+const PLACE_NAMES: Record<Lang, readonly string[]> = { cs: ['J', 'D', 'S', 'T', 'DT', 'ST'], en: ['O', 'T', 'H', 'Th', 'TTh', 'HTh'] };
+
+function places({ rows, mark }: PlacesFigure, lang: Lang): string {
+  const c = 44;
+  const count = Math.max(...rows.map((row) => row.length));
+  const bottom = 34 + rows.length * 42;
+  let out = '';
+  for (let place = 0; place < count; place++) {
+    const x = 5 + (count - 1 - place) * c;
+    const box = (y: number, h: number, fill: string): string => `<rect x="${x}" y="${y}" width="${c}" height="${h}" fill="${fill}" stroke="${FAINT}" stroke-width="1.5"/>`;
+    out += box(5, 29, '#343d96') + text(x + c / 2, 20.5, PLACE_NAMES[lang][place] ?? '', 17);
+    rows.forEach((row, i) => (out += box(34 + i * 42, 42, PAPER) + digit(x + c / 2, 56 + i * 42, row[row.length - 1 - place] ?? ' ', 29)));
+  }
+  // Thousands are a group of their own.
+  if (count > 3) out += `<line x1="${5 + (count - 3) * c}" x2="${5 + (count - 3) * c}" y1="5" y2="${bottom}" stroke="${SOFT}" stroke-width="3.5"/>`;
+  if (mark !== undefined) out += `<rect x="${5 + (count - 1 - mark) * c}" y="4" width="${c}" height="${bottom - 3}" rx="7" ${GLOW}/>`;
+  return svg(count * c + 10, bottom + 5, out, rows.join('; '));
+}
+
+function cards({ cards }: CardsFigure): string {
+  const tilt = [-4, 3, -2, 5, -3, 2];
+  const all = cards.map((value, i) => `<g transform="translate(${32 + i * 58} 41) rotate(${tilt[i % tilt.length]})"><rect x="-23" y="-31" width="46" height="62" rx="9" fill="#fff4d8" stroke="#e0b35a" stroke-width="2.5"/>${text(0, 2, value, 38, 'style="fill:#1b1147"')}</g>`);
+  return svg(cards.length * 58 + 6, 82, all.join(''), cards.join(', '));
+}
+
+/** Hundreds at the left in rows of three, tens beside them, ones below the tens. */
+function blocks({ hundreds, tens, ones }: BlocksFigure): string {
+  const side = 50;
+  const cut = (x: number, y: number, w: number, h: number, across: number, down: number, fill: string): string => {
+    const lines = [...Array.from({ length: across - 1 }, (_, i) => `M${r1(x + ((i + 1) * w) / across)} ${y}v${h}`), ...Array.from({ length: down - 1 }, (_, i) => `M${x} ${r1(y + ((i + 1) * h) / down)}h${w}`)].join('');
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${fill}" stroke="${INK}" stroke-width="1.6"/>${lines ? `<path d="${lines}" stroke="#10164a" stroke-width="0.9" opacity="0.75"/>` : ''}`;
+  };
+  let out = '';
+  for (let i = 0; i < hundreds; i++) out += cut(6 + (i % 3) * (side + 7), 6 + Math.floor(i / 3) * (side + 7), side, side, 10, 10, TONES.a as string);
+  const x = 6 + Math.min(3, hundreds) * (side + 7) + (hundreds > 0 ? 8 : 0);
+  for (let i = 0; i < tens; i++) out += cut(x + i * 17, 6, 11, side, 1, 10, TONES.b as string);
+  for (let i = 0; i < ones; i++) out += cut(x + (i % 5) * 17, side + 14 + Math.floor(i / 5) * 17, 11, 11, 1, 1, '#ff7ab0');
+  const wide = Math.max(x + tens * 17, x + Math.min(5, ones) * 17, x);
+  const tall = Math.max(6 + Math.ceil(hundreds / 3) * (side + 7), 6 + side, ones > 0 ? side + 14 + Math.ceil(ones / 5) * 17 : 0);
+  return svg(wide + 2, tall + 2, out, 'number');
+}
+
+/** What is carried stands small above the digit to which it is added: on top, in a subtraction at the lower number. */
+function column({ sign, rows, result, carry = '', mark }: ColumnFigure): string {
+  const c = 27;
+  const count = Math.max(...rows.map((row) => row.length), (result ?? '').length, carry.length, (mark ?? 0) + 1);
+  const right = 38 + count * c;
+  const at = (place: number): number => right - (place + 0.5) * c;
+  const digits = (value: string, y: number, size = 31, more = ''): string =>
+    [...value].reverse().map((each, place) => (more && each !== ' ' ? text(at(place), y, each, size, more) : digit(at(place), y, each, size))).join('');
+  const last = rows.length - 1;
+  const carriedAt = sign === '−' ? last : 0;
+  let y = 6;
+  let out = '';
+  rows.forEach((row, i) => {
+    if (carry.trim() && i === carriedAt) {
+      out += digits(carry, y + 9, 16, 'style="fill:#ffc56b"');
+      y += 17;
+    }
+    out += digits(row, y + 19);
+    if (i === last) out += text(18, y + 18, sign, sign === '·' ? 48 : 28);
+    y += 37;
+  });
+  out += `<line x1="7" x2="${right + 5}" y1="${y + 1}" y2="${y + 1}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+  out += digits(result ?? '', y + 24);
+  const glow = mark === undefined ? '' : `<rect x="${r1(at(mark) - c / 2 + 1)}" y="3" width="${c - 2}" height="${y + 40}" rx="8" ${GLOW}/>`;
+  return svg(right + 12, y + 46, glow + out, `${rows.join(` ${sign} `)} = ${result ?? '?'}`);
+}
+
+function division({ dividend, divisor, quotient = '?', steps = [], mark }: DivisionFigure): string {
+  const c = 20;
+  const head = `${dividend} : ${divisor} = ${quotient}`;
+  let out = mark === undefined ? '' : `<rect x="6" y="6" width="${mark * c}" height="36" rx="8" ${GLOW}/>`;
+  let x = 6;
+  for (const each of head) {
+    const w = each === ' ' ? 9 : c;
+    out += digit(x + w / 2, 25, each, 30);
+    x += w;
+  }
+  steps.forEach(({ text: value, end }, i) => [...value].forEach((each, k) => (out += digit(6 + (end - value.length + 1.5 + k) * c, 61 + i * 34, each, 30))));
+  return svg(x + 6, 48 + steps.length * 34, out, head);
+}
+
+/** Where a polygon and its lengths stand in the picture. The tests look whether anything lies on top of anything else. */
+export function polygonLayout({ corners, sides }: PolygonFigure): { points: [number, number][]; labels: { x: number; y: number; w: number; h: number; value: string; side: number }[]; width: number; height: number } {
+  const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  // The lengths of a triangle have to be read on a door, too.
+  const k = Math.min((corners.length === 3 ? 150 : 200) / (Math.max(...xs) - left), 132 / (Math.max(...ys) - top));
+  const points = corners.map(([x, y]): [number, number] => [(x - left) * k, (y - top) * k]);
+  const labels = sides.flatMap((value, side) => {
+    if (value === '') return [];
+    const [ax, ay] = points[side] as [number, number];
+    const [bx, by] = points[(side + 1) % points.length] as [number, number];
+    const length = Math.hypot(bx - ax, by - ay);
+    // Outwards, because the corners run clockwise.
+    const [nx, ny] = [(by - ay) / length, (ax - bx) / length];
+    // An m is wider than a digit.
+    const [w, h] = [[...value].reduce((wide, each) => wide + (each === 'm' ? 17 : 10), 2), 19];
+    const far = (Math.abs(nx) * w + Math.abs(ny) * h) / 2 + 6;
+    return [{ x: (ax + bx) / 2 + nx * far, y: (ay + by) / 2 + ny * far, w, h, value, side }];
+  });
+  const all = [...points, ...labels.flatMap(({ x, y, w, h }): [number, number][] => [[x - w / 2, y - h / 2], [x + w / 2, y + h / 2]])];
+  const [dx, dy] = [5 - Math.min(...all.map(([x]) => x)), 5 - Math.min(...all.map(([, y]) => y))];
+  return {
+    points: points.map(([x, y]) => [x + dx, y + dy]),
+    labels: labels.map((each) => ({ ...each, x: each.x + dx, y: each.y + dy })),
+    width: Math.max(...all.map(([x]) => x)) + dx + 5,
+    height: Math.max(...all.map(([, y]) => y)) + dy + 5,
+  };
+}
+
+/** A right angle the way it is marked at school: an arc with a dot in it. */
+function rightAngle(x: number, y: number, from: number, radius: number): string {
+  const spot = (degrees: number, r: number): string => `${r1(x + Math.cos((degrees * Math.PI) / 180) * r)} ${r1(y + Math.sin((degrees * Math.PI) / 180) * r)}`;
+  const [cx, cy] = spot(from + 45, radius * 0.56).split(' ');
+  return `<path d="M${spot(from, radius)}A${radius} ${radius} 0 0 1 ${spot(from + 90, radius)}" fill="none" stroke="#7dffc8" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="3.2" fill="#7dffc8"/>`;
+}
+
+function polygon(figure: PolygonFigure): string {
+  const { points, labels, width, height } = polygonLayout(figure);
+  const at = (i: number): [number, number] => points[(i + points.length) % points.length] as [number, number];
+  let out = `<path d="M${points.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L')}Z" fill="#5b8cff" fill-opacity="0.32" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>`;
+  for (const i of figure.mark ?? []) out += `<line x1="${r1(at(i)[0])}" y1="${r1(at(i)[1])}" x2="${r1(at(i + 1)[0])}" y2="${r1(at(i + 1)[1])}" stroke="#ffd84a" stroke-width="5.5" stroke-linecap="round"/>`;
+  for (const i of figure.right ?? []) {
+    const [[x, y], [nx, ny]] = [at(i), at(i + 1)];
+    out += rightAngle(x, y, (Math.atan2(ny - y, nx - x) * 180) / Math.PI, 19);
+  }
+  for (const { x, y, value } of labels) out += text(x, y + 0.5, value, 19, value.startsWith('?') ? PINK : '');
+  return svg(width, height, out, 'shape');
+}
+
+/** Where a straight line that comes from `a` and passes `b` leaves the sheet. */
+function edge([ax, ay]: Spot, [bx, by]: Spot): Spot {
+  const [dx, dy] = [bx - ax, by - ay];
+  const reach = (from: number, step: number): number => (step > 0 ? (98 - from) / step : step < 0 ? (2 - from) / step : Infinity);
+  const k = Math.min(reach(ax, dx), reach(ay, dy));
+  return [ax + dx * k, ay + dy * k];
+}
+
+const distance = ([ax, ay]: Spot, [bx, by]: Spot): number => Math.hypot(bx - ax, by - ay);
+/** How far a place is from the stretch between two others. */
+function away(from: Spot, a: Spot, b: Spot): number {
+  const k = Math.min(1, Math.max(0, ((from[0] - a[0]) * (b[0] - a[0]) + (from[1] - a[1]) * (b[1] - a[1])) / distance(a, b) ** 2));
+  return distance(from, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]);
+}
+
+/** Half of the width of a length such as "12 cm"; a single letter counts as a point. */
+const halfWidth = (value: string): number => (value.length > 1 ? value.length * 2.3 : 0);
+
+/** Everything on the sheet of 100 by 100, with room for the letters. The tests look whether they can be read. */
+export function linesLayout({ lines, points = [], circles = [] }: LinesFigure): { strokes: [Spot, Spot][]; letters: { at: Spot; value: string }[]; marks: { at: Spot; along?: Spot }[] } {
+  const strokes = lines.map(({ type, a, b }): [Spot, Spot] => [type === 'line' ? edge(b, a) : a, type === 'segment' ? b : edge(a, b)]);
+  const letters: { at: Spot; value: string }[] = [];
+  /** The place with the most room around it. The name of a line keeps away from the other lines above all. */
+  const put = (value: string, places: readonly Spot[], own?: number, home?: Spot): void => {
+    const clear = (spot: Spot): number =>
+      Math.min(
+        own === undefined ? 9 : 16,
+        ...strokes.flatMap(([a, b], i) => (i === own ? [] : [away(spot, a, b)])),
+        ...circles.map(({ center, radius }) => Math.abs(distance(spot, center) - radius)),
+        ...letters.map(({ at }) => distance(spot, at) - 4),
+        ...points.map(({ at }) => distance(spot, at) - (at === home ? 0 : 5)),
+        ...spot.flatMap((v) => [v - 2, 98 - v]),
+      );
+    const room = ([x, y]: Spot): number => Math.min(...[-halfWidth(value), 0, halfWidth(value)].map((dx) => clear([x + dx, y])));
+    letters.push({ value, at: places.reduce((best, spot) => (room(spot) > room(best) + 0.2 ? spot : best)) });
+  };
+  /** On both sides of a stroke, so far from its end. */
+  const beside = ([x, y]: Spot, [a, b]: [Spot, Spot], along: number, far = 9): Spot[] => {
+    const [ux, uy] = [(b[0] - a[0]) / distance(a, b), (b[1] - a[1]) / distance(a, b)];
+    const up = ux < 0 || (ux === 0 && uy > 0) ? -1 : 1;
+    return [up, -up].map((side): Spot => [x - ux * along + uy * side * far, y - uy * along - ux * side * far]);
+  };
+  const nameOf = (value: string, [a, b]: [Spot, Spot]): Spot[] => {
+    if (value.length === 1) return [9, 17, 25, 33].flatMap((along) => [...beside(b, [a, b], along, 7.5), ...beside(a, [b, a], along, 7.5)]);
+    const length = distance(a, b);
+    return [0.5, 0.35, 0.65].flatMap((part) => beside(b, [a, b], length * part, (Math.abs(b[1] - a[1]) * halfWidth(value) + Math.abs(b[0] - a[0]) * 5) / length + 2.5));
+  };
+  const marks = points.map(({ at }) => {
+    const on = strokes.find(([a, b]) => away(at, a, b) < 0.5);
+    return on ? { at, along: [on[1][0] - on[0][0], on[1][1] - on[0][1]] as Spot } : { at };
+  });
+  points.forEach(({ at, name }) => {
+    const on = strokes.find(([a, b]) => away(at, a, b) < 0.5);
+    const around: Spot[] = [[8, -8], [-8, -8], [8, 8], [-8, 8], [0, -10], [0, 10], [10, 0], [-10, 0]].map(([x, y]) => [at[0] + (x as number), at[1] + (y as number)]);
+    put(name, on ? [...beside(at, on, 0), ...around] : around, undefined, at);
+  });
+  lines.forEach(({ name }, i) => {
+    if (name) put(name, nameOf(name, strokes[i] as [Spot, Spot]), i);
+  });
+  return { strokes, letters, marks };
+}
+
+function sheet(figure: LinesFigure): string {
+  const { strokes, letters, marks } = linesLayout(figure);
+  const s = (n: number): string => r1(n * 2);
+  let out = `<rect x="2" y="2" width="196" height="196" rx="10" fill="#171d58" stroke="${FAINT}" stroke-width="2.5"/>`;
+  for (const { center, radius } of figure.circles ?? []) out += `<circle cx="${s(center[0])}" cy="${s(center[1])}" r="${s(radius)}" fill="#5b8cff" fill-opacity="0.16" stroke="${INK}" stroke-width="4"/>`;
+  strokes.forEach(([a, b], i) => {
+    const { tone } = figure.lines[i] as LinesFigure['lines'][number];
+    out += `<line x1="${s(a[0])}" y1="${s(a[1])}" x2="${s(b[0])}" y2="${s(b[1])}" stroke="${tone ? (tone === 'a' ? '#7fd8ff' : TONES.b) : INK}" stroke-width="4.6" stroke-linecap="${figure.lines[i]?.type === 'segment' ? 'round' : 'butt'}"/>`;
+  });
+  for (const { at: [x, y], from } of figure.right ?? []) out += rightAngle(x * 2, y * 2, from, 24);
+  for (const { at: [x, y], along } of marks) {
+    if (along) {
+      const k = 7 / Math.hypot(...along);
+      out += `<path d="M${r1(x * 2 - along[1] * k)} ${r1(y * 2 + along[0] * k)}L${r1(x * 2 + along[1] * k)} ${r1(y * 2 - along[0] * k)}" stroke="#ffd84a" stroke-width="4" stroke-linecap="round"/>`;
+    } else out += `<path d="M${r1(x * 2 - 6)} ${r1(y * 2 - 6)}l12 12m0 -12l-12 12" stroke="#ffd84a" stroke-width="4" stroke-linecap="round"/>`;
+  }
+  for (const { at, value } of letters) out += text(at[0] * 2, at[1] * 2, value, value.length > 2 ? 18 : 22);
+  return svg(200, 200, out, 'lines');
 }
 
 export function figureSvg(figure: Figure, lang: Lang): string {
@@ -185,19 +421,24 @@ export function figureSvg(figure: Figure, lang: Lang): string {
       return svg(width + 6, y + line + 6, out, `${total}`);
     }
     case 'numberline': {
-      const w = 420;
-      const left = 24;
+      const w = figure.narrow ? 290 : 420;
+      // Long numbers must not be cut off at the ends.
+      const left = 24 + 5 * Math.max(0, num(figure.to).length - 5);
       const top = figure.jumps?.length ? 58 : 40;
       const at = (v: number): number => left + ((v - figure.from) / (figure.to - figure.from)) * (w - left * 2);
       let out = `<path d="M6 ${top}H${w - 6}m-9 -6l9 6l-9 6" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
       for (let v = figure.from; v <= figure.to + 1e-9; v += figure.step) {
         const label = figure.labels.includes(v);
         out += `<line x1="${r1(at(v))}" x2="${r1(at(v))}" y1="${top - (label ? 11 : 7)}" y2="${top + (label ? 11 : 7)}" stroke="${label ? INK : SOFT}" stroke-width="${label ? 3 : 2}"/>`;
-        if (label) out += text(at(v), top + 26, String(v), 17);
+        if (label) out += text(at(v), top + 26, num(v), 17);
       }
       if (figure.mark !== undefined) {
         const x = at(figure.mark);
         out += `<path d="M${r1(x)} ${top - 9}l-8 -13h16z" fill="#ff5fa2"/>${text(x, top - 32, figure.markLabel ?? '?', 20, 'style="fill:#ff9ac8"')}`;
+      }
+      if (figure.spot !== undefined) {
+        const x = at(figure.spot);
+        out += `<path d="M${r1(x)} ${top - 3}l-8 -14h16z" fill="#ff5fa2"/>${text(Math.min(w - 30, Math.max(30, x)), top - 28, num(figure.spot), 20, PINK)}`;
       }
       for (const jump of figure.jumps ?? []) {
         const a = at(jump.from);
@@ -340,7 +581,8 @@ export function figureSvg(figure: Figure, lang: Lang): string {
     }
     case 'table': {
       const rows = [figure.head.map(t), ...figure.rows.map((row) => row.map((c) => (typeof c === 'string' ? c : t(c))))];
-      const widths = figure.head.map((_, i) => Math.max(56, ...rows.map((row) => (row[i] ?? '').length * 9 + 22)));
+      const [least, letter, edges] = figure.dense ? [36, 9, 12] : figure.head.length > 3 ? [50, 8.8, 15] : [56, 9, 22];
+      const widths = figure.head.map((_, i) => Math.max(least, ...rows.map((row) => (row[i] ?? '').length * letter + edges)));
       const full = widths.reduce((a, b) => a + b, 0);
       let out = '';
       rows.forEach((row, j) => {
@@ -404,5 +646,19 @@ export function figureSvg(figure: Figure, lang: Lang): string {
       });
       return svg(w, figure.lines.length * 36 + 12, lines.join(''), figure.lines.join('; ').replace(/\*/g, ''));
     }
+    case 'places':
+      return places(figure, lang);
+    case 'cards':
+      return cards(figure);
+    case 'blocks':
+      return blocks(figure);
+    case 'column':
+      return column(figure);
+    case 'division':
+      return division(figure);
+    case 'polygon':
+      return polygon(figure);
+    case 'lines':
+      return sheet(figure);
   }
 }

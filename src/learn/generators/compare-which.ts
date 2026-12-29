@@ -3,6 +3,7 @@
 import { times } from '../czech';
 import { timesAsMany } from '../english';
 import type { Generator, Rng } from '../types';
+import { atPost } from './cast';
 import { asked, bars, chance, join, piece, pose, row, same, say, slip, t } from './kit';
 import type { Problem } from './kit';
 import { byAmount, byTimes, pairFor } from './pairs';
@@ -10,17 +11,17 @@ import type { Side } from './pairs';
 
 const SKILL = 'compare.which';
 
-export const which: Generator = (tier, mechanic, rng) =>
-  pose(SKILL, tier, mechanic, rng, tier === 1 ? byHowMany(rng) : tier === 2 ? howManyTimes(rng) : bothWays(rng));
+export const which: Generator = (tier, mechanic, rng, wish) =>
+  pose(SKILL, tier, mechanic, rng, (tier === 1 ? byHowMany : tier === 2 ? howManyTimes : bothWays)(rng, atPost(wish)));
 
 const smaller = (bigger: Side): Side => (bigger === 0 ? 1 : 0);
 
 /** "Vlnka chytila 15 komárů. Rezek chytil 9 komárů." How many more? */
-function byHowMany(rng: Rng): Problem {
+function byHowMany(rng: Rng, post: boolean): Problem {
   const small = rng.int(4, 35);
   const difference = rng.int(3, 18);
   const big = small + difference;
-  const pair = pairFor(rng, big);
+  const pair = pairFor(rng, big, post);
   const bigger: Side = chance(rng, 0.5) ? 0 : 1;
   const fewer = chance(rng, 0.35);
   const subject = fewer ? smaller(bigger) : bigger;
@@ -53,11 +54,11 @@ function byHowMany(rng: Rng): Problem {
 }
 
 /** "Vlnka chytila 15 komárů. Rezek chytil 5 komárů." How many times as many? */
-function howManyTimes(rng: Rng): Problem {
+function howManyTimes(rng: Rng, post: boolean): Problem {
   const factor = rng.int(2, 9);
   const small = rng.int(2, factor > 6 ? 6 : 9);
   const big = factor * small;
-  const pair = pairFor(rng, big);
+  const pair = pairFor(rng, big, post);
   const bigger: Side = chance(rng, 0.5) ? 0 : 1;
   const fewer = chance(rng, 0.3);
   const subject = fewer ? smaller(bigger) : bigger;
@@ -98,12 +99,12 @@ function howManyTimes(rng: Rng): Problem {
 }
 
 /** From one way of comparing to the other: "třikrát více" is given, "o kolik" is asked. */
-function bothWays(rng: Rng): Problem {
+function bothWays(rng: Rng, post: boolean): Problem {
   const factor = rng.int(2, 6);
   const small = rng.int(3, factor > 4 ? 8 : 10);
   const big = factor * small;
   const difference = big - small;
-  const pair = pairFor(rng, big);
+  const pair = pairFor(rng, big, post);
   const toAmount = chance(rng, 0.55);
   if (toAmount) {
     // Rezek má 6. Vlnka jich má třikrát více. O kolik více jich má?

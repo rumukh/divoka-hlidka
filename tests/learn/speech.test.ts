@@ -42,6 +42,27 @@ describe('toSpeech in Czech', () => {
     ['Porovnej to se 3\u00A0020 g.', 'Porovnej to se třemi tisíci dvaceti gramy.'],
     ['48krát', 'čtyřicetosmkrát'],
     ['V 5. obrazci', 'V pátém obrazci'],
+    // Dates
+    ['Dnes je 27. října.', 'Dnes je dvacátého sedmého října.'],
+    ['Za kolik dní bude 3. listopadu?', 'Za kolik dní bude třetího listopadu?'],
+    ['Kolik dní to je od 23. do 30. září?', 'Kolik dní to je od dvacátého třetího do třicátého září?'],
+    ['Z Borku jede 3. vlak ve 14:35.', 'Z Borku jede třetí vlak ve čtrnáct hodin třicet pět minut.'],
+    ['Klára jde na poštu ve středu v 9:41.', 'Klára jde na poštu ve středu v devět hodin čtyřicet jedna minut.'],
+    // Large numbers, prices and sums on paper
+    ['Které číslo je hned za 205\u00A0030?', 'Které číslo je hned za dvě stě pět tisíc třicet?'],
+    ['999\u00A0999 + 1 = 1\u00A0000\u00A0000', 'devět set devadesát devět tisíc devět set devadesát devět plus jedna rovná se milion'],
+    ['Zaplatí 1\u00A0250 Kč.', 'Zaplatí tisíc dvě stě padesát korun.'],
+    ['Dopis do 50 g stojí 30 Kč.', 'Dopis do padesáti gramů stojí třicet korun.'],
+    ['Kolik je 1\u00A0003 − 257?', 'Kolik je tisíc tři minus dvě stě padesát sedm?'],
+    ['437 : 5 = 87 a zbudou 2.', 'čtyři sta třicet sedm děleno pěti rovná se osmdesát sedm a zbudou dva.'],
+    // Points and lines
+    ['Úsečka AB začíná v bodě A a končí v bodě B.', 'Úsečka á bé začíná v bodě á a končí v bodě bé.'],
+    ['Na kterém obrázku je polopřímka LK?', 'Na kterém obrázku je polopřímka el ká?'],
+    ['Bod X je průsečík přímek m a n.', 'Bod iks je průsečík přímek em a en.'],
+    ['Bod C leží na přímce p i na přímce q.', 'Bod cé leží na přímce pé i na přímce kvé.'],
+    ['Přejeď prstem od bodu A k bodu B.', 'Přejeď prstem od bodu á k bodu bé.'],
+    ['Najdi nejdřív střed S. Kde je?', 'Najdi nejdřív střed es. Kde je?'],
+    ['Přímka a úsečka. A je to.', 'Přímka a úsečka. A je to.'],
     // Punctuation
     ['Vlnka – ta malá – letí.', 'Vlnka, ta malá, letí.'],
     ['„Myslím si číslo,“ houká Hůkalka.', 'Myslím si číslo, houká Hůkalka.'],
@@ -72,6 +93,11 @@ describe('everything that is read aloud', () => {
       const spoken = toSpeech(cs, 'cs');
       expect(spoken, cs).not.toMatch(/[\d+−·=<>□()„“/]|(?<!\p{L})(?:cm|mm|km|kg|min|Kč|m|g|h)(?!\p{L})|\s{2}|\s[.,!?]/u);
     }
+  });
+
+  it('spells the names of points and lines', () => {
+    const lines = COMBINATIONS.filter(({ skill }) => skill === 'geometry.lines').flatMap((combination) => draw(combination, 60)).flatMap(texts);
+    for (const { cs } of lines) expect(toSpeech(cs, 'cs'), cs).not.toMatch(/\p{L} [A-Z]{1,3}(?!\p{L})|(?<!\p{L})[e-hl-np-rt](?!\p{L})/u);
   });
 
   it('leaves no signs to an English voice', () => {

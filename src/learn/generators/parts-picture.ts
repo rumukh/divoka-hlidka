@@ -3,12 +3,13 @@
 import { NOUNS, count, fraction, fractionOf, from, plural, words } from '../czech';
 import { fractionEn, fractionOfEn } from '../english';
 import type { Explanation, FractionFigure, Generator, PickTask, Rng, Text, Tier } from '../types';
+import { inWorld } from './cast';
 import { EQUAL_PART, capital, chance, keyOf, optionCount, say, shuffleOptions, t, unsupported } from './kit';
 
 const SKILL = 'parts.picture';
 
-export const picture: Generator = (tier, mechanic, rng) =>
-  mechanic === 'gates' ? gates(tier, rng) : unsupported(SKILL, mechanic);
+export const picture: Generator = (tier, mechanic, rng, wish) =>
+  mechanic === 'gates' ? inWorld(wish, gates(tier, rng)) : unsupported(SKILL, mechanic);
 
 interface Cut {
   filled: number;

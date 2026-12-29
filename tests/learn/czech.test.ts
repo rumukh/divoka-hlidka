@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NOUNS, UNITS, count, figure, fraction, fractionOf, from, inNum, many, num, ofThem, ordinal, past, plural, times, timesSpoken, toNum, typo, verb, withNum, words } from '../../src/learn/czech';
+import { MONTHS, NOUNS, UNITS, count, figure, fraction, fractionOf, from, inNum, many, num, ofThem, ordinal, past, plural, times, timesSpoken, toNum, typo, verb, withNum, words } from '../../src/learn/czech';
 import { countEn, fractionOfEn, timesAsMany, timesEn } from '../../src/learn/english';
 import { plain } from './truth';
 
@@ -63,12 +63,17 @@ describe('Czech number words', () => {
     expect(words(340, 'gen')).toBe('tří set čtyřiceti');
     expect(words(1000, 'gen')).toBe('tisíce');
     expect(words(2050)).toBe('dva tisíce padesát');
+    expect(words(205_030)).toBe('dvě stě pět tisíc třicet');
+    expect(words(340_002, 'gen')).toBe('tří set čtyřiceti tisíc dvou');
+    expect(words(1_000_000, 'gen')).toBe('milionu');
   });
 
   it('knows multiples, ordinals, fractions and names of numbers', () => {
     expect([1, 2, 3, 12, 48].map(times)).toEqual(['jednou', 'dvakrát', 'třikrát', 'dvanáctkrát', '48krát']);
     expect(timesSpoken(48)).toBe('čtyřicetosmkrát');
     expect([ordinal(1), ordinal(3, 'locM'), ordinal(5), ordinal(6, 'genF'), ordinal(7, 'accF')]).toEqual(['první', 'třetím', 'pátý', 'šesté', 'sedmou']);
+    expect([ordinal(3, 'genM'), ordinal(21, 'genM'), ordinal(27, 'genM'), ordinal(30, 'genM'), ordinal(31, 'genM')]).toEqual(['třetího', 'dvacátého prvního', 'dvacátého sedmého', 'třicátého', 'třicátého prvního']);
+    expect(MONTHS).toHaveLength(12);
     expect([fraction(3), fraction(4, 'acc'), fraction(2, 'gen')]).toEqual(['třetina', 'čtvrtinu', 'poloviny']);
     expect([fractionOf(1, 3), fractionOf(2, 3), fractionOf(5, 6)]).toEqual(['jedna třetina', 'dvě třetiny', 'pět šestin']);
     expect([figure(4), figure(6, 'acc'), figure(4, 'dat')]).toEqual(['čtyřka', 'šestku', 'čtyřce']);
@@ -78,6 +83,8 @@ describe('Czech number words', () => {
     expect([2, 4, 5, 8, 12, 16, 20, 36, 60, 80, 100, 1000].map((n) => `${from(n)} ${n}`)).toEqual([
       'ze 2', 'ze 4', 'z 5', 'z 8', 'ze 12', 'ze 16', 'ze 20', 'ze 36', 'ze 60', 'z 80', 'ze 100', 'z 1000',
     ]);
+    // The first word counts: dvanáct tisíc, sto dvacet tisíc, osm set.
+    expect([12_345, 120_000, 800, 482, 5_026].map((n) => `${from(n)} ${n}`)).toEqual(['ze 12345', 'ze 120000', 'z 800', 'ze 482', 'z 5026']);
     expect([3, 5, 6, 20].map((n) => `${inNum(n)} ${n}`)).toEqual(['ve 3', 'v 5', 'v 6', 've 20']);
     expect([4, 7, 9].map((n) => `${withNum(n)} ${n}`)).toEqual(['se 4', 'se 7', 's 9']);
     expect([2, 15, 40].map((n) => `${toNum(n)} ${n}`)).toEqual(['ke 2', 'k 15', 'ke 40']);

@@ -4,25 +4,28 @@ import { NOUNS, count, many, num, past, times, words } from '../czech';
 import type { Noun } from '../czech';
 import { countEn, manyEn, timesEn, wordsEn } from '../english';
 import type { ChartFigure, Explanation, Generator, PickTask, Rng, TableFigure, Text, Tier, TunnelTask } from '../types';
-import { BATS, CHILDREN, did, didBoth } from './cast';
+import { BATS, CHILDREN, GATHERERS, POST, atPost, did, didBoth } from './cast';
 import type { Person } from './cast';
 import { capital, chance, farApart, keyOf, optionCount, pose, range, say, shuffleOptions, slip, sum, t, verdict, weighted } from './kit';
 import type { Problem, Slip } from './kit';
 
 const SKILL = 'data.chart' as const;
 
-export const chart: Generator = (tier, mechanic, rng) => {
-  if (mechanic === 'pick' && chance(rng, tier === 1 ? 0.45 : 0.25)) return who(tier, rng);
-  if (mechanic === 'tunnel' && chance(rng, tier === 2 ? 0.3 : 0.6)) return tier === 3 ? examClaim(rng) : whoClaim(tier, rng);
-  return pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+export const chart: Generator = (tier, mechanic, rng, wish) => {
+  const post = atPost(wish);
+  if (mechanic === 'pick' && chance(rng, tier === 1 ? 0.45 : 0.25)) return who(tier, rng, post);
+  if (mechanic === 'tunnel' && chance(rng, tier === 2 ? 0.3 : 0.6)) return tier === 3 ? examClaim(rng, post) : whoClaim(tier, rng, post);
+  return pose(SKILL, tier, mechanic, rng, problem(tier, rng, post));
 };
 
-const problem = (tier: Tier, rng: Rng): Problem =>
+type Ask = (rng: Rng, post: boolean) => Problem;
+
+const problem = (tier: Tier, rng: Rng, post: boolean): Problem =>
   tier === 1
-    ? weighted(rng, [[(r: Rng) => value(1, r), 5], [cell, 2]])(rng)
+    ? weighted<Ask>(rng, [[(r, p) => value(1, r, p), 5], [cell, 2]])(rng, post)
     : tier === 2
-      ? weighted(rng, [[(r: Rng) => value(2, r), 2], [difference, 5], [catchUp, 1], [bothNights, 2]])(rng)
-      : weighted(rng, [[everyone, 3], [pair, 2], [howManyTimes, 3], [columnSum, 2], [twoPairs, 1]])(rng);
+      ? weighted<Ask>(rng, [[(r, p) => value(2, r, p), 2], [difference, 5], [catchUp, 1], [bothNights, 2]])(rng, post)
+      : weighted<Ask>(rng, [[everyone, 3], [pair, 2], [howManyTimes, 3], [columnSum, 2], [twoPairs, 1]])(rng, post);
 
 // ---------------------------------------------------------------------------------------------
 // What the columns stand for, and all the sentences about them
@@ -59,15 +62,29 @@ interface Topic {
   needs?: (i: number, j: number) => Pair;
 }
 
-const DEEDS = [
+interface Deed {
+  id: string;
+  noun: Noun;
+  done: string;
+  to: string;
+  en: string;
+  enPast: string;
+  people: readonly Person[];
+}
+const DEEDS: readonly Deed[] = [
   { id: 'komáři', noun: NOUNS.mosquito, done: 'chytil', to: 'chytit', en: 'catch', enPast: 'caught', people: BATS },
   { id: 'kaštany', noun: NOUNS.chestnut, done: 'nasbíral', to: 'nasbírat', en: 'collect', enPast: 'collected', people: CHILDREN },
   { id: 'hvězdy', noun: NOUNS.star, done: 'napočítal', to: 'napočítat', en: 'count', enPast: 'counted', people: CHILDREN },
-] as const;
+];
+const POST_DEEDS: readonly Deed[] = [
+  { id: 'oříšky', noun: NOUNS.nut, done: 'nasbíral', to: 'nasbírat', en: 'gather', enPast: 'gathered', people: GATHERERS },
+  { id: 'dopisy', noun: NOUNS.letter, done: 'roznesl', to: 'roznést', en: 'deliver', enPast: 'delivered', people: POST },
+  { id: 'známky', noun: NOUNS.stamp, done: 'nalepil', to: 'nalepit', en: 'stick on', enPast: 'stuck on', people: CHILDREN },
+];
 
-/** Bats catch mosquitoes, children collect chestnuts or count stars. */
-function people(rng: Rng, howMany: number): Topic {
-  const { id, noun, done, to, en, enPast, people: group } = rng.pick(DEEDS);
+/** Bats catch mosquitoes, children collect chestnuts or count stars; at the post office there are nuts, letters and stamps. */
+function people(rng: Rng, howMany: number, post: boolean): Topic {
+  const { id, noun, done, to, en, enPast, people: group } = rng.pick<Deed>(post ? POST_DEEDS : DEEDS);
   let chosen: Person[];
   // At least one of them is male, so "všichni" is right.
   do chosen = rng.shuffle<Person>(group).slice(0, howMany);
@@ -100,33 +117,44 @@ function people(rng: Rng, howMany: number): Topic {
   };
 }
 
-const PLACES = [
+interface Spot {
+  label: Pair;
+  at: Pair;
+}
+const PLACES: readonly Spot[] = [
   { label: ['les', 'forest'], at: ['v lese', 'in the forest'] },
   { label: ['louka', 'meadow'], at: ['na louce', 'in the meadow'] },
   { label: ['rybník', 'pond'], at: ['u rybníka', 'by the pond'] },
   { label: ['most', 'bridge'], at: ['na mostě', 'on the bridge'] },
   { label: ['sad', 'orchard'], at: ['v sadu', 'in the orchard'] },
-] as const;
+];
+const POST_PLACES: readonly Spot[] = [
+  { label: ['pošta', 'post'], at: ['na poště', 'at the post office'] },
+  { label: ['nádraží', 'station'], at: ['na nádraží', 'at the station'] },
+  { label: ['škola', 'school'], at: ['ve škole', 'at the school'] },
+  { label: ['most', 'bridge'], at: ['na mostě', 'on the bridge'] },
+  { label: ['mlýn', 'mill'], at: ['ve mlýně', 'in the mill'] },
+];
 
-const DAYS = [
+const DAYS: readonly Spot[] = [
   { label: ['pondělí', 'Mon'], at: ['v pondělí', 'on Monday'] },
   { label: ['úterý', 'Tue'], at: ['v úterý', 'on Tuesday'] },
   { label: ['středa', 'Wed'], at: ['ve středu', 'on Wednesday'] },
   { label: ['čtvrtek', 'Thu'], at: ['ve čtvrtek', 'on Thursday'] },
   { label: ['pátek', 'Fri'], at: ['v pátek', 'on Friday'] },
-] as const;
+];
 
-/** Fireflies in different places, paper lanterns on different evenings. */
-function places(rng: Rng, howMany: number): Topic {
+/** Fireflies in different places, paper lanterns on different evenings, or lights at the post office and around it. */
+function places(rng: Rng, howMany: number, post: boolean): Topic {
   const days = chance(rng, 0.5);
-  const noun: Noun = days ? NOUNS.lampion : NOUNS.firefly;
-  const chosen = days ? DAYS.slice(0, howMany) : rng.shuffle(PLACES).slice(0, howMany);
-  const at = (i: number): string => (chosen[i] as (typeof PLACES)[number]).at[0];
-  const atEn = (i: number): string => (chosen[i] as (typeof PLACES)[number]).at[1];
+  const noun: Noun = post ? NOUNS.light : days ? NOUNS.lampion : NOUNS.firefly;
+  const chosen = days ? DAYS.slice(0, howMany) : rng.shuffle<Spot>(post ? POST_PLACES : PLACES).slice(0, howMany);
+  const at = (i: number): string => (chosen[i] as Spot).at[0];
+  const atEn = (i: number): string => (chosen[i] as Spot).at[1];
   const [things, thingsEn] = [many(noun), manyEn(noun)];
   const shone = (n: number): string => past(n, noun, 'svítil');
   return {
-    id: days ? 'lampiony' : 'světlušky',
+    id: post ? 'světla' : days ? 'lampiony' : 'světlušky',
     noun,
     unit: [`počet ${things}`, thingsEn],
     labels: chosen.map(({ label }): Pair => label),
@@ -150,7 +178,7 @@ function places(rng: Rng, howMany: number): Topic {
   };
 }
 
-const topic = (rng: Rng, howMany: number): Topic => (chance(rng, 0.65) || howMany > 4 ? people(rng, Math.min(howMany, 4)) : places(rng, howMany));
+const topic = (rng: Rng, howMany: number, post: boolean): Topic => (chance(rng, 0.65) || howMany > 4 ? people(rng, Math.min(howMany, 4), post) : places(rng, howMany, post));
 
 // ---------------------------------------------------------------------------------------------
 // Data
@@ -203,9 +231,9 @@ const nextTo = (answer: number, step: number): (Slip | false)[] => [
 // Reading one value
 // ---------------------------------------------------------------------------------------------
 
-function value(tier: 1 | 2, rng: Rng): Problem {
+function value(tier: 1 | 2, rng: Rng, post: boolean): Problem {
   const howMany = rng.int(3, 4);
-  const about = topic(rng, howMany);
+  const about = topic(rng, howMany, post);
   const set = data(rng, tier, howMany);
   const { step, values } = set;
   const between = range(0, howMany - 1).filter((i) => (values[i] as number) % step !== 0);
@@ -245,9 +273,9 @@ function value(tier: 1 | 2, rng: Rng): Problem {
 // "Kdo…?" with names on the lanterns
 // ---------------------------------------------------------------------------------------------
 
-function who(tier: Tier, rng: Rng): PickTask {
+function who(tier: Tier, rng: Rng, post: boolean): PickTask {
   const howMany = rng.int(3, 4);
-  const about = people(rng, howMany);
+  const about = people(rng, howMany, post);
   const set = data(rng, tier, howMany);
   const { step, values } = set;
   const order = range(0, howMany - 1).sort((a, b) => (values[b] as number) - (values[a] as number));
@@ -293,9 +321,9 @@ function who(tier: Tier, rng: Rng): PickTask {
 }
 
 /** "Nejvíce komárů chytila Vlnka." */
-function whoClaim(tier: 1 | 2, rng: Rng): TunnelTask {
+function whoClaim(tier: 1 | 2, rng: Rng, post: boolean): TunnelTask {
   const howMany = rng.int(3, 4);
-  const about = topic(rng, howMany);
+  const about = topic(rng, howMany, post);
   const set = data(rng, tier, howMany);
   const { values } = set;
   const truth = chance(rng, 0.5);
@@ -346,9 +374,9 @@ function twoColumns(rng: Rng, values: readonly number[]): [number, number] {
   return (values[a] as number) > (values[b] as number) ? [a, b] : [b, a];
 }
 
-function difference(rng: Rng): Problem {
+function difference(rng: Rng, post: boolean): Problem {
   const howMany = rng.int(3, 4);
-  const about = topic(rng, howMany);
+  const about = topic(rng, howMany, post);
   const set = data(rng, 2, howMany);
   const { step, values } = set;
   const [i, j] = twoColumns(rng, values);
@@ -380,8 +408,8 @@ const differenceSlips = (answer: number, a: number, b: number, step: number): Pr
 ];
 
 /** The same difference asked the other way: how many are still missing? */
-function catchUp(rng: Rng): Problem {
-  const about = people(rng, rng.int(3, 4));
+function catchUp(rng: Rng, post: boolean): Problem {
+  const about = people(rng, rng.int(3, 4), post);
   const set = data(rng, 2, about.labels.length);
   const { step, values } = set;
   const [i, j] = twoColumns(rng, values);
@@ -408,7 +436,7 @@ function catchUp(rng: Rng): Problem {
 // Tables: two nights
 // ---------------------------------------------------------------------------------------------
 
-/** The two columns: nights for bats and stars, days for chestnuts. */
+/** The two columns: nights for bats and stars, days for everything else. */
 interface Span {
   head: readonly [Pair, Pair];
   /** "první noc", "druhou noc" */
@@ -444,9 +472,9 @@ interface Nights {
   key: string;
 }
 
-function table(rng: Rng, unit: number, most: number): Nights {
-  const about = people(rng, 3);
-  const span = about.id === 'kaštany' ? TWO_DAYS : NIGHTS;
+function table(rng: Rng, unit: number, most: number, post: boolean): Nights {
+  const about = people(rng, 3, post);
+  const span = post || about.id === 'kaštany' ? TWO_DAYS : NIGHTS;
   for (;;) {
     const nights = range(0, 2).map((): [number, number] => [unit * rng.int(1, most), unit * rng.int(1, most)]);
     const sums = nights.map(([a, b]) => a + b);
@@ -466,8 +494,8 @@ function table(rng: Rng, unit: number, most: number): Nights {
 }
 
 /** Tier 1: find the row and the column. */
-function cell(rng: Rng): Problem {
-  const { about, span, nights, figure, key } = table(rng, 1, 20);
+function cell(rng: Rng, post: boolean): Problem {
+  const { about, span, nights, figure, key } = table(rng, 1, 20, post);
   const i = rng.int(0, 2);
   const night = rng.int(0, 1) as 0 | 1;
   const answer = (nights[i] as [number, number])[night] as number;
@@ -501,8 +529,8 @@ function cell(rng: Rng): Problem {
 }
 
 /** Tier 2: one row, both nights. */
-function bothNights(rng: Rng): Problem {
-  const { about, span, nights, figure, key } = table(rng, rng.pick([1, 1, 5]), 15);
+function bothNights(rng: Rng, post: boolean): Problem {
+  const { about, span, nights, figure, key } = table(rng, rng.pick([1, 1, 5]), 15, post);
   const i = rng.int(0, 2);
   const [a, b] = nights[i] as [number, number];
   const answer = a + b;
@@ -530,8 +558,8 @@ function bothNights(rng: Rng): Problem {
 }
 
 /** Tier 3: a whole column of the table. */
-function columnSum(rng: Rng): Problem {
-  const { about, span, nights, figure, key } = table(rng, rng.pick([1, 5, 10]), 12);
+function columnSum(rng: Rng, post: boolean): Problem {
+  const { about, span, nights, figure, key } = table(rng, rng.pick([1, 5, 10]), 12, post);
   const night = rng.int(0, 1) as 0 | 1;
   const column = nights.map((row) => row[night] as number);
   const answer = sum(column);
@@ -563,9 +591,9 @@ function columnSum(rng: Rng): Problem {
 // Tier 3: together, how many times, and claims like in the exam
 // ---------------------------------------------------------------------------------------------
 
-function everyone(rng: Rng): Problem {
+function everyone(rng: Rng, post: boolean): Problem {
   const howMany = rng.int(3, 4);
-  const about = topic(rng, howMany);
+  const about = topic(rng, howMany, post);
   let set = data(rng, 3, howMany);
   while (sum(set.values) > 200) set = data(rng, 3, howMany);
   const { values, step } = set;
@@ -593,9 +621,9 @@ function everyone(rng: Rng): Problem {
   };
 }
 
-function pair(rng: Rng): Problem {
+function pair(rng: Rng, post: boolean): Problem {
   const howMany = 4;
-  const about = topic(rng, howMany);
+  const about = topic(rng, howMany, post);
   const set = data(rng, 3, howMany);
   const { values, step } = set;
   const [i, j] = twoColumns(rng, values);
@@ -636,9 +664,9 @@ function multiples(rng: Rng, howMany: number): { set: Data; i: number; j: number
   }
 }
 
-function howManyTimes(rng: Rng): Problem {
+function howManyTimes(rng: Rng, post: boolean): Problem {
   const howMany = rng.int(3, 4);
-  const about = topic(rng, howMany);
+  const about = topic(rng, howMany, post);
   const { set, i, j, factor } = multiples(rng, howMany);
   const [a, b] = [set.values[i] as number, set.values[j] as number];
   return {
@@ -666,8 +694,8 @@ function howManyTimes(rng: Rng): Problem {
 }
 
 /** Two against two. */
-function twoPairs(rng: Rng): Problem {
-  const about = people(rng, 4);
+function twoPairs(rng: Rng, post: boolean): Problem {
+  const about = people(rng, 4, post);
   for (;;) {
     const set = data(rng, 3, 4);
     const { values, step } = set;
@@ -701,12 +729,12 @@ function twoPairs(rng: Rng): Problem {
 }
 
 /** True or false, as in the exam: half of all, twice as many, two together as many as a third. */
-function examClaim(rng: Rng): TunnelTask {
+function examClaim(rng: Rng, post: boolean): TunnelTask {
   const truth = chance(rng, 0.5);
   const kind = rng.pick(['times', 'half', 'same'] as const);
   if (kind === 'times') {
     const howMany = rng.int(3, 4);
-    const about = topic(rng, howMany);
+    const about = topic(rng, howMany, post);
     const { set, i, j, factor } = multiples(rng, howMany);
     const [a, b] = [set.values[i] as number, set.values[j] as number];
     const shown = truth ? factor : factor === 2 ? 3 : factor + rng.pick([-1, 1]);
@@ -716,7 +744,7 @@ function examClaim(rng: Rng): TunnelTask {
     ], say(`${factor} · ${b} = ${a}, takže je to ${times(factor)} více.`, `${factor} · ${b} = ${a}, so it is ${timesEn(factor)} as many.`));
   }
   for (;;) {
-    const about = topic(rng, 3 + (kind === 'half' ? rng.int(0, 1) : 1));
+    const about = topic(rng, 3 + (kind === 'half' ? rng.int(0, 1) : 1), post);
     const set = data(rng, rng.pick([1, 3] as const), about.labels.length);
     const { values, step } = set;
     const target = rng.int(0, values.length - 1);

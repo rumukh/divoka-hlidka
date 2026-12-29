@@ -2,13 +2,14 @@
 
 import { times } from '../czech';
 import type { ChainTask, ExprFigure, Generator, Rng, Text, Tier } from '../types';
+import { inWorld } from './cast';
 import { chain, chance, expr, pose, say, slip, t, unsupported, weighted } from './kit';
 import type { Problem, Slip } from './kit';
 
 const SKILL = 'pattern.sequence';
 
-export const sequence: Generator = (tier, mechanic, rng) => {
-  if (mechanic === 'chain') return rows(tier, rng);
+export const sequence: Generator = (tier, mechanic, rng, wish) => {
+  if (mechanic === 'chain') return inWorld(wish, rows(tier, rng));
   if (mechanic === 'pick') return pose(SKILL, tier, mechanic, rng, next(tier, rng));
   return unsupported(SKILL, mechanic);
 };

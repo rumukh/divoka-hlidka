@@ -3,15 +3,15 @@
 import { count, fraction, times, verb, words } from '../czech';
 import { aFractionEn, fractionEn, timesEn } from '../english';
 import type { Explanation, Generator, Rng, Text } from '../types';
-import { BODLIK, FOUSEK, HUKALKA, JISKRA, KUNKA, TLAPKA, SKOKAN, VRAPEK } from './cast';
+import { BODLIK, BURT, FOUSEK, HUKALKA, JISKRA, KRIKLA, KUNKA, PYTLIK, RAZITKO, TLAPKA, SKOKAN, VRAPEK, ZRZKA, atPost } from './cast';
 import type { Person } from './cast';
 import { EQUAL_PART, asked, bars, capital, chance, expr, jumpLine, piece, pose, row, same, say, slip, t, weighted } from './kit';
 import type { Problem, Slip } from './kit';
 
 const SKILL = 'unknown.think';
 
-export const think: Generator = (tier, mechanic, rng) =>
-  pose(SKILL, tier, mechanic, rng, tier === 1 ? oneStep(rng) : tier === 2 ? timesStep(rng) : twoSteps(rng));
+export const think: Generator = (tier, mechanic, rng, wish) =>
+  pose(SKILL, tier, mechanic, rng, (tier === 1 ? oneStep : tier === 2 ? timesStep : twoSteps)(rng, atPost(wish)));
 
 /** Who is thinking and how each of them talks. */
 const THINKERS: readonly [Person, string, string][] = [
@@ -24,6 +24,14 @@ const THINKERS: readonly [Person, string, string][] = [
   [TLAPKA, 'šeptá', 'whispers'],
   [FOUSEK, 'mumlá', 'mumbles'],
 ];
+const POST_THINKERS: typeof THINKERS = [
+  [KRIKLA, 'křičí', 'calls'],
+  [RAZITKO, 'mručí', 'mumbles'],
+  [ZRZKA, 'šeptá', 'whispers'],
+  [PYTLIK, 'vzdychá', 'sighs'],
+  [BURT, 'štěká', 'barks'],
+  [BODLIK, 'funí', 'puffs'],
+];
 
 interface Riddle {
   key: string;
@@ -35,8 +43,8 @@ interface Riddle {
   solution: Explanation;
 }
 
-function tell(rng: Rng, { key, clue, answer, slips, hints, solution }: Riddle): Problem {
-  const [who, says, saysEn] = rng.pick(THINKERS);
+function tell(rng: Rng, post: boolean, { key, clue, answer, slips, hints, solution }: Riddle): Problem {
+  const [who, says, saysEn] = rng.pick(post ? POST_THINKERS : THINKERS);
   return {
     key,
     story: t(
@@ -70,7 +78,7 @@ const check = (value: number, sum: string, result: number, wanted: number): Slip
 // Tier 1: something was added or taken away
 // ---------------------------------------------------------------------------------------------
 
-function oneStep(rng: Rng): Problem {
+function oneStep(rng: Rng, post: boolean): Problem {
   const step = rng.int(3, 15);
   const plus = chance(rng, 0.5);
   let start = plus ? rng.int(3, 25) : step + rng.int(3, 25);
@@ -88,7 +96,7 @@ function oneStep(rng: Rng): Problem {
       ]);
   const back = `${end} ${plus ? '−' : '+'} ${step}`;
   const wrong = plus ? end + step : Math.abs(end - step);
-  return tell(rng, {
+  return tell(rng, post, {
     key: `${plus ? '+' : '−'}${step}=${end}`,
     clue,
     answer: start,
@@ -121,7 +129,7 @@ function oneStep(rng: Rng): Problem {
 // Tier 2: multiplied, divided, a part of it is known
 // ---------------------------------------------------------------------------------------------
 
-function timesStep(rng: Rng): Problem {
+function timesStep(rng: Rng, post: boolean): Problem {
   const factor = rng.int(2, 8);
   const kind = weighted(rng, [
     ['times', 4],
@@ -135,7 +143,7 @@ function timesStep(rng: Rng): Problem {
       t(`Když ho vynásobím ${words(factor, 'ins')}, vyjde mi ${end}.`, `When I multiply it by ${factor}, I get ${end}.`),
       t(`Když ho ${times(factor)} zvětším, dostanu ${end}.`, `When I make it ${timesEn(factor)} as big, I get ${end}.`),
     ]);
-    return tell(rng, {
+    return tell(rng, post, {
       key: `·${factor}=${end}`,
       clue,
       answer: start,
@@ -172,7 +180,7 @@ function timesStep(rng: Rng): Problem {
     `To je ${end} + ${factor}. Ty ale skládáš ${count(factor, EQUAL_PART, 'acc')}, takže krát.`,
     `That is ${end} + ${factor}. But you are putting ${factor} equal parts together, so multiply.`,
   );
-  return tell(rng, {
+  return tell(rng, post, {
     key: `${part ? '1/' : ':'}${factor}=${end}`,
     clue,
     answer: start,
@@ -231,7 +239,7 @@ function doing({ op, by }: Step, first: boolean): Text {
   }
 }
 
-function twoSteps(rng: Rng): Problem {
+function twoSteps(rng: Rng, post: boolean): Problem {
   const factor = rng.int(2, 5);
   const amount = rng.int(2, 9);
   const kind = weighted(rng, [
@@ -248,13 +256,13 @@ function twoSteps(rng: Rng): Problem {
   else if (kind === '+ ·') steps = [{ op: '+', by: amount }, { op: '·', by: factor }];
   else {
     start = factor * rng.int(kind === ': −' ? amount + 2 : 2, kind === ': −' ? amount + 6 : 9);
-    if (start > 60) return twoSteps(rng);
+    if (start > 60) return twoSteps(rng, post);
     steps = [{ op: ':', by: factor }, { op: kind === ': +' ? '+' : '−', by: amount }];
   }
   const [one, two] = steps;
   const middle = apply(start, one);
   const end = apply(middle, two);
-  if (end < 2 || end > 80 || (kind === '+ ·' && middle > 12)) return twoSteps(rng);
+  if (end < 2 || end > 80 || (kind === '+ ·' && middle > 12)) return twoSteps(rng, post);
 
   const back2: Step = { op: INVERSE[two.op], by: two.by };
   const back1: Step = { op: INVERSE[one.op], by: one.by };
@@ -264,7 +272,7 @@ function twoSteps(rng: Rng): Problem {
   const wrongOrder = apply(apply(end, back1), back2);
   const notTurned = apply(end, { op: two.op === '+' ? '+' : two.op === '−' ? '−' : back2.op, by: two.by });
   const halfTurned = apply(notTurned, back1);
-  return tell(rng, {
+  return tell(rng, post, {
     key: `${symbol(one)} ${symbol(two)} = ${end}`,
     clue: t(
       `Nejdřív ${first.cs}, pak ${second.cs}. Vyjde mi ${end}.`,

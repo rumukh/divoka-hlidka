@@ -3,13 +3,13 @@
  * and the day number come from outside, the state is plain data that can be stored as JSON.
  */
 
-import { SKILL_INFO, strandOf, subjectOf, supports } from './curriculum';
+import { knownIn, SKILL_INFO, strandOf, subjectOf, supports } from './curriculum';
 import { GENERATORS } from './generators';
 import { lessonFor } from './lessons';
-import { PAGES, pageOf } from './pages';
+import { ALL_PAGES, pageOf, pagesOf } from './pages';
 import type { Page } from './pages';
 import { SKILLS } from './types';
-import type { ItemState, LearnEvent, LearnSettings, LearnState, Lesson, Mechanic, PageState, Rng, SkillId, SkillState, SubjectId, Task, TaskRequest, TaskResult, Tier, Wish } from './types';
+import type { ItemState, LearnEvent, LearnSettings, LearnState, Lesson, Mechanic, PageState, Rng, SkillId, SkillState, SubjectId, Task, TaskRequest, TaskResult, Tier, Wish, WorldNumber } from './types';
 
 /** Days until a skill comes back after it went well for the first, second, third… time. */
 export const REVIEW_DAYS = [1, 3, 7, 16] as const;
@@ -89,7 +89,7 @@ export class Learner {
     const { mechanic, candidates } = this.candidates(request);
     const skill = this.choose(candidates, request, mechanic);
     const tier = this.tierFor(skill, mechanic, request) as Tier;
-    const task = strandOf(skill) === 'read' ? this.question(skill, tier, mechanic, request) : this.freshTask(skill, tier, mechanic);
+    const task = strandOf(skill) === 'read' ? this.question(skill, tier, mechanic, request) : this.freshTask(skill, tier, mechanic, request.world);
     this.current = { ...this.current, history: lately([...this.current.history, task.key], subjectOf(skill)) };
     return task;
   }
@@ -136,9 +136,9 @@ export class Learner {
       .sort((a, b) => a.due - b.due);
   }
 
-  /** Pages of the Kniha nocí that she has read, in the order of the book. */
-  readPages(): Page[] {
-    return PAGES.filter(({ id }) => (this.current.pages?.[id]?.asked.length ?? 0) >= PAGE_READ);
+  /** Pages of the Kniha nocí, or letters of world 2, that she has read, in the order of the book. */
+  readPages(world: WorldNumber = 1): Page[] {
+    return pagesOf(world).filter(({ id }) => (this.current.pages?.[id]?.asked.length ?? 0) >= PAGE_READ);
   }
 
   view(): SkillView[] {
@@ -174,7 +174,7 @@ export class Learner {
     const enabled = (skill: SkillId): boolean => !this.settings.disabled.includes(skill);
     const wanted = [...new Set(request.skills)];
     const subjects = new Set(wanted.map(subjectOf));
-    const own = SKILLS.filter((skill) => subjects.has(subjectOf(skill)));
+    const own = SKILLS.filter((skill) => subjects.has(subjectOf(skill)) && knownIn(skill, request.world ?? 1));
     for (const pool of [wanted.filter(enabled), own.filter(enabled), wanted, own]) {
       for (const mechanic of [request.mechanic, ...(request.or ?? [])]) {
         const candidates = pool.filter((skill) => this.tierFor(skill, mechanic, request) !== undefined);
@@ -219,9 +219,9 @@ export class Learner {
     return at >= 0 ? at : this.skill(skill).last - 1_000_000;
   }
 
-  private freshTask(skill: SkillId, tier: Tier, mechanic: Mechanic): Task {
+  private freshTask(skill: SkillId, tier: Tier, mechanic: Mechanic, world: WorldNumber = 1): Task {
     const items = this.dueWords(skill, mechanic, tier).map(({ word }) => word);
-    const wish: Wish | undefined = items.length > 0 ? { items } : undefined;
+    const wish: Wish = { ...(items.length > 0 ? { items } : {}), ...(world > 1 ? { world } : {}) };
     let best: Task | undefined;
     let bestAge = Infinity;
     for (let i = 0; i < FRESH_TRIES && bestAge >= 0; i++) {
@@ -234,12 +234,12 @@ export class Learner {
   }
 
   /** A question about a page: the one that lies open, as long as it has anything to ask, or another one. */
-  private question(skill: SkillId, tier: Tier, mechanic: Mechanic, { page: open, maxTier = 3 }: TaskRequest): Task {
+  private question(skill: SkillId, tier: Tier, mechanic: Mechanic, { page: open, maxTier = 3, world = 1 }: TaskRequest): Task {
     const asks = (page: Page): number[] => page.asks.flatMap((ask, i) => (ask.skill === skill && ask.mechanic === mechanic ? [i] : []));
     const lying = open === undefined ? undefined : pageOf(open);
-    const page = lying && asks(lying).some((i) => !this.sitting.has(`${lying.id}|${i}`)) ? lying : this.choosePage(tier, Math.min(maxTier, this.settings.maxTier), (each) => asks(each).some((i) => !this.page(each.id).asked.includes(i)), lying);
+    const page = lying && asks(lying).some((i) => !this.sitting.has(`${lying.id}|${i}`)) ? lying : this.choosePage(world, tier, Math.min(maxTier, this.settings.maxTier), (each) => asks(each).some((i) => !this.page(each.id).asked.includes(i)), lying);
     const { asked } = this.page(page.id);
-    const task = GENERATORS[skill](page.tier, mechanic, this.rng, { page: page.id, asked });
+    const task = GENERATORS[skill](page.tier, mechanic, this.rng, { page: page.id, asked, ...(world > 1 ? { world } : {}) });
     const ask = task.page?.ask as number;
     this.sitting.add(`${page.id}|${ask}`);
     this.current = { ...this.current, pages: { ...this.current.pages, [page.id]: { day: this.day, asked: [...asked.filter((i) => i !== ask), ask] } } };
@@ -251,8 +251,8 @@ export class Learner {
    * of the right tier, then an easier one. When she knows them all, the oldest one comes back with its other
    * questions before anything harder is opened.
    */
-  private choosePage(tier: Tier, highest: number, left: (page: Page) => boolean, not?: Page): Page {
-    const pages = PAGES.filter((page) => page !== not);
+  private choosePage(world: WorldNumber, tier: Tier, highest: number, left: (page: Page) => boolean, not?: Page): Page {
+    const pages = pagesOf(world).filter((page) => page !== not);
     const read = (page: Page): number => this.page(page.id).asked.length;
     const unread = (of: number): Page | undefined => pages.find((page) => page.tier === of && read(page) === 0);
     const fits = pages.filter((page) => page.tier === tier);
@@ -470,7 +470,7 @@ function restore(stored: LearnState | undefined): LearnState {
     items[key] = { box: whole(item?.box, 0, WORD_DAYS.length - 1, 0), due: whole(item?.due, 0, 1e6, 0) };
   }
   const pages: Record<string, PageState> = {};
-  for (const { id, asks } of PAGES) {
+  for (const { id, asks } of ALL_PAGES) {
     const page = stored.pages?.[id];
     if (page) pages[id] = { day: whole(page.day, -1, 1e6, -1), asked: [...new Set(list(page.asked, (item): item is number => typeof item === 'number' && item in asks))] };
   }

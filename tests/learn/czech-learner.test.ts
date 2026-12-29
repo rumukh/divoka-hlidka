@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { Random } from '../../src/core/rng';
-import { SKILL_INFO, skillsWith, subjectOf } from '../../src/learn/curriculum';
+import { SKILL_INFO, knownIn, skillsWith, subjectOf } from '../../src/learn/curriculum';
 import { Learner, PAGE_READ, WORD_DAYS } from '../../src/learn/learner';
-import { PAGES } from '../../src/learn/pages';
+import { PAGES, POST_PAGES } from '../../src/learn/pages';
 import { SKILLS } from '../../src/learn/types';
 import type { LearnSettings, LearnState, Mechanic, SkillId, Task, TaskRequest, Tier } from '../../src/learn/types';
 
@@ -263,6 +263,7 @@ describe('pages', () => {
 /** Three weeks of play: six Czech tasks and three questions about a page every day. */
 describe('a child who does well', () => {
   it('gets through the first tier in a few days and does not meet a word twice', () => {
+    const taught = CZECH.filter((id) => knownIn(id, 1));
     let state: LearnState | undefined;
     const rng = new Random('well');
     let repeats = 0;
@@ -281,9 +282,34 @@ describe('a child who does well', () => {
         answer(learner, task, true);
       }
       ({ state } = learner);
-      if (day === 7) expect(CZECH.filter((id) => (state?.skills[id]?.stars[1] ?? 0) === 3).length).toBeGreaterThanOrEqual(6);
+      if (day === 7) expect(taught.filter((id) => (state?.skills[id]?.stars[1] ?? 0) === 3).length).toBeGreaterThanOrEqual(6);
     }
     expect(repeats).toBe(0);
-    expect(CZECH.every((id) => (state?.skills[id]?.tier ?? 1) === 3)).toBe(true);
+    expect(taught.every((id) => (state?.skills[id]?.tier ?? 1) === 3)).toBe(true);
+  });
+
+  it('learns what is new in world 2 and reads only letters there', () => {
+    const fresh = CZECH.filter((id) => !knownIn(id, 1));
+    let state: LearnState | undefined;
+    const rng = new Random('post');
+    let repeats = 0;
+    const read = new Set<string>();
+    for (let day = 1; day <= 21; day++) {
+      const learner = new Learner(state, FREE, rng, day);
+      for (const mechanic of ['pick', 'hunt', 'tunnel', 'gates', 'pick', 'tunnel'] as Mechanic[]) {
+        const known = new Set(learner.state.history);
+        const task = learner.next({ skills: skillsWith(mechanic, 1, 'czech', 2).filter((id) => fresh.includes(id)), mechanic, world: 2 });
+        if (known.has(task.key)) repeats++;
+        answer(learner, task, true);
+      }
+      const task = learner.next({ skills: ['read.whole'], mechanic: 'pick', world: 2 });
+      read.add(task.page?.id as string);
+      answer(learner, task, true);
+      ({ state } = learner);
+    }
+    expect(repeats).toBe(0);
+    expect(fresh.map((id) => state?.skills[id]?.tier)).toEqual(fresh.map(() => 3));
+    expect([...read].every((id) => POST_PAGES.some((page) => page.id === id))).toBe(true);
+    expect(read.size).toBeGreaterThan(8);
   });
 });

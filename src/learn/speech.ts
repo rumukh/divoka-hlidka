@@ -5,9 +5,10 @@
  * read whole, as in a dictation, and single letters get their names.
  */
 
-import { NOUNS, UNITS, ordinal, plural, timesSpoken, words } from './czech';
+import { MONTHS, NOUNS, UNITS, ordinal, plural, timesSpoken, words } from './czech';
 import type { Case, Gender, Noun, Unit } from './czech';
 import { wordsEn } from './english';
+import { CAPITALS_SPOKEN } from './post-words';
 import type { Lang } from './types';
 import { WORDS, full } from './words';
 
@@ -149,20 +150,26 @@ function clock(time: string, kase: Case): string {
 }
 
 function ordinalForm(next: string): Parameters<typeof ordinal>[1] {
+  if (next === 'pádě') return 'locM';
   if (/(?:ě|y|e)$/.test(next)) return 'genF';
   if (/u$/.test(next)) return 'accF';
   if (/(?:i|ém)$/.test(next)) return 'locM';
   return next.endsWith('a') ? 'f' : 'm';
 }
 
+/** "27. října", and the first number of "od 23. do 30. září". */
+const isDate = (tokens: Token[], i: number): boolean =>
+  tokens[i + 1]?.text === '.' && (MONTHS.includes(tokens[i + 2]?.text ?? '') || (tokens[i + 2]?.text === 'do' && isNumber(tokens[i + 3]) && isDate(tokens, i + 3)));
+
 /** What a word with a gap sounds like. The missing letters sound the same whichever is right. */
-const WHOLE: ReadonlyMap<string, string> = new Map(
-  [...WORDS.sentences, ...WORDS.spelled].flatMap((gap): [string, string][] => {
+const WHOLE: ReadonlyMap<string, string> = new Map([
+  ...CAPITALS_SPOKEN,
+  ...[...WORDS.sentences, ...WORDS.spelled].flatMap((gap): [string, string][] => {
     const { test = '', l } = gap;
     const at = test.lastIndexOf(l);
     return [[gap.w, full(gap)], ...(at < 0 ? [] : [[`${test.slice(0, at)}_${test.slice(at + l.length)}`, test] as [string, string]])];
   }),
-);
+]);
 
 const LETTERS: Record<string, string> = {
   b: 'bé', c: 'cé', č: 'čé', d: 'dé', ď: 'ďé', f: 'ef', h: 'há', ch: 'chá', j: 'jé', k: 'ká', l: 'el', m: 'em', n: 'en', ň: 'eň', p: 'pé', r: 'er', ř: 'eř', s: 'es', š: 'eš', t: 'té', ť: 'ťé', v: 'vé', z: 'zet', ž: 'žet',
@@ -181,6 +188,21 @@ function letterName(tokens: Token[], i: number): string | undefined {
   // A capital in the middle of a sentence is a letter, at its beginning it is mostly a preposition.
   const starts = i === 0 || /^[.!?…:]$/.test(tokens[i - 1]?.text ?? '');
   return /^\p{Lu}/u.test(text) && (!starts || next === 'je') ? name : undefined;
+}
+
+/** Words that are followed by the name of a point or a line. */
+const LINES = /^(?:bod(?:u|ě|em|y|ů|ech|ům)?|(?:polo)?přím\p{L}+|úseč\p{L}+|střed\p{L}*)$/iu;
+/** Up to three points, or a line; without the letters that are Czech words. */
+const NAME = /^(?:[A-Z]{1,3}|[e-hl-np-rt])$/;
+const NAMES: Record<string, string> = { ...LETTERS, a: 'á', e: 'é', g: 'gé', q: 'kvé', x: 'iks' };
+
+/** "bod A", "úsečka KL", "přímky p a q": letter by letter. */
+function pointName(tokens: Token[], i: number): string | undefined {
+  const at = (j: number): string => tokens[j]?.text ?? '';
+  if (!NAME.test(at(i))) return undefined;
+  let j = i - 1;
+  while (NAME.test(at(j)) || /^[ai,]$/.test(at(j))) j--;
+  return LINES.test(at(j)) ? [...at(i).toLowerCase()].map((letter) => NAMES[letter]).join(' ') : undefined;
 }
 
 function speakCzech(text: string): string {
@@ -217,6 +239,11 @@ function speakCzech(text: string): string {
         i++;
         continue;
       }
+      if (n >= 1 && n <= 31 && isDate(tokens, i)) {
+        out.add(ordinal(n, 'genM'));
+        i++;
+        continue;
+      }
       if (next?.text === '.' && n >= 1 && n <= 12 && /^\p{Ll}/u.test(tokens[i + 2]?.text ?? '')) {
         out.add(ordinal(n, ordinalForm((tokens[i + 2] as Token).text)));
         i++;
@@ -250,7 +277,7 @@ function speakCzech(text: string): string {
 
     if (isWord(token)) {
       if (word !== 'a') carried = undefined;
-      out.add(letterName(tokens, i) ?? (word === 'ANO' || word === 'NE' ? word.toLowerCase() : word));
+      out.add(pointName(tokens, i) ?? letterName(tokens, i) ?? (word === 'ANO' || word === 'NE' ? word.toLowerCase() : word));
       continue;
     }
 

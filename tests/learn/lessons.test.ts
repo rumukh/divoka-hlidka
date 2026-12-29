@@ -7,6 +7,10 @@ import { checkEquations, checkFigure, checkText } from './checks';
 import { numbers, plain } from './truth';
 
 const TIERS: readonly Tier[] = [1, 2, 3];
+/** The maths of world 2 brings something new at every tier. */
+const POST_SKILLS: readonly SkillId[] = [
+  'number.place', 'number.compare', 'number.round', 'written.add', 'written.times', 'written.divide', 'geometry.perimeter', 'geometry.lines', 'units.plan', 'story.price',
+];
 const id = ({ skill, tier }: { skill: SkillId; tier: Tier }): string => `${skill} ${tier}`;
 
 describe('lessons', () => {
@@ -21,6 +25,7 @@ describe('lessons', () => {
       ['calc.addsub', 2], ['calc.order', 2], ['unknown.box', 2], ['unknown.think', 3], ['compare.more', 2], ['compare.times', 2], ['compare.which', 3], ['parts.picture', 2],
       ['story.steps', 3], ['story.share', 2], ['pattern.sequence', 3], ['units.time', 2], ['units.time', 3], ['units.length', 3], ['units.mass', 3], ['geometry.shapes', 3],
       ['geometry.grid', 2], ['geometry.grid', 3], ['geometry.cubes', 2], ['geometry.cubes', 3], ['geometry.line', 2],
+      ...POST_SKILLS.flatMap((skill): [SkillId, Tier][] => [[skill, 2], [skill, 3]]),
     ];
     for (const [skill, tier] of needed) expect(lessonFor(skill, tier), `${skill} ${tier}`).toBeDefined();
   });

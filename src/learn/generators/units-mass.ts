@@ -2,8 +2,8 @@
 
 import { num, times, verb, withNum } from '../czech';
 import { timesEn } from '../english';
-import type { Generator, PickTask, Rng, Task, Tier, TunnelTask } from '../types';
-import { CHILDREN } from './cast';
+import type { Generator, PickTask, Rng, Task, Text, Tier, TunnelTask } from '../types';
+import { CHILDREN, atPost } from './cast';
 import { KG_G, convert, convertBack, missing, partOfUnit, wrongSize } from './changes';
 import {
   asked, bars, capital, chance, farApart, keyOf, piece, pose, range, row, same, say, shuffleOptions, slip, t, verdict, weighted,
@@ -12,20 +12,23 @@ import type { Problem } from './kit';
 
 const SKILL = 'units.mass' as const;
 
-export const mass: Generator = (tier, mechanic, rng) => {
+export const mass: Generator = (tier, mechanic, rng, wish) => {
+  const post = atPost(wish);
   if (mechanic === 'pick' || mechanic === 'tunnel') {
-    if (tier === 1 && chance(rng, 0.35)) return sense(rng, mechanic);
-    if (tier === 2 && chance(rng, 0.2)) return heaviest(rng, mechanic);
+    if (tier === 1 && chance(rng, 0.35)) return sense(rng, mechanic, post);
+    if (tier === 2 && chance(rng, 0.2)) return heaviest(rng, mechanic, post);
   }
-  return pose(SKILL, tier, mechanic, rng, problem(tier, rng));
+  return pose(SKILL, tier, mechanic, rng, problem(tier, rng, post));
 };
 
-const problem = (tier: Tier, rng: Rng): Problem =>
+type Ask = (rng: Rng, post: boolean) => Problem;
+
+const problem = (tier: Tier, rng: Rng, post: boolean): Problem =>
   tier === 1
-    ? weighted(rng, [[kilograms, 5], [toOneKilogram, 3], [grams, 1]])(rng)
+    ? weighted<Ask>(rng, [[kilograms, 5], [toOneKilogram, 3], [grams, 1]])(rng, post)
     : tier === 2
-      ? weighted(rng, [[together, 3], [howMuchHeavier, 3], [pourOff, 3], [unevenKilograms, 2]])(rng)
-      : weighted(rng, [[pricePer100, 4], [pricePerKilogram, 4], [crate, 3], [scales, 2]])(rng);
+      ? weighted<Ask>(rng, [[together, 3], [howMuchHeavier, 3], [pourOff, 3], [unevenKilograms, 2]])(rng, post)
+      : weighted<Ask>(rng, [[pricePer100, 4], [pricePerKilogram, 4], [crate, 3], [scales, 2]])(rng, post);
 
 // ---------------------------------------------------------------------------------------------
 // Tier 1: a kilogram has 1 000 grams, and what weighs how much
@@ -114,8 +117,16 @@ const THINGS: readonly Thing[] = [
   { id: 'chleba', cs: 'bochník chleba', en: 'a loaf of bread', right: '1 kg', wrong: ['1 g', '5 g', '10 kg', '100 kg'], hint: ['Bochník uneseš v jedné ruce, ale trochu váží.', 'You can carry a loaf in one hand, but it has some weight.'] },
 ];
 
-function sense(rng: Rng, mechanic: 'pick' | 'tunnel'): Task {
-  const thing = rng.pick(THINGS);
+const POST_THINGS: readonly Thing[] = [
+  { id: 'poletuška', cs: 'tvoje poletuška', en: 'your flying squirrel', right: '150 g', wrong: ['1 g', '10 kg', '100 kg'], hint: ['Poletuška se vejde do dlaně. Je o trochu těžší než tabulka čokolády.', 'A flying squirrel fits into your hand. It is a little heavier than a bar of chocolate.'] },
+  { id: 'veverka', cs: 'veverka Zrzka', en: 'Zrzka the red squirrel', right: '300 g', wrong: ['5 g', '10 kg', '100 kg'], hint: ['Veverka váží asi jako tři tabulky čokolády.', 'A red squirrel weighs about as much as three bars of chocolate.'] },
+  { id: 'jezevčík', cs: 'jezevčík Buřt', en: 'Buřt the dachshund', right: '9 kg', wrong: ['5 g', '100 g', '100 kg'], hint: ['Jezevčíka uneseš v náručí, ale lehký není.', 'You can carry a dachshund in your arms, but he is not light.'] },
+  { id: 'dopis', cs: 'obyčejný dopis', en: 'an ordinary letter', right: '20 g', wrong: ['500 g', '1 kg', '10 kg'], hint: ['Dopis je obálka a v ní dva nebo tři listy papíru.', 'A letter is an envelope with two or three sheets of paper in it.'] },
+  ...THINGS.filter(({ id }) => ['ježek', 'vejce', 'taška', 'čokoláda', 'papír', 'chleba'].includes(id)),
+];
+
+function sense(rng: Rng, mechanic: 'pick' | 'tunnel', post: boolean): Task {
+  const thing = rng.pick(post ? POST_THINGS : THINGS);
   const [first, second] = rng.shuffle(thing.wrong) as [string, string];
   const solution = say(
     `${capital(thing.cs)} váží asi ${thing.right}.`,
@@ -206,33 +217,59 @@ function together(rng: Rng): Problem {
   };
 }
 
-function howMuchHeavier(rng: Rng): Problem {
+interface Rivals {
+  story: (heavy: string, light: number) => Text;
+  /** The heavier one and the lighter one. */
+  name: readonly [string, string];
+  other: readonly [string, string];
+  longer: readonly [string, string];
+  labels: readonly [readonly [string, string], readonly [string, string]];
+}
+const RIVALS: Record<'valley' | 'post', Rivals> = {
+  valley: {
+    story: (heavy, light) => t(`Ježek Bodlík váží ${heavy} g. Sova Hůkalka váží ${light} g.`, `Bodlík the hedgehog weighs ${heavy} g. Hůkalka the owl weighs ${light} g.`),
+    name: ['Bodlík', 'Bodlík'],
+    other: ['Hůkalka', 'Hůkalka'],
+    longer: ['Bodlíkův', 'Bodlík’s'],
+    labels: [['Bodlík', 'Bodlík'], ['Hůkalka', 'Hůkalka']],
+  },
+  post: {
+    story: (heavy, light) => t(`Velký balík váží ${heavy} g. Malý balík váží ${light} g.`, `The large parcel weighs ${heavy} g. The small parcel weighs ${light} g.`),
+    name: ['velký balík', 'the large parcel'],
+    other: ['malý balík', 'the small parcel'],
+    longer: ['ten horní', 'the upper one'],
+    labels: [['velký', 'large'], ['malý', 'small']],
+  },
+};
+
+function howMuchHeavier(rng: Rng, post: boolean): Problem {
+  const { story, name, other, longer, labels } = post ? RIVALS.post : RIVALS.valley;
   const heavy = 50 * rng.int(15, 22);
   const light = 50 * rng.int(8, 11);
   const answer = heavy - light;
   return {
     key: `${heavy} g − ${light} g`,
-    story: t(`Ježek Bodlík váží ${num(heavy)} g. Sova Hůkalka váží ${light} g.`, `Bodlík the hedgehog weighs ${num(heavy)} g. Hůkalka the owl weighs ${light} g.`),
-    prompt: t('O kolik gramů je Bodlík těžší?', 'How many grams heavier is Bodlík?'),
-    claim: (n) => t(`Bodlík je o ${num(n)} g těžší než Hůkalka.`, `Bodlík is ${num(n)} g heavier than Hůkalka.`),
+    story: story(num(heavy), light),
+    prompt: t(`O kolik gramů je ${name[0]} těžší?`, `How many grams heavier is ${name[1]}?`),
+    claim: (n) => t(`${capital(name[0])} je o ${num(n)} g těžší než ${other[0]}.`, `${capital(name[1])} is ${num(n)} g heavier than ${other[1]}.`),
     answer,
     unit: 'g',
     slips: [
       slip(heavy + light, 'Tolik váží oba dohromady. Hledáš rozdíl.', 'That is what they weigh together. You are looking for the difference.'),
       ...NEARLY.map((each) => each(answer)),
-      slip(answer + 50, `Zkouška: ${light} + ${answer + 50} = ${num(heavy + 50)}. Bodlík ale váží ${num(heavy)} g.`, `Check it: ${light} + ${answer + 50} = ${num(heavy + 50)}. But Bodlík weighs ${num(heavy)} g.`),
-      answer > 50 && slip(answer - 50, `Zkouška: ${light} + ${answer - 50} = ${num(heavy - 50)}. Bodlík ale váží ${num(heavy)} g.`, `Check it: ${light} + ${answer - 50} = ${num(heavy - 50)}. But Bodlík weighs ${num(heavy)} g.`),
+      slip(answer + 50, `Zkouška: ${light} + ${answer + 50} = ${num(heavy + 50)}. ${capital(name[0])} ale váží ${num(heavy)} g.`, `Check it: ${light} + ${answer + 50} = ${num(heavy + 50)}. But ${name[1]} weighs ${num(heavy)} g.`),
+      answer > 50 && slip(answer - 50, `Zkouška: ${light} + ${answer - 50} = ${num(heavy - 50)}. ${capital(name[0])} ale váží ${num(heavy)} g.`, `Check it: ${light} + ${answer - 50} = ${num(heavy - 50)}. But ${name[1]} weighs ${num(heavy)} g.`),
     ],
     hints: [
-      say('Oba pásky začínají stejně. O kolik je Bodlíkův delší?', 'Both strips start the same. By how much is Bodlík’s longer?', bars(
-        row([piece(light), asked(answer)], num(heavy), t('Bodlík', 'Bodlík')),
-        row([piece(light)], undefined, t('Hůkalka', 'Hůkalka')),
+      say(`Oba pásky začínají stejně. O kolik je ${longer[0]} delší?`, `Both strips start the same. By how much is ${longer[1]} longer?`, bars(
+        row([piece(light), asked(answer)], num(heavy), t(...labels[0])),
+        row([piece(light)], undefined, t(...labels[1])),
       )),
       say(`Kolik chybí od ${light} do ${num(heavy)}?`, `How much is missing from ${light} to ${num(heavy)}?`),
     ],
     solution: say(`${num(heavy)} − ${light} = ${answer}.`, `${num(heavy)} − ${light} = ${answer}.`, bars(
-      row([piece(light), asked(answer, String(answer))], num(heavy), t('Bodlík', 'Bodlík')),
-      row([piece(light)], undefined, t('Hůkalka', 'Hůkalka')),
+      row([piece(light), asked(answer, String(answer))], num(heavy), t(...labels[0])),
+      row([piece(light)], undefined, t(...labels[1])),
     )),
   };
 }
@@ -279,7 +316,7 @@ const unevenKilograms = (rng: Rng): Problem =>
     : convert(KG_G, rng.int(1, 3), rng.pick([50, 50, 150, 250, 350, 450, 750, 80, 20]));
 
 /** Kilograms and grams side by side: which one weighs most? */
-function heaviest(rng: Rng, mechanic: 'pick' | 'tunnel'): Task {
+function heaviest(rng: Rng, mechanic: 'pick' | 'tunnel', post: boolean): Task {
   const kilo = rng.int(1, 3);
   const kiloGrams = kilo * 1000;
   const more = kiloGrams + rng.pick([20, 50, 100, 200]);
@@ -318,13 +355,13 @@ function heaviest(rng: Rng, mechanic: 'pick' | 'tunnel'): Task {
     tier: 2,
     mechanic,
     key: keyOf(SKILL, `nejtěžší z ${kg}, ${g(kiloWins ? less : more)}`),
-    prompt: t('Na lucernách visí tři pytlíky. Který je nejtěžší?', 'Three bags hang on the lanterns. Which one is the heaviest?'),
+    prompt: post ? t('Na poště leží tři balíky. Který je nejtěžší?', 'There are three parcels at the post office. Which one is the heaviest?') : t('Na lucernách visí tři pytlíky. Který je nejtěžší?', 'Three bags hang on the lanterns. Which one is the heaviest?'),
     ...shuffleOptions(
       rng,
       { label: label(right) },
       wrong.map((value) =>
         value === kiloGrams
-          ? { label: label(kg), why: t(`${kg} je ${g(kiloGrams)}. Je tu ještě těžší pytlík.`, `${kg} is ${g(kiloGrams)}. There is a heavier bag.`) }
+          ? { label: label(kg), why: t(`${kg} je ${g(kiloGrams)}. Je tu ještě těžší ${post ? 'balík' : 'pytlík'}.`, `${kg} is ${g(kiloGrams)}. There is a heavier ${post ? 'parcel' : 'bag'}.`) }
           : { label: label(g(value)), why: t(`${g(value)} je méně než ${kg}, protože ${kg} = ${g(kiloGrams)}.`, `${g(value)} is less than ${kg}, because ${kg} = ${g(kiloGrams)}.`) },
       ),
     ),
