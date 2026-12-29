@@ -577,6 +577,39 @@ def hunter_loop(rng):
     return space(place(size, events) * 0.3, 0.5, 0.12, 0.7, 464)
 
 
+@loop(8, -25)
+def engine_loop(rng):
+    """The engine house of the cable car. The big cog wheel needs two seconds for one turn, the belt slaps every time its seam passes, and the piston sighs."""
+    seconds, size = 8, count(8)
+    t = np.arange(size) / SR
+    rumble = air(rng, seconds, 105, 0.8, -3.5, (1, 0.12), (3, 0.2), 340)
+    belt = air(rng, seconds, 760, 0.7, -2.5, (0.75, 0.2), (2, 0.3), 1900) * (0.6 + 0.4 * np.sin(TAU * t))[:, None]
+    # Teeth that glide over teeth: nine for every second, and none is like the other.
+    tooth, strength = (9 * t) % 1, rng.uniform(0.45, 1, 72)
+    bite = np.minimum(tooth / 0.1, 1) * (1 - tooth) ** 1.8 * strength[(9 * t).astype(int) % 72]
+    grind = air(rng, seconds, 540, 1.1, -1.5, (1, 0.1), (2, 0.2), 2400) * bite[:, None]
+    cogs, straps, steam = [], [], []
+    for k in range(24):
+        # Six pins for a turn. One of them has been there since the emperor, and it knocks.
+        old = k % 6 == 0
+        iron = unit(modal(rng.uniform(330, 372) * (0.8 if old else 1), METAL[:7], 0.03, 0.3, rng, attack=0.0025))
+        clack = [(j * 0.03 + rng.uniform(0, 0.004), unit(modal(rng.uniform(380, 520), WOOD, 0.01, 0.09, rng, attack=0.0015)), share) for j, share in ((0, 0.5), (1, 0.4))]
+        cogs.append((k / 3 + rng.uniform(-0.008, 0.008), low(mix((0, iron, 1.0), *clack, (0, boom(124, 78, 0.12, 0.022, 0.03), 0.4 if old else 0.1)), 3000), (1.0 if old else 0.55) * rng.uniform(0.85, 1), -0.3))
+        # The small wheel that it drives has three teeth for each of its own.
+        cogs += [(k / 3 + j / 9 + rng.uniform(-0.005, 0.005), unit(low(modal(rng.uniform(820, 1050), METAL[:5], 0.012, 0.1, rng, attack=0.0015), 3400)), rng.uniform(0.3, 0.55), 0.05) for j in range(3)]
+    for k in range(8):
+        slap = mix((0, unit(low(noise(rng, 0.14, -2), 1100) * decay(0.14, 0.024, 0.003)), 0.8), (0, low(flap(rng, 1.5), 1700), 0.25), (0.002, unit(modal(rng.uniform(300, 360), WOOD[:4], 0.012, 0.1, rng, attack=0.002)), 0.35))
+        straps.append((k + 0.17 + rng.uniform(-0.012, 0.012), slap, rng.uniform(0.75, 1) * (1 if k % 2 else 0.8), 0.4))
+    for k in range(4):
+        puff = noise(rng, 0.75, -1.5)
+        steam.append((2 * k + 0.68 + rng.uniform(-0.02, 0.02), unit((band(puff, curve(0.75, (0, 620), (0.12, 980), (0.75, 480), shape="exp"), 0.9) + 0.3 * band(puff, 2300, 0.7)) * curve(0.75, (0, 0), (0.05, 1), (0.22, 0.5), (0.75, 0)) ** 1.3), rng.uniform(0.8, 1), 0.15))
+        hiss = noise(rng, 0.5)
+        steam.append((2 * k + 1.62 + rng.uniform(-0.03, 0.03), unit(low(band(hiss, 2900, 0.7), 5200) * curve(0.5, (0, 0), (0.12, 1), (0.5, 0)) ** 1.5), rng.uniform(0.2, 0.34), 0.3))
+    axle = [(at, unit(low(creak(rng, 0.7, 24, 58, 0.55), 1300)), gain, -0.3) for at, gain in ((1.1, 0.7), (5.15, 1.0))]
+    machine = space(place(size, cogs) * 0.26, 0.9, 0.16, 0.65, 465) + space(place(size, straps) * 0.22, 0.8, 0.15, 0.65, 466) + space(low(place(size, steam), 5600) * 0.23, 1.1, 0.2, 0.6, 467)
+    return 0.11 * rumble + 0.08 * belt + 0.17 * grind + machine + space(place(size, axle) * 0.06, 0.9, 0.2, 0.6, 468)
+
+
 @loop(12, -30)
 def rain_loop(rng):
     """Rain as such: on stone, on leaves, on an umbrella."""

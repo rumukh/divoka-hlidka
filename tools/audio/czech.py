@@ -18,7 +18,7 @@ FOREIGN = {
     "nimrod": "nymrod", "maple": "mejpl", "geniá": "genyá", "dirig": "dyrig", "platin": "platyn", "lokomotiv": "lokomotyv", "vanil": "vanyl", "minus": "mynus",
     "medic": "medyc", "radi": "rady", "komedi": "komedy", "studi": "study",
 }
-SHORTENED = {"dr": "doktor", "p": "pan", "č": "číslo"}
+SHORTENED = {"dr": "doktor", "prof": "profesor", "p": "pan", "č": "číslo"}
 
 
 def letters(word: str) -> str:
@@ -50,25 +50,26 @@ def cost(a: str, b: str) -> float:
     return 1.4
 
 
-def missing(a: str) -> float:
-    # "Jsem" and "sem": nobody hears the difference.
-    return 0.3 if a in "jh" else 1.0
+def missing(a: str, following: str = "") -> float:
+    # "Jsem" and "sem": nobody hears the difference. And where one says "teplo stoupá", the listener is fond of "teplo vstoupá".
+    return 0.3 if a in "jh" or (a == "v" and following == "s") else 1.0
 
 
 def compare(words: list[str], heard: str) -> list[tuple[str, str, float]]:
     """Lays both beside each other: every word of the text, the letters that were heard for it, and how many sounds of it were wrong."""
     wanted = [(letter, n) for n, word in enumerate(words) for letter in letters(word)]
     got = [letter for word in heard.split() for letter in letters(SHORTENED.get(word, word))]
+    extra = [missing(letter, following) for letter, following in zip(got, [*got[1:], ""])]
     rows, columns = len(wanted) + 1, len(got) + 1
     table = [[0.0] * columns for _ in range(rows)]
     for i in range(1, rows):
         table[i][0] = table[i - 1][0] + missing(wanted[i - 1][0])
     for j in range(1, columns):
-        table[0][j] = table[0][j - 1] + missing(got[j - 1])
+        table[0][j] = table[0][j - 1] + extra[j - 1]
     for i in range(1, rows):
         above, row, letter = table[i - 1], table[i], wanted[i - 1][0]
         for j in range(1, columns):
-            row[j] = min(above[j - 1] + cost(letter, got[j - 1]), above[j] + missing(letter), row[j - 1] + missing(got[j - 1]))
+            row[j] = min(above[j - 1] + cost(letter, got[j - 1]), above[j] + missing(letter), row[j - 1] + extra[j - 1])
     wrong, said = [0.0] * len(words), [""] * len(words)
     i, j = rows - 1, columns - 1
     while words and (i or j):
@@ -83,6 +84,6 @@ def compare(words: list[str], heard: str) -> list[tuple[str, str, float]]:
         else:
             j -= 1
             word = wanted[i - 1][1] if i else 0
-            wrong[word] += missing(got[j])
+            wrong[word] += extra[j]
             said[word] = got[j] + said[word]
     return [(word, said[n], round(wrong[n], 2)) for n, word in enumerate(words)]

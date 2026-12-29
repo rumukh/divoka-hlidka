@@ -313,6 +313,7 @@ built: root, fifth, octave, fifth, octave.
 | `weathercock`, `signal`, `turntable`, `searchlight`, `lift_motor`, `camera_click`, `clock_strike`, `gramophone_crackle`, `armour_clank`, `goulash_cannon` | things of the rounds |
 | `train_horn`, `train_pass`, `cabin_bell`, `sledge_start`, `wind_gust`, `avalanche_far` | station and mountains |
 | `ice_note_a` to `_e`, `ice_note` | ice that sings: C5 D5 E5 G5 A5; `ice_note` is a G5 for tunes that are played with the rate |
+| `moon_out` | the end of the round in the crowns: the clouds let go of the moon |
 | `ice_crack`, `ice_wake`, `home_letter` | the glacier: a crack that runs away, light in the ice, the letter from Siberia |
 | `dam_creak`, `dam_crack`, `dam_break`; `snowball_crash`; `cheese_rock`, `_thump`, `_crash`, `_feathers`, `_home`; `pigeons` | great moments of the ravine, the snow and the market |
 | `siren`, `splat`, `cannon`, `stampede`, `gate_crash` | the camp: the searchlight has found her, a dumpling hits her, she flies out of the goulash cannon, all cages open at once, Stračena does not stop for gates |
@@ -330,6 +331,7 @@ built: root, fifth, octave, fifth, octave.
 | `glide_loop`, `climb_loop`, `wind_high` | the air under her skin (louder with the speed), claws on bark, the wind of the peaks |
 | `chase_post` | something as large as a house rolls behind her: cheese, snowball. The water in the ravine is `flood_loop` of World 1 |
 | `sledge_loop`, `train_loop`, `cow_loop`, `dog_loop` | what she rides on: sledge, mail train, Stračena, Buřt. Their legs keep the beat of the pictures |
+| `engine_loop` | the engine house of the cable car: a big cog wheel (two seconds for a turn), the slapping belt, puffs of steam |
 | `hunter_loop` | Nimrod runs behind her in his socks |
 | `rain_loop`, `campfire_loop` | rain; one fire near by |
 

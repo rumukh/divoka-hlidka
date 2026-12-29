@@ -226,13 +226,14 @@ def canon(text: str) -> list[str]:
     text = re.sub(r"([^\W\d_])\1{2,}", r"\1", text)
     text = re.sub(r"\b0?0:00\b", " půlnoc ", text)
     text = re.sub(r"(?<=\d)\s*/\s*(?=\d)", " děleno ", text)
+    text = re.sub(r"(?<=\d)\s*km\b", " kilometrů", text)
     text = re.sub(r"(?<![\w\d])-(?=\d)", " minus ", text)
     text = re.sub(r"\d{1,4}", lambda m: f" {number(int(m.group()))} ", verbal(text))
     return [INFLECTED.get(word, word) for word in tokens(text)]
 
 
 # Cries. A recogniser writes them down in many ways, and nobody has to understand them.
-NOISES = set("á jé haf chrr ťuk buch hahó haho ehm ajaj chá cha ch kvá kva qua hú hů bú bu bů bůh boo mú uá uáá au jau ou ó oh ach uf brr fí fíí fú fu jú ju júú hepčí hepčík pst pšt ps pss psss blub bub bum duc he hm hmm jupí ha hik hyk hic".split())
+NOISES = set("á jé haf chrr ťuk buch hahó haho ehm ajaj chá cha ch kvá kva qua hú hů bú bu bů bůh boo mú uá uáá au jau ou ó oh ach uf brr fí fíí fú fu jú ju júú hepčí hepčík pst pšt ps pss psss blub bub bum duc he hm hmm jupí boing boeing ha hik hyk hic".split())
 
 
 def understood(heard: str, text: str) -> bool:
@@ -245,7 +246,7 @@ def understood(heard: str, text: str) -> bool:
 
 def sounds(text: str) -> str:
     """Spelling reduced to what can be heard: 'vyšly' and 'vyšli' are the same to the ear."""
-    s = "".join(word for word in canon(text) if word not in NOISES)
+    s = "|".join(word for word in canon(text) if word not in NOISES)
     s = re.sub("jse|jsi|jso", lambda m: m.group()[1:], s)
     s = re.sub("[dtn](?=[iíě])", lambda m: {"d": "ď", "t": "ť", "n": "ň"}[m.group()], s)
     s = re.sub("mě", "mňe", s)
@@ -253,9 +254,14 @@ def sounds(text: str) -> str:
     for old, new in (("ě", "e"), ("y", "i"), ("ý", "í"), ("ů", "ú"), ("ch", "x"), ("w", "v")):
         s = s.replace(old, new)
     voiced, voiceless = "bdďgzžh", "ptťksšx"
+    # A word ends voiceless ("Nimrod" is "nimrot"), unless the next one begins with a voiced sound.
+    s = re.sub(r"\|(?=[bdďgzžhptťksšxfcč])", "", s)
     out: list[str] = []
     following = ""
     for letter in reversed(s):
+        if letter == "|":
+            following = ""
+            continue
         if letter in voiced + "v" and (not following or following in voiceless + "fcč"):
             letter = (voiceless + "f")[(voiced + "v").index(letter)]
         elif letter in voiceless and following and following in voiced:
@@ -318,16 +324,21 @@ def melody(samples: np.ndarray, rate: int) -> tuple[float, float]:
     return middle, float(np.std(np.clip(12 * np.log2(f0 / middle), -14, 14)))
 
 
+def same(line: dict, heard: str) -> dict:
+    """Is that what stands in the text, word for word or at least to the ear?"""
+    texts = {line["cs"], readable(line)}
+    return {"exact": any(understood(heard, text) for text in texts), "same_sounds": any(sounds(heard) == sounds(text) for text in texts)}
+
+
 def judge(speech: Speech, audio: bytes | Path, line: dict) -> dict:
     """An unbiased recogniser listens, then the pronunciation is scored against the text."""
-    small, texts = to_16k(audio), {line["cs"], readable(line)}
+    small = to_16k(audio)
     heard = speech.transcribe(small)
     scores = speech.assess(small, verbal(line["cs"]))
     marks = {word: mark for word, mark, _ in scores["words"] if mark is not None and not set(canon(word)) <= NOISES}
     return {
         "heard": heard,
-        "exact": any(understood(heard, text) for text in texts),
-        "same_sounds": any(sounds(heard) == sounds(text) for text in texts),
+        **same(line, heard),
         "accuracy": scores["accuracy"] or 0,
         "worst": min(marks.values(), default=100 if scores["words"] else 0),
         "weak": [word for word, mark in marks.items() if mark < 75],
@@ -341,7 +352,7 @@ def clear(verdict: dict | None) -> bool:
 # Names, and words that a child may never have heard: here a mistake counts twice.
 PRECIOUS = re.compile(r"razítk|křikl|nimrod|pytlík|buřt|zrzk|kaňk|stračen|strakapoud|vločk|expres|echo|hráz|pepík|ježíš|sibiř|maple|sakur|eukalypt|tvarůž|kanón|podvlékač|veverkol", re.IGNORECASE)
 # How `strange` counts. Older notes are counted again.
-RULES = 4
+RULES = 5
 
 
 def strange(line: dict, letters: str) -> list[tuple[str, str, float]]:
@@ -448,7 +459,7 @@ def hear_takes(lines: list[dict]) -> None:
             note |= edges(audio)
         letters = heard.get(audio, note.get("letters"))
         if letters is not None:
-            note |= sum_up(line, letters)
+            note |= same(line, note["heard"]) | sum_up(line, letters)
         audio.with_suffix(".json").write_text(json.dumps(note, ensure_ascii=False), encoding="utf-8")
 
 

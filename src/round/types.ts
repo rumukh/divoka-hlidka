@@ -217,8 +217,8 @@ export interface Stretch extends Pick<PathSection, 'length' | 'turn' | 'width'> 
   tip?: Tip;
   /** Named moments for the scenery. */
   cues?: readonly { at: number; cue: string }[];
-  /** Goes on as long as she is here, by the name of its loop: wheels of a train, a fire. */
-  hum?: string;
+  /** Goes on as long as she is here, by the name of its loop: wheels of a train, a fire. `to`: only as far as this place. */
+  hum?: string | { loop: string; to: number };
   /** Pushes a glider, and a runner a little. `gust` = share that comes and goes, in `period` seconds. */
   wind?: { s?: number; x?: number; gust?: number; period?: number };
   /** An owl hunts above this part: a shadow every so many seconds. */

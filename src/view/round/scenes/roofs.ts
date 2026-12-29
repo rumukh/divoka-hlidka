@@ -64,7 +64,7 @@ export class RoofScenery extends RoundScenery {
   private readonly lights: THREE.Vector3[] = [];
   /** Time until the next rocket and how many there are left; which side the clapper of the bell was on; when a weathercock creaked last. */
   private rocket = 0;
-  private rockets = 0;
+  private rockets = 9;
   private strike = 0;
   private creak = 0;
   private readonly spot = new THREE.Vector3();

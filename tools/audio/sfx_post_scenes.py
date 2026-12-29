@@ -91,6 +91,19 @@ def home_letter(rng):
     return fit(reverb(mix(*layers), 1.5, 0.22, damping=0.4, seed=327), 3.8)
 
 
+@post(-21, fade=0.9)
+def moon_out(rng):
+    """The clouds let go of the moon, and everything turns to silver."""
+    seconds = 2.6
+    swell = curve(seconds, (0, 0), (1.15, 1), (seconds, 0)) ** 1.5
+    silver = shimmer(rng, seconds, [note(n) for n in ("C6", "E6", "G6", "D7")], 1.2, 0.6)
+    voices = choir([note(n) for n in ("C5", "G5", "E5")], seconds, rng, "a", 1.0, 1.0)
+    glow = unit(band(noise(rng, seconds), curve(seconds, (0, 2100), (1.2, 5200), (seconds, 3600), shape="exp"), 0.9) * torn(rng, seconds, 9, 0.8) * swell)
+    layers = [(0, low(silver, 5600), 0.5), (0, voices * swell, 0.34), (0, glow, 0.12), (0.2, shimmer(rng, 2.2, [note("G7")], 1.1, 0.5), 0.07)]
+    layers += [(at, celesta(note(name), 1.7, rng, 0.35), gain) for at, name, gain in ((0.42, "C6", 0.16), (0.68, "G6", 0.21), (0.92, "E6", 0.26), (1.16, "C7", 0.32), (1.5, "G6", 0.16))]
+    return fit(reverb(mix(*layers), 1.9, 0.3, damping=0.35, seed=351), 2.9)
+
+
 # --- the dam -----------------------------------------------------------------------------------
 
 

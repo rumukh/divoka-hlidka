@@ -118,7 +118,7 @@ export class PostTrack {
     private readonly lockOf: (c: Challenge) => LockName,
   ) {
     this.music = tune(def.music);
-    this.moving = [...new Set([...LOOPS, ...def.stretches.flatMap(({ hum }) => (hum ? [hum] : []))])];
+    this.moving = [...new Set([...LOOPS, ...def.stretches.flatMap(({ hum }) => (hum ? [typeof hum === 'string' ? hum : hum.loop] : []))])];
   }
 
   /** Starts, or goes on after a pause. */
@@ -149,7 +149,10 @@ export class PostTrack {
     // In front of a task everything that moves is quiet.
     const loud = new Map<string, number>();
     const add = (id: string | undefined, gain: number): void => void (id && gain > 0.06 && loud.set(id, Math.max(gain, loud.get(id) ?? 0)));
-    add(round.stretch.hum, challenge ? 0.25 : 0.6);
+    const { hum } = round.stretch;
+    const here = body.s - (round.path.starts[round.land.stretch(body.s)] as number);
+    if (typeof hum === 'string') add(hum, challenge ? 0.25 : 0.6);
+    else if (hum) add(hum.loop, 0.6 * clamp((hum.to - here) / 12, 0, 1));
     if (!challenge) {
       if (body.mode === 'glide') add('glide_loop', 0.3 + 0.5 * clamp(speed / RUN - 0.3, 0, 1));
       if (body.mode === 'climb' && Math.abs(body.vy) + Math.abs(round.steerX) > 0.6) add('climb_loop', 0.6);

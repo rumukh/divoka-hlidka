@@ -250,7 +250,7 @@ export const CABLE: RoundDef = {
     part(
       'engine',
       212,
-      { width: 9, turn: 12, land: [[52, 0], [69, 7], [134, 7], [136, 20], [212, 22]], gaps: [{ from: 52.4, to: 69, look: 'deep', y: -5 }], say: 'cable.engine', lines: [{ at: 46, line: 'cable.weights' }, { at: 112, line: 'cable.valve' }] },
+      { width: 9, turn: 12, land: [[52, 0], [69, 7], [134, 7], [136, 20], [212, 22]], gaps: [{ from: 52.4, to: 69, look: 'deep', y: -5 }], say: 'cable.engine', lines: [{ at: 46, line: 'cable.weights' }, { at: 112, line: 'cable.valve' }], hum: { loop: 'engine_loop', to: 132 } },
       trail([4, 0, 0], [17, -2, 0]),
       block(31, -2.5, 0.07, 26, 4.4, 'drivebelt', { tall: 0.4, belt: { s: 4.6 } }),
       block(31, 2.5, 0.07, 26, 4.4, 'drivebelt', { tall: 0.4, belt: { s: -4.6 } }),
