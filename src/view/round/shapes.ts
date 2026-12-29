@@ -358,3 +358,61 @@ export function cushion(halfX: number, halfZ: number, random: Random, color: THR
   );
   return level(g);
 }
+
+/** Half the outline of an ivy leaf that hangs down: to the side, and down from its stalk. */
+const LEAF: readonly (readonly [side: number, down: number])[] = [[0, 0], [0.3, -0.06], [0.52, 0.24], [0.34, 0.42], [0.3, 0.72], [0, 1]];
+
+export interface Sprout {
+  at: Vec;
+  /** The way the wall looks there. */
+  out: Vec;
+  size: number;
+  color: THREE.Color;
+}
+
+/** Many single leaves on a wall or a trunk: they hang from their stalks and stand off a little, each in its own way. */
+export function ivy(sprouts: readonly Sprout[], random: Random): THREE.BufferGeometry {
+  const around = [...LEAF, ...LEAF.slice(1, -1).reverse().map(([side, down]) => [-side, down] as const)];
+  const each = around.length + 1;
+  const position = new Float32Array(sprouts.length * each * 3);
+  const normal = new Float32Array(position.length);
+  const color = new Float32Array(position.length);
+  const index: number[] = [];
+  const n = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const down = new THREE.Vector3();
+  sprouts.forEach(({ at, out, size, color: tint }, i) => {
+    n.set(...out).normalize();
+    right.crossVectors(UP, n).normalize();
+    if (right.lengthSq() < 0.5) right.set(1, 0, 0);
+    // Turned a little around the wall's normal, and lifted off the wall.
+    const spin = random.range(-0.7, 0.7);
+    const lift = random.range(0.15, 0.75);
+    down.crossVectors(right, n).applyAxisAngle(n, spin);
+    right.applyAxisAngle(n, spin);
+    down.multiplyScalar(Math.cos(lift)).addScaledVector(n, Math.sin(lift)).normalize();
+    p.crossVectors(down, right).normalize();
+    if (p.dot(n) < 0) p.negate();
+    const shade = random.range(0.72, 1.18);
+    const first = i * each;
+    const put = (k: number, side: number, low: number, high: number, light: number): void => {
+      q.set(...at).addScaledVector(right, side * size).addScaledVector(down, low * size).addScaledVector(p, high * size);
+      q.toArray(position, (first + k) * 3);
+      q.copy(p).addScaledVector(right, side * 0.7).normalize().toArray(normal, (first + k) * 3);
+      color.set([tint.r * shade * light, tint.g * shade * light, tint.b * shade * light], (first + k) * 3);
+    };
+    put(0, 0, 0.36, 0.1, 1.15);
+    around.forEach(([side, low], k) => put(k + 1, side, low, -0.12 * Math.abs(side) - 0.14 * low * low, 0.88));
+    for (let k = 0; k < around.length; k++) {
+      const next = ((k + 1) % around.length) + 1;
+      index.push(first, first + next, first + k + 1);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(sprouts.length * each * 2), 2));
+  g.setIndex(index);
+  return g;
+}

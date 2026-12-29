@@ -8,7 +8,7 @@ import type { Assets } from '../assets';
 import { place } from '../place';
 import type { Scatter } from '../scatter';
 import { dress, type MoonShadow } from '../surface';
-import { board, border, bough, boulder, clamp, cushion, disc, ease, join, lerp, mottled, part, skin, tone, trunk, turned, type Vec } from './shapes';
+import { board, border, bough, boulder, clamp, cushion, disc, ease, ivy, join, lerp, mottled, part, skin, type Sprout, tone, trunk, turned, type Vec } from './shapes';
 
 /**
  * What one sees of the things she stands on and climbs. Every look has a maker; a round can bring makers of its own. The origin of a piece
@@ -347,6 +347,16 @@ const tree = (name: string): PieceMaker => (solid, k) => {
     boughs.push(bough([[cos * r * 0.7, -deep, sin * r * 0.7], [cos * (r + long * 0.5), -deep + long * 0.22, sin * (r + long * 0.5)], [cos * (r + long), -deep + long * 0.55, sin * (r + long)]], (t) => 0.24 * r * (1 - 0.75 * t) + 0.03, (_t, b, place, out) => look.shade(place.y * -1, b, place, out, seed), { sides: 8, rows: 8 }));
     k.grow(random.pick(look.crown), [cos * (r + long * 0.95), -deep + long * 0.1, sin * (r + long * 0.95)], random.range(0.5, 0.8) * clamp(r, 0.85, 1.5));
   }
+  // Its crown to both sides of the top; ahead she can see where she is going.
+  if (tall > 6) {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const a = -Math.PI / 2 + side * random.range(0.85, 1.75);
+        const far = r + random.range(1.5, 2.9);
+        k.grow(random.pick(look.crown), [Math.cos(a) * far, -random.range(1.4, 4.6), Math.sin(a) * far], random.range(0.85, 1.3) * clamp(r, 0.85, 1.4));
+      }
+    }
+  }
   if (boughs.length > 0) g.add(part(join(boughs), 'bark', 'still'));
   if (k.below > -30) {
     k.grow('fern_a', [r * 1.7, -tall + 0.5, r * 0.8], 0.5);
@@ -439,6 +449,9 @@ export const root: PieceMaker = (solid, k) => {
   return g;
 };
 
+/** Ivy that turns red. */
+const IVY = ['#7f9a3a', '#94a042', '#a8a03a', '#c2602a', '#a8402a', '#d08a34'];
+
 /** A rock face overgrown with ivy: rough, so that she can climb it. */
 export const ivyrock: PieceMaker = (solid, k) => {
   const { random } = k;
@@ -446,18 +459,27 @@ export const ivyrock: PieceMaker = (solid, k) => {
   const tall = Math.max(solid.top - solid.bottom, 3);
   const { halfX, halfS } = solid;
   const stems: THREE.BufferGeometry[] = [];
-  const green = tone('#6a5a34');
-  for (let x = -halfX + 0.8; x < halfX - 0.5; x += random.range(0.8, 1.5)) {
+  const leaves: Sprout[] = [];
+  const stem = tone('#8a7048');
+  const colors = k.season.dry ? IVY : k.season.leaves;
+  // The rock is round at its corners.
+  const face = (x: number): number => halfS * (1 - Math.min(1, Math.abs(x / halfX)) ** 6) ** (1 / 6);
+  for (let x = -halfX + 0.8; x < halfX - 0.5; x += random.range(0.9, 1.7)) {
     const from = x + random.range(-0.5, 0.5);
     const points: Vec[] = [];
-    for (let y = -tall + 0.4; y <= 0; y += 1.4) points.push([from + Math.sin(y * 0.9 + x) * 0.35, y, halfS + 0.62]);
-    if (points.length > 1) stems.push(bough(points, (t) => 0.13 - 0.07 * t, (_t, _a, place, out) => mottled(out, green, place), { sides: 6, rows: points.length * 3 }));
+    for (let y = -tall + 0.4; y <= 0; y += 1.4) points.push([from + Math.sin(y * 0.9 + x) * 0.35, y, face(from) + 0.5]);
+    if (points.length > 1) stems.push(bough(points, (t) => 0.1 - 0.05 * t, (_t, _a, place, out) => mottled(out, stem, place), { sides: 6, rows: points.length * 3 }));
+    // Thick along the stems, and in heaps here and there.
+    const lush = random.range(5, 15);
+    const heap = random.range(-tall, 0);
+    for (let i = 0; i < tall * lush; i++) {
+      const y = random.next() < 0.35 ? heap + random.range(-1.3, 1.3) : random.range(-tall + 0.2, 0.15);
+      const place: Vec = [from + Math.sin(y * 0.9 + x) * 0.35 + (random.next() + random.next() - 1) * 1.05, clamp(y, -tall + 0.2, 0.2), face(from) + random.range(0.36, 0.66)];
+      leaves.push({ at: place, out: [0, 0.1, 1], size: random.range(0.26, 0.5), color: tone(random.pick(colors)) });
+    }
   }
   if (stems.length > 0) g.add(part(join(stems), 'bark', 'still'));
-  // Leaves lie flat on the wall.
-  for (let i = 0; i < Math.round(halfX * tall * 0.34); i++) {
-    k.grow('bush_a', [random.range(-halfX, halfX) * 0.95, random.range(-tall + 0.6, -0.5), halfS + 0.35], random.range(0.24, 0.42), { tilt: 1.35, color: random.pick(['#7f9a3a', '#a8a03a', '#c2602a', '#8c3a26']) });
-  }
+  if (leaves.length > 0) g.add(part(ivy(leaves, random), 'cap', 'matt'));
   return g;
 };
 
