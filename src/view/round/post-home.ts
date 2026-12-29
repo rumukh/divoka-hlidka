@@ -13,13 +13,39 @@ import { freeGeometry } from '../show';
 import type { Stage } from '../stage';
 import { dress, MoonShadow, useClimate } from '../surface';
 import { Folk } from './folk';
-import { HER, isWhite, PostYard, seasonOf, YARD } from './post-yard';
+import { HER, PostYard, seasonOf, YARD } from './post-yard';
 import { BUILDS } from './squirrel-builds';
 import { type ColleagueId, Squirrel, type SquirrelPose, STANDING } from './squirrel';
 
 /** The picture behind the menus of world 2: the postwoman in front of the post office in the old oak, sorting letters. */
 
 export type PostHomeView = 'title' | 'wardrobe' | 'crew' | 'far';
+
+/** A part of the picture: its edges as shares of the width and the height, from the left and from the top. */
+export interface Room {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Views in which she stands on the left, beside a paper. In the title she stands on the right. */
+const BESIDE: ReadonlySet<PostHomeView> = new Set(['wardrobe', 'crew']);
+
+/** How far each of them reaches from where she stands, whatever she wears: to the left (the tail), to the right, up and down. In units of her size. */
+const REACH: Record<ColleagueId, { left: number; right: number; up: number; down: number }> = {
+  vlocka: { left: 0.73, right: 0.5, up: 1.48, down: 0.04 },
+  assapan: { left: 0.82, right: 0.53, up: 1.47, down: 0.04 },
+  zrzka: { left: 0.82, right: 0.61, up: 1.56, down: 0.12 },
+  vakoveverka: { left: 0.88, right: 0.57, up: 1.48, down: 0.04 },
+  poletucha: { left: 0.72, right: 0.51, up: 1.48, down: 0.04 },
+};
+/** So much of a free place she fills. The rest is air, and room for the camera to sway. */
+const FILL = 0.92;
+/** How steeply the camera looks down at her there, in radians. */
+const DOWN = 0.1;
+/** When the camera has changed its place at once, it takes this last step slowly. */
+const STEP = 0.3;
 
 const { clamp, damp, lerp } = THREE.MathUtils;
 const ease = (t: number): number => t * t * (3 - 2 * t);
@@ -68,6 +94,9 @@ export class PostHome {
   private readonly place = new THREE.Vector3();
   private readonly focus = new THREE.Vector3();
   private view: PostHomeView = 'title';
+  private room: (() => Room) | null = null;
+  /** With the next picture the camera is where it wants to be, instead of travelling there. */
+  private arrive = false;
   private readonly eye = new THREE.Vector3();
   private readonly target = new THREE.Vector3();
   private readonly wantEye = new THREE.Vector3();
@@ -111,7 +140,6 @@ export class PostHome {
     G.uEchoPower.value = 0;
     G.uFocus.value = 0;
     G.uSnow.value = season === 'snow' ? 0.94 : 1;
-    useClimate(isWhite(season) ? { snow: true } : null);
     // A shadow map of its own, around her alone.
     this.before = { map: G.uShadowMap.value, texel: G.uShadowTexel.value };
     this.shadow = new MoonShadow(quality.shadowSize, SHADE);
@@ -180,6 +208,8 @@ export class PostHome {
 
   /** Another look, or somebody else. */
   setLook(look: PostLook, who: ColleagueId, celebrate = true): void {
+    // A larger one would not have room at the old distance.
+    if (who !== this.who && BESIDE.has(this.view)) this.arrive = true;
     const { visible } = this.hero.root;
     this.hero.dispose();
     this.shadow.casters.forEach((mesh) => mesh.name === 'shadow' && this.shadow.casters.delete(mesh));
@@ -210,8 +240,12 @@ export class PostHome {
     this.wantTurn = turned ? Math.PI * 0.8 : 0;
   }
 
-  show(view: PostHomeView): void {
+  /** `room`: the part of the picture that is free for her. It is asked for with every picture, because windows change. */
+  show(view: PostHomeView, room: (() => Room) | null = null): void {
+    // On the way to the other side she would pass behind the paper that lies there.
+    if (view !== 'far' && BESIDE.has(view) !== BESIDE.has(this.view)) this.arrive = true;
     this.view = view;
+    this.room = room;
     if (view !== 'wardrobe') this.wantTurn = 0;
     if (view !== 'title') this.drop();
   }
@@ -314,6 +348,7 @@ export class PostHome {
   /** Where the camera wants to be. `wide`: how much the picture is wider or narrower than usual. */
   private frame(wide: number): void {
     const { wantEye: eye, wantTarget: at, view } = this;
+    if (this.room && this.fit(this.room())) return;
     const { size } = BUILDS[this.who];
     // Large colleagues need more room, and so does the row of the others below them.
     const far = view === 'crew' ? lerp(1, size, 0.75) : lerp(1, size, 0.9);
@@ -335,21 +370,42 @@ export class PostHome {
     at.z -= HER;
   }
 
+  /** She stands in the middle of a free part of the picture, as large as it allows. Returns false when there is no room at all. */
+  private fit({ left, right, top, bottom }: Room): boolean {
+    if (!(right > left && bottom > top)) return false;
+    const { stage: { camera }, yard, who } = this;
+    const { size } = BUILDS[who];
+    const reach = REACH[who];
+    // Half of what the camera sees at a distance of 1.
+    const high = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const wide = high * camera.aspect;
+    const far = (size / (2 * FILL)) * Math.max((reach.left + reach.right) / ((right - left) * wide), (reach.up + reach.down) / ((bottom - top) * high));
+    // The middle of the free place, seen from the middle of the picture.
+    const x = (left + right - 1) * wide;
+    const y = (1 - top - bottom) * high;
+    const [sin, cos] = [Math.sin(DOWN), Math.cos(DOWN)];
+    this.wantEye.set(((reach.right - reach.left) / 2) * size - x * far, yard.ground + ((reach.up - reach.down) / 2) * size + (sin - y * cos) * far, (cos + y * sin) * far - HER);
+    this.wantTarget.set(0, -sin, -cos).multiplyScalar(far).add(this.wantEye);
+    return true;
+  }
+
   update(dt: number): void {
     const { stage, pose, hero } = this;
     const { camera } = stage;
     this.time += dt;
     const aspect = camera.aspect;
+    camera.fov = aspect < 1.2 ? 52 : 42;
     this.frame(clamp(aspect / 1.78, 0.62, 1.22));
     this.wantEye.x += this.pointer.x * 0.12 + Math.sin(this.time * 0.23) * 0.05;
     this.wantEye.y += this.pointer.y * 0.06 + Math.sin(this.time * 0.31) * 0.03;
-    const k = this.first ? 1 : 1 - Math.exp(-dt * 2.6);
+    const k = this.first || this.arrive ? 1 : 1 - Math.exp(-dt * 2.6);
     this.eye.lerp(this.wantEye, k);
     this.target.lerp(this.wantTarget, k);
+    if (this.arrive && !this.first) for (const point of [this.eye, this.target]) point.z += STEP;
+    this.arrive = false;
     camera.position.copy(this.eye);
     camera.up.set(0, 1, 0);
     camera.lookAt(this.target);
-    camera.fov = aspect < 1.2 ? 52 : 42;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 

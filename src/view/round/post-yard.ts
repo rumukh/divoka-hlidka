@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fbm, smooth } from '../../core/noise';
 import type { RoundDef } from '../../round/types';
 import { glowField } from '../effects';
-import { dress } from '../surface';
+import { type Climate, dress } from '../surface';
 import type { DayLook } from './day';
 import { FOREST } from './country';
 import { brackets, giantTrunk, lantern, onTrunk, postFront, roundWindow } from './houses';
@@ -140,6 +140,8 @@ export class PostYard extends RoundScenery {
     c: RoundContext,
     readonly season: YardSeason,
   ) {
+    // Nobody walks here, so nothing has to dissolve in front of her.
+    const climate: Climate = { clear: false, snow: isWhite(season) };
     super(c, {
       country: { ...FOREST, path: 0.5, wind: 0.2 },
       season: isWhite(season) ? winter : AUTUMN,
@@ -150,6 +152,7 @@ export class PostYard extends RoundScenery {
       },
       moods: { all: MOODS[season] },
       weather: WEATHER[season],
+      climate,
     });
     this.forest();
     const office = this.office();
@@ -196,7 +199,8 @@ export class PostYard extends RoundScenery {
       const side = random.pick([-1, 1]);
       const x = side * random.range(3.6 + (s - HER) * 0.34, 17);
       if (Math.abs(x - ASIDE) < 7.2 && s > FRONT - 4.4) continue;
-      const model = random.pick(['fern_a', 'grass_a', 'grass_b', 'grass_a', 'bush_a', 'bush_b']);
+      // Snow on a fern would look like splinters.
+      const model = random.pick(isWhite(this.season) ? ['grass_a', 'bush_b', 'bush_a'] : ['fern_a', 'grass_a', 'grass_b', 'grass_a', 'bush_a', 'bush_b']);
       const size = random.range(0.4, model.startsWith('bush') ? 0.8 : 0.95);
       this.put(model, s, x, size, { small: true, y: -0.05, variant: 'dry', color: random.pick(model.startsWith('bush') ? BUSH : DRY) });
     }

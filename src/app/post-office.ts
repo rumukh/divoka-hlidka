@@ -15,7 +15,7 @@ import { hasCzech, today } from '../save/save';
 import { stampAlbumScreen } from '../ui/post-album';
 import { dailyScreen, postBriefingScreen } from '../ui/post-briefing';
 import { courseScreen } from '../ui/post-course';
-import { postCrewScreen } from '../ui/post-crew';
+import { freePlace, postCrewScreen } from '../ui/post-crew';
 import { postFeatsScreen } from '../ui/post-feats';
 import { lettersScreen } from '../ui/post-letters';
 import { postMapScreen, roundName } from '../ui/post-map';
@@ -267,33 +267,31 @@ export class PostOffice {
       this.openTitle();
     };
     lookedAt(pilot, 'place', 'crew');
-    home?.show('crew');
-    host.open(
-      postCrewScreen(
-        pilot,
-        {
-          show: (who) => {
-            home?.hide(who === null);
-            if (who) home?.setLook(postLookOf(pilot, who), who, false);
-          },
-          pick: (who) => {
-            this.pick(who);
-            host.sound.play('equip');
-            home?.cheer();
-          },
-          dress: (who) => this.openWardrobe(who, () => this.openCrew(who)),
-          isNew: (who) => who !== 'vlocka' && isFresh(pilot, 'mate', who),
-          looked: (who) => {
-            lookedAt(pilot, 'mate', who);
-            host.saves.save();
-          },
-          read: host.reader(),
-          back,
+    const screen = postCrewScreen(
+      pilot,
+      {
+        show: (who) => {
+          home?.hide(who === null);
+          if (who) home?.setLook(postLookOf(pilot, who), who, false);
         },
-        at,
-      ),
-      back,
+        pick: (who) => {
+          this.pick(who);
+          host.sound.play('equip');
+          home?.cheer();
+        },
+        dress: (who) => this.openWardrobe(who, () => this.openCrew(who)),
+        isNew: (who) => who !== 'vlocka' && isFresh(pilot, 'mate', who),
+        looked: (who) => {
+          lookedAt(pilot, 'mate', who);
+          host.saves.save();
+        },
+        read: host.reader(),
+        back,
+      },
+      at,
     );
+    host.open(screen, back);
+    home?.show('crew', freePlace(screen));
     host.saves.save();
   }
 

@@ -9,6 +9,7 @@ import type { Learner } from '../learn';
 import type { PostBooking, PostNews } from '../save/post';
 import type { Pilot, SaveStore } from '../save/save';
 import type { StoryPage } from '../ui/screens';
+import type { Room } from '../view/round/post-home';
 import type { Stage } from '../view/stage';
 import type { Input } from './input';
 import type { Speaker } from './speaker';
@@ -54,7 +55,8 @@ export interface PostHost {
 
 /** The scene behind the menus: the postwoman at home in the old oak. */
 export interface PostScene {
-  show(view: 'title' | 'wardrobe' | 'crew' | 'far'): void;
+  /** `room`: the part of the picture that is free for her, if she has to fit into it. */
+  show(view: 'title' | 'wardrobe' | 'crew' | 'far', room?: () => Room): void;
   /** Another look, or somebody else. `celebrate`: with sparks in the shape of the trail. */
   setLook(look: PostLook, who: ColleagueId, celebrate?: boolean): void;
   /** Leaves her place in the picture empty. */

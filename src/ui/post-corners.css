@@ -190,13 +190,14 @@ button.p-ware:hover { transform: translateY(-0.15rem); }
 .p-stars .constellation { background: rgba(14, 26, 74, 0.55); border: 0.09rem solid rgba(255, 224, 138, 0.26); }
 .p-stars .constellation.lit { background: rgba(30, 48, 118, 0.62); border-color: rgba(255, 224, 138, 0.6); }
 .p-stars .constellation h3 { color: #fff6df; }
+.p-stars .constellation:not(.lit) h3 small { color: #b4bff0; }
 .p-stars .foot { color: #ffe9b8; }
 
 @media (max-aspect-ratio: 8/5) {
   .record-sheet { width: 24rem; padding: 1rem 1.2rem; }
   .p-feat-list { left: calc(3vw + 25.2rem); }
   .p-wardrobe .items { grid-template-columns: repeat(3, 1fr); }
-  .p-wardrobe .shop { width: 56vw; }
+  .p-wardrobe .shop { width: 53vw; }
 }
 @media (max-height: 480px) {
   .p-crew .mate-card { top: 0.7rem; bottom: 7.4rem; width: 50vw; right: 2vw; padding: 0.5rem 1.1rem 0.6rem; gap: 0.22rem; border-width: 0.45rem; }
@@ -275,6 +276,7 @@ button.p-ware:hover { transform: translateY(-0.15rem); }
   .written { padding: 0.8rem 1.3rem 0.7rem; gap: 0.4rem; }
   .written h2 { font-size: 1.5rem; }
   .written { --rule: 1.6rem; }
+  .written > .cancel { width: 4.6rem; top: 0.25rem; }
   .written .leaf { font-size: 1.12rem; }
 
   .record-sheet { top: 3.9rem; bottom: 0.6rem; left: 2vw; padding: 0.4rem 1rem; width: 24rem; }

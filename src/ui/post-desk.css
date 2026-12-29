@@ -176,6 +176,8 @@
 @media (max-aspect-ratio: 8/5) {
   .p-brief .order.wide { grid-template-columns: 15rem minmax(0, 1fr) 19rem; gap: 1rem 1.3rem; padding: 1.3rem 1.4rem; }
   .p-brief .look .place { width: 13.6rem; height: 15.2rem; }
+  .p-brief .look .mark { left: 2.2rem; top: 8.6rem; width: 11.4rem; }
+  .p-brief .way-to { padding-inline: 0.45em; font-size: 0.86rem; gap: 0.25em; }
 }
 @media (max-height: 480px) {
   .p-brief .order { top: 54.5%; max-height: 86vh; padding: 0.8rem 1.1rem 0.8rem; gap: 0.5rem 1.2rem; border-width: 0.5rem; grid-template-columns: 13.5rem minmax(0, 1fr); width: 90vw; }

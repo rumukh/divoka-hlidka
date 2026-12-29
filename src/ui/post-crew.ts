@@ -3,6 +3,7 @@ import { measurePost } from '../round/progress';
 import type { Text } from '../learn/types';
 import { calledPost } from '../save/post';
 import type { Pilot } from '../save/save';
+import type { Room } from '../view/round/post-home';
 import { gauge, h, icon } from './dom';
 import { matePhoto, printed, topBar } from './post-bits';
 import { p } from './post-strings';
@@ -30,6 +31,12 @@ const BARS = [
   ['glide', 'barGlide', 'glide'],
   ['nose', 'barNose', 'nose'],
 ] as const;
+
+/** The part of the screen that is free for whoever stands in the picture: beside the card, below the heading and above the row of the others. */
+export function freePlace(screen: HTMLElement): () => Room {
+  const [head, card, row] = ['.p-head', '.mate-card', '.mate-row'].map((name) => screen.querySelector(name)) as [HTMLElement, HTMLElement, HTMLElement];
+  return () => ({ left: 0, right: card.offsetLeft / screen.clientWidth, top: (head.offsetTop + head.offsetHeight) / screen.clientHeight, bottom: row.offsetTop / screen.clientHeight });
+}
 
 export function postCrewScreen(pilot: Pilot, hooks: PostCrewHooks, at: ColleagueId = pilot.post.who): HTMLElement {
   const { post } = pilot;
