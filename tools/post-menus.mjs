@@ -50,7 +50,7 @@ function saved(state) {
     learn = { version: 1, skills: Object.fromEntries(SKILLS.map((id) => [id, star(3, 9)])), history: [], items: {}, pages: read(LETTERS) };
   }
   const levels = Object.fromEntries(LEVELS.map((id) => [id, { plays: 2, best: 6120, medal: 3, gems: 3, badges: ['sums'], secret: true, modes: [], air: 214 }]));
-  const pilot = { id: 'menus', name: 'Viktorka', created: Date.now(), dust: 4210, levels, learn, settings: { lang: 'cs', quality: 'low', rest: 0, music: 0, sfx: 0, voice: 0 }, seen: ['intro'], days: [{ day: today - 1, seconds: 640, answers: 14, firstTry: 11 }], world: 2, knows: 2, ...(state === 'new' ? {} : { post }) };
+  const pilot = { id: 'menus', name: 'Vlaštovka', created: Date.now(), dust: 4210, levels, learn, settings: { lang: 'cs', quality: 'low', rest: 0, music: 0, sfx: 0, voice: 0 }, seen: ['intro'], days: [{ day: today - 1, seconds: 640, answers: 14, firstTry: 11 }], world: 2, knows: 2, ...(state === 'new' ? {} : { post }) };
   return { version: 1, current: 'menus', pilots: [pilot] };
 }
 

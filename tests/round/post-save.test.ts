@@ -16,7 +16,7 @@ const round = (id: RoundId): RoundDef => ({ ...OAK, id });
 
 describe('a save and world 2', () => {
   it('is read when it comes from the time before world 2', () => {
-    const { post: _post, world: _world, ...old } = JSON.parse(JSON.stringify(newPilot('Viktorka'))) as Record<string, unknown>;
+    const { post: _post, world: _world, ...old } = JSON.parse(JSON.stringify(newPilot('Blesk'))) as Record<string, unknown>;
     const pilot = restorePilot(old);
     expect(pilot?.post).toEqual(newPost());
     expect(pilot?.world).toBe(1);
@@ -35,7 +35,7 @@ describe('a save and world 2', () => {
 
 describe('booking', () => {
   it('pays once for what is new, keeps the best of all rounds, and opens the next one', () => {
-    const pilot = newPilot('Viktorka');
+    const pilot = newPilot('Blesk');
     const first = bookRound(pilot, round('oak'), RESULT, 100);
     expect(first).toMatchObject({ firstTime: true, newStamps: [1], nuts: 300 + 40 + 60, part: false });
     expect(roundOpen(pilot, 'brook')).toBe(true);
@@ -50,7 +50,7 @@ describe('booking', () => {
   });
 
   it('notices the end of a part, whoever joins then, and the feats, all of them once', () => {
-    const pilot = newPilot('Viktorka');
+    const pilot = newPilot('Blesk');
     const parts = (['oak', 'brook', 'crowns', 'crowns'] as const).map((id) => bookRound(pilot, round(id), RESULT, 100).part);
     expect(parts).toEqual([false, false, true, false]);
     const news = settlePost(pilot);
@@ -60,7 +60,7 @@ describe('booking', () => {
   });
 
   it('counts days in a row with the daily mail, and pays the bonus once a day', () => {
-    const pilot = newPilot('Viktorka');
+    const pilot = newPilot('Blesk');
     expect(bookDaily(pilot, 200, RESULT)).toMatchObject({ row: 1, nuts: 390 });
     expect(bookDaily(pilot, 200, RESULT)).toMatchObject({ row: 1, nuts: 300, record: false });
     expect(bookDaily(pilot, 201, RESULT)).toMatchObject({ row: 2, nuts: 400 });
@@ -75,7 +75,7 @@ describe('what can be had for it', () => {
   it('is a course that costs exactly the stamps there are', () => {
     expect(STAMPS).toHaveLength(ROUND_IDS.length * 3);
     for (const id of ROUND_IDS) expect(stampsOf(id).map((stamp) => stamp.id)).toEqual([1, 2, 3].map((n) => `${id}-${n}`));
-    const pilot = newPilot('Viktorka');
+    const pilot = newPilot('Blesk');
     for (const id of ROUND_IDS) bookRound(pilot, round(id), { ...RESULT, found: [0, 1, 2] }, 100);
     for (const { id, steps } of COURSE) for (let i = 0; i < steps.length; i++) expect(studyPost(pilot, id)).toBe(true);
     expect(courseCost(pilot.post.learned)).toBe(STAMPS.length);
@@ -91,7 +91,7 @@ describe('what can be had for it', () => {
       walk.events.length = 0;
     }
     expect(walk.finished, 'the bot has reached the end of the round').toBe(true);
-    const pilot = newPilot('Viktorka');
+    const pilot = newPilot('Blesk');
     bookRound(pilot, OAK, walk.result(), 100);
     // What the same round brings when nothing about it is new any more.
     const wage = bookRound(pilot, OAK, walk.result(), 100).nuts;
@@ -100,7 +100,7 @@ describe('what can be had for it', () => {
   });
 
   it('is paid with nuts, belongs to everybody, and is not sold twice', () => {
-    const pilot = newPilot('Viktorka');
+    const pilot = newPilot('Blesk');
     pilot.post.nuts = 350;
     expect(buyPost(pilot, 'hat', 'straw')).toBe(true);
     expect(pilot.post.nuts).toBe(0);

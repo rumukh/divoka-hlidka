@@ -23,7 +23,7 @@ const NOTHING = { colleagues: [], feats: [] };
 
 /** Somebody who has finished the first `count` rounds. */
 function after(count: number, more: Partial<RoundProgress> = {}): Pilot {
-  const pilot = newPilot('Viktorka');
+  const pilot = newPilot('Blesk');
   pilot.post.name = 'Vločka';
   for (const id of ROUND_IDS.slice(0, count)) pilot.post.rounds[id] = { ...DONE, ...more };
   return pilot;
