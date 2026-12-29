@@ -11,22 +11,27 @@ import unicodedata
 
 LONG = dict(zip("áéíóú", "aeiou"))
 VOWELS = set("aeiou") | set(LONG)
-PAIRS = {frozenset(pair) for pair in ("bp", "dt", "ďť", "gk", "zs", "žš", "xh", "vf", "cd", "čd", "řš", "řž", "cz", "čž")}
+PAIRS = {frozenset(pair) for pair in ("bp", "dt", "ďť", "gk", "zs", "žš", "xh", "vf", "cd", "čd", "cz", "čž")}
 SOFT = {frozenset(pair) for pair in ("dď", "tť", "nň")}
-# In words from elsewhere, "di", "ti" and "ni" are hard.
-HARD = {"nimr": "nymr", "geniá": "genyá", "medic": "medyc", "radi": "rady", "tipl": "typl", "telegraf": "telegraf", "komedi": "komedy", "studi": "study"}
+# Words from elsewhere: "di", "ti" and "ni" are hard in most of them.
+FOREIGN = {
+    "nimrod": "nymrod", "maple": "mejpl", "geniá": "genyá", "dirig": "dyrig", "platin": "platyn", "lokomotiv": "lokomotyv", "vanil": "vanyl", "minus": "mynus",
+    "medic": "medyc", "radi": "rady", "komedi": "komedy", "studi": "study",
+}
 SHORTENED = {"dr": "doktor", "p": "pan", "č": "číslo"}
 
 
 def letters(word: str) -> str:
     """The sounds of one word, a letter for each. What people do not hear (i and y, ů and ú) is the same here."""
     s = unicodedata.normalize("NFC", word.lower())
-    for stem, spelled in HARD.items():
+    for stem, spelled in FOREIGN.items():
         s = s.replace(stem, spelled)
     s = s.replace("ch", "\0").replace("x", "ks").replace("\0", "x").replace("w", "v").replace("qu", "kv").replace("ů", "ú")
     s = re.sub("(?<=[bpvf])ě", "je", s.replace("mě", "mňe"))
     s = re.sub("[dtn](?=[iíě])", lambda m: {"d": "ď", "t": "ť", "n": "ň"}[m.group()], s)
-    s = re.sub("[td]š|dž", "č", re.sub("[td]s", "c", s.replace("ě", "e").replace("y", "i").replace("ý", "í")))
+    s = re.sub("[td]š|[td]č|dž", "č", re.sub("[td]s", "c", s.replace("ě", "e").replace("y", "i").replace("ý", "í")))
+    # "Kufr", "vítr" and "kýbl" end with a syllable of their own.
+    s = re.sub(r"(?<=[^aeiouáéíóúrlj])([rl])(?=\W*$)", r"e\1", s)
     return re.sub(r"[^\w]", "", re.sub(r"([^aeiouáéíóú])\1", r"\1", s))
 
 
@@ -39,14 +44,14 @@ def cost(a: str, b: str) -> float:
     if pair in PAIRS:
         return 0.15
     if pair in SOFT:
-        return 0.4
+        return 0.35
     if (a in VOWELS) == (b in VOWELS):
         return 1.0
     return 1.4
 
 
 def missing(a: str) -> float:
-    # "Jsem" and "sem", "tři" and "tří" with a j between two vowels: nobody hears the difference.
+    # "Jsem" and "sem": nobody hears the difference.
     return 0.3 if a in "jh" else 1.0
 
 

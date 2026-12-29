@@ -30,8 +30,9 @@ const DRIFT = 38;
 const RISE = 36;
 const DROP = 54;
 const FASTEST = 34;
-/** A jump still counts so long after an edge, and so long before landing. */
+/** A jump still counts so long after an edge (longer with `help`), and so long before landing. */
 const COYOTE = 0.13;
+const KIND = 0.19;
 const EARLY = 0.15;
 /** After a jump from a trunk she does not cling to it again at once. */
 const LET_GO = 0.38;
@@ -41,6 +42,15 @@ const CLING = 0.42;
 const AROUND = 1.75;
 /** Fast as the wind. */
 export const EXPRESS = 1.65;
+
+/** Whoever would miss a landing above a gap by no more than this is carried there by the air, at most so fast. */
+const NEARLY = 1.15;
+const HELP = 3.6;
+/** So many seconds before the landing the help begins, and in a glide, where there is time enough. */
+const SOON = 0.62;
+const SOON_GLIDE = 0.36;
+/** On something narrower than this she is kept in the middle a little. */
+const NARROW = 1.25;
 
 export type Mode = 'ground' | 'air' | 'glide' | 'climb';
 
@@ -87,6 +97,8 @@ export interface Around {
   /** She sits on something that moves by itself with this speed; 0 = she runs. */
   ride: number;
   express: boolean;
+  /** Kind hands for people: late jumps, near misses and narrow beams are forgiven a little. The bot goes without them. */
+  help?: boolean;
 }
 
 export type Moment = 'jump' | 'bounce' | 'land' | 'open' | 'fold' | 'grab' | 'leave';
@@ -120,6 +132,8 @@ export function move(b: Body, input: WalkInput, w: Around, now: number, then: nu
     jump(b, w, tell);
   }
   if (b.mode !== 'ground') fly(b, input.hold, w, now, dt, tell);
+  aid.s = aid.x = 0;
+  if (w.help) help(b, ix, iy, w, now);
   shift(b, ix, iy, w, now, dt, tell);
   // She may have found something to climb.
   if ((b.mode as Mode) !== 'climb') settle(b, w, now, dt, tell);
@@ -215,13 +229,89 @@ function fly(b: Body, hold: boolean, w: Around, now: number, dt: number, tell: T
   b.vy = Math.max(-FASTEST, b.vy - (b.vy > 0 ? RISE : DROP) * dt);
 }
 
+const aid = { s: 0, x: 0 };
+
+/**
+ * Kind hands. In the air: whoever would miss the edge of something by a hair is carried there. On a beam or a rope: she is kept in the
+ * middle. Never against what the player wants.
+ */
+function help(b: Body, ix: number, iy: number, w: Around, now: number): void {
+  if (w.ride > 0) return;
+  const { land } = w;
+  if (b.mode === 'ground') {
+    const { on } = b;
+    if (!on || on.kind === 'trunk' || on.halfX > NARROW || Math.abs(iy) < 0.4 || Math.abs(ix) > 0.5) return;
+    offset(on, now, o);
+    const s = clamp(b.s + b.vs * 0.22, on.s + o.s - on.halfS, on.s + o.s + on.halfS);
+    aid.x = clamp((middleX(on, s, o) - b.x) * 4, -2.2, 2.2);
+    return;
+  }
+  if (b.vy > 4) return;
+  const glides = b.mode === 'glide';
+  if (glides && b.vy > 0) return;
+  const push = glides ? 1 : 0.7;
+  const vs = b.vs + w.wind.s * push;
+  const vx = b.vx + w.wind.x * push;
+  const until = (y: number): number => (glides ? (b.y - y) / Math.max(1, -b.vy) : (b.vy + Math.sqrt(b.vy * b.vy + 2 * DROP * Math.max(0, b.y - y))) / DROP);
+  // Where the ground would catch her, or not.
+  const down = until(land.ground(b.s));
+  if (land.ground(b.s) <= b.y && !land.hole(b.s + vs * down, b.x + vx * down)) return;
+  const soon = glides ? SOON_GLIDE : SOON;
+  let least = NEARLY;
+  let missS = 0;
+  let missX = 0;
+  let time = 0;
+  for (const solid of land.near(b.s + vs * 0.3)) {
+    if (!standing(solid, now) || (b.letGo > 0 && solid === b.left)) continue;
+    offset(solid, now, o);
+    const top = topAt(solid, clamp(b.s, solid.s + o.s - solid.halfS, solid.s + o.s + solid.halfS), clamp(b.x, solid.x + o.x - solid.halfX, solid.x + o.x + solid.halfX), o);
+    if (top > b.y + LIP) continue;
+    const t = until(top);
+    if (t > soon || t < 0.01) continue;
+    offset(solid, now + t, o);
+    const s = b.s + vs * t;
+    const x = b.x + vx * t;
+    const ds = s - solid.s - o.s;
+    const dx = x - middleX(solid, s, o);
+    let outS = Math.sign(ds) * Math.max(0, Math.abs(ds) - solid.halfS - FOOT * 0.5);
+    let outX = Math.sign(dx) * Math.max(0, Math.abs(dx) - solid.halfX - FOOT * 0.5);
+    if (solid.kind === 'trunk') {
+      const far = Math.hypot(ds, dx);
+      const out = Math.max(0, far - solid.halfS);
+      outS = far > 0.01 ? (ds / far) * out : 0;
+      outX = far > 0.01 ? (dx / far) * out : 0;
+    }
+    const miss = Math.hypot(outS, outX);
+    // She lands by herself.
+    if (miss === 0) return;
+    if (miss < least) [least, missS, missX, time] = [miss, -outS, -outX, t];
+  }
+  // The edge of the ground behind a gap.
+  if (time === 0 && down < soon) {
+    const speed = Math.hypot(vs, vx);
+    for (let far = 0.25; speed > 2 && far < NEARLY; far += 0.25) {
+      const s = b.s + vs * down + (vs / speed) * far;
+      const x = b.x + vx * down + (vx / speed) * far;
+      if (land.hole(s, x) || land.ground(s) > b.y + LIP) continue;
+      [missS, missX, time] = [(vs / speed) * far, (vx / speed) * far, down];
+      break;
+    }
+  }
+  if (time === 0) return;
+  const far = Math.hypot(missS, missX);
+  if ((iy * missS + ix * missX) / far < -0.35 || missS * vs + missX * vx < -0.2 * far * Math.hypot(vs, vx)) return;
+  const pull = Math.min(HELP, far / Math.max(0.05, time)) / far;
+  aid.s = missS * pull;
+  aid.x = missX * pull;
+}
+
 /** Moves her across the ground and out of everything solid. Whoever runs into a trunk begins to climb. */
 function shift(b: Body, ix: number, iy: number, w: Around, now: number, dt: number, tell: Tell): void {
   const { land } = w;
   const push = b.mode === 'glide' ? 1 : b.mode === 'air' ? 0.7 : 0.35;
   const step = b.mode === 'ground' ? STEP_UP : LIP;
-  let s = clamp(b.s + (b.vs + w.wind.s * push) * dt, w.from, w.to);
-  let x = b.x + (b.vx + w.wind.x * push) * dt;
+  let s = clamp(b.s + (b.vs + w.wind.s * push + aid.s) * dt, w.from, w.to);
+  let x = b.x + (b.vx + w.wind.x * push + aid.x) * dt;
   // A bank that is too steep, or the edge of a gap from below.
   const bank = land.hole(s, x) ? -Infinity : land.ground(s);
   // Whoever flies against a slope may not get so deep into it that the ground does not catch her any more.
@@ -314,7 +404,7 @@ function settle(b: Body, w: Around, now: number, dt: number, tell: Tell): void {
     b.mode = 'air';
     b.on = null;
     b.vy = 0;
-    b.coyote = COYOTE;
+    b.coyote = w.help ? KIND : COYOTE;
     b.rising = false;
     b.far = 0;
   }

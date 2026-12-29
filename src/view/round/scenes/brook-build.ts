@@ -284,7 +284,7 @@ export function flags(site: Place, from: readonly [s: number, x: number, y: numb
   const cloth: THREE.BufferGeometry[] = [];
   for (let i = 1; i < count; i++) {
     const t = i / count;
-    const p = new THREE.Vector3(b.x * t, b.y * t - 4 * sag * t * (1 - t) * 0.5 - 0.03, b.z * t);
+    const p = new THREE.Vector3(b.x * t, b.y * t - 4 * sag * t * (1 - t) - 0.03, b.z * t);
     const color = tone(['#e85a4a', '#ffc21a', '#3f8fe0', '#6fbf5a', '#fff4d8'][i % 5] as string);
     const flag = new THREE.BufferGeometry();
     const corner = (u: number, v: number): number[] => [p.x + along.x * u, p.y + v, p.z + along.z * u];

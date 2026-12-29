@@ -36,6 +36,8 @@ export interface TownLook {
   coats?: number;
   /** Colour of the light that the street lamps throw on the lowest parts of the walls. */
   street?: string;
+  /** The houses of its rows, if a row does not say something else. Each kind costs about twenty drawing calls. */
+  kinds?: readonly House[];
 }
 
 /** Market day in the afternoon sun: bright walls, panes that mirror the sky. */
@@ -46,6 +48,21 @@ export const DUSK: TownLook = { walls: ['#e2b06a', '#b87858', '#86b0a4', '#a9a2c
 export const RAINY: TownLook = { walls: ['#c8a670', '#a86458', '#87a398', '#9a98b0', '#cdbd9c', '#8098b0'], roofs: ['#8f4a3a', '#7e4236'], lit: 0.6, glow: 0.95, pane: '#1a2636' };
 /** Christmas Eve: hardly a window without light. */
 export const CHRISTMAS: TownLook = { walls: ['#e8b25c', '#cc5a4e', '#86b8a0', '#b0a8d6', '#eed6a8', '#80a8d8', '#e29a74'], roofs: ['#a84a38', '#964034'], lit: 0.9, glow: 1.05, pane: '#14224a' };
+
+/** The same town with its houses and colours dealt out anew, for the next quarter: six of the eight houses, each with one coat. That saves half of the drawing calls. */
+export function repaint(look: TownLook, n: number): TownLook {
+  const deal = (colors: readonly string[], by: number): string[] => colors.map((_, i) => colors[(i + by) % colors.length] as string);
+  return { ...look, coats: 1, walls: deal(look.walls, n * 3), roofs: deal(look.roofs, n), kinds: HOUSES.filter((_, i) => i % 4 !== n % 4) };
+}
+
+/** Lets things that were scattered close together be left out when they are not in the picture. */
+export function inPicture(group: THREE.Object3D): void {
+  group.traverse((node) => {
+    if (!(node instanceof THREE.InstancedMesh)) return;
+    node.computeBoundingSphere();
+    node.frustumCulled = true;
+  });
+}
 
 /** Cobbles on the way and beside it. */
 export const COBBLES: CountryLook = {
@@ -351,7 +368,7 @@ export class Town {
   }
 
   /** A row of houses wall to wall, with their fronts to the way. In bends they stand like the pieces of a cake. */
-  row({ from, to, side, out, kinds = HOUSES, gaps = 0.06, y = 0, tall = [0.94, 1.1] }: RowOptions): PlacedHouse[] {
+  row({ from, to, side, out, kinds = this.look.kinds ?? HOUSES, gaps = 0.06, y = 0, tall = [0.94, 1.1] }: RowOptions): PlacedHouse[] {
     const { land, random, country, assets, put } = this.site;
     const { look } = this;
     const placed: PlacedHouse[] = [];
@@ -552,6 +569,7 @@ export class FarLand {
       }
       trees.build(undefined, false);
       trees.update(0);
+      inPicture(trees.group);
       root.add(trees.group);
       this.group.add(root);
       this.sectors.push({ root, angle: from + TAU / SECTORS / 2, up: 1, free: true });

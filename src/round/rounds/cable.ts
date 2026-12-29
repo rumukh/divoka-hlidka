@@ -184,7 +184,7 @@ export const CABLE: RoundDef = {
     part(
       'crest',
       126,
-      { width: 8, turn: 14, land: [[26, 0], [56, 2], [126, 4]], gaps: [{ from: 32, to: 54, look: 'deep', y: -16 }, { from: 84.6, to: 89, look: 'deep', y: -14 }], owl: { every: 7.5 }, say: 'cable.eagle' },
+      { width: 8, turn: 14, land: [[26, 0], [56, 2], [126, 4]], gaps: [{ from: 32, to: 54, look: 'deep', y: -16 }, { from: 84.6, to: 89, look: 'deep', y: -14 }], owl: { every: 7.5 }, hum: 'wind_high', say: 'cable.eagle' },
       low(cover(18, -3, 'overhang', 6, 5.4), cover(70, 3, 'overhang', 6, 5.4), cover(104, -2.6, 'overhang', 6, 5.4)),
       low(trail([4, 0, 0], [18, -2.6, 0], [28, -1, 0])),
       ...[[35.6, -0.6, 0.3], [41.2, 0.4, 0.8], [46.8, 0, 1.3], [52, 0.6, 1.8]].map(([at, x, y]) => block(at as number, x as number, y as number, 3.6, 3.8, 'needle', { tall: 18 })),
@@ -282,7 +282,7 @@ export const CABLE: RoundDef = {
     part(
       'ridge',
       104,
-      { width: 12, turn: -14, land: [[30, 0], [92, 5], [104, 5]], gaps: [{ from: 31, to: 90, look: 'deep', y: -18 }], say: 'cable.thermal', lines: [{ at: 60, line: 'cable.nest' }] },
+      { width: 12, turn: -14, land: [[30, 0], [92, 5], [104, 5]], gaps: [{ from: 31, to: 90, look: 'deep', y: -18 }], hum: 'wind_high', say: 'cable.thermal', lines: [{ at: 60, line: 'cable.nest' }] },
       trail([4, 0, 0], [15, 0, 0]),
       low(block(18, 0, 2, 3.4, 6, 'rock', { tall: 3 })),
       block(24.4, 0, 4.4, 7, 8, 'rock', { tall: 5 }),

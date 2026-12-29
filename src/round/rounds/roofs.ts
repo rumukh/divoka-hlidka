@@ -90,7 +90,7 @@ export const ROOFS: RoundDef = {
   motto: { cs: 'Kouř je výtah, prádelní šňůra je silnice.', en: 'Smoke is a lift, and a washing line is a road.' },
   music: 'roofs',
   ambience: 'amb_roofs',
-  par: 12350,
+  par: 12800,
   swift: 221,
   skills: ['geometry.symmetry', 'geometry.perimeter', 'pattern.sequence', 'number.round', 'written.divide', 'units.time', 'words.family', 'grammar.kinds', 'grammar.sentence'],
   stretches: [
@@ -175,6 +175,8 @@ export const ROOFS: RoundDef = {
       trail([175, 3, 14.4], [180, 3, 12], [185, 2.6, 12]),
       letter(184, 5.4, 12),
       glide([186.4, 2.4, 12], [219, 0, 0], -3),
+      // For those who have missed the last smoke and come along the ridge.
+      awnings(191, 215, 0, -9, 13),
       trail([223, 0, 0], [237, 0, 0]),
     ),
     stop('nest', 'cap', { mechanic: 'lock', skills: ['geometry.perimeter', 'geometry.grid'] }, { say: 'roofs.stork', country: [[0, STREET]], deck: 'terrace' }),
@@ -286,6 +288,7 @@ export const ROOFS: RoundDef = {
       // Up the ladder of a spire, and round again high above the street.
       trail([84.6, 0.6, 1]),
       deck(91, 2, 1.4, 6, 6, 'turret'),
+      awnings(84, 99.6, 1, -8.6, 13),
       trail(...arcs([[83.6, 0.4, 1], [90, 1.8, 1.4]], 1.3)),
       trunk(95.4, 3, 0.6, 12, 'mast', 1.4),
       climb(95.4, 3, 0.6, 1.4, 12),
@@ -300,9 +303,10 @@ export const ROOFS: RoundDef = {
       trail([124.4, 0, 12], [128.6, 0, 12]),
       glide([130.4, 0, 12], [162, 0, 0.6], 4, 0.6),
       along(157, 222, 0, 0.4, 5),
-      cock(182, 0, 0.4, 0.22),
-      cock(194, 0, 0.4, -0.25),
-      cock(206, 0, 0.4, 0.28),
+      awnings(132, 156, 0, -8.6, 13),
+      cock(177, 0, 0.4, 0.2),
+      cock(192, 0, 0.4, -0.23),
+      cock(207, 0, 0.4, 0.26),
       trail([166, 0, 0.4], [218, 0, 0.4]),
       letter(200, 5.4, -2),
       trail(...arcs([[219.6, 0, 0.4], [226, 0, 0]], 1)),
@@ -358,7 +362,7 @@ export const ROOFS: RoundDef = {
     part(
       'doves',
       240,
-      { width: 12, turn: 24, country: [[0, STREET + 4]], deck: 'terrace', gaps: streets(12, 224, STREET + 4), say: 'roofs.bell', lines: [{ at: 52, line: 'roofs.doves' }, { at: 128, line: 'roofs.three' }], cues: [{ at: 60, cue: 'doves' }] },
+      { width: 12, turn: 24, country: [[0, STREET + 4]], deck: 'terrace', gaps: streets(12, 218, STREET + 4), say: 'roofs.bell', lines: [{ at: 52, line: 'roofs.doves' }, { at: 128, line: 'roofs.three' }], cues: [{ at: 60, cue: 'doves' }] },
       cones(6, 2),
       trail([3, 0, 0], [6, 2, 0], [10, 0, 0]),
       { kind: 'switch', at: 24, x: 6.4, y: 5.4, signal: 'bridge', look: 'gong' },
@@ -390,6 +394,8 @@ export const ROOFS: RoundDef = {
       letter(120.4, 2.6, 5.9),
       // They puff one after the other, like an organ.
       along(126, 208, 0, -3, 5.4),
+      // Whoever has come down too early climbs up here and glides across.
+      chimney(204, 0, 2.8, 3.6),
       smoke(130, 142, -2, -4, 14, 9, { period: 4.8, on: 3 }),
       smoke(151, 163, 2, -4, 16, 9, { period: 4.8, on: 3, phase: 0.62 }),
       smoke(172, 184, -1, -4, 18, 9, { period: 4.8, on: 3, phase: 0.24 }),
@@ -399,7 +405,7 @@ export const ROOFS: RoundDef = {
       trail([155, 1.8, 12], [160, 2, 14.4], [163, 2, 15]),
       trail([168, 0.6, 13.6], [172, -0.4, 12.2]),
       trail([176, -0.8, 13.6], [181, -0.8, 16.4], [184, -0.6, 17]),
-      letter(184, -0.6, 18.4),
+      letter(182.6, 0.8, 16.2),
       trail([190, -0.4, 15.6], [204, 0, 10.6], [218, 0, 5.6], [230, 0, 1.4]),
       trail([232, 0, 0], [237, 0, 0]),
     ),

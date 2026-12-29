@@ -59,18 +59,19 @@ export function snowBlock(halfX: number, halfS: number, tall: number, o: SnowOpt
     (place, out) => mottled(out, white, place, 0.05, 0.5, seed),
     { square, rough, bulge: 0.05, edge: 0.42, seed, riseS, riseX, sides: Math.max(28, Math.round((halfX + halfS) * 5)) },
   );
-  const p = wall.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const k = 1 + flare * Math.min(1, Math.max(0, -p.getY(i) / tall)) ** 0.8;
-    p.setX(i, p.getX(i) * k);
-    p.setZ(i, p.getZ(i) * k);
+  // It grows by the same width on all sides, however long it is.
+  const wide = flare * Math.min(halfX, halfS);
+  for (const p of [wall, cap].map((shape) => shape.getAttribute('position'))) for (let i = 0; i < p.count; i++) {
+    const k = wide * Math.min(1, Math.max(0, -p.getY(i) / tall)) ** 0.8;
+    p.setX(i, p.getX(i) * (1 + k / halfX));
+    p.setZ(i, p.getZ(i) * (1 + k / halfS));
   }
   return [part(wall, 'snowcap'), part(cap, 'snowcap')];
 }
 
 /** A soft heap of snow that runs out into the ground, `rx` by `rz` wide and `tall` high. */
-export function mound(rx: number, rz: number, tall: number, seed = 1): THREE.Mesh {
-  const [rings, sides] = [11, Math.max(20, Math.round((rx + rz) * 3))];
+export function mound(rx: number, rz: number, tall: number, seed = 1, sides = Math.max(20, Math.round((rx + rz) * 3))): THREE.Mesh {
+  const rings = 11;
   const [position, color, index]: [number[], number[], number[]] = [[], [], []];
   const tint = new THREE.Color();
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= sides; i++) {
@@ -138,6 +139,20 @@ export function snowSheet(corners: readonly [Point, Point, Point, Point], thick 
   g.setIndex(index);
   g.computeVertexNormals();
   return part(g, 'snowcap');
+}
+
+/** A bow of ribbon that lies in the plane of X and Y with its knot at a place; `size` = half its width. */
+export function bow(bench: Bench, [x, y, z]: Point, size: number, color: Tone, lie = 0): void {
+  const m = bench('cloth');
+  const at = (u: number, v: number, w: number): Point => [x + u * size, y + (v * Math.cos(lie) + w * Math.sin(lie)) * size, z + (w * Math.cos(lie) - v * Math.sin(lie)) * size];
+  for (const s of [-1, 1]) {
+    m.tube(each(13).map((i): Point => {
+      const a = (i / 12) * Math.PI * 2;
+      return at(s * (0.52 - 0.5 * Math.cos(a)), 0.16 * (1 - Math.cos(a)) * 0.5 + 0.3 * Math.sin(a) * (0.5 - 0.3 * Math.cos(a)), 0.1 * Math.sin(a * 0.5));
+    }), 0.1 * size, 7, color);
+    m.tube([at(0, 0, 0.04), at(s * 0.22, -0.3, 0.1), at(s * 0.34, -0.62, 0.06), at(s * 0.5, -0.86, 0.1)], (t) => 0.1 * size * (1 - 0.3 * t), 6, color);
+  }
+  m.ball(x, y, z + 0.05 * size, 0.15 * size, color, 9, 7);
 }
 
 export const TIMBER = [tone('#5a3a26'), tone('#6e4930'), tone('#472c1c'), tone('#80583a')] as const;

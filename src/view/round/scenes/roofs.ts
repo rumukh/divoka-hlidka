@@ -9,7 +9,7 @@ import { HOUSES, plumes, WIDE } from '../../scenes/town-kit';
 import type { Water } from '../../water';
 import { AUTUMN, type Piece, type Season } from '../pieces';
 import { type RoundContext, type RoundMood, RoundScenery } from '../scenery';
-import { COBBLES, DUSK, type FarColors, FarLand, lightPools, type PlacedHouse, sillsOf, Town, type TownLook } from '../town';
+import { COBBLES, DUSK, type FarColors, FarLand, lightPools, type PlacedHouse, repaint, sillsOf, Town, type TownLook } from '../town';
 import { windowBox } from '../market';
 import { Crowd, TOWNSPEOPLE } from '../market-people';
 import { flock, type PigeonPlace, Pigeons } from '../pigeons';
@@ -122,7 +122,15 @@ export class RoofScenery extends RoundScenery {
     const river = this.zone('lantern').from + 94;
     for (const side of [-1, 1] as const) {
       const { inside } = this;
-      for (const [from, to, out] of [[-30, inside.from - 3, 0.8], [inside.from - 3, inside.to + 6, 5], [inside.to + 6, river - 18, 0.8], [river + 78, end + 40, 0.8]] as const) this.dress(town.row({ from, to, side, out, gaps: 0.12, tall: [1, 1.26] }));
+      for (const [from, to, out] of [[-30, inside.from - 3, 0.8], [inside.from - 3, inside.to + 6, 5], [inside.to + 6, river - 18, 0.8], [river + 78, end + 40, 0.8]] as const) {
+        // Each quarter has colours of its own.
+        const long = (to - from) / Math.max(1, Math.round((to - from) / 330));
+        for (let s = from, n = 0; s < to - 5; s += long, n++) {
+          town.look = repaint(DUSK, Math.round(from / 200) + n);
+          this.dress(town.row({ from: s, to: s + long, side, out, gaps: 0.12, tall: [1, 1.26] }));
+        }
+      }
+      town.look = EVENING;
       for (const [from, to] of [[-30, river - 24], [river + 84, end + 150]] as const) {
         town.behind({ from, to, side, out: 28, depth: 86 });
         for (let s = from + 20; s < to - 10; s += 47) for (let x = 122; x < 260; x += 45) this.put(quarter(c.assets, random.int(0, 3)), s + random.range(-6, 6), side * (x + random.range(-5, 5)), [1, random.range(0.9, 1.25), 1], { y: -0.3, turn: this.towards(s, random.pick([0, Math.PI / 2, Math.PI]) + random.range(-0.2, 0.2)) });

@@ -136,6 +136,9 @@ weather from a description (`RoundLook`); the class adds what is beside the way.
 - Winter has its own box of bricks: moods, season and ground in `winter.ts`, and trees, houses, dangers, animals and small things in
   `winter-*.ts`; frozen lakes that mirror the wood in `ice.ts`, snow in the air in `powder.ts`, footprints and grooves in `snow-marks.ts`,
   mountains in `mountains.ts`, a sea of clouds in `clouds.ts`. `StillParts` draws neighbours that never move as one.
+- The town has one, too: `town.ts` puts up rows of houses (`Town.row`, `behind`, `house`), street lamps, light on the ground (`lightPools`) and the
+  land around (`FarLand`), painted for a time of the day (`MARKET_DAY`, `DUSK`, `RAINY`, `CHRISTMAS`); `repaint` gives the next quarter other houses
+  and colours. Stalls, goods, flowers and lampions are in `market.ts`, people in `market-people.ts`, pigeons in `pigeons.ts`.
 - Nothing may stand between the camera and the way or in front of answers: `free()` knows where there is room.
 - Models and surfaces that the scenery needs stand in `NEEDS` in `scenes/index.ts`, the class in `MAKERS`.
 

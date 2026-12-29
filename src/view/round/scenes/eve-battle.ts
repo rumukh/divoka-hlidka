@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Assets } from '../../assets';
 import type { Point, Tone } from '../../mesher';
 import { townsman } from '../market-people';
+import { fuse } from '../fuse';
 import { group, type PieceMaker } from '../pieces';
 import { tone } from '../shapes';
 import { dress } from '../../surface';
@@ -50,6 +51,17 @@ export const snowwall: PieceMaker = (solid) => {
   return g;
 };
 
+/** A window in a wall of snow: an arch with warm light in it, a frame of snow, and icicles as its bars. */
+function hole(bench: Bench, x: number, y: number, z: number, size = 1): void {
+  const arch = each(11).map((i): Point => [x + Math.cos((i / 10) * Math.PI) * 0.72 * size, y + 1.1 * size + Math.sin((i / 10) * Math.PI) * 0.72 * size, z]);
+  const light = bench('window');
+  const warm = tone('#ffb054');
+  light.quad([[x - 0.72 * size, y, z], [x + 0.72 * size, y, z], [x + 0.72 * size, y + 1.1 * size, z], [x - 0.72 * size, y + 1.1 * size, z]], warm, [1.1, 1.1, 0.9, 0.9]);
+  for (const i of each(5)) light.quad([[x, y + 1.1 * size, z], arch[i * 2] as Point, arch[i * 2 + 1] as Point, arch[i * 2 + 2] as Point], warm, 0.85);
+  bench('snowcap').tube([[x + 0.8 * size, y - 0.1, z], ...arch.map(([a, b, c]): Point => [x + (a - x) * 1.12, y + (b - y) * 1.06, c]), [x - 0.8 * size, y - 0.1, z]], 0.17 * size, 7, tone('#e4ecff'));
+  for (const i of [-1, 0, 1]) bench('glass').crystal([x + i * 0.36 * size, y + (i ? 1.66 : 1.8) * size, z + 0.08], [0, -1, 0], 1.75 * size, 0.07 * size, 5, tone('#cfe4ff'), tone('#ffffff'));
+}
+
 /** The wall of the castle, with battlements; whoever has claws gets up on it. */
 export const snowcastle: PieceMaker = (solid) => {
   const { halfX: w, halfS: d } = solid;
@@ -61,11 +73,11 @@ export const snowcastle: PieceMaker = (solid) => {
       const snow = bench('snowcap');
       const shade = [tone('#c4d4f4'), tone('#dfe8fc'), tone('#b2c6ec')] as const;
       // Joints between the blocks, holes to climb in, and windows of ice with a candle behind them.
-      for (const r of each(6)) box(snow, 0, -tall + 0.75 + r * 0.86, -tall + 0.83 + r * 0.86, d + 0.12, w * 2 + 0.1, 0.12, shade[0], 0.02);
-      for (const r of each(6)) for (const i of each(9)) box(snow, mix(-w + 0.6, w - 0.6, (i + (r % 2) * 0.5) / 8.5), -tall + r * 0.86, -tall + 0.8 + r * 0.86, d + 0.12, 0.08, 0.12, shade[2], 0.02);
+      for (const r of each(6)) box(snow, 0, -tall + 0.75 + r * 0.86, -tall + 0.83 + r * 0.86, d + 0.08, w * 2 - 1.3, 0.12, shade[0], 0.02);
+      for (const r of each(6)) for (const i of each(9)) box(snow, mix(-w + 0.8, w - 0.8, (i + (r % 2) * 0.5) / 8.5), -tall + r * 0.86, -tall + 0.8 + r * 0.86, d + 0.08, 0.08, 0.12, shade[2], 0.02);
       for (const x of [-5.6, 5.6]) {
-        bench('glass').quad([[x - 0.8, -3.4, d + 0.2], [x + 0.8, -3.4, d + 0.2], [x + 0.8, -1.6, d + 0.2], [x - 0.8, -1.6, d + 0.2]], ICE[1], 1);
-        list.push(flame(x, -2.6, d + 0.4, 3, '#ffb868'));
+        hole(bench, x, -3.5, d + 0.16);
+        list.push(flame(x, -2.9, d + 0.5, 2.6, '#ffb868'));
       }
       for (const s of [-1, 1]) {
         flag(bench, s * (w - 1), 1.6, 0, 3.4, s + 1);
@@ -96,9 +108,9 @@ export const snowtower: PieceMaker = (solid) => {
   }
   g.add(
     made((bench) => {
-      for (const r of each(11)) box(bench('snowcap'), 0, -tall + 0.75 + r * 0.9, -tall + 0.83 + r * 0.9, d + 0.12, w * 2, 0.12, tone('#c4d4f4'), 0.02);
-      bench('glass').quad([[-0.9, -3.6, d + 0.24], [0.9, -3.6, d + 0.24], [0.9, -1.4, d + 0.24], [-0.9, -1.4, d + 0.24]], ICE[1], 1);
-      list.push(flame(0, -2.6, d + 0.5, 3.4, '#ffb868'));
+      for (const r of each(11)) box(bench('snowcap'), 0, -tall + 0.75 + r * 0.9, -tall + 0.83 + r * 0.9, d + 0.08, w * 2 - 1.3, 0.12, tone('#c4d4f4'), 0.02);
+      hole(bench, 0, -3.8, d + 0.18, 1.15);
+      list.push(flame(0, -3.1, d + 0.5, 3, '#ffb868'));
       flag(bench, w - 0.6, 2.2, d - 0.9, 4, 1);
       // A crown of icicles, stuck in upside down.
       for (const x of [-1, 1]) for (const i of each(9)) bench('glass').crystal([x * (w - 0.6) + Math.cos((i / 9) * TAU) * 0.8, 2.2, d - 0.9 + Math.sin((i / 9) * TAU) * 0.8], [Math.cos((i / 9) * TAU) * 0.2, 1, Math.sin((i / 9) * TAU) * 0.2], 1.1, 0.13, 5, tone('#cfe4ff'), tone('#ffffff'));
@@ -222,7 +234,7 @@ export const firs: CoverMaker = (room, { assets }) => {
       bench('cloth').beam([wide * 0.5 + 0.1, 2.3, long * 0.4 + 0.2], [wide * 0.5 + 0.6, 2.4, long * 0.4 + 0.2], 0.1, 0.03, RED[1] as Tone, 0.01);
     }),
   );
-  return root;
+  return fuse([root], new THREE.Vector3());
 };
 
 /** A crate from a sleigh, open at the front, with straw inside. */

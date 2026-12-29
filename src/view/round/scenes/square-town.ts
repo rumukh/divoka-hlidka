@@ -11,7 +11,7 @@ import { dress } from '../../surface';
 import { horn, lantern, roundWindow } from '../houses';
 import { barrel, basket, BREADS, CREAM, crate, loaf, PLANK, pretzel, STRIPES } from '../market';
 import { tone } from '../shapes';
-import { DUSK, MARKET_DAY, paintHouse } from '../town';
+import { DUSK, inPicture, MARKET_DAY, paintHouse } from '../town';
 import { made } from './square-stalls';
 
 /** Places of the little town that are only here once: the castle above it, the bakery, the branch of the post, and what stands around at a flea market. */
@@ -72,6 +72,7 @@ export function castleHill(assets: Assets, seed = 'hill', night = false): THREE.
   }
   trees.build(undefined, false);
   trees.update(0);
+  inPicture(trees.group);
   root.add(trees.group);
   const castle = dress(assets.clone(paintHouse(assets, 'castle', night ? { ...DUSK, lit: 0.9, glow: 1.2 } : { ...MARKET_DAY, lit: 0.1 }, '#f2e4c8', '#c05a3c')));
   castle.position.set(-6, high - 6, -4);

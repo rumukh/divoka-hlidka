@@ -224,7 +224,7 @@ export const storeDoor: DoorMaker = (_hollow, { random }) => {
   });
   const hole = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32), new THREE.ShaderMaterial({
     vertexShader: 'varying vec2 vT; void main() { vT = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 vT; void main() { float r = length(vT); vec3 c = mix(vec3(2.1, 1.25, 0.5), vec3(0.32, 0.12, 0.04), smoothstep(0.1, 0.85, r)); gl_FragColor = vec4(mix(c, vec3(0.05, 0.02, 0.015), smoothstep(0.82, 1.0, r)), 1.0); }',
+    fragmentShader: 'varying vec2 vT; void main() { float r = length(vT); vec3 c = mix(vec3(1.15, 0.66, 0.24), vec3(0.2, 0.07, 0.025), smoothstep(0.05, 0.8, r)); gl_FragColor = vec4(mix(c, vec3(0.05, 0.02, 0.015), smoothstep(0.82, 1.0, r)), 1.0); }',
   }));
   hole.position.set(0, 1.72, 0.02);
   hole.scale.y = 1.16;

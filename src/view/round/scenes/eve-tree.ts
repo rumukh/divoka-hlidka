@@ -6,10 +6,13 @@ import { GLSL_HAZE, GLSL_SHARED, shared } from '../../globals';
 import type { Point, Tone } from '../../mesher';
 import { Scatter, transform } from '../../scatter';
 import { materialName, type MoonShadow, useClimate } from '../../surface';
+import { fuse } from '../fuse';
 import { group, type PieceMaker } from '../pieces';
 import { tone } from '../shapes';
 import { SNOWY } from '../winter-trees';
+import { bow, flame, shines } from './eve-kit';
 import { type Bulb, Bulbs, GAY, WARM } from './eve-lights';
+import { star } from './eve-things';
 import { type Bench, box, BRASS, CREAM, curved, each, GAY as PAINT, made, mix, nth, OAK, RED, ring, TAU } from './lodge-kit';
 
 /** The big Christmas tree on the square: floors of boughs, candles, stars of straw, and lights that come on from below to the top. */
@@ -107,16 +110,16 @@ function holder(bench: Bench, x: number, y: number, z: number, tall: number, r: 
   bench('cloth').lathe([x, y + r * 0.5, z], [0, 1, 0], [[0, r * 1.05], [tall * 0.96, r], [tall, r * 0.8], [tall - 0.04, 0.001]], 10, CREAM[1] as Tone, (t, a) => 1 + 0.1 * Math.max(0, Math.sin(a * 3)) * t);
 }
 
-/** Light around the star: rays that turn slowly. */
-function halo(size: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
+/** Light around something: with rays that turn slowly, or a soft glow in front of it that only shows from far away. */
+function halo(size: number, rays = true): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
   const material = new THREE.ShaderMaterial({
     name: 'film',
-    uniforms: { ...shared(), uPower: { value: 0 }, uSize: { value: size } },
+    uniforms: { ...shared(), uPower: { value: 0 }, uSize: { value: size }, uRays: { value: rays ? 1 : 0 } },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
-      uniform float uSize; varying vec2 vP; varying float vSeen;
+      uniform float uSize, uRays; varying vec2 vP; varying float vSeen;
       ${GLSL_SHARED}
       ${GLSL_HAZE}
       void main() {
@@ -125,20 +128,21 @@ function halo(size: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
         vec3 ray = w.xyz - cameraPosition;
         float d = length(ray);
         // Right below it the light must not blind anybody.
-        vSeen = sqrt(max(1.0 - hazeAmount(cameraPosition, ray / d, d), 0.0)) * mix(0.22, 1.0, smoothstep(9.0, 40.0, d));
+        vSeen = sqrt(max(1.0 - hazeAmount(cameraPosition, ray / d, d), 0.0)) * mix(smoothstep(45.0, 170.0, d), mix(0.22, 1.0, smoothstep(9.0, 40.0, d)), uRays);
         vec4 m = viewMatrix * w;
         m.xy += vP * uSize;
-        m.z += 1.5;
+        m.z += mix(20.0, 1.5, uRays);
         gl_Position = projectionMatrix * m;
       }`,
     fragmentShader: /* glsl */ `
-      varying vec2 vP; varying float vSeen; uniform float uPower, uTime;
+      varying vec2 vP; varying float vSeen; uniform float uPower, uTime, uRays;
       void main() {
         float r = length(vP), a = atan(vP.y, vP.x);
         float rays = 0.5 + 0.5 * sin(a * 8.0 + uTime * 0.35) * sin(a * 5.0 - uTime * 0.22 + 1.0);
         float soft = pow(max(1.0 - r, 0.0), 2.4);
         float k = soft * (0.42 + 0.5 * rays) + exp(-r * r * 60.0) * 0.8;
-        gl_FragColor = vec4(vec3(1.0, 0.78, 0.36) * k * uPower * vSeen, 1.0);
+        vec3 color = mix(vec3(1.0, 0.56, 0.2) * pow(max(1.0 - r, 0.0), 1.7), vec3(1.0, 0.78, 0.36) * k, uRays);
+        gl_FragColor = vec4(color * uPower * vSeen, 1.0);
       }`,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
@@ -153,6 +157,7 @@ export class BigTree {
   private readonly bulbs: Bulbs;
   private readonly star = new THREE.Group();
   private readonly glow = halo(17);
+  private readonly aura = halo(46, false);
   /** How much of it is lit, 0 to 3, and the star; and where they are going. */
   private lit = 0;
   private shine = 0;
@@ -223,10 +228,22 @@ export class BigTree {
           const a = ((k + (i % 2) * 0.5) / count) * TAU + 0.3;
           const [x, z] = [Math.sin(a) * (r - 0.3), Math.cos(a) * (r - 0.3)];
           holder(bench, x, y - 0.4, z, 1.7, 0.26);
-          lights.push({ at: new THREE.Vector3(x, y + 1.75, z), color: '#ffb640', size: 2.3, stage: stage(y) });
+          lights.push({ at: new THREE.Vector3(x, y + 1.75, z), color: '#ffb640', size: 2.9, stage: stage(y) });
         }
       });
     });
+    // Great stars of gold, each with a light of its own.
+    const stars = floors.slice(0, 5).flatMap(({ r, top: y }, i) =>
+      each(5 - (i >> 1)).map((k, _, all) => {
+        const a = ((k + 0.5 * (i % 2)) / all.length) * TAU + 0.5;
+        const out = r - 1.2;
+        lights.push({ at: new THREE.Vector3(Math.sin(a) * (out + 0.7), y + 4.2, Math.cos(a) * (out + 0.7)), color: '#ffc850', size: 4.6, stage: stage(y) });
+        const one = made((bench) => star(bench, [0, 0, 0], 2.1 - i * 0.16));
+        one.position.set(Math.sin(a) * out, y + 4.2, Math.cos(a) * out);
+        one.rotation.set(-0.25, a, 0, 'YXZ');
+        return one;
+      }),
+    );
     const hung = new Scatter(assets, 1e6, 1e6, 1e6);
     floors.forEach(({ r, top: y }, i) => {
       const count = Math.round(r * 1.1);
@@ -241,10 +258,11 @@ export class BigTree {
       scatter.build(shadow ?? undefined, false, ['bark', 'snowcap', 'gold', 'cloth', 'skin']);
       scatter.update(0);
     }
-    this.root.add(core, candles, boughs.group, hung.group);
+    this.root.add(core, fuse(stars, new THREE.Vector3()), candles, boughs.group, hung.group);
     this.crown();
-    this.bulbs = new Bulbs(lights, { twinkle: 0.32, far: 0.42 });
-    this.root.add(this.bulbs.mesh, this.star);
+    this.bulbs = new Bulbs(lights, { twinkle: 0.32, far: 0.2 });
+    this.aura.position.y = top * 0.42;
+    this.root.add(this.bulbs.mesh, this.star, this.aura);
     useClimate({ clear: true, snow: true });
     this.root.name = 'big tree';
   }
@@ -290,6 +308,8 @@ export class BigTree {
     this.bulbs.stage = this.lit;
     (glow.material.uniforms.uPower as THREE.IUniform<number>).value = this.shine * (1 + 0.1 * Math.sin(now * 2.1));
     glow.visible = this.shine > 0.01;
+    (this.aura.material.uniforms.uPower as THREE.IUniform<number>).value = 0.15 * this.lit;
+    this.aura.visible = this.lit > 0.01;
     star.rotation.y = 0.16 * Math.sin(now * 0.5);
     // From far away it looks a little larger than it is: everybody can see it.
     const far = Math.hypot(camera.position.x - root.position.x, camera.position.z - root.position.z);
@@ -304,8 +324,10 @@ export class BigTree {
 
   dispose(): void {
     this.bulbs.dispose();
-    this.glow.geometry.dispose();
-    this.glow.material.dispose();
+    for (const { geometry, material } of [this.glow, this.aura]) {
+      geometry.dispose();
+      material.dispose();
+    }
   }
 }
 
@@ -321,7 +343,7 @@ const present: PieceMaker = (solid, { random }) => {
     box(m, 0, -tall, 0, 0, w * 2, d * 2, tone(paper), 0.12);
     box(m, 0, -tall + 0.05, 0.05, 0, 0.7, d * 2 + 0.12, tone(ribbon), 0.04);
     box(m, 0, -tall + 0.05, 0.05, 0, w * 2 + 0.12, 0.7, tone(ribbon), 0.04);
-    for (const s of [-1, 1]) m.tube([[0, 0.05, 0], [s * 0.7, 0.42, 0.3], [s * 1.15, 0.3, 0], [s * 0.6, 0.12, -0.2], [0, 0.06, 0]], 0.13, 6, tone(ribbon));
+    bow(bench, [0, 0.24, 0], 1.5, tone(ribbon), 1.1);
     // Dots like snowballs.
     for (const i of each(12)) bench('cloth').ball(mix(-w + 0.5, w - 0.5, (i * 0.618) % 1), mix(-tall + 0.4, -0.4, (i * 0.37) % 1), d + 0.01, [0.16, 0.16, 0.02], tone(ribbon), 8, 4);
   });
@@ -372,16 +394,14 @@ function ribbon(bench: Bench, r: number): void {
 const candlepad: PieceMaker = (solid) => {
   const r = Math.min(solid.halfX, solid.halfS) * 1.08;
   const s = solid.x < 0 ? -1 : 1;
-  const root = made((bench) => {
+  return shines(made((bench) => {
     const m = bench('gold');
     m.lathe([0, -0.62, 0], [0, 1, 0], [[0, 0.001], [0, r * 0.4], [0.2, r * 0.86], [0.56, r * 1.02], [0.66, r * 1.02], [0.6, r * 0.9], [0.61, 0.001]], 30, (t) => (t > 0.72 ? BRASS[1] as Tone : BRASS[0] as Tone));
     // The clip that holds it on its bough.
     m.tube([[0, -0.6, -r * 0.2], [0, -1.3, -r * 0.4], [0, -1.1, -r * 0.9]], 0.2, 7, BRASS[2] as Tone);
     holder(bench, s * r * 0.56, 0, -r * 0.5, 3.2, 0.52);
     for (const i of each(5)) bench('cloth').ball(s * r * 0.5 + 0.8 * Math.cos(i * 1.7), 0.02, -r * 0.4 + 0.7 * Math.sin(i * 1.7), [0.3, 0.06, 0.26], CREAM[0] as Tone, 9, 5);
-  });
-  root.userData.flame = [s * r * 0.56, 3.9, -r * 0.5, 3] satisfies [number, number, number, number];
-  return root;
+  }), [flame(s * r * 0.56, 3.9, -r * 0.5, 5)]);
 };
 
 /** A ball of glass as large as a room, with a level top of frost. It goes up and down on its ribbon. */
@@ -416,7 +436,7 @@ const treebell: PieceMaker = (solid) => {
     m.ball(0, -r * 1.8, 0, r * 0.26, BRASS[2] as Tone, 10, 8);
     // A cushion of red velvet on its top.
     bench('cloth').lathe([0, -0.26, 0], [0, 1, 0], [[0, r * 0.72], [0.1, r * 0.9], [0.22, r * 0.84], [0.27, 0.001]], 26, RED[1] as Tone);
-    for (const s of [-1, 1]) bench('cloth').tube([[0, -0.1, r * 0.8], [s * r * 0.5, 0.24, r * 0.98], [s * r * 0.8, -0.1, r * 0.9], [s * r * 0.3, -0.24, r * 0.92], [0, -0.1, r * 0.8]], 0.12, 6, tone('#f0c04a'));
+    bow(bench, [0, -r * 0.42, r * 1.02], r * 0.9, tone('#f0c04a'));
   });
 };
 

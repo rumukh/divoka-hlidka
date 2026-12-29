@@ -18,6 +18,7 @@ import { type Anchor, FAR_TUFT, type Pine, pineModels, type Stem, stemModels, TU
 import { type Treetops, treetops } from './crowns-places';
 import { CloudSea, type SeaLook } from './crowns-sea';
 import { squares } from './crowns-stops';
+import { winterStore } from './crowns-store';
 import { GRIPS, HIDEOUTS, PERILS, storeDoor } from './crowns-things';
 import { tube, type TubePlace } from './crowns-tube';
 
@@ -77,6 +78,7 @@ export class CrownsScenery extends RoundScenery {
       covers: HIDEOUTS,
       switches: GRIPS,
       door: storeDoor,
+      furnish: winterStore,
       chasers: { marten: kuna(brink) },
       moods: MOODS,
       weather: [['pollen', 1.3]],
@@ -165,14 +167,19 @@ export class CrownsScenery extends RoundScenery {
       const s = this.zone(zone).from + at;
       return this.point(s, x, land.ground(s) + high, new THREE.Vector3());
     };
-    const flock = (zone: string, until: string, flyers: Parameters<typeof wedge>[] | THREE.Vector3[], color: string, long: number): Flock => new Flock(flyers.flatMap((each) => (each instanceof THREE.Vector3 ? bats(this.random, each, 7) : wedge(...each))), this.zone(zone).from - 60, this.zone(until).to, color, long);
+    /** Geese that set out when she is at a place, and cross the sky far ahead of her. */
+    const geese = (zone: string, at: number, side: -1 | 1, high: number, count: number): Flock => {
+      const { from } = this.zone(zone);
+      return new Flock(wedge(sky(zone, at + 160, 0, high), land.path.heading(from + at + 20), side, 14, count, 3.4), from + at, from + at + 150, '#4a3a5c', 0.55);
+    };
     return [
-      flock('canopy', 'perch', [[sky('canopy', 330, 420, 44), 440, 2.6, 13, 13, 2.1]], '#4a3a5c', 0.55),
-      flock('winds', 'storks', [[sky('winds', 380, -460, 40), 480, 0.4, -13, 11, 2.2]], '#4a3a5c', 0.55),
-      flock('ropes', 'trip', [[sky('ropes', 420, 430, 46), 450, 2.7, 12, 9, 2.2]], '#3c2c50', 0.55),
+      geese('canopy', 58, 1, 40, 13),
+      geese('winds', 96, -1, 34, 11),
+      geese('tower', 58, 1, 50, 13),
+      geese('ropes', 140, -1, 50, 9),
       // Moths circle where warm air rises.
       new Flock([sky('owls', 140, 6.4, 6), sky('owls', 140, 6.4, 13), sky('owls', 140, 6.4, 20)].flatMap((at) => moths(this.random, at, 9)), this.zone('trip').from, this.zone('professor').to, '#fff0d0', -0.2),
-      flock('owls', 'home', [sky('owls', 118, 4, 12), sky('owls', 232, -8, 16), sky('professor', 30, 9, 9), sky('inspection', 24, -9, 10), sky('marten', 60, 9, 9), sky('snapped', 40, -9, 9), sky('snapped', 120, 8, 19), sky('gorge', 96, 8, 8), sky('grandmother', 10, 9, 9), sky('grandmother', 26, -8, 10), sky('home', 40, 6, 11)], '#2c2a48', 0),
+      new Flock([sky('owls', 118, 4, 12), sky('owls', 232, -8, 16), sky('professor', 30, 9, 9), sky('inspection', 24, -9, 10), sky('marten', 60, 9, 9), sky('snapped', 40, -9, 9), sky('snapped', 120, 8, 19), sky('gorge', 96, 8, 8), sky('grandmother', 10, 9, 9), sky('grandmother', 26, -8, 10), sky('home', 40, 6, 11)].flatMap((at) => bats(this.random, at, 7)), this.zone('owls').from - 60, this.zone('home').to, '#2c2a48', 0),
     ];
   }
 
@@ -265,7 +272,7 @@ export class CrownsScenery extends RoundScenery {
     super.update(dt, round, camera);
     const { s } = round.body;
     this.watchers.update(dt, s, round.clock);
-    for (const flock of this.flocks) flock.update(s);
+    for (const flock of this.flocks) flock.update(s, round.clock);
     this.swell(this.moonAt(s), dt * 0.055);
     // While she leaps one looks back: who is still sitting there?
     const at = s - this.zone('gorge').from;

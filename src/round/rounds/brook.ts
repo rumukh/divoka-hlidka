@@ -56,8 +56,8 @@ export const BROOK: RoundDef = {
   motto: { cs: 'Všechno tu teče. Hlavně nezmokni!', en: 'Everything flows here. Just do not get wet!' },
   music: 'brook',
   ambience: 'amb_brook',
-  par: 12850,
-  swift: 233,
+  par: 12200,
+  swift: 230,
   skills: ['written.add', 'written.times', 'geometry.lines', 'geometry.perimeter', 'grammar.noun', 'units.mass', 'spell.capitals', 'story.price'],
   stretches: [
     // From the golden edge of the forest down into the green depth, and over the first stones.
@@ -317,7 +317,8 @@ export const BROOK: RoundDef = {
       trail([176, 0, 0], [186, 0, 0]),
       { kind: 'switch', at: 193, x: 0, y: 1.9, signal: 'sluice', look: 'pull', touch: true },
       block(193, 0, 0.3, 4, 4, 'lift', { thin: true, tall: 0.6, call: { signal: 'sluice', y: 9.4, time: 4.4 } }),
-      trail([188, 0, 0], [193, 0, 0.3], [193, 0, 9.4]),
+      trail([188, 0, 0], [193, 0, 0.3]),
+      trail([193, 0, 5.6], [193, 0, 9.4]),
       block(208, 0, 9, 17, 28, 'terrace', { tall: 11 }),
       trunk(196.6, 9, 0.8, 9.4, 'mast', -0.6),
       trail([197, 0, 10.2], [201, 0, 9], [224, 0, 9]),

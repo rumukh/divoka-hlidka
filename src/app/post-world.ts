@@ -213,7 +213,7 @@ export class PostWorld implements PostHost {
     const { pilot } = game;
     const learner = game.learner(pilot);
     const plays = daily ? pilot.post.daily.day : (pilot.post.rounds[id as RoundId]?.plays ?? 0);
-    const round = new Round(def, learner, `${pilot.id}-${id}-${plan.mode}-${plays}-${plan.day}`, { perks: postPerksOf(pilot), pace: plan.pace, from: plan.from, rival: rivalOf(def, NO_TASKS) });
+    const round = new Round(def, learner, `${pilot.id}-${id}-${plan.mode}-${plays}-${plan.day}`, { perks: postPerksOf(pilot), pace: plan.pace, from: plan.from, rival: rivalOf(def, NO_TASKS), help: true });
     const show = new RoundShow(stage, round, def, { look: postLookOf(pilot), who: pilot.post.who, lang, scenery, gentle: pilot.settings.gentle, night: plan.night, sound: (s, more) => game.sound.play(s, more) });
     const run = new PostRun(game, { plan, round, show, learner, sign: signOf(plan) }, {
       restart: () => void (daily ? this.launchDaily() : this.launchRound(id as RoundId, { mode: plan.mode })),

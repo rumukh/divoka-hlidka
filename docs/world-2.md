@@ -102,6 +102,9 @@ The camera follows by itself.
   cone, a letter falls out of a tree, a bell rings, a cage opens.
 - **Express** fills with everything done well and with right answers: a few seconds as fast as the wind, in which nobody can catch her.
 - **Falling** costs a few nuts. She is put back where she stood last. There are no lives.
+- **Kind hands.** For people (not for the test bot) the game is a little better than their fingers: a jump that comes a moment too late still
+  counts, whoever would miss a platform above a gap by a hair is carried there by the air, and on a narrow beam she is kept in the middle.
+  After three falls at one place the jay carries her over.
 
 ### Hunters and other dangers
 

@@ -193,6 +193,6 @@ export function mouth(wide: number, long: number, deep: number): THREE.Group {
   // A grate at the bottom, and a glow below it.
   const bars = Array.from({ length: Math.round(wide * 3) }, (_, i) => board([lerp(-wide, wide, (i + 0.5) / Math.round(wide * 3)), 0.06 - deep, 0], [0.2, 0.2, long], IRON, { bevel: 0.03 }));
   for (const t of [-0.6, 0, 0.6]) bars.push(board([0, 0.05 - deep, (t * long) / 2], [wide * 2, 0.24, 0.24], DARK, { bevel: 0.03 }));
-  root.add(bare(() => part(join(bricks), 'plaster')), bare(() => part(join(bars), 'metal')), part(board([0, 0.02 - deep, 0], [wide * 2, 0.06, long], tone('#ff9a4a')), 'window'));
+  root.add(bare(() => part(join(bricks), 'plaster')), bare(() => part(join(bars), 'metal')), bare(() => part(board([0, 0.02 - deep, 0], [wide * 2, 0.06, long], tone('#c8481a')), 'glow')));
   return root;
 }

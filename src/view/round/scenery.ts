@@ -12,7 +12,7 @@ import type { Post, PostSettings } from '../post';
 import { blendMood, type Mood } from '../scenery';
 import { Scatter, transform } from '../scatter';
 import { NIGHT_SKY, type Sky, type SkyLook } from '../sky';
-import { type Climate, dress, type Lamps, type MoonShadow, useClimate } from '../surface';
+import { type Climate, dress, type Lamps, materialName, type MoonShadow, useClimate } from '../surface';
 import type { Season as AnswerSeason } from './answers-board';
 import { Country, type CountryLook, FOREST } from './country';
 import { type DayLook, DaySky, MORNING } from './day';
@@ -185,6 +185,9 @@ export abstract class RoundScenery {
     for (const { look, from, to } of this.decks()) this.deck(look, from, to);
     const shadow = this.c.quality.shadows ? this.c.shadow : undefined;
     this.trees.build(shadow, true, this.look.shadeless);
+    for (const { root } of this.look.shadeless ? this.pieces.all : []) root.traverse((node) => {
+      if (node instanceof THREE.Mesh && this.look.shadeless?.includes(materialName(node.material))) this.c.shadow.casters.delete(node);
+    });
     this.plants.build(undefined, false);
     const byPlace = new Map<string, Glow[]>();
     for (const glow of this.glows) {

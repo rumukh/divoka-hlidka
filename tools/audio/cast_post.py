@@ -28,7 +28,7 @@ def role(voice: str, styles: str, takes: int, formant: float, pitch: float, live
 
 CAST_POST = {
     # The colleagues of the postwoman.
-    "razitko": role("ur-PK-Ghalib:DragonLatestNeural", "", 4, 0.96, 106, 4.0, 1.0, 0.5, drama=0.8),
+    "razitko": role("ur-PK-Ghalib:DragonLatestNeural", "", 6, 0.96, 106, 4.0, 1.0, 0.5, drama=0.8),
     "krikla": role(f"en-US-Phoebe:{OMNI}", "excited happy ecstatic", 6, 1.09, 318, 5.2, 1.14, 0.18, 4),
     "vlocka": role(f"ro-RO-Elena:{MAI}", "", 3, 1.15, 326, 4.0, 1.04, 0.36),
     "babicka": role(f"en-US-Iris:{MAI}", "", 5, 1.02, 214, 4.6, 0.98, 0.5, drama=1.0),
@@ -56,7 +56,7 @@ CAST_POST = {
     "vypravci": role("zh-CN-YunxiaoMultilingualNeural", "", 1, 1.0, 132, 3.8, 1.0, 0.4),
     # In the mountains.
     "zajic": role(f"en-US-Andrew:{OMNI}", "panting panicked excited", 6, 1.12, 206, 5.4, 1.1, 0.3),
-    "hajny": role("fr-FR-LucienMultilingualNeural", "", 1, 0.93, 98, 3.2, 1.0, 0.5),
+    "hajny": role(f"en-US-Grant:{MAI}", "", 5, 0.93, 98, 3.4, 0.96, 0.55, drama=0.8),
     "kamzik": role(f"tr-TR-Aydin:{MAI}", "serious encouraging", 4, 0.98, 120, 2.4, 1.0, 0.45),
     "svist": role(f"pt-PT-Rui:{MAI}", "softvoice regretful", 5, 1.06, 134, 3.8, 0.86, 0.8),
     "bernardyn": role("es-MX-JorgeMultilingualNeural", "", 1, 0.78, 72, 3.2, 0.9, 0.6),
@@ -162,8 +162,15 @@ def moo(x: np.ndarray, line: dict) -> np.ndarray:
     return x
 
 
-# Cries that a voice would spell out letter by letter: how they are written for it.
-RESPELL = {"stracena": ((r"\bB[uúů]+\b", "Mú"),)}
+# Words that a voice reads in its own way, and how they have to be written for it: a cry that it would spell out letter by letter, a name with
+# a hard "ni", a word that it "improves" ("alespoň"). Single lines have a `say` in directions.json.
+HARD_NIMROD = (r"\bNimrod", "Nymrod")
+RESPELL = {
+    "stracena": ((r"\bB[uúů]+\b", "Mú"), (r"\bStračena\b", "Stračéna")),
+    "krikla": (HARD_NIMROD, (r"\b([Oo])cas", r"\1tsas"), (r"\bAspoň", "Ašpoň"), (r"\baspoň", "ašpoň"), (r"\bMaple\b", "Mejpl")),
+    "razitko": (HARD_NIMROD, (r"\bA teď\b", "Ateď"), (r"\bDvě\b", "Dvje"), (r"\bdiriguj", "dyriguj"), (r"\bPlatin", "Platyn")),
+    "pekarka": ((r"\baspoň", "ašpoň"),),
+}
 
 HABITS = {
     "mysky": mice,
@@ -182,7 +189,8 @@ HABITS = {
 def timbre(x: np.ndarray, line: dict) -> np.ndarray:
     """Everything that happens to a voice of World 2 after its shaping."""
     who = line["who"]
-    look = TIMBRE[who]
+    # Directions can ask for more breath or a smaller room.
+    look = TIMBRE[who] | line.get("timbre", {})
     if look["cut"]:
         x = high(x, look["cut"])
     if "breath" in look:

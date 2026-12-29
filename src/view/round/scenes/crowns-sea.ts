@@ -105,7 +105,7 @@ function shape(balls: readonly Ball[], light: boolean): THREE.BufferGeometry {
   const normal: number[] = [];
   const fold: number[] = [];
   const index: number[] = [];
-  const [rows, sides] = light ? [3, 8] : [6, 12];
+  const [rows, sides] = light ? [3, 8] : [5, 11];
   for (const ball of balls) {
     const { x, y, z, r } = ball;
     const first = position.length / 3;
@@ -259,7 +259,7 @@ export class CloudSea {
   }
 
   update(s: number, sight: number): void {
-    for (const { mesh, from, to, near } of this.pieces) mesh.visible = to > s - 60 && from < s + sight && (near === undefined || near === from < s + 70);
+    for (const { mesh, from, to, near } of this.pieces) mesh.visible = to > s - 40 && from < s + sight && (near === undefined || near === from < s + 45);
   }
 
   dispose(): void {

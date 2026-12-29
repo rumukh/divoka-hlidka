@@ -62,8 +62,8 @@ export const SQUARE: RoundDef = {
   motto: { cs: 'Je trh! Stánky pruží a sýr má naspěch.', en: 'It is market day! The stalls are springy, and the cheese is in a hurry.' },
   music: 'square',
   ambience: 'amb_square',
-  par: 13850,
-  swift: 250,
+  par: 13500,
+  swift: 252,
   skills: ['story.price', 'compare.more', 'written.add', 'number.compare', 'geometry.shapes', 'units.mass', 'spell.capitals', 'grammar.sentence', 'read.facts'],
   stretches: [
     // Over a hay cart, through the gate, and there is the town.
@@ -247,7 +247,6 @@ export const SQUARE: RoundDef = {
       { kind: 'trap', at: 67, x: 3.4, look: 'box' },
       cones(98, 1.6),
       { kind: 'trap', at: 112, x: 0, look: 'box' },
-      { kind: 'trap', at: 118, x: 4.4, look: 'box' },
       trail([96, 1, 0], [106, -2.6, 0], [114, -4, 0], [122, -4.6, 0]),
       cover(127, -5, 'barrel', 5, 4.6),
       cover(152, 5, 'hay', 6, 5.4),
@@ -373,7 +372,8 @@ export const SQUARE: RoundDef = {
       { kind: 'danger', at: 52, x: 0, look: 'handcart', shape: 'box', size: [1.7, 1.5, 1.1], move: { x: 4.6, period: 3.6 } },
       low(trail([44, 3.4, 0], [52, 3, 0], [60, 0, 0], [68, 0, 0])),
       bed(76, 7.5),
-      deck(88.6, 0, -4.6, 9, 9, 'shed'),
+      // It begins right behind the bed: whoever drifts aside still comes down on it.
+      deck(86.8, 0, -4.6, 12.6, 11, 'shed'),
       deck(101.6, 0, -8.4, 8, 9, 'shed'),
       trail([79, 0, -5.4], [83, 0, -2.6], [88, 0, -4.6], [95, 0, -4.4]),
       letter(101, 0, -8.4),

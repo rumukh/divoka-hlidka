@@ -28,10 +28,13 @@ interface Beaver extends Job {
   mood: FolkMood;
   t: number;
   greeted: boolean;
+  /** Teeth and claws: from far away nobody sees them. */
+  fine: THREE.Object3D[];
 }
 
 /** What only hat, ruler and plans are made of. */
 const TOOLS = new Set(['cloth', 'glow', 'gold', 'metal', 'paint']);
+const FINE = new Set(['claw', 'mouth', 'tooth']);
 const AHEAD = 95;
 const PAST = 14;
 
@@ -54,6 +57,7 @@ export class Beavers {
     root.rotation.set(0, job.turn, 0);
     if (!job.boss) for (const name of ['hat', 'tool', 'toy']) root.getObjectByName(`bobr_${name}`)?.scale.setScalar(0.001);
     root.visible = false;
+    const fine: THREE.Object3D[] = [];
     root.traverse((node) => {
       if (!(node instanceof THREE.SkinnedMesh)) return;
       const name = materialName(node.material);
@@ -64,9 +68,10 @@ export class Beavers {
       }
       node.layers.set(NO_MIRROR);
       if (!job.boss && TOOLS.has(name)) node.visible = false;
+      if (FINE.has(name)) fine.push(node);
     });
     this.group.add(root);
-    this.all.push({ ...job, folk, mood: job.does ?? 'wait', t: this.all.length * 2.7, greeted: false });
+    this.all.push({ ...job, folk, mood: job.does ?? 'wait', t: this.all.length * 2.7, greeted: false, fine });
   }
 
   /** Everybody between two places is glad. */
@@ -82,6 +87,7 @@ export class Beavers {
       if (!root.visible) continue;
       each.t += dt;
       const near = root.position.distanceTo(hero);
+      for (const node of each.fine) node.visible = near < 30;
       if (!each.greeted && !swims && near < (each.waves ?? 15)) Object.assign(each, { greeted: true, mood: 'greet', t: 0 });
       else if ((each.mood === 'greet' && each.t > 2.6) || (each.mood === 'happy' && each.t > 3.4)) Object.assign(each, { mood: each.does === 'sleep' ? 'curious' : (each.does ?? 'wait'), t: 0 });
       if (swims) {

@@ -57,7 +57,7 @@ export function tarpaulin(): Built {
     const rim = Math.max(Math.abs(u), Math.abs(v));
     const fold = 0.16 * Math.sin((Math.abs(u) > Math.abs(v) ? z : x) * 3.1) * THREE.MathUtils.smoothstep(rim, 0.55, 1);
     position.push(x * (1 + fold * 0.3), Math.max(0.5 + 0.35 * Math.sin(u * 9 + v * 7), heights(x, z) + 0.5) - (rim > 0.99 ? 0.3 : 0), z * (1 + fold * 0.3));
-    tint.set((i + Math.floor(j / 3)) % 8 === 0 ? '#4d6a52' : '#5f7f60').multiplyScalar(0.72 + 0.28 * Math.min(1, heights(x, z) / 3));
+    tint.set((i + Math.floor(j / 3)) % 8 === 0 ? '#6f8f6c' : '#8aac84').multiplyScalar(0.72 + 0.28 * Math.min(1, heights(x, z) / 3));
     color.push(tint.r, tint.g, tint.b);
     if (i < nx && j < nz) {
       const k = j * (nx + 1) + i;
@@ -88,11 +88,8 @@ export function tarpaulin(): Built {
     }),
   );
   lights.push(flame(0.7, 5.2, 1.7, 3.4, '#ff8a3a'), flame(0, 2.6, 4.4, 2.4, '#ffb347'));
-  const cap = group(...snowBlock(1.7, 1.9, 0.3, { flare: 0.5, rough: 0.2, seed: 3 }));
-  cap.position.set(0.2, 6.1, -0.2);
-  const back = group(...snowBlock(1.3, 0.8, 0.3, { flare: 0.5, rough: 0.2, seed: 5 }));
-  back.position.set(0.8, 4.3, -2.6);
-  return built([part(cloth, 'cloth'), machine, cap, back], lights);
+  // The tarpaulin is warm below: no snow stays on it.
+  return built([bare(() => part(cloth, 'cloth')), machine], lights);
 }
 
 /** A heap of what he had left over: wheels, pipes, a bath, half a piano. */

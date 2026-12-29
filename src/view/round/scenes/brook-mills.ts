@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Random } from '../../../core/rng';
 import type { Land, Solid } from '../../../round/land';
 import { place } from '../../place';
+import { NO_MIRROR } from '../../scatter';
 import { group, type PieceMaker } from '../pieces';
 import { board, bough, cushion, join, mottled, part, tone, type Vec } from '../shapes';
 import { ends, MOSS, OLD, Timber, TIMBER } from './brook-kit';
@@ -27,7 +28,10 @@ const paddle: PieceMaker = (solid, k) => {
   }
   boards.push(board([0, 0.1, -halfS + 0.06], [halfX * 2, 0.3, 0.14], tone(WET), { tilt: 0.25 }));
   for (const x of [-1, 1]) boards.push(board([x * halfX * 0.72, -0.28, 0], [0.24, 0.24, halfS * 2 + 0.1], tone(WET)));
-  return group(part(join(boards), 'wood'));
+  // The rims throw the shadow of the wheel: that saves drawing every paddle twice.
+  const wood = part(join(boards), 'wood');
+  wood.layers.set(NO_MIRROR);
+  return group(wood);
 };
 
 /** The box around the axle of a large wheel. */

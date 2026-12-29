@@ -18,7 +18,7 @@ const WHITE = tone('#fff6e8');
 export const parcel: PieceMaker = (solid, { random }) => {
   const { halfX: w, halfS: d } = solid;
   const tall = solid.top - solid.bottom;
-  const paper = tone(random.pick(['#b98450', '#a87442', '#c4925c']));
+  const paper = tone(random.pick(['#e0a868', '#d49a5c', '#ecb87a']));
   return made((bench) => {
     const m = bench('cloth');
     box(m, 0, -tall, 0, 0, w * 2, d * 2, paper, 0.12);
@@ -39,11 +39,11 @@ export const parcel: PieceMaker = (solid, { random }) => {
 /** A carp that lies along Z, its head at +Z; about 2.4 long. Its tail can move. */
 export function carp(): { root: THREE.Group; tail: THREE.Object3D } {
   const root = new THREE.Group();
-  const [back, belly] = [tone('#6a6a3a'), tone('#e0b868')];
+  const [back, belly] = [tone('#b48c3e'), tone('#f4cc7c')];
   root.add(
     made((bench) => {
       const m = bench('skin');
-      m.lathe([0, 0, 1.15], [0, 0, -1], curved([[0, 0.001], [0.06, 0.16], [0.35, 0.36], [0.85, 0.5], [1.4, 0.42], [1.95, 0.2], [2.1, 0.15]]), 16, (t) => (t < 0.18 ? tone('#8a7a42') : back), (_t, a) => 1 + 0.32 * Math.abs(Math.cos(a)) - 0.05);
+      m.lathe([0, 0, 1.15], [0, 0, -1], curved([[0, 0.001], [0.06, 0.16], [0.35, 0.36], [0.85, 0.5], [1.4, 0.42], [1.95, 0.2], [2.1, 0.15]]), 16, (t) => (t < 0.18 ? tone('#cc9e4a') : back), (_t, a) => 1 + 0.32 * Math.abs(Math.cos(a)) - 0.05);
       m.ball(0, -0.2, 0.25, [0.3, 0.32, 0.72], belly, 14, 10);
       for (const s of [-1, 1]) {
         m.ball(s * 0.27, 0.12, 0.86, 0.1, WHITE, 9, 7);
@@ -53,7 +53,7 @@ export function carp(): { root: THREE.Group; tail: THREE.Object3D } {
         m.quad([[s * 0.3, -0.26, 0.1], [s * 0.66, -0.4, -0.12], [s * 0.75, -0.42, 0.1], [s * 0.3, -0.2, 0.5]], tone('#c8783a'), 1);
       }
       // Scales as large as coins, as the noble ones have.
-      for (const i of each(16)) for (const s of [-1, 1]) m.ball(s * (0.36 + 0.02 * (i % 3)), 0.2 - 0.17 * (i % 3), 0.5 - i * 0.075, [0.03, 0.085, 0.085], tone(i % 2 ? '#c8a452' : '#a8893e'), 7, 5);
+      for (const i of each(16)) for (const s of [-1, 1]) m.ball(s * (0.36 + 0.02 * (i % 3)), 0.2 - 0.17 * (i % 3), 0.5 - i * 0.075, [0.03, 0.085, 0.085], tone(i % 2 ? '#f0c460' : '#d0a042'), 7, 5);
       m.beam([0, 0.42, 0.4], [0, 0.52, -0.5], 0.05, 0.34, tone('#8a6a34'), 0.02);
     }),
   );
@@ -427,6 +427,8 @@ export const balcony: PieceMaker = (solid, { below }) => {
 
 // ----------------------------------------------------------------------------------- the first gate
 
+const SANDSTONE = [tone('#c8b49c'), tone('#d2bfa6'), tone('#bda891'), tone('#cdb9a0')] as const;
+
 /** Half of the gate tower: a pier of stone with a passage beside it. The left one also draws the arch above. */
 export const gatepier: PieceMaker = (solid, { below }) => {
   const { halfX: w, halfS: d } = solid;
@@ -437,7 +439,7 @@ export const gatepier: PieceMaker = (solid, { below }) => {
     made((bench) => {
       const stone = bench('plaster');
       for (const [turn, a, b, z] of [[1, -w, w, d], [-1, -w, w, -d]] as const) {
-        const front = made((inner) => masonry(inner('plaster'), a, b, below, 0, z - 0.7, 0.7, { course: 1.3 }));
+        const front = made((inner) => masonry(inner('plaster'), a, b, below, 0, z - 0.7, 0.7, { course: 1.3, tones: SANDSTONE }));
         front.rotation.y = turn > 0 ? 0 : Math.PI;
         parts.push(front);
       }

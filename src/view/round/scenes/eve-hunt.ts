@@ -42,6 +42,7 @@ type Phase = 'away' | 'burst' | 'hunt' | 'buried' | 'wild' | 'wreck';
 /** Something the machine will drive through. `s` = where it begins. */
 interface Prop {
   s: number;
+  piece?: Piece;
   hit(): void;
 }
 
@@ -78,7 +79,7 @@ export class Hunt {
   private readonly gone = new Set<Piece>();
   private readonly debris = new Debris(420);
   private readonly puffs = new Puffs(420);
-  private readonly beam: Lamp = { position: new THREE.Vector3(0, -9999, 0), color: new THREE.Color('#fff0cc').multiplyScalar(0.75), radius: 24 };
+  private readonly beam: Lamp = { position: new THREE.Vector3(0, -9999, 0), color: new THREE.Color('#fff0cc').multiplyScalar(0.42), radius: 22 };
   private readonly fire: Lamp = { position: new THREE.Vector3(0, -9999, 0), color: new THREE.Color('#ff8a3c').multiplyScalar(0.5), radius: 14, flicker: 0.3 };
   private readonly gate = boardGate();
   private readonly gateAt: number;
@@ -110,7 +111,7 @@ export class Hunt {
     this.end = wreck.from + 98;
     this.props = pieces
       .filter(({ solid }) => solid.look !== undefined && solid.look in BITS && solid.s > escape.from && solid.s < alley.to)
-      .map((piece): Prop => ({ s: piece.solid.s - piece.solid.halfS, hit: () => this.smash(piece) }));
+      .map((piece): Prop => ({ s: piece.solid.s - piece.solid.halfS, piece, hit: () => this.smash(piece) }));
     this.props.push({ s: this.washingAt, hit: () => this.wash() });
     this.props.sort((a, b) => a.s - b.s);
 
@@ -154,6 +155,11 @@ export class Hunt {
     c.lamps.add(this.beam);
     c.lamps.add(this.fire);
     if (c.quality.shadows) c.shadow.add(this.machine.root);
+  }
+
+  /** Will the machine drive through this? Then it must stay a thing of its own. */
+  breaks(solid: Piece['solid']): boolean {
+    return this.props.some(({ piece }) => piece?.solid === solid);
   }
 
   /** Lights that belong to what stands here. */
@@ -363,6 +369,7 @@ export class Hunt {
     [this.s, this.x, this.turn] = [this.end, REST.x, Math.PI - 0.45];
     this.damage = 4;
     this.hurt = 1;
+    this.snowed.visible = false;
     this.site.shake(0.9);
     this.site.at(this.s + 4, this.x - 1, 2.4, this.v);
     this.puffs.burst({ position: this.v, count: 120, size: 2.2, radius: 4, spread: 10, up: 8, life: 2, gravity: 6 });
@@ -404,7 +411,7 @@ export class Hunt {
       if (air > 0) root.rotateX(dt * 1.5);
       if (y < 0.2 && root.visible) {
         root.visible = false;
-        this.puffs.burst({ position: root.position.setY(root.position.y + 2.6), count: 26, size: 2.4, radius: 3, spread: 8, up: 6, life: 1.9, gravity: 5 });
+        this.puffs.burst({ position: root.position.setY(root.position.y + 2.6), count: 12, size: 2, radius: 3, spread: 7, up: 5, life: 1.2, gravity: 7 });
       }
     }
     if (this.phase === 'hunt' && slide > FALL - 0.45 && slide - dt <= FALL - 0.45) site.back(2.7);

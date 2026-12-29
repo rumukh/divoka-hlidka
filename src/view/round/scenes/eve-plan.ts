@@ -28,6 +28,8 @@ export interface PlanSite {
   /** Material of the ground beside the way. */
   ground: THREE.Material;
   tree: THREE.Vector3;
+  /** Circles in which nothing may be built. */
+  holes: readonly { at: THREE.Vector3; r: number }[];
   /** Way position at which the town begins, and the height of its streets. */
   from: number;
   base: number;
@@ -41,7 +43,8 @@ function field({ land, ground, base }: PlanSite): THREE.Mesh {
     land.path.point(s, 0, 0, p);
     box.expandByPoint(new THREE.Vector2(p.x, p.z));
   }
-  box.expandByScalar(420);
+  // So far that nobody sees where it ends, not even from the top of the tree.
+  box.expandByScalar(1400);
   const [cols, rows] = [40, 64];
   const g = new THREE.PlaneGeometry(1, 1, cols, rows);
   const place = g.getAttribute('position');
@@ -66,7 +69,7 @@ function field({ land, ground, base }: PlanSite): THREE.Mesh {
 
 /** Everything of the town that is not beside the way. */
 export function townPlan(site: PlanSite): THREE.Group {
-  const { assets, land, random, tree, from, base } = site;
+  const { assets, land, random, tree, holes, from, base } = site;
   const { path } = land;
   const root = new THREE.Group();
   root.add(field(site));
@@ -98,7 +101,7 @@ export function townPlan(site: PlanSite): THREE.Group {
       const heading = path.heading(at);
       const far = Math.hypot(tree.x - px, tree.z - pz);
       // Fewer and fewer houses towards the edge of the town.
-      if (near < CLEAR || far < SQUARE + 24 || near > EDGE * random.range(0.66, 1) || random.next() < 0.1) continue;
+      if (near < CLEAR || far < SQUARE + 24 || near > EDGE * random.range(0.66, 1) || random.next() < 0.1 || holes.some(({ at: hole, r }) => Math.hypot(hole.x - px, hole.z - pz) < r)) continue;
       const i = random.int(0, KINDS.length - 1);
       const k = random.int(0, 1);
       const turn = -heading + random.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]) + random.range(-0.12, 0.12);

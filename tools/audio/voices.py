@@ -143,6 +143,16 @@ def load_lines() -> list[dict]:
     twice = {name for name in ids if ids.count(name) > 1}
     if twice:
         raise SystemExit(f"Line ids used twice: {', '.join(sorted(twice))}")
+    for line in lines:
+        # Another spelling and the parts of a play repeat the words of a line. When an author has changed them since, they are not for this line any more.
+        direction = DIRECTIONS.get(line["id"], {})
+        if direction.get("text", line["cs"]) != line["cs"]:
+            print(f"  {line['id']}: the text is new, its spelling in directions.json is left out")
+            parts = [style for play in direction.pop("play", []) for style, _ in play]
+            direction.pop("say", None)
+            direction.pop("text")
+            if parts:
+                direction["styles"] = list(dict.fromkeys(parts))
     return lines
 
 
@@ -183,10 +193,10 @@ def number(value: int) -> str:
     return f"{head} {number(rest)}" if rest else head
 
 
-def spoken(line: dict) -> str:
-    """The text for the voice. Words in capitals would be spelled out letter by letter, and a number
-    before a full stop would become an ordinal ("13." is "thirteenth" in Czech)."""
-    text = verbal(readable(line))
+def spoken(text: str) -> str:
+    """The text for the voice. Words in capitals would be spelled out letter by letter, a number before a full
+    stop would become an ordinal ("13." is "thirteenth" in Czech), and quotation marks are heard as an "s"."""
+    text = re.sub("[„“”]", "", verbal(text))
     text = re.sub(r"\b(\d{1,4})\.(?=\s+[^\W\d_a-záčďéěíňóřšťúůýž]|\s*$)", lambda m: number(int(m.group(1))) + ".", text)
     return re.sub(r"\b[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]{2,}\b", lambda m: m.group().lower(), text)
 
@@ -262,7 +272,9 @@ def sounds(text: str) -> str:
 def role_of(line: dict) -> dict:
     cast, directions = CAST[line["who"]], DIRECTIONS.get(line["id"], {})
     role = cast | directions
-    if "HDOmni" not in cast["voice"]:
+    if "play" in directions:
+        role["styles"] = [f"play{n}" for n in range(len(directions["play"]))]
+    elif "HDOmni" not in cast["voice"]:
         # This voice finds the tone by itself, or it has styles with names of their own.
         if not (cast.get("acts") and "styles" in directions):
             role["styles"] = cast["styles"]
@@ -271,21 +283,28 @@ def role_of(line: dict) -> dict:
     return role
 
 
-def readable(line: dict) -> str:
-    """The text as the voice gets it: some words need another spelling to sound right."""
-    text = DIRECTIONS.get(line["id"], {}).get("say", line["cs"])
-    for word, spelling in RESPELL.get(line.get("who"), ()):
+def respell(text: str, who: str | None) -> str:
+    """Some voices need another spelling of a word to say it right."""
+    for word, spelling in RESPELL.get(who, ()):
         text = re.sub(word, spelling, text)
     return text
 
 
+def readable(line: dict) -> str:
+    """The text as the voice gets it."""
+    return respell(DIRECTIONS.get(line["id"], {}).get("say", line["cs"]), line.get("who"))
+
+
 def request_for(line: dict, style: str | None) -> str:
     role = role_of(line)
-    body = escape(spoken(line))
-    if role["rate"]:
-        body = f'<prosody rate="{role["rate"]:+d}%">{body}</prosody>'
-    if style:
-        body = f'<mstts:express-as style="{style}">{body}</mstts:express-as>'
+    # Somebody may change his mind in the middle of a line: `play` gives every part a style of its own.
+    parts = role["play"][int(style[4:])] if style and style.startswith("play") else [(style, readable(line))]
+    body = ""
+    for mood, text in parts:
+        part = escape(spoken(respell(text, line["who"])))
+        if role["rate"]:
+            part = f'<prosody rate="{role["rate"]:+d}%">{part}</prosody>'
+        body += f'<mstts:express-as style="{mood}">{part}</mstts:express-as>' if mood else part
     return ssml(role["voice"], body)
 
 
@@ -322,7 +341,7 @@ def clear(verdict: dict | None) -> bool:
 # Names, and words that a child may never have heard: here a mistake counts twice.
 PRECIOUS = re.compile(r"razítk|křikl|nimrod|pytlík|buřt|zrzk|kaňk|stračen|strakapoud|vločk|expres|echo|hráz|pepík|ježíš|sibiř|maple|sakur|eukalypt|tvarůž|kanón|podvlékač|veverkol", re.IGNORECASE)
 # How `strange` counts. Older notes are counted again.
-RULES = 2
+RULES = 4
 
 
 def strange(line: dict, letters: str) -> list[tuple[str, str, float]]:
@@ -397,14 +416,19 @@ def ask_listener(files: list[Path]) -> dict[Path, str]:
     """The letters that listen.py writes down for these files."""
     if not files or not LISTENER.exists():
         return {}
-    jobs, answer = WORK / "listen-jobs.json", WORK / "listen-heard.json"
+    # Somebody else may be asking at the same time.
+    jobs, answer = (WORK / f"listen-{os.getpid()}-{part}.json" for part in ("jobs", "heard"))
     jobs.write_text(json.dumps([str(file) for file in files]), encoding="utf-8")
-    done = subprocess.run([str(LISTENER), str(HERE / "listen.py"), str(jobs), str(answer)], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if done.returncode:
-        print("The strict listener has failed:", done.stderr[-300:])
-        return {}
-    heard = json.loads(answer.read_text(encoding="utf-8"))
-    return {file: heard[str(file)] for file in files}
+    try:
+        done = subprocess.run([str(LISTENER), str(HERE / "listen.py"), str(jobs), str(answer)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if done.returncode:
+            print("The strict listener has failed:", done.stderr[-300:])
+            return {}
+        heard = json.loads(answer.read_text(encoding="utf-8"))
+        return {file: heard[str(file)] for file in files}
+    finally:
+        jobs.unlink(missing_ok=True)
+        answer.unlink(missing_ok=True)
 
 
 def edges(audio: Path) -> dict:
@@ -548,7 +572,7 @@ def shape(raw: Path, line: dict) -> np.ndarray:
     samples, rate = sf.read(raw, dtype="float64")
     x = signal.resample_poly(samples, SR // 300, rate // 300)
     x = trim(high(x, 55), 0.05, 0.15)
-    x = character(reshape(tighten(x, role["gap"]), role), line)
+    x = character(reshape(tighten(x, role["gap"]), role), line | {"timbre": role.get("timbre", {})})
     return level_to(trim(x), LOUDNESS, CEILING)
 
 
@@ -678,8 +702,8 @@ def main() -> None:
         ready = {line["id"]: len(takes_of(line)) for line in wanted}
         read_all(wanted, lambda line: max(role_of(line)["takes"], ready[line["id"]] + 6 if args.retry and settled(line) else 0))
         # Whoever has not been understood in every sound reads some more times.
-        for _ in range(2):
-            poor = [line for line in wanted if (takes := takes_of(line)) and doubt(takes[0][1]) >= 3 and len(takes) < 20 and not always_the_same(line)]
+        for _ in range(3):
+            poor = [line for line in wanted if (takes := takes_of(line)) and doubt(takes[0][1]) >= 3 and len(takes) < 24 and not always_the_same(line)]
             if not poor:
                 break
             print(f"{len(poor)} lines are read again", flush=True)

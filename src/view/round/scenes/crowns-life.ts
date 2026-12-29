@@ -151,6 +151,7 @@ export interface Flyer {
 /** Birds or bats as dark outlines. They live entirely in the vertex shader. */
 export class Flock {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+  private began = -1;
 
   constructor(flyers: readonly Flyer[], private readonly from: number, private readonly to: number, color: string, long: number) {
     const g = new THREE.InstancedBufferGeometry();
@@ -165,19 +166,19 @@ export class Flock {
     g.instanceCount = flyers.length;
     const material = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
-      uniforms: { ...shared(), uColor: { value: new THREE.Color(color) } },
+      uniforms: { ...shared(), uColor: { value: new THREE.Color(color) }, uSince: { value: 0 } },
       vertexShader: /* glsl */ `
         attribute vec4 aMiddle; attribute vec3 aWay; attribute vec2 aBeat;
-        varying vec3 vW;
+        varying vec3 vW; uniform float uSince;
         ${GLSL_SHARED}
         void main() {
-          float a = aWay.x + uTime * aWay.y / aMiddle.w, beat = uTime * aBeat.x * 6.2831853 + aWay.x * 40.0;
+          float a = aWay.x + uSince * aWay.y / aMiddle.w, beat = uSince * aBeat.x * 6.2831853 + aWay.x * 40.0;
           vec3 ahead = vec3(-sin(a), 0.0, cos(a)) * sign(aWay.y), right = vec3(-ahead.z, 0.0, ahead.x);
           vec3 p = position * aWay.z;
           float out_ = abs(position.x);
           p.y += aWay.z * (sin(beat) * 0.55 * out_ + 0.22 * sin(beat - 0.9) * max(out_ - 0.45, 0.0));
           vec3 at = aMiddle.xyz + vec3(cos(a), 0.0, sin(a)) * aMiddle.w;
-          at.y += aBeat.y * (sin(uTime * 1.7 + aWay.x * 13.0) + 0.6 * sin(uTime * 2.9 + aWay.x * 7.0)) - aWay.z * 0.06 * sin(beat);
+          at.y += aBeat.y * (sin(uSince * 1.7 + aWay.x * 13.0) + 0.6 * sin(uSince * 2.9 + aWay.x * 7.0)) - aWay.z * 0.06 * sin(beat);
           vec4 w = vec4(at + right * p.x + vec3(0.0, p.y, 0.0) - ahead * p.z, 1.0);
           vW = w.xyz;
           gl_Position = projectionMatrix * viewMatrix * w;
@@ -193,17 +194,27 @@ export class Flock {
     this.mesh.layers.set(NO_MIRROR);
   }
 
-  update(s: number): void {
+  /** They set out when she comes: then everybody sees them. */
+  update(s: number, now: number): void {
     this.mesh.visible = s > this.from && s < this.to;
+    if (!this.mesh.visible) return;
+    if (this.began < 0) this.began = now;
+    (this.mesh.material.uniforms.uSince as THREE.IUniform<number>).value = now - this.began;
   }
 }
 
-/** Geese in the shape of a wedge, on a circle so large that it looks like a straight way. */
-export function wedge(middle: THREE.Vector3, radius: number, phase: number, speed: number, count: number, size: number): Flyer[] {
+/** Far out: a circle so large that it looks like a straight way. */
+const WIDE = 460;
+
+/** Geese in the shape of a wedge. They cross the sky at the place `at`, from the left (1) or from the right (-1); `heading`: where one looks to. */
+export function wedge(at: THREE.Vector3, heading: number, side: -1 | 1, speed: number, count: number, size: number): Flyer[] {
+  const middle = new THREE.Vector3(at.x + Math.sin(heading) * WIDE, at.y, at.z - Math.cos(heading) * WIDE);
+  const across = Math.atan2(Math.cos(heading), -Math.sin(heading));
+  // Seen from the one who comes a growing angle leads to the left.
+  const phase = across + side * 0.36;
   return Array.from({ length: count }, (_, i) => {
     const row = Math.ceil(i / 2);
-    const side = i % 2 ? 1 : -1;
-    return { middle, radius: radius + side * row * size * 2.1, phase: phase - (Math.sign(speed) * row * size * 2.6) / radius, speed, size, beat: 1.05 + (i % 3) * 0.03, bob: 0.3 };
+    return { middle, radius: WIDE + (i % 2 ? 1 : -1) * row * size * 1.7, phase: phase + (side * row * size * 2.4) / WIDE, speed: -side * speed, size, beat: 1.05 + (i % 3) * 0.03, bob: 0.3 };
   });
 }
 

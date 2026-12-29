@@ -81,46 +81,6 @@ export function tuft(random: Random, o: { twigs?: number; needles?: number; long
   return g;
 }
 
-/** The same from far away: a flat star of green with points like needles, light above and dark below. */
-function puff(random: Random): THREE.BufferGeometry {
-  const sides = 14;
-  const top = through('#8f8636');
-  const low = through('#2a2c2a');
-  const position: number[] = [];
-  const color: number[] = [];
-  const uv: number[] = [];
-  const index: number[] = [];
-  const point = (x: number, y: number, z: number, light: number): number => {
-    const c = low.clone().lerp(top, light);
-    position.push(x, y, z);
-    color.push(c.r, c.g, c.b);
-    uv.push(...PLAIN);
-    return position.length / 3 - 1;
-  };
-  // Two stars on top of each other: the upper one is smaller.
-  for (const [y, r, light] of [[0, 2.15, 0.35], [0.55, 1.4, 0.85]] as const) {
-    const peak = point(0, y + 0.62, 0.9, light + 0.15);
-    const foot = point(0, y - 0.5, 0.9, 0);
-    const first = position.length / 3;
-    for (let k = 0; k < sides; k++) {
-      const a = (k / sides) * Math.PI * 2 + random.range(-0.12, 0.12);
-      const w = r * (k % 2 ? random.range(0.42, 0.6) : random.range(0.85, 1.15));
-      point(Math.cos(a) * w, y + (k % 2 ? 0.12 : random.range(-0.05, 0.4)), Math.sin(a) * w + 0.9, k % 2 ? light * 0.6 : light);
-    }
-    for (let k = 0; k < sides; k++) {
-      const [p, q] = [first + k, first + ((k + 1) % sides)];
-      index.push(peak, q, p, foot, p, q);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  return g;
-}
-
 /** Leaves of the shared material, with their own colours. */
 export const needlePart = (geometry: THREE.BufferGeometry): THREE.Mesh => {
   const mesh = new THREE.Mesh(geometry, surface('leaf'));
@@ -211,21 +171,26 @@ export const FAR_TUFT = 'pine tuft far';
 /** All models of the forest. `register` = that of the assets. */
 export function pineModels(register: (name: string, object: THREE.Object3D) => void, random: Random): Pine[] {
   TUFTS.forEach((name, i) => register(name, group(needlePart(tuft(random, i ? { twigs: 5, needles: 23, long: 1.7, thick: 0.1, spread: 1 } : { needles: 25, thick: 0.1 })))));
-  register(FAR_TUFT, group(needlePart(puff(random))));
+  // From far away a few broad needles do.
+  register(FAR_TUFT, group(needlePart(tuft(random, { twigs: 4, needles: 9, long: 1.8, thick: 0.36, spread: 1 }))));
   return [0, 1, 2].map((i) => {
     const tall = [78, 70, 84][i] as number;
     const foot = [3.1, 2.7, 3.5][i] as number;
     const seed = i * 7 + 3;
     const lean = [1.6, -2.2, 0.8][i] as number;
     const line: Vec[] = [[0, -1, 0], [lean * 0.5, tall * 0.34, -lean * 0.4], [-lean * 0.3, tall * 0.68, lean * 0.6], [lean, tall, -lean * 0.4]];
-    const radius = (y: number): number => foot * (1 - 0.82 * Math.min(1, y / tall) ** 1.15);
+    // At its top it is as thin as a twig.
+    const thin = (t: number): number => foot * (1 - 0.82 * t ** 1.15) * Math.min(1, 0.1 + (1 - t) * 11);
+    const radius = (y: number): number => thin(Math.min(1, y / tall));
     const young = (y: number): number => (y / tall - 0.35) * 2.4;
     const make = (light: boolean): { root: THREE.Group; anchors: Anchor[] } => {
-      const bark: THREE.BufferGeometry[] = [bough(line, (t) => foot * (1 - 0.82 * t ** 1.15), (t, _a, p, out) => barkAt(young(t * tall), p, out, seed), { sides: light ? 6 : 13, rows: light ? 8 : 34, rough: 0.05, seed })];
+      const bark: THREE.BufferGeometry[] = [bough(line, thin, (t, _a, p, out) => barkAt(young(t * tall), p, out, seed), { sides: light ? 6 : 13, rows: light ? 12 : 40, rough: 0.05, seed })];
       const curve = new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(...p)));
       // Every bough begins in the middle of the crooked trunk.
       const own: THREE.BufferGeometry[] = [];
       const anchors = boughs(`pine${i}`, own, { from: tall * 0.36, to: tall * 0.97, count: 17, radius, middle: (y) => curve.getPoint(Math.min(1, y / tall)), long: (share) => lerp(14, 4.5, share ** 0.8), light, young });
+      const top = curve.getPoint(1);
+      for (const way of [[0, 1, 0.01], [0.9, 0.5, 0.2], [-0.7, 0.5, 0.6], [0, 0.4, -0.9]] as const) anchors.push({ at: top.clone().setY(top.y - (way[1] < 1 ? 1.4 : 0.3)), way: new THREE.Vector3(...way).normalize(), size: 1.25 });
       return { root: group(part(join([...bark, ...own]), 'bark')), anchors };
     };
     const name = `giant pine ${i}`;

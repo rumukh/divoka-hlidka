@@ -13,8 +13,8 @@ const SKY: DayLook = {
   shade: '#b4c2e2',
   clouds: 0.62,
   veil: 0.16,
-  near: '#8a9264',
-  far: '#a4b8d0',
+  near: '#a0a486',
+  far: '#acbdd2',
   hills: 0.12,
   rocky: 0,
   stars: 0,
@@ -49,7 +49,7 @@ const LATE: RoundMood = {
   hazeHigh: '#b0b8dc',
   hazeMoon: '#f6a858',
   sun: [-118, 24],
-  sky: { ...SKY, zenith: '#4a7ccc', middle: '#a8c0e8', horizon: '#ffd49a', sun: '#ffe2a4', cloud: '#fff0dc', shade: '#b4acd0', near: '#8a8a62', clouds: 0.44 },
+  sky: { ...SKY, zenith: '#4a7ccc', middle: '#a8c0e8', horizon: '#ffd49a', sun: '#ffe2a4', cloud: '#fff0dc', shade: '#b4acd0', near: '#bda98c', far: '#b9b4cc', clouds: 0.44 },
 };
 
 const EVENING: RoundMood = {

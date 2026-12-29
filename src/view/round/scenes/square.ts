@@ -14,7 +14,7 @@ import { type RoundContext, RoundScenery } from '../scenery';
 import { useClimate } from '../../surface';
 import { Water } from '../../water';
 import type { House } from '../../scenes/town-kit';
-import { COBBLES, FAR_AUTUMN, FarLand, MARKET_DAY, paintHouse, type PlacedHouse, sillsOf, Town, type TownLook } from '../town';
+import { COBBLES, FAR_AUTUMN, FarLand, MARKET_DAY, paintHouse, type PlacedHouse, repaint, sillsOf, Town, type TownLook } from '../town';
 import { BAND_DANGERS, BAND_PIECES, bigWheel, fairTent, trombone, WHEEL, wheelStand } from './square-band';
 import { CHEESE, Puffs, RollingCheese } from './square-cheese';
 import { carp, MARKET_DANGERS } from './square-dangers';
@@ -61,6 +61,7 @@ export class SquareScenery extends RoundScenery {
   private readonly springs: { piece: Piece; cloth: THREE.Object3D }[] = [];
   private readonly carts: { solid: Solid; wheels: readonly THREE.Object3D[]; r: number }[] = [];
   private readonly hill: THREE.Group;
+  private readonly castle: THREE.Object3D;
   private readonly far: FarLand;
   private readonly wheel: THREE.Group;
   private readonly spin: { s: number; period: number; phase: number };
@@ -117,6 +118,13 @@ export class SquareScenery extends RoundScenery {
     this.scales = this.townScales();
     this.ride = this.pieces.all.find(({ solid }) => solid.look === 'carousel')?.root.userData.turns as THREE.Object3D | undefined;
     this.hill = castleHill(c.assets);
+    // The castle itself, above the upper market: only when the one in the distance has gone.
+    const upper = this.zone('steps').from + 158;
+    this.castle = this.model(paintHouse(c.assets, 'castle', { ...MARKET_DAY, lit: 0.1 }, '#f2e4c8', '#c05a3c'));
+    this.at(upper, -84, 2, this.castle.position);
+    this.castle.rotation.y = this.town.facing(upper, -1);
+    this.castle.scale.setScalar(1.1);
+    this.group.add(this.castle);
     this.far = new FarLand(c.assets, FAR_AUTUMN);
     this.group.add(this.hill, this.far.group, this.crowd.group, this.pigeons.group, this.debris.mesh, this.puffs.mesh, this.notes.mesh);
     this.crowd.build(c.quality.shadows ? c.shadow : null);
@@ -190,9 +198,13 @@ export class SquareScenery extends RoundScenery {
       [z('lane').from + 8, z('bakery').from - 4, -1, 0.8], [z('lane').from + 8, z('bakery').from - 4, 1, 0.8],
       [z('bakery').from - 4, z('evening').from + 4, 1, 4],
     ];
-    for (const [from, to, side, out, kinds] of rows) this.dress(town.row({ from, to, side, out, gaps: 0.03, ...(kinds ? { kinds } : {}) }));
-    // The castle itself, above the upper market.
-    this.put(paintHouse(c.assets, 'castle', { ...MARKET_DAY, lit: 0.1 }, '#f2e4c8', '#c05a3c'), steps + 158, -84, 1.1, { y: 2, turn: town.facing(steps + 158, -1) });
+    // Every quarter has its own colours.
+    const quarters = ['fruit', 'flowers', 'band', 'steps', 'bend'].map((name) => z(name).from - 12);
+    const paint = (s: number): TownLook => repaint(MARKET_DAY, quarters.filter((from) => s >= from).length % 3);
+    for (const [from, to, side, out, kinds] of rows) {
+      town.look = paint(from);
+      this.dress(town.row({ from, to, side, out, gaps: 0.03, ...(kinds ? { kinds } : {}) }));
+    }
     town.look = EVENING;
     this.dress(town.row({ from: z('evening').from + 4, to: path.length + 120, side: -1, out: 7, gaps: 0.03 }));
     this.dress(town.row({ from: z('evening').from + 4, to: path.length + 120, side: 1, out: 7, gaps: 0.03 }));
@@ -201,11 +213,16 @@ export class SquareScenery extends RoundScenery {
     town.behind({ from: path.length + 40, to: path.length + 130, side: -1, out: -8, depth: 14 });
     town.behind({ from: z('evening').from, to: path.length + 120, side: 1, out: 25, depth: 60 });
     town.behind({ from: z('evening').from, to: path.length + 120, side: -1, out: 25, depth: 60 });
-    town.look = MARKET_DAY;
     for (const side of [-1, 1] as const) {
-      town.behind({ from: 150, to: z('gloves').to, side, out: 27, depth: 66 });
+      const edges = [150, ...quarters.slice(0, 3), z('gloves').to];
+      edges.slice(1).forEach((to, i) => {
+        town.look = paint(edges[i] as number);
+        town.behind({ from: edges[i] as number, to, side, out: 27, depth: 66 });
+      });
+      town.look = paint(z('steps').from);
       town.behind({ from: z('steps').from + 10, to: z('bakery').to, side, out: 18, depth: 50 });
     }
+    town.look = MARKET_DAY;
     this.wood(110, path.length + 130, { kinds: [{ model: 'linden_lod', far: 'linden_lod', size: [0.9, 1.4], share: 3, colors: LINDEN }, { model: 'spruce_lod', far: 'spruce_lod', size: [0.8, 1.2], share: 1, tints: ['#8fa860', '#7f9c5a'] }], every: 18, near: 66, reach: 108 });
     // Trees between the houses and on the wide places.
     for (const [zone, at, x] of [['fountain', 24, -27], ['fountain', 20, 28], ['fountain', 128, 28], ['fountain', 134, -27], ['flowers', 150, 19], ['flowers', 60, -17], ['band', 20, -28], ['band', 88, 27], ['band', 168, -27], ['band', 214, 26], ['junk', 120, 17], ['fruit', 100, 15.6], ['fruit', 214, -16], ['evening', 96, -20], ['evening', 190, 20]] as const) this.put(random.pick(['linden_a', 'linden_a', 'oak_b']), z(zone).from + at, x, random.range(0.95, 1.25), { y: -0.2, far: 'linden_lod', variant: 'dry', color: random.pick(LINDEN) });
@@ -280,7 +297,8 @@ export class SquareScenery extends RoundScenery {
       const s = flea.from + at + random.range(-1, 1);
       const out = random.range(1.9, 5);
       const x = side * (land.width(s) + out);
-      this.put(junk(assets, random.int(0, JUNK - 1)), s, x, random.range(0.95, 1.2), { turn: this.town.facing(s, side) + random.range(-0.5, 0.5) });
+      // Other things in the second half than in the first one.
+      this.put(junk(assets, at < 125 ? random.int(0, 3) : random.int(3, JUNK - 1)), s, x, random.range(0.95, 1.2), { turn: this.town.facing(s, side) + random.range(-0.5, 0.5) });
       if (random.next() < 0.4) crowd.add(random.int(0, TOWNSPEOPLE - 1), s + 2.4, side * (land.width(s) + random.range(1.4, 4.6)), this.country.height(s, x), random.range(0, 6.28));
     }
     // Pots and crates at the feet of the houses in the narrow streets.
@@ -579,6 +597,7 @@ export class SquareScenery extends RoundScenery {
     const { hill, far, dir } = this;
     const { s } = round.body;
     hill.visible = s < this.zone('gloves').to + 6 || s > this.zone('evening').from;
+    this.castle.visible = !hill.visible && s < this.zone('steps').to + 30;
     const heading = (s > this.zone('evening').from ? 62 : 6) * (Math.PI / 180);
     far.update(dt, camera.position, this.c.land, s, hill.visible ? heading - Math.PI / 2 : undefined);
     if (!hill.visible) return;

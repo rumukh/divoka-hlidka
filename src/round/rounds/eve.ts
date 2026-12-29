@@ -65,6 +65,17 @@ function hops(high: number, ...pads: readonly (readonly [from: number, to: numbe
 /** Something throws her `high` up from one place to the next: one nut where she is highest. */
 const leap = (from: Spot, to: Spot, high: number): Thing => trail([from[0] + (to[0] - from[0]) * 0.55, from[1] + (to[1] - from[1]) * 0.55, from[2] + high - 0.6]);
 
+/** Like `glide`, for the longest one of all: with so many places that the nuts lie in one straight line. It falls one unit on `far / (height + 2.4)`. */
+function soar(from: Spot, to: Spot, bow: number, take: number): Thing[] {
+  const [far, top, flat] = [to[0] - from[0], from[2] + 2.4, 5];
+  const at = (k: number): Spot => [from[0] + far * k, from[1] + (to[1] - from[1]) * k + bow * Math.sin(Math.PI * k), top + (to[2] - top) * Math.max(0, (k * far - flat) / (far - flat))];
+  const line = (a: number, b: number): Spot[] => {
+    const count = Math.round(((b - a) * far) / 5);
+    return Array.from({ length: count + 1 }, (_, i) => at(a + ((b - a) * i) / count));
+  };
+  return [trail(from, ...line(flat / far, take)), letter(...at(take)), trail(...line(take, 1))];
+}
+
 /** Nuts in a circle around a place. */
 const circle = (at: number, x: number, r: number, turns = 1): Thing => trail(...Array.from({ length: Math.round(8 * turns) + 1 }, (_, i): Spot => [at - r * Math.cos((i / 8) * Math.PI * 2), x + r * Math.sin((i / 8) * Math.PI * 2), 0]));
 
@@ -90,8 +101,8 @@ export const EVE: RoundDef = {
   motto: { cs: 'Tři zvony, jeden strom a poslední dopis.', en: 'Three bells, one tree and the last letter.' },
   music: 'eve',
   ambience: 'amb_eve',
-  par: 10000,
-  swift: 240,
+  par: 11000,
+  swift: 227,
   skills: ['number.round', 'story.price', 'grammar.sentence', 'geometry.lines', 'written.add', 'written.divide', 'spell.capitals', 'calc.muldiv', 'read.whole'],
   stretches: [
     // Down the hill on a sledge. Buřt pulls it.
@@ -224,7 +235,7 @@ export const EVE: RoundDef = {
     part(
       'chimes',
       216,
-      { width: 12, turn: -26, say: 'eve.chimes', lines: [{ at: 88, line: 'eve.third' }, { at: 178, line: 'eve.piglet' }] },
+      { width: 12, turn: 28, say: 'eve.chimes', cues: [{ at: 178, cue: 'piglet' }], lines: [{ at: 88, line: 'eve.third' }, { at: 178, line: 'eve.piglet' }] },
       trail([4, 0, 0], [20, 0, 0]),
       block(33, 0, 1.2, 8, 16, 'churchsteps', { tall: 1.2 }),
       hops(1.2, [27, 27, 0, 0], [31, 35.4, 0, 1.2]),
@@ -265,7 +276,7 @@ export const EVE: RoundDef = {
     part(
       'battle',
       148,
-      { width: 10.5, turn: 62, say: 'eve.battle' },
+      { width: 10.5, turn: 77, say: 'eve.battle' },
       trail([4, 0, 0], [15, 0, 0]),
       block(22, -3, 1.4, 2.4, 10, 'snowwall', { tall: 1.4 }),
       block(34, 3, 1.4, 2.4, 10, 'snowwall', { tall: 1.4 }),
@@ -290,7 +301,7 @@ export const EVE: RoundDef = {
     part(
       'battle',
       68,
-      { width: 12, turn: 20, slick: 0.7 },
+      { width: 12, turn: -8, slick: 0.7 },
       skater(14, 0, { x: 7, period: 5.6 }),
       skater(30, 0, { x: 7, period: 6.4, phase: 0.4 }),
       skater(46, 0, { x: 7, period: 5.2, phase: 0.7 }),
@@ -304,7 +315,7 @@ export const EVE: RoundDef = {
     part(
       'yard',
       196,
-      { width: 11.5, turn: -96, tip: 'hide', say: 'eve.yard', lines: [{ at: 74, line: 'eve.screw' }, { at: 122, line: 'eve.home' }] },
+      { width: 11.5, turn: -102, tip: 'hide', say: 'eve.yard', lines: [{ at: 74, line: 'eve.screw' }, { at: 122, line: 'eve.home' }] },
       trail([4, 0, 0], [18, -2, 0]),
       cover(30, -5, 'firs', 6, 6),
       cover(52, 5, 'firs', 6, 6),
@@ -340,7 +351,7 @@ export const EVE: RoundDef = {
     part(
       'escape',
       226,
-      { width: 10, turn: -84, hum: 'train_loop', chase: chased(22, 0.86), say: 'eve.machine', cues: [{ at: 1, cue: 'burst' }], lines: [{ at: 145, line: 'eve.pants' }] },
+      { width: 10, turn: -64, hum: 'train_loop', chase: chased(22, 0.86), say: 'eve.machine', cues: [{ at: 1, cue: 'burst' }], lines: [{ at: 145, line: 'eve.pants' }] },
       trail([4, 0, 0], [34, 0, 0]),
       block(44, 0, 4, 3.4, 3.6, 'snowman', { tall: 4 }),
       trail([39, 2.4, 0], [44, 4, 0], [49, 2, 0], [78, 0, 0]),
@@ -359,7 +370,7 @@ export const EVE: RoundDef = {
     part(
       'alley',
       160,
-      { width: 9.5, turn: -48, hum: 'train_loop', chase: chased(22, 0.88), lines: [{ at: 128, line: 'eve.rope' }] },
+      { width: 9.5, turn: -66, hum: 'train_loop', chase: chased(22, 0.88), lines: [{ at: 128, line: 'eve.rope' }] },
       trail([4, 0, 0], [22, 0, 0]),
       // Over the counter of a stall, below its roof.
       block(33, 0, 2, 13, 5.4, 'counter', { tall: 2 }),
@@ -414,7 +425,7 @@ export const EVE: RoundDef = {
     // From the star back to earth, over all the lights.
     part(
       'flight',
-      175,
+      191,
       { width: 12, turn: -20, lines: [{ at: 30, line: 'eve.star' }, { at: 92, line: 'eve.alone' }] },
       slab(-2.6, -2.2, 39.2, 4.4, 4.4, 'treebell', { thin: true, bounce: spring(7.6) }),
       trail([-3, 0.6, 38]),
@@ -426,17 +437,20 @@ export const EVE: RoundDef = {
       // Under the star there is room to stand.
       slab(9, 0, TOP, 6, 6, 'starfloor', { thin: true, tall: 0.5 }),
       trail([8.4, 0, TOP]),
-      glide([11.4, 0, TOP], [161, 0, 0], -5, 0.4),
-      trail([164, 0, 0], [172, 0, 0]),
+      soar([11.4, 0, TOP], [177, 0, 0], -5, 0.4),
+      trail([180, 0, 0], [188, 0, 0]),
     ),
     // The last letter.
     stop('letter', 'nimrod', { mechanic: 'pick', skills: ['read.whole'] }, {
       say: 'eve.letter',
       length: 84,
-      lines: [{ at: 26, line: 'eve.dear' }, { at: 58, line: 'eve.bell' }],
-      things: [trail([18, 0, 0], [22, 0, 0]), circle(36, 0, 6.4, 2), trail([44, 0, 0], [76, 0, 0])],
+      lines: [{ at: 34, line: 'eve.dear' }, { at: 58, line: 'eve.bell' }],
+      cues: [{ at: 57, cue: 'bell' }],
+      // Rounds and rounds beside him, while he reads.
+      things: [circle(28, -1, 4.4, 2.5), trail([36, 0, 0], [76, 0, 0])],
     }),
-    part('photo', 40, { width: 12, say: ['eve.photo', 'eve.beside'], cues: [{ at: 1, cue: 'gather' }] }, trail([3, 0, 0], [34, 0, 0])),
+    // They all come for a photograph.
+    part('photo', 84, { width: 12, say: ['eve.photo', 'eve.beside'], cues: [{ at: 1, cue: 'gather' }] }, trail([3, 0, 0], [48, 0, 0]), circle(58, 0, 6.4, 1.5), trail([67, 0, 0], [73, 0, 0])),
   ],
   secrets: [
     {

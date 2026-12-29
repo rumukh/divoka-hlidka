@@ -69,6 +69,52 @@ describe('running and jumping', () => {
     expect(late.body.s).toBeGreaterThan(26);
   });
 
+  describe('kind hands', () => {
+    // A stone in the middle of a deep gap, 4 units long and 4 wide.
+    const gap = place([part('gap', 90, { width: 12, gaps: [{ from: 20, to: 60, look: 'deep' }] }, block(40, 0, 0, 4, 4, 'rock'))]);
+    const drop = (help: boolean, s: number, x: number, input: Partial<WalkInput> = {}): Round => {
+      const round = new Round(gap, new FixedTasks(), 'seed', { help });
+      Object.assign(round.body, { s, x, y: 3, vs: 0, vx: 0, vy: 0, mode: 'air', on: null });
+      act(round, 1.2, input);
+      return round;
+    };
+
+    it('carry whoever would miss the edge of a stone by a hair', () => {
+      expect(drop(false, 37, 0).falls).toBe(1);
+      expect(drop(true, 37, 0).body.mode).toBe('ground');
+      expect(drop(true, 40, 2.9).body.mode).toBe('ground');
+      // Too far away is too far away.
+      expect(drop(true, 35.8, 0).falls).toBe(1);
+    });
+
+    it('never pull against what the player wants', () => {
+      expect(drop(true, 37, 0, { y: -1 }).falls).toBe(1);
+      const away = drop(true, 40, 2.6, { x: 1 });
+      expect(away.falls).toBe(1);
+    });
+
+    it('wait a little longer for a late jump', () => {
+      for (const help of [false, true]) {
+        const round = new Round(gap, new FixedTasks(), 'seed', { help });
+        while (round.body.mode === 'ground') round.step({ ...STAND_STILL, y: 1 });
+        act(round, 0.16, { y: 1 });
+        round.step({ ...STAND_STILL, y: 1, jump: true, hold: true });
+        expect(round.body.vy > 10).toBe(help);
+      }
+    });
+
+    it('keep her in the middle of a narrow beam', () => {
+      const beam = place([part('beam', 90, { width: 12, gaps: [{ from: 10, to: 70, look: 'deep' }] }, block(39, 0, 0, 60, 1.2, 'beam'))]);
+      for (const help of [false, true]) {
+        const round = new Round(beam, new FixedTasks(), 'seed', { help });
+        Object.assign(round.body, { s: 14, x: 0.7 });
+        act(round, 1, { y: 1 });
+        if (help) expect(Math.abs(round.body.x)).toBeLessThan(0.1);
+        else expect(round.body.x).toBeCloseTo(0.7, 1);
+      }
+    });
+  });
+
   it('never slips below the ground when she flies against a steep slope', () => {
     for (let i = 0; i < 24; i++) {
       const round = make(place([part('cliff', 120, { width: 12, land: [[40, 0], [52, -36], [120, -36]] })]));

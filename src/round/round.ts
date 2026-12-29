@@ -29,7 +29,7 @@ const REST = 0.4;
 const LOST = 14;
 const CARRY = 45;
 /** So many falls at one place, and the jay carries her over. */
-const SLIPS = 4;
+const SLIPS = 3;
 /** What it costs. */
 const LOSS = { bump: 5, net: 8, fall: 4 } as const;
 /** From how far away nuts come to her, and how near one has to be to take things. */
@@ -200,6 +200,8 @@ export interface RoundOptions {
   from?: RoundSnapshot | null;
   /** The way of the one she races against. */
   rival?: Track | null;
+  /** Forgives people a late jump or a near miss. */
+  help?: boolean;
 }
 
 /** Numbers that grow during a round. */
@@ -322,7 +324,7 @@ export class Round {
       solved: (c, points, last) => this.solved(c, points, last),
       missed: () => (this.hurt = 0.5),
     });
-    this.around = { land, perks: this.perks, from: 0, to: land.path.length, wind: { s: 0, x: 0 }, lift: (s, x, y, now) => this.lift(s, x, y, now), ride: 0, express: false };
+    this.around = { land, perks: this.perks, from: 0, to: land.path.length, wind: { s: 0, x: 0 }, lift: (s, x, y, now) => this.lift(s, x, y, now), ride: 0, express: false, help: options.help ?? false };
     this.body.y = land.ground(0);
     this.body.s = 2;
     if (options.from) this.resume(options.from);
