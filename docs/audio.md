@@ -8,9 +8,9 @@ listening demos) are in `.captures/audio` and are not part of the repository.
 | Part | Files | Size | Made with |
 | --- | --- | --- | --- |
 | `music/` | 42 MP3, stereo, 99 to 164 kbit/s (18 for World 2) | 74.8 MB | ACE-Step 1.5 XL-SFT on the local GPU |
-| `voice/` | 521 MP3, mono, 24 kHz, about 50 kbit/s | 15.3 MB | Azure Speech and own shaping |
-| `sfx/` | 338 FLAC, mono, 44.1 kHz, 16 bit (198 of them for World 2) | 15.4 MB | `sfx.py`, synthesised from nothing |
-| `loops/` | 42 MP3 and 1 WAV (24 for World 2) | 6.8 MB | `loops.py`, synthesised from nothing |
+| `voice/` | 1188 MP3 (667 for World 2), mono, 24 kHz, about 55 kbit/s | 38.7 MB | Azure Speech and own shaping |
+| `sfx/` | 339 FLAC, mono, 44.1 kHz, 16 bit (199 of them for World 2) | 15.5 MB | `sfx.py`, synthesised from nothing |
+| `loops/` | 43 MP3 and 1 WAV (25 for World 2) | 6.9 MB | `loops.py`, synthesised from nothing |
 
 Effects are loaded at the start of the game, four at a time; those with `only` when somebody goes to that place. Music, voices and loops are loaded when
 they are needed. Decoded sound is big (two minutes of music fill 50 MB), so `Sound` keeps only the last
@@ -201,6 +201,8 @@ Babička Echo and Kapitán Kaňka keep their voices, Buřt only barks.
   The good ones went on and read lines written for the characters, with acting styles, about 1000 readings in all. What decided: the
   recogniser, the pronunciation score, the age, sex and feeling that a model heard in them, and how different the voices are from
   each other and from those of World 1 (speaker similarity). In the end every character spoke test lines through the whole chain and was understood.
+- **Shaping must not cost clarity**: `reshape()` changes the mouth, the melody and the pace, and the listeners hear the finished file again. Where
+  it has become less clear than the reading was, up to 20 other readings are finished too, and the clearest file stays (`compete()`).
 - **Words that a voice gets wrong**: none of these voices is at home in Czech, and each has words that it mispronounces again and again. `RESPELL` in
   `cast_post.py` has the spelling that helps ("Nymrod" for the jay, "Ateď" for the postmaster); for single lines there is `say` in `directions.json`.
 - **Acting**: a voice of the `MAI` family has styles with names of its own (`acts` in the cast). Its directions have to use them: happy, joyful,
@@ -242,12 +244,18 @@ python tools\audio\voices.py --check ...  only listens to the finished files aga
 - At the end the tool lists the lines that are still doubtful, with what was heard. `--retry` gives them six more readings.
 - A new character needs an entry in `CAST` and, if he should not sound like his voice, in `character()`; in World 2 in `CAST_POST` and `TIMBRE`.
 - Mathematical signs are spoken as words ("6 · 7 = 42" is "šest krát sedm rovná se čtyřicet dva").
-- One second of speech takes about 6 kB, an average line 21 kB.
+- One second of speech takes about 7 kB, an average line 30 kB in World 1 and 35 kB in World 2. All voices together may have 40 MB (`VOICE_LIMIT` in `manifest.py`).
 - Sign in with `az login`; the key is read into memory and never stored. A new reading is never
   exactly like the old one, so keep `.captures/audio/voice/takes` if you want to change the shaping
   (`--shape` works offline from there).
 
-Every finished file was checked by a recogniser that did not know the text. Of the 330 lines that
+The 667 lines of World 2 (53 minutes, 30 speakers) were chosen from about 10 000 readings. The recogniser, which did not know the texts, understood
+602 of the finished files word for word or to the same sounds, and 665 were right in every sound for at least one of the two listeners; the strict one
+counts 0.24 wrong sounds in 100. Their pronunciation was rated 98.6 of 100 and they are as loud as those of World 1 (-16 LUFS). One word in 90
+is stressed on a later syllable than the first, as with the native voice of Echo. The acting was checked against the directions with a model
+that hears how excited a voice is, and lines that were too calm for a chase got another reading.
+
+Every finished file of World 1 was checked by a recogniser that did not know the text. Of the 330 lines that
 came with the longer flights it understood 319 word for word (or the same sounds), of the 100 lines of the
 Night Library 97; in the others a single word sounded a little different to it. Their pronunciation was rated
 98.3 and 98.2 of 100. The choice

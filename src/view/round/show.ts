@@ -234,7 +234,7 @@ export class RoundShow {
     const y = body.y + (body.mode === 'ground' ? 0 : body.vy * STEP * alpha);
     const inside = this.insides[this.way - 1];
     this.present(dt, s, x, y);
-    this.eye.update(dt, round, stage.camera, s, x, y, inside ? (at) => round.land.ground(at) : (at, across) => scenery.country.height(at, across));
+    this.eye.update(dt, round, stage.camera, s, x, y, inside ? (at) => round.land.ground(at) : (at, across) => this.ground(at, across));
     if (inside) inside.update(dt, round);
     else scenery.update(dt, round, stage.camera);
     this.eye.intro = Math.max(this.eye.intro, scenery.glance);
@@ -259,6 +259,13 @@ export class RoundShow {
     this.flashLight = Math.max(0, this.flashLight - dt * 0.7);
     post.flash = this.flashLight;
     this.first = false;
+  }
+
+  /** Height of the ground outside. Where she rides, the water or the snow under her counts as well. */
+  private ground(s: number, x: number): number {
+    const { round } = this;
+    const high = this.scenery.country.height(s, x);
+    return round.riding && !round.land.hole(s, x) ? Math.max(high, round.land.ground(s)) : high;
   }
 
   /** The postwoman herself, and what she rides on. */

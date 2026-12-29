@@ -30,6 +30,9 @@ const TALL: Readonly<Record<Mechanic, number>> = { pick: 4.9, gates: 6.4, tunnel
 /** An answer keeps so far away from a card, and stays on this side of the edge of the picture. */
 const GAP = 0.03;
 const EDGE = 0.97;
+/** Places between the camera and her at which the ground must not hide her, and how much higher the camera goes for that at most. */
+const BETWEEN = [0.15, 0.3, 0.45, 0.6, 0.75];
+const PEEK = 5;
 /** Share of half the picture that has to stay free for her under the answers. */
 const CLEAR = 0.4;
 
@@ -87,7 +90,7 @@ export class Eye {
     return this.rig.shift;
   }
 
-  /** `country`: height of the ground at a place, below which the camera never goes. */
+  /** `country`: height of the ground at a place. The camera never goes below it, and looks over it. */
   update(dt: number, round: Round, camera: THREE.PerspectiveCamera, s: number, x: number, y: number, country: (s: number, x: number) => number): void {
     const { rig, want } = this;
     const { body } = round;
@@ -133,7 +136,13 @@ export class Eye {
     let eyeY = base + rig.up * (1 - 0.55 * k);
 
     // Above everything solid that is where the camera wants to be, and above the ground.
-    const room = Math.max(this.above(round, eyeS, eyeX, eyeY), country(eyeS, eyeX) + 0.9) - eyeY;
+    let room = Math.max(this.above(round, eyeS, eyeX, eyeY), country(eyeS, eyeX) + 0.9) - eyeY;
+    // Behind an edge that she has just gone over it rises until it sees her again.
+    if (this.roof === Infinity && k < 0.02) {
+      let peek = 0;
+      for (const t of BETWEEN) peek = Math.max(peek, (country(eyeS + (s - eyeS) * t, eyeX + (x - eyeX) * t) + 0.3 - (y + 0.7) * t) / (1 - t) - eyeY);
+      room = Math.max(room, Math.min(peek, PEEK));
+    }
     this.lift = this.first ? Math.max(0, room) : damp(this.lift, Math.max(0, room), room > this.lift ? 11 : 3, dt);
     eyeY += this.lift;
 

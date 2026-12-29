@@ -77,10 +77,12 @@ export class Traces {
     switch (event.type) {
       case 'jump':
         if (event.bounce) stars(12, 5, 0.3);
+        else if (this.afloat) this.spray(8, 0.7);
         else if (this.onEarth()) bits.puff(season, feet, 0.4);
         break;
       case 'land':
-        if (event.speed > 6 && this.onEarth()) bits.puff(season, feet, THREE.MathUtils.clamp(event.speed / 16, 0.35, 1.2));
+        if (this.afloat) this.spray(Math.round(10 + event.speed), THREE.MathUtils.clamp(event.speed / 10, 0.8, 1.5));
+        else if (event.speed > 6 && this.onEarth()) bits.puff(season, feet, THREE.MathUtils.clamp(event.speed / 16, 0.35, 1.2));
         else if (event.speed > 6) bits.blow({ position: feet, count: 5, bit: 0, colors: ['#e8dcc4', '#d4c4a4'], size: 0.4, radius: 0.4, spread: 2.6, up: 0.6, life: 0.5 });
         break;
       case 'glide':
@@ -166,6 +168,17 @@ export class Traces {
     return !round.stretch.deck && Math.abs(round.body.y - round.land.ground(round.body.s)) < 0.4;
   }
 
+  /** She rides on a log: under her is water. */
+  private get afloat(): boolean {
+    return this.round.riding === 'log';
+  }
+
+  /** Water splashes up under her. */
+  private spray(count: number, power: number): void {
+    const { round, feet, v } = this;
+    this.bits.blow({ position: v.copy(feet).setY(round.land.ground(round.body.s) + 0.2), count, bit: 0, colors: WATER, size: 0.42 * power, radius: 0.8, spread: 3.2 * power, up: 5 * power, life: 0.8 });
+  }
+
   private rustle(): void {
     const { body, current } = this.round;
     const cover = current.covers.find((each) => Math.abs(each.s - body.s) < each.halfS + 1.5 && Math.abs(each.x - body.x) < each.halfX + 1.5);
@@ -212,7 +225,8 @@ export class Traces {
       this.strides += dt * pace;
       if (this.strides > 2.1) {
         this.strides = 0;
-        if (this.season === 'autumn' && Math.random() < 0.6) bits.blow({ position: feet, count: 1, bit: 1, colors: LEAVES, size: 0.15, radius: 0.35, spread: 1.5, up: 2.6, life: 1 });
+        if (this.afloat) this.spray(1, 0.6);
+        else if (this.season === 'autumn' && Math.random() < 0.6) bits.blow({ position: feet, count: 1, bit: 1, colors: LEAVES, size: 0.15, radius: 0.35, spread: 1.5, up: 2.6, life: 1 });
         else bits.blow({ position: feet, count: 1, bit: 0, colors: this.season === 'winter' ? ['#ffffff'] : ['#d8c4a0'], size: 0.3, radius: 0.3, spread: 0.8, up: 0.6, life: 0.5 });
       }
     }
