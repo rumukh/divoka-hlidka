@@ -10,9 +10,9 @@ import { BEST, measure, reached, TALLIES, type Tally } from '../game/progress';
 import { type LessonId, SCHOOL, schoolPerks, spent } from '../game/school';
 import type { Chapter, FlightResult, HeroId, LevelDef, LevelId } from '../game/types';
 import { ALL_LEVELS, chapterOf, CHAPTERS, inLibrary, LEVEL_IDS, LIBRARY, PLACES } from '../game/types';
-import { subjectOf } from '../learn/curriculum';
+import { knownIn, subjectOf } from '../learn/curriculum';
 import { SKILLS } from '../learn/types';
-import type { Lang, LearnState, SkillId, SubjectId, Tier } from '../learn/types';
+import type { Lang, LearnState, SkillId, SubjectId, Tier, WorldNumber } from '../learn/types';
 
 /**
  * Saved games. They stay in this browser (localStorage, one key for all pilots); parents can export
@@ -88,6 +88,8 @@ export interface Pilot {
   levels: Partial<Record<LevelId, LevelProgress>>;
   learn: LearnState | null;
   settings: Settings;
+  /** The last world whose skills were in the parents' list when this was saved. */
+  knows: WorldNumber;
   seen: string[];
   days: DayLog[];
   /** The bat that flies, and all that have joined. The look above belongs to the player's own bat. */
@@ -145,6 +147,7 @@ export function newPilot(name: string, lang: Lang = 'cs'): Pilot {
     levels: {},
     learn: null,
     settings: { ...DEFAULT_SETTINGS, lang },
+    knows: 2,
     seen: [],
     days: [],
     bat: 'usak',
@@ -164,6 +167,18 @@ const count = (value: unknown, most = 1e9): number => (typeof value === 'number'
 /** Those of the known words that are in a stored list. */
 const known = <T extends string>(all: readonly T[], value: unknown): T[] => (Array.isArray(value) ? all.filter((x) => value.includes(x)) : []);
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isCzech = (id: SkillId): boolean => subjectOf(id) === 'czech';
+
+/** Whoever has switched off Czech altogether does not want the Czech skills either that came with a later world. */
+function restoreSettings(value: unknown, knows: unknown): Settings {
+  const settings: Settings = { ...DEFAULT_SETTINGS, ...(isObject(value) ? value : {}) };
+  settings.disabled = known(SKILLS, settings.disabled);
+  if (knows === 2) return settings;
+  const first = SKILLS.filter((id) => isCzech(id) && knownIn(id, 1));
+  if (first.every((id) => settings.disabled.includes(id))) settings.disabled = [...settings.disabled, ...SKILLS.filter((id) => isCzech(id) && !knownIn(id, 1))];
+  return settings;
+}
 
 /** Reads a pilot defensively: unknown or damaged parts get their defaults. */
 export function restorePilot(value: unknown): Pilot | null {
@@ -207,7 +222,7 @@ export function restorePilot(value: unknown): Pilot | null {
     dust: Math.max(0, Number(v.dust) || 0),
     levels,
     learn: v.learn && typeof v.learn === 'object' && v.learn.version === 1 ? v.learn : null,
-    settings: { ...DEFAULT_SETTINGS, ...(typeof v.settings === 'object' ? v.settings : {}) },
+    settings: restoreSettings(v.settings, v.knows),
     seen: Array.isArray(v.seen) ? v.seen.filter((x): x is string => typeof x === 'string') : [],
     days: Array.isArray(v.days) ? v.days.slice(-120) : [],
     bat: crew.includes(v.bat as HeroId) ? (v.bat as HeroId) : 'usak',
@@ -339,7 +354,7 @@ export function levelOpen(pilot: Pilot, id: LevelId): boolean {
 export const nextLevel = (pilot: Pilot): LevelId | null => LEVEL_IDS.find((id) => levelOpen(pilot, id) && !done(pilot, id)) ?? null;
 
 /** Parents can switch off Czech altogether. Then there is no library. */
-export const hasCzech = (pilot: Pilot): boolean => SKILLS.some((id) => subjectOf(id) === 'czech' && !pilot.settings.disabled.includes(id));
+export const hasCzech = (pilot: Pilot, world: WorldNumber = 1): boolean => SKILLS.some((id) => isCzech(id) && knownIn(id, world) && !pilot.settings.disabled.includes(id));
 
 /** What lies on the map. The library is next door to the home cave. */
 export const landsOf = (pilot: Pilot): readonly Chapter[] => (hasCzech(pilot) ? [LIBRARY, ...CHAPTERS] : CHAPTERS);

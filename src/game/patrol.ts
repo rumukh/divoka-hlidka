@@ -1,5 +1,5 @@
 import { Random } from '../core/rng';
-import { subjectOf, supports } from '../learn/curriculum';
+import { knownIn, subjectOf, supports } from '../learn/curriculum';
 import { type Mechanic, type SkillId, SKILLS, type SubjectId, type Text } from '../learn/types';
 import { task } from './levels/kit';
 import { mirroredSection } from './modes';
@@ -41,7 +41,7 @@ const TASKS: readonly Mechanic[] = ['pick', 'lock', 'tunnel', 'hunt', 'gates', '
 const PARTS = 6;
 
 /** Everything of a subject that can be asked like this, except the pages: they have a place of their own. */
-const about = (subject: SubjectId, mechanic: Mechanic): SkillId[] => SKILLS.filter((id) => subjectOf(id) === subject && !id.startsWith('read.') && (supports(id, mechanic, 1) || supports(id, mechanic, 2)));
+const about = (subject: SubjectId, mechanic: Mechanic): SkillId[] => SKILLS.filter((id) => subjectOf(id) === subject && knownIn(id, 1) && !id.startsWith('read.') && (supports(id, mechanic, 1) || supports(id, mechanic, 2)));
 const sums = (mechanic: Mechanic): ChallengeSpec => ({ mechanic, skills: about('maths', mechanic), review: true });
 const words = (mechanic: Mechanic, met: readonly SkillId[]): ChallengeSpec => ({ mechanic, or: (['pick', 'tunnel'] as const).filter((other) => other !== mechanic), skills: about('czech', mechanic).filter((id) => met.includes(id)), review: true });
 

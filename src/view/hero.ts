@@ -4,6 +4,7 @@ import { type FurLook, FURS, type HeroLook, WINGS } from '../game/looks';
 import type { HeroId } from '../game/types';
 import { type Build, BUILDS } from './bats';
 import { G, GLSL_ATMOSPHERE, GLSL_NOISE, GLSL_SHARED, shared } from './globals';
+import { furMaterial as coat, shellGeometry } from './fur';
 import { gearMaterial } from './gear';
 import { wingGeometry, wingMaterial, wingReach } from './wing';
 
@@ -39,124 +40,6 @@ export interface HeroPose {
 
 export const IDLE_POSE: HeroPose = { speed: 1, steerX: 0, steerY: 0, dash: 0, turbo: 0, hurt: 0, joy: 0, shout: 0, calm: 0 };
 
-const FUR_VERTEX = /* glsl */ `
-attribute vec3 color;
-uniform float uTime, uShells, uLength, uWorn, uHat;
-uniform vec3 uComb, uBend;
-varying vec3 vBase, vN, vLocalN, vW, vMask;
-varying float vH;
-${GLSL_NOISE}
-void main() {
-  float h = uShells > 1.5 ? float(gl_InstanceID) / (uShells - 1.0) : 0.0;
-  vec3 n = normalize(normal);
-  // Tufts: neighbouring hairs lean the same way and differ in length.
-  vec3 tuft = vec3(noise3(position * 8.0), noise3(position * 8.0 + 31.7), noise3(position * 8.0 + 67.3)) - 0.5;
-  float len = uLength * color.b * (0.86 + 0.5 * noise3(position * 5.0 + 11.0));
-  // Clothes press the hair flat: around the neck and on the chest it is short under them.
-  float pressed = uWorn * smoothstep(-0.02, -0.16, position.y) * smoothstep(0.05, 0.22, position.z) * smoothstep(0.92, 0.7, position.z);
-  len *= 1.0 - 0.72 * pressed;
-  len *= 1.0 - uHat * smoothstep(0.34, 0.43, position.y);
-  vec3 comb = uComb + tuft * 1.5;
-  comb -= n * dot(comb, n);
-  vec3 dir = normalize(n + comb * (0.25 + 1.15 * h));
-  vec3 p = position + dir * len * h;
-  vec4 w = modelMatrix * vec4(p, 1.0);
-  float gust = sin(uTime * 8.0 + position.x * 9.0 + position.y * 7.0 - position.z * 6.0) * 0.16 + sin(uTime * 13.0 + position.z * 15.0) * 0.08;
-  w.xyz += (uBend + vec3(gust * 0.4, gust * 0.5, 0.0)) * h * h * len * 0.75;
-  vBase = position;
-  vLocalN = n;
-  vN = normalize(mat3(modelMatrix) * n);
-  vW = w.xyz;
-  vMask = color;
-  vH = h;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}`;
-
-const FUR_FRAGMENT = /* glsl */ `
-varying vec3 vBase, vN, vLocalN, vW, vMask;
-varying float vH;
-${GLSL_SHARED}
-${GLSL_NOISE}
-${GLSL_ATMOSPHERE}
-uniform vec3 uFur, uBelly, uDark, uTint, uSheen;
-uniform float uDensity, uShells, uGhost, uShine, uSleek, uMarks, uCrescent;
-
-// The hairs stand on two interleaved lattices, turned against the axes and jittered, so that
-// no rows show. x = distance to the nearest hair, yzw = its random numbers.
-const mat3 TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
-vec4 hair(vec3 q, vec3 n) {
-  vec3 ia = floor(q), ib = floor(q + 0.5);
-  vec3 ra = hash33(ia), rb = hash33(ib + 157.0);
-  vec3 a = q - ia - 0.5 - (ra - 0.5) * 0.8;
-  vec3 b = q - ib - (rb - 0.5) * 0.8;
-  a -= n * dot(a, n);
-  b -= n * dot(b, n);
-  float da = dot(a, a), db = dot(b, b);
-  return da < db ? vec4(sqrt(da), ra) : vec4(sqrt(db), rb);
-}
-
-void main() {
-  if (vMask.b < 0.03 && vH > 0.001) discard;
-  // Size of a pixel on the skin, measured across the view so that slanted fur stays crisp.
-  vec3 dx = dFdx(vBase), dy = dFdy(vBase);
-  float xx = dot(dx, dx), xy = dot(dx, dy), yy = dot(dy, dy);
-  float wide = 0.5 * (xx + yy + sqrt((xx - yy) * (xx - yy) + 4.0 * xy * xy));
-  float pixel = sqrt(max(xx * yy - xy * xy, 0.0) / max(wide, 1e-12)) * uDensity;
-  float far = smoothstep(0.45, 1.6, pixel) * 0.85;
-  // Smooth hair lies close: the dark undercoat must not show as dots between its shining tips.
-  float calm = max(far, uSleek);
-
-  vec4 near = hair(TURN * vBase * uDensity * 0.8, normalize(TURN * normalize(vLocalN)));
-  float reach = 0.55 + 0.45 * near.y;
-  float body = 1.0 - vH / reach;
-  float radius = 0.62 * pow(max(body, 0.0), 0.75);
-  float alpha = vH < 0.001 ? 1.0 : mix(clamp((radius - near.x) / max(pixel * 0.55, 0.12) + 0.5, 0.0, 1.0) * step(0.0, body), smoothstep(1.0, 0.1, vH) * 0.8, far);
-  if (alpha < 0.12) discard;
-
-  float patches = noise3(vBase * 7.0);
-  vec3 color = mix(uFur, uBelly, smoothstep(0.12, 0.7, vMask.r + (patches - 0.5) * 0.22));
-  color = mix(color, uDark, clamp(vMask.g * 1.1, 0.0, 1.0));
-  if (uMarks > 1.5) {
-    // Spots: small rings and dots.
-    vec3 b = abs(vLocalN);
-    vec2 q = b.x > max(b.y, b.z) ? vBase.yz : b.y > b.z ? vBase.xz : vBase.xy;
-    float cell = texture2D(uNoise, q * 0.72).b;
-    color = mix(color, uDark, 0.9 * smoothstep(0.5, 0.38, cell) * (1.0 - 0.6 * smoothstep(0.22, 0.1, cell)));
-  } else if (uMarks > 0.5) {
-    // Stripes across the body; they get thinner towards the belly.
-    float wave = sin(vBase.z * 25.0 + abs(vBase.x) * 7.0 + noise3(vBase * vec3(7.0, 5.0, 7.0)) * 5.0);
-    color = mix(color, uDark, 0.92 * smoothstep(0.2, 0.55, wave - 0.95 * vMask.r));
-  }
-  float moon = 0.0;
-  if (uCrescent > 0.5 && vBase.z > 0.42) {
-    vec2 q = vBase.xy - vec2(-0.008, 0.352);
-    moon = smoothstep(0.01, -0.01, max(length(q) - 0.1, 0.086 - length(q - vec2(0.05, 0.022))));
-    color = mix(color, uDark * 0.32, moon);
-  }
-  // Every hair has its own shade; light tips over a darker undercoat.
-  color *= mix(0.8 + 0.4 * near.z, 0.9 + 0.2 * noise3(vBase * vec3(16.0, 16.0, 5.0)), calm);
-  color = mix(color * color * 0.7, color * 1.12, mix(smoothstep(0.0, 0.7, vH + 0.16), 0.86, calm));
-
-  vec3 N = normalize(vN);
-  vec3 V = normalize(cameraPosition - vW);
-  vec3 L = uMoonDir;
-  float occlusion = mix(mix(0.5, 1.0, pow(vH, 0.6)), 0.9, calm);
-  float wrap = max(dot(N, L) * 0.6 + 0.4, 0.0);
-  vec3 light = uMoonColor * wrap * wrap * 1.15 + ambientLight(N) * 2.0;
-  // A soft light from behind the camera keeps the hero readable against the moon.
-  light += vec3(1.02, 0.92, 1.06) * (0.34 + 0.95 * pow(max(dot(N, normalize(V * 0.55 + vec3(0.0, 0.95, 0.0))), 0.0), 1.4)) * uTint;
-  light += sparkLight(vW, N) * 1.25 + lampLight(vW, N) * 0.8;
-  vec3 lit = color * light * occlusion;
-  // Moonlight caught in the tips of the hair.
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  float back = smoothstep(-0.35, 0.9, dot(-V, L));
-  lit += (uMoonColor * 0.42 + color * 0.75 + uAmbientTop * 0.5) * rim * (0.35 + 1.1 * back) * mix(smoothstep(0.1, 1.0, vH), 0.7, far);
-  vec3 T = normalize(N + vec3(0.0, -0.25, 0.0) + (near.yzw - 0.5) * 0.3);
-  float sine = sqrt(max(1.0 - pow(dot(T, normalize(L + V)), 2.0), 0.0));
-  lit += uMoonColor * color * pow(sine, 26.0) * 0.28 * mix(vH, 0.5, uSleek) * uShine;
-  lit += uSheen * (0.3 * pow(1.0 - max(dot(N, V), 0.0), 1.6) * (0.4 + 0.6 * vH) + 0.02 + moon * 0.3);
-  gl_FragColor = vec4(atmosphere(lit, vW, N) * uGhost, alpha);
-}`;
 const SKIN_VERTEX = /* glsl */ `
 attribute vec3 color;
 varying vec3 vW, vN, vMask, vLocal;
@@ -290,7 +173,6 @@ const ON_HEAD = /^(head|hair|ear_|eye_|lid_|brow_|whiskers|nose|mouth_|fangs|hat
 /** Around these places hats and things for the neck grow and shrink. */
 const CROWN = new THREE.Vector3(0, 0.5, 0.31);
 const THROAT = new THREE.Vector3(0, 0.06, 0.42);
-const MARKS = { stripes: 1, spots: 2 } as const;
 /** How flat a hat presses the hair on top of the head; most of them cover it completely. */
 const PRESSED: Record<string, number> = { bow: 0, goggles: 0, headphones: 0.3, wreath: 0.55, crown: 0.4 };
 
@@ -325,7 +207,7 @@ export class Hero {
   private readonly headPivot = new THREE.Group();
   private readonly parts = new Map<string, THREE.Object3D>();
   private readonly build: Build;
-  private readonly furUniforms;
+  private readonly furUniforms: ReturnType<typeof coat>['uniforms'];
   /** Made for this bat alone. */
   private readonly own: THREE.Material[] = [];
   private readonly furry: THREE.InstancedBufferGeometry[] = [];
@@ -369,32 +251,19 @@ export class Hero {
     this.root.add(this.body);
     this.root.name = 'hero';
 
-    this.furUniforms = {
-      ...shared(),
-      uFur: { value: new THREE.Color(fur.base) },
-      uBelly: { value: new THREE.Color(fur.belly) },
-      uDark: { value: new THREE.Color(fur.dark) },
-      uTint: { value: new THREE.Vector3(1, 1, 1) },
-      uSheen: { value: new THREE.Color(fur.sheen ?? 0) },
-      uShine: { value: build.shine },
-      uSleek: { value: build.sleek },
-      uMarks: { value: fur.marks ? MARKS[fur.marks] : 0 },
-      uCrescent: { value: build.halo },
-      uShells: { value: shells },
-      uLength: { value: 0.125 * build.hair },
-      uDensity: { value: options.density ?? 64 },
-      uComb: { value: new THREE.Vector3(0, -0.32, -0.85) },
-      uBend: { value: this.bend },
-      uGhost: { value: 1 },
-      uWorn: { value: look.neck ? 1 : 0 },
-      uHat: { value: look.hat ? (PRESSED[look.hat] ?? 0.85) : 0 },
-    };
-    const furMaterial = new THREE.ShaderMaterial({
-      uniforms: this.furUniforms,
-      vertexShader: FUR_VERTEX,
-      fragmentShader: FUR_FRAGMENT,
-      alphaToCoverage: true,
+    const { material: furMaterial, uniforms } = coat({
+      look: fur,
+      shells,
+      length: 0.125 * build.hair,
+      density: options.density ?? 64,
+      shine: build.shine,
+      sleek: build.sleek,
+      crescent: build.halo,
+      worn: look.neck ? 1 : 0,
+      hat: look.hat ? (PRESSED[look.hat] ?? 0.85) : 0,
     });
+    this.furUniforms = uniforms;
+    this.furUniforms.uBend.value = this.bend;
     const ear = earMaterial(fur);
     this.eyes = eyeMaterial(fur);
     this.own.push(furMaterial, ear, this.eyes.material);
@@ -476,10 +345,7 @@ export class Hero {
   private mesh(geometry: THREE.BufferGeometry, type: string, fur: THREE.Material, ear: THREE.Material, shells: number, part: string): THREE.Mesh {
     if (type === 'fur') {
       const lid = part.startsWith('lid_');
-      const shell = new THREE.InstancedBufferGeometry();
-      shell.index = geometry.index;
-      for (const name of ['position', 'normal', 'color']) shell.setAttribute(name, geometry.getAttribute(name));
-      shell.instanceCount = lid ? 1 : shells;
+      const shell = shellGeometry(geometry, lid ? 1 : shells);
       if (!lid) this.furry.push(shell);
       const mesh = new THREE.Mesh(shell, fur);
       mesh.frustumCulled = false;

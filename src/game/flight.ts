@@ -1,8 +1,8 @@
 import { FlightPath } from '../core/path';
 import { Random } from '../core/rng';
-import { pageOf } from '../learn/pages';
-import type { Task, TaskResult } from '../learn/types';
+import { AIM, Sight } from './aim';
 import { Duel } from './duel';
+import { answer, ask, type Desk, extras, hint, isHalfway, medalFor, resultOf, right, TYPING, worth, wrong } from './judge';
 import { awayFrom, axisAt, CRUMBLY, depthOf, gapTo, girth, jetAt, OBSTACLES, PENDULUM, placeAt, type Spot, swingAt } from './obstacles';
 import { type Perks, PLAIN } from './perks';
 import type {
@@ -28,7 +28,7 @@ import type {
  * and inputs always give the same flight, which is what the bot tests rely on.
  */
 
-export { axisAt, girth, PENDULUM };
+export { axisAt, girth, isHalfway, PENDULUM, TYPING };
 
 export const STEP = 1 / 60;
 export const CRUISE = 23;
@@ -42,17 +42,8 @@ const ECHO_TIME = 2.4;
 const COMBO_TIME = 2.8;
 /** Strike: time to reach an option, and to bounce back from a wrong one. */
 const STRIKE_TIME = 0.3;
-/**
- * The hero hovers nearer to the camera than the answers. At this share of an answer's distance from
- * the middle he appears right below it, so that is where he aims at it.
- */
-const AIM = 0.57;
 /** In front of answers he hovers this low, whatever is pressed, so that he never hides one of them. */
 export const HOVER = -1.3;
-/** Seconds until a direction held down moves the aim in a swarm once more: the first time, and then. */
-const AGAIN = [0.38, 0.24] as const;
-/** After a strike in a swarm the aim goes on by itself. For so many seconds a push still counts from the lantern that was struck. */
-const LINGER = 0.5;
 /** Distances at which rushing and crossing things start to move. */
 const RUSH_AHEAD = 105;
 const CROSS_AHEAD = 60;
@@ -65,20 +56,6 @@ const GUN_RANGE = [20, 66] as const;
 const SWARM = 5;
 /** Secret passages lie far below everything else. */
 const BELOW = -2000;
-
-/** A number lock takes numbers at once, also while the hero still shakes his head about the last one. */
-export const TYPING: ReadonlySet<Challenge['phase']> = new Set(['enter', 'think', 'wrong']);
-/** Is the wrong answer `given` the number from which the second hint goes on? Then the first step is done. */
-export function isHalfway(task: Task, given: string): boolean {
-  if (task.mechanic !== 'pick' && task.mechanic !== 'lock') return false;
-  // Some of the spaces do not break lines, and those in 1 000 belong to the number.
-  const joined = (text: string): string => text.replace(/\s/g, ' ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1');
-  const number = /^\d+/.exec(joined(given))?.[0];
-  if (number === undefined) return false;
-  // How the hints name a result on the way: "6 · 5 = 30", "V závorce je 10", "Dohromady ubíráš 40", "Je to 130 cm".
-  const named = `(?:=|V závorce (?:je|jsou)|ubíráš) ?${number}(?!\\d)|je to ${number} (?:cm|m|km|g|kg|Kč|min)`;
-  return new RegExp(named, 'i').test(joined(task.hints[1]?.text.cs ?? ''));
-}
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 const spot: Spot = { x: 0, y: 0 };
@@ -185,8 +162,10 @@ export class Flight {
   /** Numbers of the secret passages found. */
   readonly secrets: number[] = [];
   /** The page that lies open: the next questions are about it, too. */
-  page: string | undefined;
-  private closed = false;
+  private readonly desk: Desk = { page: undefined, closed: false };
+  get page(): string | undefined {
+    return this.desk.page;
+  }
   finished = false;
   private dustRun = 0;
   private dustPause = 0;
@@ -436,9 +415,8 @@ export class Flight {
     this.challengeCount = Number(from.challenges) || 0;
     this.secrets.push(...(from.secrets ?? []));
     if (typeof from.page === 'string') {
-      // It was read some time ago, so it is shown again before the next question.
-      this.page = from.page;
-      this.closed = true;
+      this.desk.page = from.page;
+      this.desk.closed = true;
     }
     main.section = main.path.section(from.s) - 1;
     main.lines = main.lines.filter((line) => line.s >= from.s);
@@ -457,7 +435,7 @@ export class Flight {
     this.timers(dt);
     this.enterSection();
     const { queue } = this.current;
-    if (this.challenge) this.think(input, dt);
+    if (this.challenge) this.think(dt);
     else if (queue.length > 0 && this.s >= (queue[0] as { start: number }).start) this.begin();
     this.act(input);
     this.move(input, dt);
@@ -557,14 +535,14 @@ export class Flight {
     }
   }
 
-  /** The answer under the mouse pointer, or -1 while the hero aims by himself. */
-  pointed = -1;
   /** Distance flown in successful strikes. The camera follows later, without a jump. */
   struck = 0;
-  /** Place of the answer he aims at in a swarm. */
-  private readonly sight = { x: 0, y: 0 };
-  /** Direction held down in a swarm, and the time until it counts again. */
-  private readonly push = { x: 0, y: 0, wait: 0 };
+  /** Which answer he aims at. */
+  readonly sight = new Sight();
+  /** The answer under the mouse pointer, or -1 while the hero aims by himself. */
+  set pointed(index: number) {
+    this.sight.pointed = index;
+  }
   /** Half width of the space for the hero. */
   private room = Infinity;
 
@@ -598,7 +576,7 @@ export class Flight {
     this.vx += (ix * agility - this.vx) * (1 - Math.exp(-dt * 10));
     this.vy += (iy * agility * 0.78 - this.vy) * (1 - Math.exp(-dt * 10));
     const swarm = c?.task.mechanic === 'hunt';
-    if (c && swarm && this.pointed < 0) this.browse(c, clamp(input.x, -1, 1), clamp(input.y, -1, 1), dt);
+    if (c && swarm && this.sight.pointed < 0) this.sight.browse(c, clamp(input.x, -1, 1), clamp(input.y, -1, 1), dt);
     if (c && c.phase !== 'strike') {
       // Below the answers: in front of a row he chooses by flying left and right, in a swarm he follows
       // the answer he aims at.
@@ -631,36 +609,6 @@ export class Flight {
     const soft = 1 - Math.exp(-dt * 3);
     this.wind.x += ((wind?.x ?? 0) * k - this.wind.x) * soft;
     this.wind.y += ((wind?.y ?? 0) * k - this.wind.y) * soft;
-  }
-
-  /**
-   * A push moves the aim to the next answer in that direction; held down, it goes on step by step. Pushes
-   * count during a strike as well: whoever plays quickly is already on the way to the next lantern.
-   */
-  private browse(c: Challenge, ix: number, iy: number, dt: number): void {
-    const { push, sight } = this;
-    const flat = Math.abs(ix) >= Math.abs(iy);
-    const dx = flat && Math.abs(ix) > 0.45 ? Math.sign(ix) : 0;
-    const dy = !flat && Math.abs(iy) > 0.45 ? Math.sign(iy) : 0;
-    const held = dx === push.x && dy === push.y;
-    push.x = dx;
-    push.y = dy;
-    push.wait = held ? push.wait - dt : 0;
-    if ((dx === 0 && dy === 0) || push.wait > 0 || c.phase === 'enter' || c.phase === 'done') return;
-    push.wait = AGAIN[held ? 1 : 0];
-    let best = -1;
-    let least = Infinity;
-    c.options.forEach((o, i) => {
-      if (o.gone) return;
-      const along = (o.x - sight.x) * dx + (o.y - sight.y) * dy;
-      const aside = Math.abs(dx ? o.y - sight.y : o.x - sight.x);
-      if (along < 1 || along + aside * 2 >= least) return;
-      least = along + aside * 2;
-      best = i;
-    });
-    if (best < 0) return;
-    const { x, y } = c.options[best] as Option;
-    Object.assign(sight, { x, y });
   }
 
   // ------------------------------------------------------------------------------ meetings
@@ -1114,52 +1062,17 @@ export class Flight {
 
   private begin(): void {
     const { spec, limit } = this.current.queue.shift() as { spec: ChallengeSpec; limit: number };
-    const task = this.source.next({
-      skills: spec.skills,
-      mechanic: spec.mechanic,
-      ...(spec.or === undefined ? {} : { or: spec.or }),
-      ...(spec.review === undefined ? {} : { review: spec.review }),
-      ...(spec.maxTier === undefined ? {} : { maxTier: spec.maxTier }),
-      ...(this.page === undefined ? {} : { page: this.page }),
-    });
+    const challenge = ask(this.source, spec, this.desk, ++this.challengeCount);
+    const { task, lesson, reading } = challenge;
     // The task says how it is played: it may be another way than the level has planned.
     const { mechanic } = task;
     const still = mechanic !== 'pick' && mechanic !== 'hunt';
     const stop = still ? Math.min(Math.max(limit, this.s + 20), this.s + 40) : Math.max(limit, this.s + 20);
     const anchor = still ? stop + (mechanic === 'lock' ? 23 : mechanic === 'chain' ? 14 : 18) : -1;
-    const lesson = this.source.lessonDue(task);
-    const reading = task.page && (this.closed || task.page.id !== this.page) ? pageOf(task.page.id) : undefined;
-    if (task.page) {
-      this.page = task.page.id;
-      this.closed = false;
-    }
-    const challenge: Challenge = {
-      id: ++this.challengeCount,
-      spec,
-      task,
-      lesson,
-      reading,
-      phase: 'enter',
-      t: 0,
-      options: [],
-      distance: still ? anchor - this.s : 15,
-      anchor,
-      revealed: task.mechanic !== 'hunt',
-      target: -1,
-      row: 0,
-      wrong: 0,
-      hints: 0,
-      solved: false,
-      thinkMs: 0,
-      limit: stop,
-      lastWrong: -1,
-      halfway: false,
-      caught: 0,
-      missed: new Set(),
-    };
+    Object.assign(challenge, { distance: still ? anchor - this.s : 15, anchor, limit: stop });
     this.challenge = challenge;
     this.layout(challenge);
-    Object.assign(this.sight, { x: 0, y: 0 });
+    this.sight.at(0, 0);
     this.dash = 0;
     this.boost = 0;
     if (this.turbo > 0) {
@@ -1180,7 +1093,6 @@ export class Flight {
   private layout(c: Challenge): void {
     const { task } = c;
     const frame = this.path.frame(c.limit);
-    const make = (label: string, good: boolean, x: number, y: number, more: Partial<Option> = {}): Option => ({ label, good, x, y, gone: false, ...more });
     const lanes = (n: number, want: number): number[] => {
       const gap = Math.min(want, ((frame.width - 1.6) * 2) / Math.max(1, n - 1));
       return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * gap);
@@ -1190,24 +1102,19 @@ export class Flight {
       case 'gates': {
         const xs = lanes(task.options.length, task.mechanic === 'gates' ? 8.4 : 6.3);
         c.options = task.options.map((o, i) =>
-          make(o.label, i === task.correct, xs[i] as number, task.mechanic === 'gates' ? 1.2 : 1 - (i % 2) * 0.55, {
-            ...(o.figure ? { figure: o.figure } : {}),
-            ...(o.text ? { text: o.text } : {}),
-            ...(o.why ? { why: o.why } : {}),
-            ...(o.item ? { item: o.item } : {}),
-          }),
+          answer(o.label, i === task.correct, xs[i] as number, task.mechanic === 'gates' ? 1.2 : 1 - (i % 2) * 0.55, extras(o)),
         );
         break;
       }
       case 'tunnel': {
         const xs = lanes(2, 10.5);
-        c.options = [make('ANO', task.truth, xs[0] as number, 1.2), make('NE', !task.truth, xs[1] as number, 1.2)];
+        c.options = [answer('ANO', task.truth, xs[0] as number, 1.2), answer('NE', !task.truth, xs[1] as number, 1.2)];
         break;
       }
       case 'chain': {
         const row = task.rows[c.row] as (typeof task.rows)[number];
         const xs = lanes(row.options.length, 6);
-        c.options = row.options.map((value, i) => make(String(value), i === row.correct, xs[i] as number, 1.5 + Math.sin(c.row * 2.1 + i) * 0.8));
+        c.options = row.options.map((value, i) => answer(String(value), i === row.correct, xs[i] as number, 1.5 + Math.sin(c.row * 2.1 + i) * 0.8));
         break;
       }
       case 'hunt': {
@@ -1219,7 +1126,7 @@ export class Flight {
         c.options = task.items.map((item, i) => {
           const row = Math.floor(i / columns);
           const col = i % columns;
-          return make(item.label, item.good, (xs[col] as number) + (row % 2 ? 0.9 : -0.7), 1.1 + ((rows - 1) / 2 - row) * tall + (col === 1 ? 0.5 : 0), item.item ? { item: item.item } : {});
+          return answer(item.label, item.good, (xs[col] as number) + (row % 2 ? 0.9 : -0.7), 1.1 + ((rows - 1) / 2 - row) * tall + (col === 1 ? 0.5 : 0), extras(item));
         });
         break;
       }
@@ -1229,7 +1136,7 @@ export class Flight {
     }
   }
 
-  private think(input: FlightInput, dt: number): void {
+  private think(dt: number): void {
     const c = this.challenge as Challenge;
     c.t += dt;
     if (c.anchor >= 0) c.distance = Math.max(1, c.anchor - this.s);
@@ -1239,7 +1146,7 @@ export class Flight {
         break;
       case 'think': {
         c.thinkMs += dt * 1000;
-        this.aim(c, input);
+        if (this.sight.choose(c, this.x) && c.target >= 0) this.events.push({ type: 'target', index: c.target });
         break;
       }
       case 'strike': {
@@ -1276,29 +1183,6 @@ export class Flight {
     c.t = 0;
   }
 
-  /** The option nearest to the direction the hero points at. */
-  private aim(c: Challenge, _input: FlightInput): void {
-    let best = -1;
-    let bestDistance = Infinity;
-    const swarm = c.task.mechanic === 'hunt';
-    c.options.forEach((o, i) => {
-      if (o.gone) return;
-      const d = (swarm ? Math.hypot(o.x - this.sight.x, o.y - this.sight.y) : Math.abs(o.x * AIM - this.x)) - (i === c.target ? 0.3 : 0);
-      if (d < bestDistance) {
-        bestDistance = d;
-        best = i;
-      }
-    });
-    if (this.pointed >= 0 && c.options[this.pointed]?.gone === false) best = this.pointed;
-    const aimed = c.options[best];
-    const lingers = swarm && this.pointed < 0 && c.caught + c.wrong > 0 && c.t < LINGER;
-    if (aimed && !lingers) Object.assign(this.sight, { x: aimed.x, y: aimed.y });
-    if (best !== c.target) {
-      c.target = best;
-      if (best >= 0) this.events.push({ type: 'target', index: best });
-    }
-  }
-
   /** Strikes option `index` (dash, a number key, or a tap on a lantern). */
   strike(index: number): void {
     const c = this.challenge;
@@ -1306,7 +1190,7 @@ export class Flight {
     const o = c.options[index];
     if (!o || o.gone) return;
     c.target = index;
-    Object.assign(this.sight, { x: o.x, y: o.y });
+    this.sight.at(o.x, o.y);
     this.strikeFrom = { x: this.x, y: this.y };
     this.dash = 1;
     this.dashWait = 0.2;
@@ -1343,11 +1227,8 @@ export class Flight {
 
   /** Shows the next hint. Returns false when there is none left. */
   hint(): boolean {
-    const c = this.challenge;
-    if (!c || c.phase !== 'think' || c.solved) return false;
-    if (c.hints >= c.task.hints.length) return false;
-    c.hints++;
-    this.events.push({ type: 'hint', index: c.hints - 1 });
+    if (!hint(this.challenge)) return false;
+    this.events.push({ type: 'hint', index: (this.challenge as Challenge).hints - 1 });
     return true;
   }
 
@@ -1357,21 +1238,16 @@ export class Flight {
   }
 
   private success(c: Challenge, index: number): void {
-    const { task, spec } = c;
-    if (index >= 0) (c.options[index] as Option).gone = true;
-    c.caught++;
+    const { spec } = c;
+    const last = right(c, index);
     // What was flown through stays behind.
     this.s += this.lunge;
     this.struck += this.lunge;
     c.limit = Math.max(c.limit, this.s + 4);
     this.lunge = 0;
-    let last = true;
-    if (task.mechanic === 'chain') last = c.row >= task.rows.length - 1;
-    if (task.mechanic === 'hunt') last = !c.options.some((o) => o.good && !o.gone);
-    let points = 0;
+    let points = 20;
     if (last) {
-      const quick = c.thinkMs < 7000 ? 100 : c.thinkMs < 14000 ? 50 : 0;
-      points = (c.solved ? 60 : c.wrong > 0 ? 130 : c.hints > 0 ? 200 : 300 + quick) * (spec.gold ? 1.5 : 1);
+      points = worth(c);
       if (c.wrong === 0 && !c.solved) this.streak++;
       else this.streak = 0;
       this.answers++;
@@ -1387,53 +1263,24 @@ export class Flight {
         this.shields = this.perks.shields;
         this.events.push({ type: 'shield', left: this.shields, lost: false });
       }
-    } else {
-      points = 20;
-      this.points += points;
-    }
+    } else this.points += points;
     this.joy = 1;
     this.events.push({ type: 'answer', correct: true, index, last, points, streak: this.streak });
     if (last) {
-      const result: TaskResult = {
-        task,
-        firstTry: c.wrong === 0 && c.hints === 0,
-        hintUsed: c.hints > 0,
-        wrong: c.wrong,
-        ms: Math.round(c.thinkMs),
-        ...(c.missed.size > 0 ? { missed: [...c.missed] } : {}),
-      };
-      for (const event of this.source.report(result)) this.events.push({ type: 'learn', event });
+      for (const event of this.source.report(resultOf(c))) this.events.push({ type: 'learn', event });
       if (spec.boss) this.duel.strike(spec.final === true);
     }
     this.phase(c, 'right');
   }
 
-  private failure(c: Challenge, index: number, given = c.options[index]?.label ?? ''): void {
-    c.wrong++;
-    c.lastWrong = index;
-    c.halfway = isHalfway(c.task, given);
-    if (index >= 0) (c.options[index] as Option).gone = true;
-    const word = c.options[index]?.item;
-    if (word) c.missed.add(word);
-    // Of a swarm only the words that went wrong come back, of everything else the one that was asked for.
-    if (c.task.mechanic !== 'hunt' && c.task.item) c.missed.add(c.task.item);
+  private failure(c: Challenge, index: number, given?: string): void {
+    const next = wrong(c, index, given);
     this.streak = 0;
     this.hurt = 0.5;
     this.dash = 0;
     this.events.push({ type: 'answer', correct: false, index, last: false, points: 0, streak: 0 });
-    const left = c.options.filter((o) => !o.gone).length;
-    const enough = c.task.mechanic === 'hunt' ? c.wrong >= 3 : c.task.mechanic === 'chain' ? left <= 1 : c.wrong >= 2 || (c.options.length > 0 && left <= 1);
-    if (enough && !c.solved) {
-      if (c.task.mechanic !== 'chain') {
-        c.solved = true;
-        for (const o of c.options) if (o.good && !o.gone && o.item) c.missed.add(o.item);
-        this.events.push({ type: 'solution' });
-      }
-    } else if (c.hints < c.task.hints.length) {
-      // Who has done the first step needs the second hint: the first one asks for the number just given.
-      c.hints = c.halfway ? 2 : c.hints + 1;
-      this.events.push({ type: 'hint', index: c.hints - 1 });
-    }
+    if (next === 'solution') this.events.push({ type: 'solution' });
+    else if (next === 'hint') this.events.push({ type: 'hint', index: c.hints - 1 });
     this.phase(c, 'wrong');
   }
 
@@ -1471,10 +1318,7 @@ export class Flight {
 
   result(): FlightResult {
     const { par } = this.level;
-    const share = this.points / par;
-    // Asking for a hint is a good habit: such answers still count for more than half.
-    const known = this.answers > 0 ? (this.firstTry + 0.6 * this.helped) / this.answers : 0;
-    const medal = share >= 0.9 && known >= 0.85 ? 4 : share >= 0.72 && known >= 0.6 ? 3 : share >= 0.5 && known >= 0.3 ? 2 : 1;
+    const medal = medalFor(this.points, par, this.answers, this.firstTry, this.helped);
     return {
       points: Math.round(this.points),
       par,
