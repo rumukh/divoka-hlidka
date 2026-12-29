@@ -220,6 +220,9 @@ INFLECTED |= {
     for ending in ("ý", "á", "é", "ého", "ému", "ém", "ou", "ým", "ých", "ými")
 }
 
+# Words with two spellings, or two lengths of a vowel, that are both right.
+INFLECTED |= {"vagón": "vagon", "vagónu": "vagonu", "vagóny": "vagony", "balkón": "balkon", "tamhle": "támhle", "třídící": "třídicí"}
+
 
 def canon(text: str) -> list[str]:
     """Words in a form in which two texts can be compared, however numbers and signs are written."""
@@ -352,7 +355,7 @@ def clear(verdict: dict | None) -> bool:
 # Names, and words that a child may never have heard: here a mistake counts twice.
 PRECIOUS = re.compile(r"razítk|křikl|nimrod|pytlík|buřt|zrzk|kaňk|stračen|strakapoud|vločk|expres|echo|hráz|pepík|ježíš|sibiř|maple|sakur|eukalypt|tvarůž|kanón|podvlékač|veverkol", re.IGNORECASE)
 # How `strange` counts. Older notes are counted again.
-RULES = 7
+RULES = 8
 
 
 def strange(line: dict, letters: list[str]) -> list[tuple[str, str, float]]:
@@ -376,7 +379,7 @@ def rate_take(note: dict, line: dict, drama: float) -> float:
     pace = len(re.sub(r"\W", "", line["cs"])) / max(note["seconds"], 0.2)
     hurried = 6 * max(pace - 17, 0) + 4 * max(6 - pace, 0)
     # Some voices are switched on while they already speak, or switched off too early.
-    cut = 0.6 * max(note.get("begins", -99) + 30, 0) + 0.6 * max(note.get("ends", -99) + 34, 0)
+    cut = 1.2 * max(note.get("begins", -99) + 34, 0) + 1.2 * max(note.get("ends", -99) + 38, 0)
     return heard + note["accuracy"] + 0.35 * note["worst"] + drama * min(note["spread"], 7.0) * 2 - hurried - cut - 12 * note.get("strange", 0)
 
 
@@ -584,6 +587,12 @@ def character(x: np.ndarray, line: dict) -> np.ndarray:
 def trim(x: np.ndarray, before: float = 0.04, after: float = 0.12) -> np.ndarray:
     level = follow(x, 0.001, 0.02)
     loud = np.flatnonzero(level > db(-36) * level.max())
+    # Some voices click or begin to laugh when they have finished: a short sound that stands alone behind the last word is not part of it.
+    for pause in np.flatnonzero(np.diff(loud) > count(0.13))[::-1]:
+        gap, size = loud[pause + 1] - loud[pause], loud[-1] - loud[pause + 1]
+        if size > count(0.1 if gap < count(0.35) else 0.19):
+            break
+        loud = loud[: pause + 1]
     start, end = loud[0] - count(before), loud[-1] + count(after)
     x = np.concatenate([np.zeros(max(-start, 0)), x, np.zeros(max(end - len(x), 0))])
     x = x[max(start, 0) : max(start, 0) + end - start]
@@ -655,7 +664,12 @@ def compete(speech: Speech, lines: list[dict], index: dict, workers: int) -> Non
     """Shaping can cost clarity. Where a finished file has become doubtful, the next readings are finished as well, and the best file stays."""
     drafts = WORK / "finals"
     drafts.mkdir(exist_ok=True)
-    jobs = [(line, take, drafts / f"{line['id']}-{k}.mp3") for line in lines for k, take in enumerate(takes_of(line)[:8]) if take[0].name != index[line["id"]]["take"] and doubt(take[1]) < 6]
+    jobs = []
+    for line in lines:
+        # The worse a file is, the more readings may try.
+        now = doubt(index[line["id"]]["final"])
+        rivals = [take for take in takes_of(line)[: 20 if now >= 5 else 8] if take[0].name != index[line["id"]]["take"] and doubt(take[1]) < max(6, now + 1)]
+        jobs += [(line, take, drafts / f"{line['id']}-{k}.mp3") for k, take in enumerate(rivals)]
 
     def make(job) -> dict | None:
         line, (audio, note), target = job

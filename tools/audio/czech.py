@@ -16,9 +16,9 @@ SOFT = {frozenset(pair) for pair in ("dď", "tť", "nň", "ji", "jí")}
 # Words from elsewhere: "di", "ti" and "ni" are hard in most of them.
 FOREIGN = {
     "nimrod": "nymrod", "maple": "mejpl", "geniá": "genyá", "dirig": "dyrig", "platin": "platyn", "lokomotiv": "lokomotyv", "vanil": "vanyl", "minus": "mynus",
-    "medic": "medyc", "radi": "rady", "komedi": "komedy", "studi": "study",
+    "vagon": "vagón", "medic": "medyc", "radi": "rady", "komedi": "komedy", "studi": "study",
 }
-SHORTENED = {"dr": "doktor", "prof": "profesor", "p": "pan", "č": "číslo"}
+SHORTENED = {"dr": "doktor", "d": "doktor", "prof": "profesor", "p": "pan", "č": "číslo"}
 
 
 def letters(word: str) -> str:
@@ -32,6 +32,8 @@ def letters(word: str) -> str:
     s = re.sub("[td]š|[td]č|dž", "č", re.sub("[td]s", "c", s.replace("ě", "e").replace("y", "i").replace("ý", "í")))
     # "Kufr", "vítr" and "kýbl" end with a syllable of their own.
     s = re.sub(r"(?<=[^aeiouáéíóúrlj])([rl])(?=\W*$)", r"e\1", s)
+    # A long vowel with a wave in it is written twice by the listener: "šňuúra".
+    s = re.sub("[aá]{2,}", "á", re.sub("[eé]{2,}", "é", re.sub("[oó]{2,}", "ó", re.sub("[uú]{2,}", "ú", s))))
     return re.sub(r"[^\w]", "", re.sub(r"([^aeiouáéíóú])\1", r"\1", s))
 
 

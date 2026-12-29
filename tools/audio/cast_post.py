@@ -166,10 +166,14 @@ def moo(x: np.ndarray, line: dict) -> np.ndarray:
 # a hard "ni", a word that it "improves" ("alespoň"). Single lines have a `say` in directions.json.
 HARD_NIMROD = (r"\bNimrod", "Nymrod")
 RESPELL = {
-    "stracena": ((r"\bB[uúů]+\b", "Mú"), (r"\bStračena\b", "Stračéna")),
-    "krikla": (HARD_NIMROD, (r"\b([Oo])cas", r"\1tsas"), (r"\bAspoň", "Ašpoň"), (r"\baspoň", "ašpoň"), (r"\bMaple\b", "Mejpl")),
+    "krikla": (
+        HARD_NIMROD, (r"\b([Oo])cas", r"\1tsas"), (r"\bAspoň", "Ašpoň"), (r"\baspoň", "ašpoň"), (r"\bMaple\b", "Mejpl"),
+        # Left alone, it sings this one: "pružijí".
+        (r"\b([Pp])ruží jako\b", r"\1ružíjako"), (r"\b([Pp])ruží\b", r"\1ru-ží"),
+    ),
     "razitko": (HARD_NIMROD, (r"\bA teď\b", "Ateď"), (r"\bDvě\b", "Dvje"), (r"\bdiriguj", "dyriguj"), (r"\bPlatin", "Platyn")),
     "pekarka": ((r"\baspoň", "ašpoň"),),
+    "stracena": ((r"\bB[uúů]+\b", "Mú"), (r"\bStračena\b", "Stratšena")),
 }
 
 HABITS = {

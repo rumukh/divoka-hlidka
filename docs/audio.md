@@ -250,8 +250,8 @@ python tools\audio\voices.py --check ...  only listens to the finished files aga
   (`--shape` works offline from there).
 
 The 667 lines of World 2 (53 minutes, 30 speakers) were chosen from about 10 000 readings. The recogniser, which did not know the texts, understood
-602 of the finished files word for word or to the same sounds, and 665 were right in every sound for at least one of the two listeners; the strict one
-counts 0.24 wrong sounds in 100. Their pronunciation was rated 98.6 of 100 and they are as loud as those of World 1 (-16 LUFS). One word in 90
+603 of the finished files word for word or to the same sounds, and 666 were right in every sound for at least one of the two listeners; the strict one
+counts 0.23 wrong sounds in 100. Their pronunciation was rated 98.6 of 100 and they are as loud as those of World 1 (-16 LUFS). One word in 90
 is stressed on a later syllable than the first, as with the native voice of Echo. The acting was checked against the directions with a model
 that hears how excited a voice is, and lines that were too calm for a chase got another reading.
 
