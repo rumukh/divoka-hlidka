@@ -7,6 +7,8 @@
  * Extra: quality, who, live, explore, child, gentle, night, task (pick, gates, tunnel, chain, hunt, lock), jump (goes there at once, without
  * walking), y (height above the ground there), mode (ground, glide, climb), eye=side|front|top (camera for looking at things)
  */
+import * as THREE from 'three';
+
 import { Bot, CHILD, rivalOf } from '../round/bot';
 import { Round, STEP } from '../round/round';
 import { ROUNDS } from '../round/rounds';
@@ -116,11 +118,12 @@ function look(): void {
 }
 look();
 show.render();
-show.render();
 const { info } = stage.renderer;
+info.reset();
+show.render();
 console.info(`s=${round.body.s.toFixed(0)} zone=${round.stretch.zone} mode=${round.body.mode} calls=${info.render.calls} triangles=${info.render.triangles} programs=${info.programs?.length}`);
 
-const walk = { stage, round, show, bot, step, jump, look, STEP };
+const walk = { THREE, stage, round, show, bot, step, jump, look, STEP };
 Object.assign(window, { stage, round, show, walk });
 if (q.has('live')) {
   let last = performance.now();

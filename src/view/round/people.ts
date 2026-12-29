@@ -258,6 +258,11 @@ export class People {
     return folk.root;
   }
 
+  /** Whoever gets the letter at a stop of the main way, 0 = the first. */
+  at(stop: number): Folk | undefined {
+    return this.residents.filter((each) => each.way === 0)[stop]?.body;
+  }
+
   /** Whoever gets the letter at a stop of the main way (0 = the first) stands somewhere else: in his door, on a balcony. */
   move(stop: number, s: number, x: number, y: number | null = null): void {
     const resident = this.residents.filter((each) => each.way === 0)[stop];
