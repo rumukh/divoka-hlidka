@@ -23,12 +23,20 @@ blender --background --factory-startup --python tools/blender/cave.py
 | `isles.py`, `fleet.py`, `court.py` | same names | flying isles, the ships from inside, Komárula's palace |
 | `books.py`, `ink.py`, `den.py` | same names | the Night Library; its paper forest is cut out in the game itself |
 | `trees.py`, `leaves.py` | `trees.glb`, `leaves.webp` | trees, bushes, the leaf atlas |
+| `squirrel.py` | `squirrel.glb` | world 2: the flying squirrel, her four colleagues and everything they can wear |
+| `hunters.py`, `beasts.py` | same names | Nimrod, Pytlík and the machine for catching squirrels; Buřt, marten, owl and cats |
+| `folk_woods.py`, `folk_town.py`, `folk_peaks.py` | `folkwoods.glb`, `folktown.glb`, `folkpeaks.glb` | everybody who gets a letter, and Křikla the jay |
+| `mail.py` | `mail.glb` | letterboxes, doors, parcels, scales, the safe, nuts, letters, stamps, cones, traps |
 
 Shared rules, in `lib.py`: one unit is about one metre for a bat, the front looks along -Y in Blender,
 colours are vertex colours with ambient occlusion baked in, and the *name* of a material decides how
 the game shades it (`src/view/finishes.ts`). UVs follow glTF, so V counts from the top.
 
 Fur, wings, water, sky, clouds and crystals are shaders in `src/view`, not textures.
+
+Most of what a round of world 2 consists of has no Blender script: hills, rocks, roofs, stalls, wagons, ice and furniture are
+built by the game itself when the round begins (`src/view/round`, tools for it in `shapes.ts`). So a thing always has
+exactly the size that the script of the round gives it, and a new one needs no file.
 
 ## Textures
 
@@ -73,7 +81,10 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/world.mjs [ids]` | flies all flights with the test bot, without pictures and without a server: length, time in the air, how hard for slow hands, fitting `par` and `swift`, and how long one run takes |
 | `node tools/journey.mjs` | the whole journey in a few minutes through the real menus: story, 20 flights, everything told between them, a broken-off flight, other ways to fly, the night patrol, an old save |
 | `node tools/menus.mjs` | opens every screen as a newcomer, in the middle and after everything, in four sizes and both languages, takes pictures and reports what is cut off or overlaps |
-| `node tools/post-menus.mjs` | the same for the menus of world 2, in three sizes; it also walks to every button with the arrow keys |
+| `node tools/rounds.mjs [ids]` | the same as `world.mjs` for the rounds of world 2: length, time on the move, blows, what an explorer finds and what she leaves behind, fitting `par` and `swift`; `--trace` tells the way of the bot step by step |
+| `node tools/stops.mjs [ids]` | stands in front of every task of the rounds and reports answers that something covers or that leave the picture |
+| `node tools/post.mjs name` | plays world 2 in the real game with keyboard, mouse, gamepad and touch: title, a round with its tasks, breaking off, results, daily mail |
+| `node tools/post-menus.mjs` | the same as `menus.mjs` for the menus of world 2, in three sizes; it also walks to every button with the arrow keys |
 | `node tools/post-wares.mjs` | takes the pictures of everything in the wardrobe of world 2 from `squirrel.glb` (needs the development server) |
 | `node tools/hud.mjs` | shows every instrument of a flight at once (shields, captain, race, chase, banners) and measures whether they get in each other's way |
 | `node tools/tour.mjs name --levels pond` | flies through flights and photographs every section, with frame times |
@@ -93,7 +104,12 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/slow.mjs` | plays with the graphics drawn by the processor, about as slow as an old laptop, and reports how smooth it is and which quality the game chooses; `--real` uses the real card |
 | `node tools/profile.mjs pond:70` | shows what a frame costs, part by part |
 
-With `npm run dev` there are two more pages. `studio.html?show=hero` shows the hero alone, `?show=crew`
+With `npm run dev` there are more pages. `studio.html?show=hero` shows the hero alone, `?show=crew`
 all eight bats, `?show=hats` and the like the wardrobe. `fly.html?level=cave&s=600` shows any place of a
 level, and `fly.html?level=gallery&show=wall.web&far=45` one kind of obstacle on its own, with `&dark=1` as
 in a dark flight. All looks are listed in `src/dev/gallery.ts`.
+
+For world 2, `walk.html?round=oak&zone=hedge&at=20` shows any place of a round; with `&live=1` the test bot goes on
+from there. `&stop=3&t=4` opens the third task and looks at it after four seconds, `&night=1` walks with the lantern, `&who=zrzka` with
+a colleague, `&way=1` in the secret hollow. All of them are described at the top of `src/dev/walk.ts`. `post-menus.html` shows every
+screen of world 2 without the game around it.

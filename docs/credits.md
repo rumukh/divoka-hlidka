@@ -2,7 +2,7 @@
 
 ## Made for this game
 
-- **3D models**: written as Blender scripts (`tools/blender`).
+- **3D models**: written as Blender scripts (`tools/blender`), and in world 2 also built by the game itself (`src/view/round`).
 - **Sound effects and ambiences**: synthesised by scripts (`tools/audio`).
 - **Code, texts and tasks**: written for this project with the help of AI agents. The formats of the
   exam papers were studied, but no task is taken from them.
@@ -26,7 +26,7 @@ elsewhere.
 
 | What | Source | Licence |
 | --- | --- | --- |
-| Rock, bark, wood, roof, plaster, stone, cobbles, ground, moss and sand textures | [Poly Haven](https://polyhaven.com); authors and links in `public/textures/textures.json` | CC0 |
+| Rock, bark, wood, roof, plaster, stone, cobbles, ground, moss, sand, leaves, snow, parquet, gravel, paving and brick textures | [Poly Haven](https://polyhaven.com); authors and links in `public/textures/textures.json` | CC0 |
 | Map of the Moon | [NASA's Scientific Visualization Studio, CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) | public domain |
 | Baloo 2, Nunito | [Fontsource](https://fontsource.org) | SIL Open Font License 1.1 |
 | three.js | [threejs.org](https://threejs.org) | MIT |
@@ -36,3 +36,5 @@ NASA does not endorse this game.
 Used only as a tool while making the game, and not contained in it: the dictionary
 [MorfFlex CZ 2.0](http://hdl.handle.net/11234/1-4794) with MorphoDiTa (Institute of Formal and Applied Linguistics,
 Charles University; CC BY-NC-SA), which checks every Czech word.
+
+The facts on the 36 stamps of world 2 and where they come from: [stamps.md](stamps.md).
