@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Assets } from '../assets';
 import { G } from '../globals';
 import { clamp, damp, during, Eyes, type FoeBody, type FoePose, lerp, Paws, Pull, Rig, Soft, smoothstep, Spring, Stars, TAU, towards, v3 } from './foes-kit';
+import { FALLS } from './foes-men';
 
 /**
  * Buřt, the dachshund: a nose with a very long dog behind it. Sniffs, whirls his tail like a propeller, barks with flapping ears and
@@ -35,13 +36,14 @@ export class Burt implements FoeBody {
   private readonly ears = [new Spring(120, 9), new Spring(120, 9)] as const;
   private readonly tips = [new Spring(90, 7), new Spring(90, 7)] as const;
   private readonly scarf = [new Spring(70, 6), new Spring(60, 5)] as const;
-  /** How high he has jumped, and where his head is. */
+  /** How high he wants to be in the air, how high he is, and where his head is. */
   protected hop = 0;
+  private aloft = 0;
   protected readonly head = v3();
   private readonly at = v3();
   private readonly frame = new THREE.Matrix4();
   private readonly clock = Math.random() * 9;
-  private spin = 0;
+  private whirl = 0;
   private height = 0.8;
   private fall = 0;
 
@@ -86,6 +88,7 @@ export class Burt implements FoeBody {
     paws.advance(dt, pose.speed, pull.turn);
     this.hop = 0;
     this.wish(pose, soft.clear(), t);
+    this.aloft = Math.max(this.hop, this.aloft - FALLS * dt);
     const w = soft.settle(pose.mode === 'notice' ? 15 : 9, dt);
     this.body(w, t);
     this.face(dt, w, pose, t);
@@ -273,13 +276,13 @@ export class Burt implements FoeBody {
     const breath = 0.012 * Math.sin(t * 3.4);
     const sit = Math.max(0, w.sit - w.beg);
     rig.turn('body', dive + w.bow - 0.32 * sit - 1.1 * w.beg, w.sway * 0.6, waddle * 0.6);
-    rig.shift('body', 0, run * moving * (0.13 + 0.13 * Math.cos(p - 2.36)) + (1 - run) * moving * 0.016 * Math.cos(2 * p) - 0.1 * w.bow - 0.27 * w.lie + this.hop, 0);
+    rig.shift('body', 0, run * moving * (0.13 + 0.13 * Math.cos(p - 2.36)) + (1 - run) * moving * 0.016 * Math.cos(2 * p) - 0.1 * w.bow - 0.21 * w.lie + this.aloft, 0);
     rig.turn('loin', -fold * 0.8 - 0.16 * w.beg - 0.18 * sit, -w.sway * 0.8 - waddle * 1.3, 0);
     rig.turn('hips', -fold - 0.12 * w.beg - 0.3 * sit, -w.sway - waddle * 1.6, -waddle);
     rig.turn('ribs', fold * 0.7 + breath + 0.06 * w.beg + 0.02 * sit, w.sway * 0.8 + waddle, 0);
     rig.turn('chest', fold * 0.7 - breath + 0.1 * w.beg + 0.1 * sit, w.sway + waddle, waddle);
     // Sitting, his behind stays where it is.
-    if (w.sit > 0.01) rig.hold('body', 'hips', at.set(0, lerp(0.24, 0.225, w.beg), -0.52), w.sit);
+    if (w.sit > 0.01) rig.hold('body', 'hips', at.set(0, lerp(0.28, 0.31, w.beg), -0.52), w.sit);
     rig.turn('neck', w.neckX - fold * 0.5 - dive * 0.6 - 0.3 * w.lie, w.neckY, 0);
     rig.turn('head', w.headX - fold * 0.35 - dive * 0.4, w.headY, w.headZ);
     this.legs(w, t);
@@ -300,8 +303,8 @@ export class Burt implements FoeBody {
       rig.turn(`paw_${side}`, 1.5 * up, 0, 0);
       const sit = Math.max(0, w.sit - up);
       wish.move.set(sign * 0.03 * sit, 0, -0.14 * sit + 0.24 * w.bow + 0.2 * w.lie);
-      wish.move.y += this.hop * 0.95;
-      wish.move.z += this.hop * 0.3;
+      wish.move.y += this.aloft * 0.95;
+      wish.move.z += this.aloft * 0.3;
       if (i) wish.move.y += 0.2 * w.point;
       if (i) wish.move.z += 0.02 * w.point;
       wish.heel = i ? 1.25 * w.point : 0;
@@ -310,7 +313,7 @@ export class Burt implements FoeBody {
     HIND.forEach((i) => {
       const wish = paws.wishes[i] as (typeof paws.wishes)[number];
       const sign = i === 3 ? -1 : 1;
-      wish.move.set(sign * (0.085 * w.sit + 0.1 * w.lie), this.hop * 0.8, 0.42 * w.sit + 0.12 * w.lie - this.hop * 0.4);
+      wish.move.set(sign * (0.085 * w.sit + 0.1 * w.lie), this.aloft * 0.8, 0.42 * w.sit + 0.12 * w.lie - this.aloft * 0.4);
     });
   }
 
@@ -355,7 +358,7 @@ export class Burt implements FoeBody {
     this.wagging(dt, w, t);
     const [a, b] = this.scarf;
     const flow = a.to(-hang * 0.4 - pull.forward * 0.02 + wind * 1.3 + this.fall * 0.1, dt);
-    rig.turn('scarf_a', clamp(flow - 0.9 * w.beg * 0, -1.2, 1.4), 0, pull.turn * 0.1);
+    rig.turn('scarf_a', clamp(flow, -1.2, 1.4), 0, pull.turn * 0.1);
     rig.turn('scarf_b', b.to(flow * 0.8 + 0.1 * Math.sin(t * 9) * wind, dt), 0, 0);
     rig.turn('scarf_c', -wind * 0.6 + 0.12 * Math.sin(t * 11) * wind, 0, 0.2 * Math.sin(t * 8) * wind);
     this.at.set(0, 0.3, 0.12).applyMatrix4(rig.frame('head', this.frame));
@@ -364,10 +367,10 @@ export class Burt implements FoeBody {
 
   private wagging(dt: number, w: BurtWish, t: number): void {
     const { rig } = this;
-    this.spin += dt * lerp(9, 17, w.whirl) * (0.7 + 0.3 * w.wag);
+    this.whirl += dt * lerp(9, 17, w.whirl) * (0.7 + 0.3 * w.wag);
     const steep = rig.node('body').rotation.x + rig.node('loin').rotation.x + rig.node('hips').rotation.x;
     for (let i = 0; i < 4; i++) {
-      const lag = this.spin - i * 0.38;
+      const lag = this.whirl - i * 0.38;
       const swing = Math.sin(lag);
       const side = swing * lerp(0.42 * w.wag, 0.36, w.whirl);
       const up = lerp(0, Math.cos(lag) * 0.34, w.whirl);

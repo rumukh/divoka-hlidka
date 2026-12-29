@@ -695,3 +695,249 @@ def sheet(name, objs, columns=4, gap=1.25, **kwargs):
             stack.extend(o.children)
             bpy.data.objects.remove(o, do_unlink=True)
     return out
+
+# ---------------------------------------------------------------------------------------- clay
+# Soft bodies out of balls, ovals and rods that melt into each other, given as signed distances. Every lump can name the
+# bone that moves it: the skin follows the bones to which it is nearest.
+
+
+class Clay:
+    """`melt`: how softly the lumps flow into each other, unless one of them says something else."""
+
+    def __init__(self, melt=0.06):
+        self.melt = melt
+        self.lumps = []
+
+    def add(self, field, lo, hi, bone=None, melt=None, cut=False):
+        """`field`: places (n, 3) -> distances. A `cut` takes away."""
+        self.lumps.append((field, np.array(lo, float), np.array(hi, float), bone, self.melt if melt is None else melt, cut))
+        return self
+
+    def oval(self, at, radii, bone=None, turn=(0, 0, 0), melt=None, cut=False):
+        """`turn` in degrees."""
+        c, r = np.array(at, float), np.array(radii, float)
+        axes = np.array(Euler([math.radians(a) for a in turn]).to_matrix())
+
+        def field(p):
+            q = (p - c) @ axes
+            k0 = np.sqrt(((q / r) ** 2).sum(1))
+            k1 = np.sqrt(((q / (r * r)) ** 2).sum(1))
+            return np.where(k0 < 1e-6, -r.min(), k0 * (k0 - 1) / np.maximum(k1, 1e-9))
+
+        m = r.max()
+        return self.add(field, c - m, c + m, bone, melt, cut)
+
+    def ball(self, at, radius, bone=None, melt=None, cut=False):
+        return self.oval(at, (radius,) * 3, bone, melt=melt, cut=cut)
+
+    def rod(self, a, b, ra, rb=None, bone=None, melt=None, cut=False):
+        """From `a` to `b`, with a radius at each end."""
+        a, b = np.array(a, float), np.array(b, float)
+        rb = ra if rb is None else rb
+        ba = b - a
+        l2 = float(ba @ ba)
+        rr = ra - rb
+        a2 = l2 - rr * rr
+        if a2 <= 1e-9:
+            return self.ball(a if ra > rb else b, max(ra, rb), bone, melt, cut)
+
+        def field(p):
+            pa = p - a
+            y = pa @ ba
+            z = y - l2
+            v = pa * l2 - np.outer(y, ba)
+            x2 = (v * v).sum(1)
+            y2, z2 = y * y * l2, z * z * l2
+            k = np.sign(rr) * rr * rr * x2
+            low = np.sqrt(x2 + z2) / l2 - rb
+            high = np.sqrt(x2 + y2) / l2 - ra
+            side = (np.sqrt(x2 * a2 / l2) + y * rr) / l2 - ra
+            return np.where(np.sign(z) * a2 * z2 > k, low, np.where(np.sign(y) * a2 * y2 < k, high, side))
+
+        m = max(ra, rb)
+        return self.add(field, np.minimum(a, b) - m, np.maximum(a, b) + m, bone, melt, cut)
+
+    def chain(self, points, radii, bone=None, melt=None):
+        """Rods from point to point; `bone` can be a list with one name for each rod."""
+        for i in range(len(points) - 1):
+            self.rod(points[i], points[i + 1], radii[i], radii[i + 1], bone[i] if isinstance(bone, (list, tuple)) else bone, melt)
+        return self
+
+    def distance(self, p):
+        total = None
+        for field, _, _, _, k, cut in self.lumps:
+            d = field(p)
+            if total is None:
+                total = d
+            elif cut:
+                h = np.clip(0.5 - 0.5 * (total + d) / max(k, 1e-6), 0, 1)
+                total = total + (-d - total) * h + k * h * (1 - h)
+            else:
+                h = np.clip(0.5 + 0.5 * (total - d) / max(k, 1e-6), 0, 1)
+                total = total + (d - total) * h - k * h * (1 - h)
+        return total
+
+    def slope(self, p, e=2e-3):
+        out = np.empty_like(p)
+        for axis in range(3):
+            step = np.zeros(3)
+            step[axis] = e
+            out[:, axis] = self.distance(p + step) - self.distance(p - step)
+        return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+
+    def mesh(self, name, voxel=0.03, tris=None, mat=None, relax=6):
+        solid = [lump for lump in self.lumps if not lump[5]]
+        lo = np.min([lump[1] for lump in solid], axis=0) - 3 * voxel - self.melt
+        hi = np.max([lump[2] for lump in solid], axis=0) + 3 * voxel + self.melt
+        size = np.ceil((hi - lo) / voxel).astype(int) + 1
+        axes = [lo[i] + voxel * np.arange(size[i]) for i in range(3)]
+        grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
+        field = np.concatenate([self.distance(part) for part in np.array_split(grid, max(1, len(grid) // 400000))])
+        verts, quads = surface_net(field.reshape(size), lo, voxel)
+        for _ in range(relax):
+            verts = smooth_net(verts, quads)
+            verts -= self.slope(verts) * self.distance(verts)[:, None]
+        obj = from_data(name, verts, quads, mat)
+        return decimate(obj, tris) if tris else obj
+
+    def weights(self, places, soft=0.07, sides=True):
+        """Which bones move these places, as [{bone: weight}]. `sides`: what ends with _l or _r stays on its side."""
+        p = np.array([tuple(v) for v in places], float)
+        near = {}
+        for field, _, _, bone, _, cut in self.lumps:
+            if bone and not cut:
+                d = field(p)
+                near[bone] = np.minimum(near[bone], d) if bone in near else d
+        names = list(near)
+        table = np.stack([near[n] for n in names], 1)
+        if sides:
+            for i, n in enumerate(names):
+                if n.endswith(("_l", "_r")):
+                    table[:, i] += 4 * np.maximum(0, (-1 if n.endswith("_l") else 1) * p[:, 0] - 0.015)
+        w = np.exp(-(table - table.min(1, keepdims=True)) / soft)
+        w[w < 0.03] = 0
+        w /= w.sum(1, keepdims=True)
+        return [{names[i]: float(row[i]) for i in np.argsort(-row)[:4] if row[i] > 0} for row in w]
+
+
+def surface_net(field, lo, step):
+    """The surface where a grid of distances changes its sign: one place for each cell, one quad for each crossed edge."""
+    inside = field < 0
+    nx, ny, nz = field.shape
+    corners = [(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)]
+    count = sum(inside[x : nx - 1 + x, y : ny - 1 + y, z : nz - 1 + z].astype(np.int8) for x, y, z in corners)
+    cells = np.argwhere((count > 0) & (count < 8))
+    i, j, k = cells.T
+    value = {c: field[i + c[0], j + c[1], k + c[2]] for c in corners}
+    total, hits = np.zeros((len(cells), 3)), np.zeros(len(cells))
+    for a in corners:
+        for axis in range(3):
+            if a[axis]:
+                continue
+            b = tuple(1 if n == axis else a[n] for n in range(3))
+            cross = (value[a] < 0) != (value[b] < 0)
+            t = value[a][cross] / (value[a][cross] - value[b][cross])
+            at = np.tile(np.array(a, float), (len(t), 1))
+            at[:, axis] = t
+            total[cross] += at
+            hits[cross] += 1
+    verts = np.array(lo) + (cells + total / hits[:, None]) * step
+    index = np.full((nx - 1, ny - 1, nz - 1), -1)
+    index[i, j, k] = np.arange(len(cells))
+    quads = []
+    for axis in range(3):
+        low = [slice(1, -1)] * 3
+        high = [slice(1, -1)] * 3
+        low[axis], high[axis] = slice(0, -1), slice(1, None)
+        a, b = inside[tuple(low)], inside[tuple(high)]
+        at = np.argwhere(a != b) + [0 if n == axis else 1 for n in range(3)]
+        out = a[a != b]
+        u, v = np.zeros(3, int), np.zeros(3, int)
+        u[(axis + 1) % 3] = v[(axis + 2) % 3] = 1
+        ring = [index[tuple((at - d).T)] for d in (u + v, v, 0 * u, u)]
+        quad = np.stack(ring, 1)
+        quad[~out] = quad[~out][:, ::-1]
+        quads.append(quad)
+    return verts, np.concatenate(quads)
+
+
+def smooth_net(verts, quads):
+    """Every place moves half way to the middle of its neighbours."""
+    total, count = np.zeros_like(verts), np.zeros(len(verts))
+    for a in range(4):
+        one, two = quads[:, a], quads[:, (a + 1) % 4]
+        np.add.at(total, one, verts[two])
+        np.add.at(total, two, verts[one])
+        np.add.at(count, one, 1)
+        np.add.at(count, two, 1)
+    return verts * 0.5 + total / np.maximum(count, 1)[:, None] * 0.5
+
+
+# --------------------------------------------------------------------------------------- bones
+
+
+def tie(obj, weights):
+    """Says which bones move a part: one name for all of it, [{bone: weight}] for each place, or f(place) -> {bone: weight}."""
+    groups = {}
+    for v in obj.data.vertices:
+        here = {weights: 1.0} if isinstance(weights, str) else weights(v.co) if callable(weights) else weights[v.index]
+        for bone, w in here.items():
+            if w > 0.002:
+                groups.setdefault(bone, []).append((v.index, w))
+    for bone, places in groups.items():
+        group = obj.vertex_groups.get(bone) or obj.vertex_groups.new(name=bone)
+        for i, w in places:
+            group.add([i], w, "REPLACE")
+    return obj
+
+
+def set_hair(obj, length):
+    """Length of the hair (0 to 1) in the fourth channel of the colours: a number or f(place, normal) -> number."""
+    mesh = obj.data
+    layer = mesh.color_attributes[COLOR]
+    long = [length(v.co, v.normal) if callable(length) else length for v in mesh.vertices]
+    for loop in mesh.loops:
+        c = layer.data[loop.index].color
+        layer.data[loop.index].color = (c[0], c[1], c[2], max(0.0, min(1.0, long[loop.vertex_index])))
+    return obj
+
+
+def figure(name, bones, parts, ao=None):
+    """Joins tied parts into one skin on a skeleton. `bones`: {bone: (place, parent)}, parents first; every bone stands
+    upright, so that in the game it turns around the axes of the model. `parts`: a list, or several lists whose parts do
+    not darken each other. `ao`: settings for `bake_ao`; the length of the hair stays."""
+    skins = []
+    for group in parts if isinstance(parts[0], (list, tuple)) else [parts]:
+        skin = join(group, f"{name}_skin")
+        skin.data.validate()
+        if ao is not None:
+            mesh = skin.data
+            layer = mesh.color_attributes[COLOR]
+            before = np.empty(len(mesh.loops) * 4, np.float32)
+            layer.data.foreach_get("color", before)
+            bake_ao(skin, **ao)
+            after = np.empty_like(before)
+            layer.data.foreach_get("color", after)
+            after[3::4] = before[3::4]
+            layer.data.foreach_set("color", after)
+        skins.append(skin)
+    skin = join(skins, f"{name}_skin") if len(skins) > 1 else skins[0]
+    data = bpy.data.armatures.new(name)
+    frame = link(bpy.data.objects.new(name, data))
+    activate(frame)
+    bpy.ops.object.mode_set(mode="EDIT")
+    for bone, (at, parent) in bones.items():
+        b = data.edit_bones.new(bone)
+        b.head, b.tail, b.roll = Vector(at), Vector(at) + Vector((0, 0, 0.1)), 0
+        if parent:
+            b.parent = data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for group in list(skin.vertex_groups):
+        if group.name not in bones:
+            raise ValueError(f"{name}: no bone {group.name}")
+        group.name = f"{name}_{group.name}"
+    for b in data.bones:
+        b.name = f"{name}_{b.name}"
+    skin.parent = frame
+    skin.modifiers.new("skeleton", "ARMATURE").object = frame
+    return frame

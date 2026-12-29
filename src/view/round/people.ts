@@ -8,6 +8,7 @@ import type { FolkId, RoundEvent } from '../../round/types';
 import type { Assets } from '../assets';
 import type { MoonShadow } from '../surface';
 import { Folk, type FolkMood } from './folk';
+import { lendHunters } from './folk-hunters';
 import { Krikla } from './krikla';
 import { Marten } from './marten';
 import { Owl } from './owl';
@@ -109,7 +110,8 @@ class Footprints {
 
 // ----------------------------------------------------------------------------- the one from next door
 
-/** Zrzka gets a letter, too. */
+// The hunters and Zrzka get a letter, too.
+lendHunters();
 Folk.lend(
   'zrzka',
   (assets, shells) => {
@@ -339,7 +341,7 @@ export class People {
       const by = between(Math.atan2(hero.x - root.position.x, hero.z - root.position.z) - root.rotation.y);
       root.rotation.y += by * (1 - Math.exp(-dt * 2.6));
       root.updateMatrixWorld(true);
-      each.body.update(dt, { mood: each.mood, t: each.t, gaze: root.worldToLocal(v.copy(hero).setY(hero.y + 0.8)) });
+      each.body.update(dt, { mood: each.mood, t: each.t, given: each.done, gaze: root.worldToLocal(v.copy(hero).setY(hero.y + 0.8)) });
     }
   }
 

@@ -28,8 +28,8 @@ export class Marten extends Beast {
       pace: [4.5, 8],
       lids: [[-1.05, 0.5], [0.9, -0.25]],
       bound: { fold: 0.42, tip: 0.24, high: 0.42 },
-      sit: { y: 0.28, z: -0.62, steep: 0.55, feet: 0.62 },
-      flat: 0.5,
+      sit: { y: 0.35, z: -0.62, steep: 0.55, feet: 0.62 },
+      flat: 0.45,
       head: 1.14,
     });
   }
@@ -152,13 +152,14 @@ export class Marten extends Beast {
         w.curled = 1;
         w.lids = 1;
         w.breath = 1;
-        w.neckX = 0.85;
-        w.headX = -0.35;
-        w.roll = 0.2;
+        w.neckX = 0.84;
+        w.headX = -0.32;
+        w.headZ = 0.25;
+        w.roll = 0.1;
         w.flat = 0.25;
         w.wag = 0.04;
         w.smile = 0.6;
-        w.tail = -0.1;
+        w.tail = 0;
         break;
       case 'dizzy':
         this.dizzy = true;

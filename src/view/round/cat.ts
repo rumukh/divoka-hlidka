@@ -41,7 +41,7 @@ export class Cat extends Beast {
       lids: [[-1.1, 0.5], [0.95, -0.25]],
       bound: { fold: 0.34, tip: 0.22, high: 0.4 },
       sit: { y: 0.33, z: -0.36, steep: 0.6, feet: 0.36 },
-      flat: 0.6,
+      flat: 0.555,
       head: 1.06,
     });
   }
@@ -78,8 +78,9 @@ export class Cat extends Beast {
         w.lids = 0.12;
         w.lidR = 0.9;
         w.under = 0.12;
-        w.headX = -0.4;
-        w.neckX = 0.7;
+        w.headX = -0.45;
+        w.neckX = 0.85;
+        w.headZ = 0.12;
         w.ears = 0.9;
         w.flat = 0;
         w.brows = 0.6;
@@ -183,13 +184,12 @@ export class Cat extends Beast {
 
   private asleep(w: BeastWish): void {
     w.curled = 1;
-    w.neckX = 0.95;
-    w.headX = -0.38;
-    w.headZ = 0.12;
-    w.roll = 0.22;
+    w.neckX = 1.08;
+    w.headX = -0.46;
+    w.headZ = 0.3;
+    w.roll = 0.1;
     w.smile = 0.8;
     w.flat = 0.15;
-    w.tail = -0.12;
   }
 
   /** First the paw, then with the paw behind the ear. */

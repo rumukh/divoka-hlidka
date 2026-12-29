@@ -396,7 +396,7 @@ export class Nimrod extends Man {
     w.headX = 0.12 + 0.16 * Math.cos(t * 2.9) * (1 - up);
     w.neckX = 0.1 * Math.cos(t * 2.9);
     // He sits down with his long legs in front of him.
-    w.down = 1.54 * sits;
+    w.down = 1.47 * sits;
     w.fore = -0.4 * sits;
     w.curl = 0.2 * sits;
     w.tilt += 0.06 * Math.sin(t * 2.9) * sits;
@@ -439,7 +439,7 @@ export class Nimrod extends Man {
     pole.on = 'root';
     pole.at.set(-0.95, lerp(1.6, 0.05, lies), lerp(0.3, -0.35, lies));
     pole.tilt = 1.57 * lies * lies;
-    pole.roll = 1.35;
+    pole.roll = 1.35 * (1 - lies);
     pole.lean = 0.15 * lies;
   }
 

@@ -150,9 +150,10 @@ export abstract class Beast implements FoeBody {
       const side = i ? -1 : 1;
       const n = i ? 'r' : 'l';
       wish.share = 1 - hang;
-      rig.turn(`arm_${n}`, -0.75 * w.beg - 0.5 * w.curled, 0, side * 0.1 * hang);
-      rig.turn(`fore_${n}`, -0.9 * w.beg - 1.5 * w.curled, 0, 0);
-      rig.turn(`paw_${n}`, 1.5 * w.beg + 1.6 * w.curled, 0, 0);
+      // Lying, the elbows go back and the paws forward under the chin.
+      rig.turn(`arm_${n}`, -0.75 * w.beg + 1.42 * w.curled, 0, side * 0.1 * hang);
+      rig.turn(`fore_${n}`, -0.9 * w.beg - 2.95 * w.curled, 0, 0);
+      rig.turn(`paw_${n}`, 1.5 * w.beg + 1.53 * w.curled, 0, 0);
       wish.move.set(-side * 0.03 * w.sit, 0.62 * w.leap, -0.1 * w.sit + 0.52 * w.leap + 0.22 * w.bow);
       wish.heel = -0.9 * w.leap;
     }
@@ -161,9 +162,9 @@ export abstract class Beast implements FoeBody {
       const side = i === 3 ? -1 : 1;
       const n = i === 3 ? 'r' : 'l';
       wish.share = 1 - w.curled;
-      rig.turn(`thigh_${n}`, -1.0 * w.curled, 0, 0);
-      rig.turn(`shin_${n}`, 1.9 * w.curled, 0, 0);
-      rig.turn(`foot_${n}`, -1.5 * w.curled, 0, 0);
+      rig.turn(`thigh_${n}`, -1.08 * w.curled, 0, 0);
+      rig.turn(`shin_${n}`, 1.78 * w.curled, 0, 0);
+      rig.turn(`foot_${n}`, -1.85 * w.curled, 0, 0);
       wish.move.set(side * 0.09 * w.sit, 0.3 * w.leap, this.look.sit.feet * w.sit - 0.62 * w.leap);
       // Sitting, the whole foot lies on the ground.
       wish.heel = -0.95 * w.sit + 1.1 * w.leap;
@@ -206,9 +207,11 @@ export abstract class Beast implements FoeBody {
     // Sitting, the tail lies behind on the ground, however steep the back is.
     const steep = rig.node('body').rotation.x + rig.node('loin').rotation.x + rig.node('hips').rotation.x;
     const lies = [-steep - 0.42, 0.26, 0.14, 0.05, 0];
+    // Rolled up, it goes down to the ground first and then around everything.
+    const round = [-0.8, 0.16, 0.17, -0.32, -0.23];
     this.lag.forEach((spring, i) => {
       const side = Math.sin(t * lerp(1.7, 5.2, clamp(w.wag, 0, 1)) - i * 0.62) * (0.07 + 0.26 * w.wag) - pull.turn * 0.05 + w.side * 0.42 - 0.62 * w.curled;
-      const up = w.tail * (i === 0 ? 0.95 : 0.12) + w.curve * (0.12 + 0.16 * i) - this.fall * 0.05 + beat * (0.16 + 0.03 * i) + (lies[i] as number) * w.sit;
+      const up = w.tail * (i === 0 ? 0.95 : 0.12) + w.curve * (0.12 + 0.16 * i) - this.fall * 0.05 + beat * (0.16 + 0.03 * i) + (lies[i] as number) * w.sit + (round[i] as number) * w.curled;
       rig.turn(`tail${i + 1}`, spring.to(up, dt), side, 0);
     });
     at.set(0, 0.34, 0.1).applyMatrix4(rig.frame('head', this.frame));

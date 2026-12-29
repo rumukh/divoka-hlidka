@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 
 import type { Assets } from '../assets';
-import { materialName } from '../surface';
 import { Burt, type BurtWish } from './burt';
-import { clamp, damp, during, type FoePose, lerp, put, smoothstep, stand, TAU, towards, v3 } from './foes-kit';
+import { clamp, damp, during, type FoePose, lerp, put, smoothstep, stand, TAU, v3 } from './foes-kit';
+import { Acts, LOOKING, Mail, Scene, take, type Told } from './foes-letter';
 import { foeMaterial } from './foes-looks';
-import type { BodyWish, HandWish, PoleWish } from './foes-men';
-import { Folk, type FolkPose, type Guest } from './folk';
+import type { BodyWish, HandWish } from './foes-men';
+import { Folk, type Guest } from './folk';
 import { Nimrod } from './nimrod';
 import { Pytlik } from './pytlik';
 
@@ -15,192 +15,18 @@ import { Pytlik } from './pytlik';
  * to whom nobody has ever written. They have the bodies from the chase, but no nets, and they act what no foe has to act.
  */
 
-// ------------------------------------------------------------------------------------------------- the letter
-
-const PAPER = { wide: 0.25, high: 0.32, lines: 7 } as const;
-let paper: THREE.BufferGeometry | null = null;
-
-/** A sheet of paper that has been folded once, written on the side of the reader. */
-function paperShape(): THREE.BufferGeometry {
-  if (paper) return paper;
-  const { wide, high, lines } = PAPER;
-  const at: number[] = [];
-  const tone: number[] = [];
-  const index: number[] = [];
-  const ink = new THREE.Color('#3a4a86');
-  const cream = new THREE.Color('#ddd0b6');
-  const strip = (x0: number, x1: number, y0: number, y1: number, rows: number, lift: number, color: THREE.Color): void => {
-    const first = at.length / 3;
-    for (let i = 0; i <= rows; i++) {
-      const y = lerp(y0, y1, i / rows);
-      // It bends back at the top and at the fold.
-      const z = 0.05 * (y / high) ** 2 - 0.012 * Math.exp(-((y / 0.03) ** 2)) - lift;
-      for (const x of [x0, x1]) {
-        at.push(x, y, z);
-        const { r, g, b } = color;
-        const shade = 0.86 + 0.14 * Math.min(1, Math.abs(y) / 0.05);
-        tone.push(r * shade, g * shade, b * shade);
-      }
-    }
-    for (let i = 0; i < rows; i++) {
-      const a = first + i * 2;
-      index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-  };
-  strip(-wide, wide, -high, high, 16, 0, cream);
-  for (let i = 0; i < lines; i++) {
-    const y = high * (0.76 - (i * 1.5) / (lines - 1));
-    const x = wide * (i === 0 ? 0.1 : i === lines - 1 ? 0.35 : -0.62 - 0.16 * Math.sin(i * 2.3));
-    strip(-wide * 0.8, -x, y - 0.007, y + 0.007, 1, 0.003, ink);
-  }
-  paper = new THREE.BufferGeometry();
-  paper.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-  paper.setAttribute('color', new THREE.Float32BufferAttribute(tone, 3));
-  paper.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((at.length / 3) * 2), 2));
-  paper.setIndex(index);
-  paper.computeVertexNormals();
-  paper.userData.shared = true;
-  return paper;
-}
-
-/** The envelope with its seal, and the sheet that comes out of it. */
-class Mail {
-  readonly root = new THREE.Group();
-  private readonly sheet = new THREE.Mesh(paperShape(), foeMaterial('paper'));
-  private size = 0;
-
-  constructor(assets: Assets) {
-    const cover = assets.clone('folk_letter');
-    this.root.add(cover, this.sheet);
-    this.root.traverse((node) => {
-      if (!(node instanceof THREE.Mesh)) return;
-      const kind = materialName(node.material);
-      node.material = foeMaterial(kind === 'cloth' ? 'paper' : kind);
-      node.frustumCulled = false;
-    });
-    this.root.visible = false;
-  }
-
-  /** `out`: how far the sheet looks out of the envelope. */
-  show(dt: number, there: boolean, out = 0): void {
-    this.size = damp(this.size, there ? 1 : 0, there ? 11 : 15, dt);
-    const { size, root, sheet } = this;
-    root.visible = size > 0.02;
-    root.scale.setScalar(size * (1 + 0.5 * Math.sin(Math.PI * size)));
-    sheet.visible = out > 0.01;
-    sheet.position.set(0, lerp(-0.1, SHEET, out), -0.035);
-    sheet.scale.y = lerp(0.55, 1, out);
-  }
-}
-/** Middle of the sheet above the middle of the envelope. */
-const SHEET = 0.27;
-
 const P = v3();
+const S = v3();
 const Q = new THREE.Quaternion();
 const R = new THREE.Quaternion();
-const S = v3();
-const E = new THREE.Euler();
 const M = new THREE.Matrix4();
-
-/** Turns something from the space of the letter into that of the body. */
-const withLetter = (pole: PoleWish): THREE.Quaternion => Q.setFromEuler(E.set(pole.tilt, pole.roll, pole.lean, 'XZY'));
-
-/** A hand takes the letter at a place: `x` to its own side and `y` up from the middle. The fingers lie on its front, the thumb behind it. */
-function take(hand: HandWish, side: number, pole: PoleWish, x: number, y: number, up = 0.55): void {
-  const q = withLetter(pole);
-  hand.on = pole.on;
-  hand.at.set(side * x, y, 0.07).applyQuaternion(q).add(pole.at);
-  hand.fingers.set(-side, up, 0).applyQuaternion(q);
-  hand.palm.set(-side * 0.15, 0, -1).applyQuaternion(q);
-  hand.bend.set(side, -0.85, -0.15);
-  hand.set = 1;
-  hand.fist = 0.3;
-}
-
-/** Eyes that go along the lines of a letter: where they are on the sheet. */
-function reading(s: number, line: number): { x: number; y: number } {
-  const at = s / line;
-  const along = smoothstep(at % 1, 0.06, 0.9);
-  return { x: lerp(1, -1, along) * PAPER.wide * 0.9, y: PAPER.high * (0.8 - 1.5 * ((Math.floor(at) % 6) / 5)) };
-}
-
-const LOOKING: FoePose = { mode: 'look', t: 0, speed: 0, look: 0 };
-const WAITING: FolkPose = { mood: 'wait', t: 0 };
-const AHEAD = v3(0, 1.4, 7);
-
-/** A scene with a letter, for a man: where he holds it and where he looks. */
-class Scene {
-  told = WAITING;
-  readonly pose: FoePose = { ...LOOKING };
-  readonly mail: Mail;
-  /** Whether he has the letter, and how far it is out of its envelope. */
-  letter = false;
-  out = 0;
-  private readonly eyes = v3();
-
-  /** `neck`: how much of a nod is done by the neck. */
-  constructor(
-    assets: Assets,
-    private readonly pole: PoleWish,
-    private readonly head: THREE.Vector3,
-    private readonly neck: number,
-  ) {
-    this.mail = new Mail(assets);
-  }
-
-  begin(told: FolkPose): FoePose {
-    this.told = told;
-    this.pose.t = told.t;
-    this.pose.gaze = undefined;
-    this.letter = false;
-    this.out = 0;
-    return this.pose;
-  }
-
-  place(at: THREE.Vector3, turn: THREE.Quaternion): void {
-    this.mail.root.position.copy(at);
-    this.mail.root.quaternion.copy(turn);
-  }
-
-  /** The letter is what he carries now, at a place before his chest. */
-  lay(x: number, y: number, z: number, tilt: number, roll: number, lean: number): void {
-    const { pole } = this;
-    pole.on = 'chest';
-    pole.at.set(x, y, z);
-    pole.tilt = tilt;
-    pole.roll = roll;
-    pole.lean = lean;
-  }
-
-  /** Turns head and neck towards a place and looks there. */
-  regard(w: BodyWish, place: THREE.Vector3, much = 1): void {
-    const { yaw, pitch } = towards(this.head, place);
-    const down = clamp(pitch, -0.5, 1) * much;
-    w.headY += clamp(yaw, -1, 1) * 0.75 * much;
-    w.neckX += this.neck * down;
-    w.headX += 0.42 * down;
-    this.pose.gaze = this.eyes.copy(place);
-  }
-
-  /** Looks at her, only with his eyes if `much` is 0. */
-  regardHer(w: BodyWish, much = 1): void {
-    this.regard(w, this.told.gaze ?? AHEAD, much);
-  }
-
-  /** Reads what is written there, or only the address. */
-  read(w: BodyWish, s: number, line: number): void {
-    const { x, y } = this.out > 0.5 ? reading(s, line) : { x: 0, y: -SHEET };
-    this.regard(w, P.copy(this.mail.root.position).add(S.set(x, y + SHEET, 0)));
-    w.headY += x * 0.35;
-  }
-}
+const UP = v3(0, 1, 0);
 
 // ---------------------------------------------------------------------------------------------------- Nimrod
 
 /** Where his hat goes when he takes it off: before his chest, and under his arm. */
 const BEFORE = { at: v3(-0.24, 2.2, 0.3), turn: new THREE.Euler(1.35, 1.25, 0) };
-const UNDER = { at: v3(-0.37, 2.2, 0.06), turn: new THREE.Euler(0.25, 0.2, 1.75) };
-const UP = v3(0, 1, 0);
+const UNDER = { at: v3(-0.4, 2.16, 0.1), turn: new THREE.Euler(0.2, 0.75, 1.75) };
 
 class NimrodAtHome extends Nimrod {
   private readonly scene: Scene;
@@ -223,7 +49,7 @@ class NimrodAtHome extends Nimrod {
     this.root.add(this.scene.mail.root);
   }
 
-  tell(dt: number, told: FolkPose): void {
+  tell(dt: number, told: Told): void {
     const { scene } = this;
     this.grasp = this.takes ? Math.min(1, this.grasp + dt * 6) : 0;
     this.takes = false;
@@ -237,7 +63,7 @@ class NimrodAtHome extends Nimrod {
   }
 
   protected override wish(_pose: FoePose, w: BodyWish, t: number): void {
-    const { mood, t: s } = this.scene.told;
+    const { mood, s, given } = this.scene.acts;
     this.glance.set(0, 0);
     this.tremble = 0;
     this.drop = -1;
@@ -257,7 +83,8 @@ class NimrodAtHome extends Nimrod {
         this.spies(w, s, t);
         break;
       case 'happy':
-        this.isTouched(w, s, t);
+        if (given) this.isTouched(w, s, t);
+        else this.applauds(w, s, t);
         break;
       case 'sorry':
         this.comforts(w, s, t);
@@ -435,6 +262,53 @@ class NimrodAtHome extends Nimrod {
     w.curlL = 0.4 + 0.2 * Math.sin(a);
   }
 
+  /** Bravo! He claps his hands. Then he remembers who he is. */
+  private applauds(w: BodyWish, s: number, t: number): void {
+    const [left, right] = this.hands;
+    const claps = during(s, 0.12, 1.3, 0.16);
+    const proper = smoothstep(s, 1.35, 1.6);
+    const clap = Math.abs(Math.sin(s * 13));
+    this.rate = 13;
+    // First the hands come from behind his back, then they are quick.
+    this.handRate = proper > 0.5 ? 10 : lerp(9, 30, smoothstep(s, 0.05, 0.35));
+    this.scene.regardHer(w, 1 - 0.6 * proper);
+    w.bounce += 0.1 * claps + 0.03 * claps * clap;
+    for (const foot of this.feet) foot.heel = 0.42 * claps;
+    w.lean = 0.1 * claps - 0.06 * proper;
+    w.headZ = 0.1 * Math.sin(s * 6.5) * claps;
+    w.headX -= 0.14 * proper;
+    w.headY += 0.3 * proper;
+    w.browL = 1.2 - 0.6 * proper;
+    w.browR = 1.1 - 0.3 * proper;
+    w.angry = -0.7 * claps;
+    w.lids = -0.08 + 0.45 * proper;
+    w.low = 0.35 * claps;
+    w.open = 0.6 * claps;
+    w.wide = 0.7 * claps;
+    w.grin = 1.1 * claps + 0.7 * proper;
+    w.tash = 0.9 * claps + 0.35 * proper;
+    w.curlL = w.curlR = 0.25 * claps;
+    if (claps > 0.4) {
+      for (const [i, hand] of [left, right].entries()) {
+        const side = i ? -1 : 1;
+        hand.at.set(side * (0.09 + 0.2 * clap), 2.52, 0.5);
+        hand.bend.set(side, -0.6, -0.2);
+        hand.fingers.set(-side * 0.1, 0.85, 0.5);
+        hand.palm.set(-side, 0, -0.1);
+        hand.fist = 0.05;
+      }
+      return;
+    }
+    if (proper < 0.5) return;
+    // Ahem.
+    right.on = 'head';
+    right.at.set(-0.13, 3.03 + 0.012 * Math.sin(t * 22), 0.35);
+    right.bend.set(-1, -0.9, 0);
+    right.fingers.set(0.8, 0.5, 0);
+    right.palm.set(0.2, 0, -1);
+    right.fist = 0.95;
+  }
+
   /** It does not matter. He of all people knows what it is like to miss. */
   private comforts(w: BodyWish, s: number, t: number): void {
     const [left] = this.hands;
@@ -455,10 +329,10 @@ class NimrodAtHome extends Nimrod {
     w.tash = 0.12;
     // An open hand, and then with it: once more!
     const wave = go * Math.sin((s - 0.95) * 7.5);
-    left.at.set(0.46 - 0.05 * wave, 2.22 + 0.06 * wave, 0.5 + 0.05 * wave);
-    left.bend.set(0.9, -0.8, -0.3);
-    left.fingers.set(0.25 - 0.4 * wave, 0.2 + 0.35 * Math.max(0, wave), 1);
-    left.palm.set(-0.25, 1, 0.1);
+    left.at.set(0.62 - 0.08 * wave, 2.36 + 0.08 * wave, 0.48 + 0.05 * wave);
+    left.bend.set(0.8, -1, -0.3);
+    left.fingers.set(0.5 - 0.6 * wave, 0.3 + 0.4 * Math.max(0, wave), 0.9);
+    left.palm.set(-0.3, 1, 0.35);
     left.fist = 0.1 + 0.25 * Math.max(0, wave);
     w.open = 0.12 * go * (0.6 + 0.4 * Math.sin(t * 9));
   }
@@ -484,8 +358,7 @@ class NimrodAtHome extends Nimrod {
     // The hat: a hand to its brim, off with it, and under his arm when both hands are needed.
     hatWish.off = s > 0.24;
     Object.assign(hatWish, s > 2.15 ? UNDER : BEFORE);
-    this.takesHat();
-    this.handRate = s < 1 ? 14 : 9;
+    this.handRate = s < 1 ? 11 : 9;
 
     const pages = reads * (1 - heart) + again;
     const wide = 0.36;
@@ -495,6 +368,7 @@ class NimrodAtHome extends Nimrod {
     if (wipes > 0.3) scene.lay(-0.1, 2.36, 0.52, 0.35, 0.1, 0.12);
     take(left, 1, this.pole, wide, -0.13);
     if (s > 2.3) take(right, -1, this.pole, wide, -0.13);
+    else this.takesHat();
     if (s > 7.7 && !again) {
       take(left, 1, this.pole, 0.2, -0.02, 0.2);
       take(right, -1, this.pole, 0.24, -0.1, 0.35);
@@ -603,8 +477,8 @@ class NimrodAtHome extends Nimrod {
 }
 /** A hat goes straight up first, then to the side. */
 const aside = (off: number): number => smoothstep(off, 0.2, 1);
-const DROP = new THREE.SphereGeometry(0.021, 10, 8);
-DROP.setAttribute('color', new THREE.Float32BufferAttribute(new Array(DROP.getAttribute('position').count * 3).fill(0.75), 3));
+const DROP = new THREE.SphereGeometry(0.018, 10, 8);
+DROP.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: DROP.getAttribute('position').count }, () => [0.36, 0.62, 0.86]).flat(), 3));
 DROP.userData.shared = true;
 /** The way of a tear, from the middle of the head. */
 const TEAR = [v3(0.082, 0.315, 0.232), v3(0.118, 0.13, 0.225)] as const;
@@ -620,7 +494,7 @@ class PytlikAtHome extends Pytlik {
     this.root.add(this.scene.mail.root);
   }
 
-  tell(dt: number, told: FolkPose): void {
+  tell(dt: number, told: Told): void {
     const { scene } = this;
     this.update(dt, scene.begin(told));
     scene.mail.show(dt, scene.letter, scene.out);
@@ -631,7 +505,7 @@ class PytlikAtHome extends Pytlik {
   }
 
   protected override wish(_pose: FoePose, w: BodyWish, t: number): void {
-    const { mood, t: s } = this.scene.told;
+    const { mood, s, given } = this.scene.acts;
     this.glance.set(0, 0);
     // Lantern and sack stand beside him.
     this.lamp = 'ground';
@@ -652,7 +526,8 @@ class PytlikAtHome extends Pytlik {
         this.hopes(w, s, t);
         break;
       case 'happy':
-        this.dares(w, s, t);
+        if (given) this.dares(w, s, t);
+        else this.cheers(w, s, t);
         break;
       case 'sorry':
         this.comforts(w, s, t);
@@ -800,11 +675,61 @@ class PytlikAtHome extends Pytlik {
     }
   }
 
+  /** Down before each of his hops, up in a curve. */
+  private hops(w: BodyWish, s: number, start: number, count: number, long: number, high: number): void {
+    if (s < start || s > start + count * long) return;
+    const leg = ((s - start) % long) / long;
+    const up = Math.sin(Math.PI * leg);
+    this.hop = high * 4 * leg * (1 - leg);
+    w.down = 0.16 * (1 - smoothstep(leg, 0, 0.18) * (1 - smoothstep(leg, 0.82, 1)));
+    w.tilt = 0.09 * Math.sin((s - start) * (Math.PI / long));
+    this.feet.forEach((foot, i) => {
+      foot.heel = 0.7 * up;
+      foot.move.set((i ? -1 : 1) * 0.1 * up, 0, -0.16 * up);
+    });
+  }
+
+  /** She has done it! Both fists go up. */
+  private cheers(w: BodyWish, s: number, t: number): void {
+    const up = during(s, 0.12, 1.5, 0.18);
+    const pump = Math.sin(s * 13.6);
+    this.rate = 13;
+    this.handRate = 17;
+    this.scene.regardHer(w);
+    this.hops(w, s, 0.2, 3, 0.42, 0.3);
+    w.browL = w.browR = 1.15;
+    w.angry = -0.7;
+    w.grin = 1.3;
+    w.low = 0.6 - 0.3 * up;
+    w.open = 0.85 * up;
+    w.wide = 0.6;
+    w.jaw = 0.35 * up;
+    w.headZ = 0.08 * Math.sin(s * 7);
+    this.hands.forEach((hand, i) => {
+      const side = i ? -1 : 1;
+      if (up > 0.4) {
+        hand.at.set(side * (0.92 + 0.05 * pump), 2.95 + 0.14 * pump, 0.34);
+        hand.bend.set(side, -0.5, -0.2);
+        hand.fingers.set(side * 0.1, 1, 0);
+        hand.palm.set(-side * 0.6, 0, 0.8);
+        hand.fist = 0.95;
+        return;
+      }
+      // Small quick claps, with his fingertips.
+      const clap = Math.abs(Math.sin(t * 15));
+      hand.at.set(side * (0.13 + 0.08 * clap), 1.98, 0.86);
+      hand.bend.set(side, -0.8, -0.1);
+      hand.fingers.set(-side * 0.1, 0.9, 0.4);
+      hand.palm.set(-side, 0, -0.1);
+      hand.fist = 0.08;
+    });
+  }
+
   /** Three hops, a hug, and when he has read it he knows what he is going to do. */
   private dares(w: BodyWish, s: number, t: number): void {
     const [left, right] = this.hands;
     const { scene } = this;
-    scene.letter = s > 0.08;
+    scene.letter = true;
     const hops = 3;
     const long = 0.46;
     const start = 0.3;
@@ -817,18 +742,7 @@ class PytlikAtHome extends Pytlik {
     const click = s > 12 ? during(round, 4, 7.6, 0.35) : 0;
     this.rate = air > 0.3 ? 14 : 8;
     this.handRate = air > 0.3 ? 17 : 10;
-    // Down before each jump, up in a curve.
-    const leg = ((s - start) % long) / long;
-    const jumps = s > start && s < end;
-    if (jumps) {
-      this.hop = 0.44 * Math.max(0, 4 * leg * (1 - leg)) * (s > end - long ? 1.2 : 1);
-      w.down = 0.16 * (1 - smoothstep(leg, 0, 0.18) * (1 - smoothstep(leg, 0.82, 1)));
-      this.feet.forEach((foot, i) => {
-        foot.heel = 0.7 * Math.sin(Math.PI * leg);
-        foot.move.z = -0.16 * Math.sin(Math.PI * leg);
-        foot.move.x = (i ? -1 : 1) * 0.1 * Math.sin(Math.PI * leg);
-      });
-    }
+    this.hops(w, s, start, hops, long, s > end - long ? 0.53 : 0.44);
     w.browL = w.browR = 1.1 - 0.3 * hugs;
     w.angry = -0.7 + 0.5 * brave;
     w.grin = 1.3;
@@ -836,7 +750,6 @@ class PytlikAtHome extends Pytlik {
     w.wide = 0.6;
     w.jaw = 0.4 * air;
     w.lids = -0.1 * air;
-    w.tilt = 0.09 * Math.sin((s - start) * (Math.PI / long)) * air;
 
     if (air > 0.35) {
       // High up with it, and the other arm flies, too.
@@ -851,7 +764,7 @@ class PytlikAtHome extends Pytlik {
       right.fist = 0;
       w.headX = -0.14;
       w.headZ = -0.1;
-      this.scene.regardHer(w, 0.6);
+      scene.regardHer(w, 0.6);
       return;
     }
     if (reads > 0.5) {
@@ -880,7 +793,7 @@ class PytlikAtHome extends Pytlik {
     w.headX = 0.12 * (1 - brave);
     w.lids = 0.95 * hugs * (1 - brave) * (1 - click) * (1 - (s > 12 ? during(round, 8, 12.4, 0.4) : 0));
     w.low = 0.6;
-    if (s > 9.2) this.scene.regardHer(w, 0.9);
+    if (s > 9.2) scene.regardHer(w, 0.9);
     if (brave > 0.3) {
       // Now he will say it.
       w.curl = -0.12 * brave;
@@ -928,10 +841,13 @@ class PytlikAtHome extends Pytlik {
 
 class BurtAtHome extends Burt {
   private readonly mail: Mail;
-  private told = WAITING;
+  private readonly acts = new Acts();
   private readonly pose: FoePose = { ...LOOKING };
-  private letter = false;
-  private round = 0;
+  private readonly gaze = v3();
+  /** Rounds that he still has to turn, and how fast he turns. Whatever happens, he finishes them. */
+  private rounds = 0;
+  private spin = 0;
+  private before = 0;
 
   constructor(assets: Assets, shells?: number) {
     super(assets, shells);
@@ -943,22 +859,28 @@ class BurtAtHome extends Burt {
     this.rig.node('head').add(this.mail.root);
   }
 
-  tell(dt: number, told: FolkPose): void {
-    this.told = told;
-    this.pose.t = told.t;
-    this.pose.gaze = told.mood === 'sleep' ? undefined : told.gaze;
-    this.pose.mode = told.mood === 'sleep' ? 'sleep' : 'look';
-    this.root.rotation.y = this.round;
-    this.root.updateWorldMatrix(true, false);
-    this.update(dt, this.pose);
-    this.mail.show(dt, this.letter);
+  tell(dt: number, told: Told): void {
+    const { acts, pose, gaze, root } = this;
+    acts.next(told);
+    this.spin = this.rounds > 0 ? damp(this.spin, Math.min(2.1, 0.7 + 2.6 * this.rounds), 9, dt) : 0;
+    this.rounds = Math.max(0, this.rounds - this.spin * dt);
+    const left = this.rounds * TAU;
+    root.rotation.y = -left;
+    pose.mode = told.mood === 'sleep' ? 'sleep' : 'look';
+    // He cannot look at her while he turns his back to her.
+    pose.gaze = told.gaze && pose.mode === 'look' && Math.cos(left) > 0.5 ? gaze.copy(told.gaze).applyAxisAngle(UP, left) : undefined;
+    this.update(dt, pose);
+    this.mail.show(dt, acts.given);
+  }
+
+  /** Two rounds after his own tail when the time `s` passes `at`. */
+  private turnsAt(s: number, at: number, rounds: number): void {
+    if (this.before < at && s >= at) this.rounds += rounds;
   }
 
   protected override wish(pose: FoePose, w: BurtWish, t: number): void {
-    const { mood, t: s } = this.told;
+    const { mood, s, given } = this.acts;
     const beat = (speed: number, lag = 0): number => Math.sin(t * speed + lag);
-    this.letter = false;
-    this.round = 0;
     if (mood === 'sleep') {
       super.wish(pose, w, t);
       return;
@@ -969,7 +891,8 @@ class BurtAtHome extends Burt {
     w.neckX = -0.2;
     w.headX = -0.1;
     if (mood === 'happy') {
-      this.rejoices(w, s, t);
+      if (given) this.rejoices(w, s, t);
+      else this.frolics(w, s, t);
       return;
     }
     // His head goes from one side to the other, the ears follow.
@@ -1033,24 +956,17 @@ class BurtAtHome extends Burt {
     if (sad > 0.4) pose.gaze = undefined;
   }
 
-  /** The first letter of his life. The whole dog wags. */
-  private rejoices(w: BurtWish, s: number, t: number): void {
-    this.letter = s > 0.05;
-    // Jumps, two rounds after his own tail, more jumps; later he shows it around, and begins again.
-    const loop = s < 7 ? s : 3.4 + ((s - 7) % 9);
-    const spins = s < 7 ? smoothstep(loop, 0.95, 2.35) * 2 : smoothstep(loop, 8.6, 9.6);
-    const calm = smoothstep(loop, 3.2, 3.8) * (1 - smoothstep(loop, 8.2, 8.5));
-    const up = during(loop, 0.05, 1.0, 0.12) + during(loop, 2.4, 3.3, 0.12);
-    this.round = spins * TAU;
-    const beat = Math.abs(Math.sin(loop * 7.4));
-    this.hop = 0.3 * beat * up;
+  /** The whole dog wags. `up`: he jumps, `calm`: he sits. */
+  private wags(w: BurtWish, s: number, t: number, up: number, calm: number): void {
     const whole = Math.sin(t * 13);
+    // Whoever turns jumps along.
+    this.hop = 0.3 * Math.abs(Math.sin(s * 7.4)) * Math.max(up, this.rounds > 0.1 ? 0.45 : 0);
     w.sit = calm;
     w.sway = 0.26 * whole * (1 - 0.6 * calm);
     w.whirl = 1;
     w.wag = 1.4;
     w.tail = 0.7;
-    w.bow = -0.22 * up * Math.cos(loop * 14.8);
+    w.bow = -0.22 * up * Math.cos(s * 14.8);
     w.neckX = -0.36 + 0.26 * calm;
     w.headX = -0.1 - 0.12 * up + 0.12 * calm;
     w.headZ = 0.16 * Math.sin(t * 3.1) * calm - 0.1 * whole * (1 - calm);
@@ -1058,16 +974,36 @@ class BurtAtHome extends Burt {
     w.ears = 0.3 + 0.5 * up;
     w.brows = 1.1;
     w.worry = 0.4 * calm;
-    w.lids = 0.12 + 0.2 * calm;
+    w.lids = 0.05 + 0.2 * calm;
     w.low = 0.5;
     w.smile = 1.1;
+  }
+
+  /** That was right! Play with me! */
+  private frolics(w: BurtWish, s: number, t: number): void {
+    this.wags(w, s, t, during(s, 0.05, 2, 0.15), 0);
+    this.turnsAt(s, 0.62, 1);
+    this.before = s;
+    w.jaw = 0.4 + 0.3 * Math.max(0, Math.sin(s * 14));
+    w.tongue = 0.7;
+    w.low = 0.2;
+  }
+
+  /** The first letter of his life. Jumps, two rounds, more jumps; then he sits down and shows it to everybody, and begins again. */
+  private rejoices(w: BurtWish, s: number, t: number): void {
+    const loop = s < 7 ? s : 3.4 + ((s - 7) % 9);
+    const calm = smoothstep(loop, 3.2, 3.8) * (1 - smoothstep(loop, 8.2, 8.5));
+    this.wags(w, loop, t, during(loop, -0.1, 1, 0.12) + during(loop, 2.2, 3.3, 0.12), calm);
+    this.turnsAt(loop, 0.8, 2);
+    this.turnsAt(loop, 8.7, 1);
+    this.before = loop;
     w.jaw = 0.2;
-    if (spins > 0.02 && spins < 1.98 && spins !== 1) this.pose.gaze = undefined;
+    w.lids = 0.12 + 0.2 * calm;
   }
 }
 
 /** How a body that listens to moods becomes a guest. */
-const guest = (body: { root: THREE.Object3D; tell(dt: number, told: FolkPose): void; dispose(): void }): Guest => ({
+const guest = (body: { root: THREE.Object3D; tell(dt: number, told: Told): void; dispose(): void }): Guest => ({
   root: body.root,
   update: (dt, told) => body.tell(dt, told),
   dispose: () => body.dispose(),

@@ -21,6 +21,8 @@ export interface FolkPose {
   mood: FolkMood;
   /** Seconds in this mood. */
   t: number;
+  /** She has brought the letter. */
+  given?: boolean;
   /** A place in model space, usually the heroine. */
   gaze?: THREE.Vector3;
 }
@@ -79,6 +81,7 @@ class Member {
     this.body = new Body(this.rig, manner.body);
     this.holder.position.set(x, 0, z);
     this.holder.rotation.y = turn;
+    this.holder.scale.setScalar(manner.size ?? 1);
     this.holder.add(this.rig.model);
     if (index > 0) return;
     this.body.mail = envelope(assets);
@@ -90,7 +93,7 @@ class Member {
     const g = body.clear();
     g.mail.at.set(0, manner.front[0], manner.front[1]);
     manner.moods[pose.mood]({ g, t: pose.t, who: manner, body, i: index });
-    body.move(dt, this.eyes.copy(pose.gaze ?? AHEAD).sub(holder.position).applyAxisAngle(UP, -holder.rotation.y));
+    body.move(dt, this.eyes.copy(pose.gaze ?? AHEAD).sub(holder.position).applyAxisAngle(UP, -holder.rotation.y).divide(holder.scale));
     manner.extra?.(body, G.uTime.value);
   }
 
@@ -116,7 +119,7 @@ export class Folk {
       return;
     }
     if (!manner) throw new Error(`Nobody has lent a body for ${id}`);
-    this.tall = manner.tall;
+    this.tall = manner.tall * (manner.size ?? 1);
     (manner.cast ?? [{ model: id, at: [0, 0], turn: 0 }]).forEach((one, i) => {
       const member = new Member(assets, manner, one.model, i, shells, one);
       this.members.push(member);

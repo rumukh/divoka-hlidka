@@ -76,6 +76,8 @@ const SIDES = [1, -1] as const;
 const nameOf = (side: number): 'l' | 'r' => (side > 0 ? 'l' : 'r');
 const X = v3(1, 0, 0);
 const DOWN = v3(0, -1, 0);
+/** Units per second at the end of a jump. */
+export const FALLS = 5;
 
 interface Hand {
   limb: Limb;
@@ -104,8 +106,9 @@ export abstract class Man implements FoeBody {
   protected rate = 9;
   protected handRate = 11;
   protected dizzy = false;
-  /** How high he has jumped, feet and all: at once, a jump is never soft. */
+  /** How high he wants to be in the air, feet and all, and how high he is: whatever he does next, he has to come down first. */
   protected hop = 0;
+  private aloft = 0;
   protected phase = Math.random();
   /** 0 = walks, 1 = runs; 0 = stands, 1 = goes. */
   protected run = 0;
@@ -205,6 +208,7 @@ export abstract class Man implements FoeBody {
     this.dizzy = false;
     this.hop = 0;
     this.wish(pose, w, t);
+    this.aloft = Math.max(this.hop, this.aloft - FALLS * dt);
     const now = this.fresh ? this.body.settle(1e3, 1) : this.body.settle(this.rate, dt);
     this.trunk(now, t);
     this.walk(dt);
@@ -235,7 +239,7 @@ export abstract class Man implements FoeBody {
   private trunk(w: BodyWish, t: number): void {
     const { rig } = this;
     const breath = Math.sin(t * 1.9);
-    rig.shift('hips', w.side, -w.down + w.bounce + this.hop, w.fore);
+    rig.shift('hips', w.side, -w.down + w.bounce + this.aloft, w.fore);
     rig.turn('hips', w.lean * 0.45, w.turn, w.tilt * 0.35);
     rig.turn('spine', w.lean * 0.3 + w.curl * 0.45, w.twist * 0.45, w.tilt * 0.35);
     rig.turn('chest', w.lean * 0.25 + w.curl * 0.55 + 0.012 * breath, w.twist * 0.55, w.tilt * 0.3);
@@ -257,7 +261,7 @@ export abstract class Man implements FoeBody {
       const heel = foot.heel * this.going + now.heel;
       q.setFromEuler(e.set(heel, now.yaw, 0, 'YXZ'));
       p.copy(up).applyQuaternion(q).add(ball).add(now.move);
-      p.y += foot.y * this.stepping + this.hop;
+      p.y += foot.y * this.stepping + this.aloft;
       p.z += foot.z * this.going;
       limb.reach(p, this.o.set(side * 0.16 + now.yaw * 0.5, 0, 1));
       stand(rig, `foot_${n}`, q);
