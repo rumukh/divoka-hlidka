@@ -301,7 +301,7 @@ void main() {
   w.y += high;
   vW = w.xyz;
   vM = uMirrorMatrix * w;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 const FRAGMENT = /* glsl */ `

@@ -45,7 +45,7 @@ void main() {
   vHigh = wave * wild * 0.13 * edge + crest * (1.1 + 0.5 * sin(x * 0.8 + uTime * 6.0) + 0.3 * sin(x * 1.9 - uTime * 9.0));
   w.y += up + vHigh;
   vW = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 const FLOW_FRAGMENT = /* glsl */ `
@@ -289,7 +289,7 @@ export function collars(list: readonly Stander[]): THREE.Mesh {
         float c = cos(aPlace.w), s = sin(aPlace.w);
         vec3 w = (modelMatrix * vec4(aPlace.xyz + vec3(p.x * c + p.y * s, 0.07 + 0.05 * sin(uTime * 3.0 + a * 2.0 + aPlace.x), -p.x * s + p.y * c), 1.0)).xyz;
         vW = w; vP = vec4(p, t, down); vPower = aShape.w;
-        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+        gl_Position = projectionMatrix * (viewMatrix * vec4(w, 1.0));
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW; varying vec4 vP; varying float vPower;
@@ -339,7 +339,7 @@ export function rill(width: number, long: number, speed: number, bend?: (x: numb
       depthWrite: false,
       vertexShader: /* glsl */ `
         attribute vec2 aPlace; varying vec3 vW; varying vec2 vP;
-        void main() { vP = aPlace; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        void main() { vP = aPlace; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW; varying vec2 vP;
         ${GLSL_SHARED}
@@ -388,7 +388,7 @@ export function jet(long: number, radius: number): THREE.Mesh<THREE.CylinderGeom
           p.y -= t * t * uLong * mix(1.6, 0.16, uPower);
           vec4 w = modelMatrix * vec4(p, 1.0);
           vW = w.xyz; vN = mat3(modelMatrix) * vec3(position.xy, 0.0);
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * (viewMatrix * w);
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW, vN; varying vec2 vP;
@@ -489,7 +489,7 @@ export function waterfalls(list: readonly Fall[]): THREE.Mesh<THREE.BufferGeomet
           p += normal * (sin(uTime * 5.0 - p.y * 1.1 + aState.x + uv.x) * 0.07 + sin(uTime * 3.1 + uv.x * 1.7 + aState.x) * 0.06) * aState.y;
           vec4 w = modelMatrix * vec4(p, 1.0);
           vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * (viewMatrix * w);
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW, vN; varying vec2 vT; varying vec4 vS;

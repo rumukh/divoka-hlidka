@@ -68,7 +68,7 @@ void main() {
     vMask = color;
   #endif
   vH = h;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 /** For every fur: the hair nearest to a place of the skin. */

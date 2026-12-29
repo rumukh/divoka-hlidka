@@ -173,7 +173,7 @@ void main() {
   #endif
   vW = w.xyz;
   vN = normalize(mat3(modelMatrix) * n);
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 export const GLSL_BUMP = /* glsl */ `

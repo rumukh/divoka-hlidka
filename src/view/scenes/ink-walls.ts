@@ -103,7 +103,7 @@ export function stencil(e: Entity, f: Frame): Wall {
     uniforms: { ...shared(), uHoles, uEnds: { value: new THREE.Vector4(left, right, top, bottom) }, uSmall: { value: small } },
     transparent: true,
     side: THREE.DoubleSide,
-    vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW, vN; varying float vBack; void main() { vP = position.xy; vBack = step(position.z, -0.1); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(modelMatrix[2].xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW, vN; varying float vBack; void main() { vP = position.xy; vBack = step(position.z, -0.1); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(modelMatrix[2].xyz); gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying vec3 vW, vN; varying float vBack;
       uniform vec4 uEnds; uniform vec3 uSmall[${SMALL}];
@@ -198,7 +198,7 @@ export function blotter(e: Entity, f: Frame): Wall {
         }
         vec4 w = modelMatrix * vec4(p, 1.0);
         vW = w.xyz; vRight = normalize(modelMatrix[0].xyz); vUp = normalize(modelMatrix[1].xyz);
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying vec3 vW, vRight, vUp;
@@ -346,7 +346,7 @@ export function ghostly(): THREE.ShaderMaterial {
         vec4 w = place * vec4(position, 1.0);
         vW = w.xyz;
         vN = normalize(mat3(place) * normal);
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN; uniform float uTime; uniform vec3 uHeroPos; uniform sampler2D uNoise;

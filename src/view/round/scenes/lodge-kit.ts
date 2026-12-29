@@ -260,7 +260,7 @@ export function nightPane(floor: number, moon: THREE.Vector3, size: number): THR
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
       varying vec3 vW, vN; varying vec2 vT;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; vT = uv; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; vT = uv; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN; varying vec2 vT;
       ${GLSL_SHARED}
@@ -354,7 +354,7 @@ export function moonbeam(wide: number, low: number, high: number, slant: THREE.V
     depthWrite: false,
     side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `varying vec3 vW; varying vec2 vT; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vT = uv; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `varying vec3 vW; varying vec2 vT; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vT = uv; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW; varying vec2 vT; uniform float uPower;
       ${GLSL_SHARED}

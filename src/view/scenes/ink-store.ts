@@ -217,7 +217,7 @@ export class Store {
       g,
       new THREE.ShaderMaterial({
         uniforms: { ...shared(), uSigns: { value: signs() } },
-        vertexShader: /* glsl */ `attribute float aHide; varying vec2 vT; varying float vHide; varying vec3 vW; void main() { vT = uv; vHide = aHide; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        vertexShader: /* glsl */ `attribute float aHide; varying vec2 vT; varying float vHide; varying vec3 vW; void main() { vT = uv; vHide = aHide; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
         fragmentShader: /* glsl */ `
           varying vec2 vT; varying float vHide; varying vec3 vW; uniform sampler2D uSigns;
           ${GLSL_SHARED}

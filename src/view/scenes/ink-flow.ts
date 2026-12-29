@@ -81,7 +81,7 @@ export function curtain({ left, right, top, bottom, holes = [], dye = '#0fae66',
         vec4 w = modelMatrix * vec4(p, 1.0);
         vW = w.xyz;
         vRight = normalize(modelMatrix[0].xyz); vUp = normalize(modelMatrix[1].xyz); vFore = normalize(modelMatrix[2].xyz);
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vRight, vUp, vFore; varying vec2 vP;
@@ -193,7 +193,7 @@ export class Columns {
             vN = normalize(out_ * max(d.x, 1e-4) - up * d.y);
             vW = aBase.xyz + up * s.x + out_ * s.y;
             vP = vec4(position.x, s.x, aState.z, over - on);
-            gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+            gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
           }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW, vN; varying vec4 vP;
@@ -296,7 +296,7 @@ export class Crowns {
             void main() {
               vec3 p = place(position.x, position.y), q = place(position.x + 0.004, position.y) - p, u = place(position.x, position.y + 0.03) - p;
               vW = p + uAt.xyz; vN = normalize(cross(u, q) + 1e-6); vT = position.y;
-              gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+              gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
             }`,
           fragmentShader: /* glsl */ `
             varying vec3 vW, vN; varying float vT;
@@ -391,7 +391,7 @@ export class Drops {
             vW = c + (side * q.x + along * q.y + up * q.z) * size;
             vN = normalize(side * position.x / slim + along * position.y / long_ + up * position.z / slim);
             vS = aFly.w;
-            gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+            gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
           }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW, vN; varying float vS;

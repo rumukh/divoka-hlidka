@@ -86,7 +86,7 @@ export function gearMaterial(name: string, variant = ''): THREE.ShaderMaterial {
         vec4 w = modelMatrix * p;
         vW = w.xyz;
         vN = mat3(modelMatrix) * n;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN, vC;

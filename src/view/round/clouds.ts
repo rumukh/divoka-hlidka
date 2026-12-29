@@ -58,7 +58,7 @@ class Sheet {
           vec4 w = modelMatrix * vec4(position, 1.0);
           w.y += waves(w.xz) * smoothstep(1100.0, 300.0, length(position.xz));
           vW = w.xyz;
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * (viewMatrix * w);
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW;

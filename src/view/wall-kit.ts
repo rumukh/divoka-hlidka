@@ -380,7 +380,7 @@ export function halo(x: number, y: number, z: number, size: number, color: THREE
     depthWrite: false,
     side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `attribute vec3 color; varying vec2 vP; varying vec3 vC; varying float vNear; void main() { vP = uv; vC = color; vec4 w = modelMatrix * vec4(position, 1.0); vNear = smoothstep(2.0, 9.0, distance(w.xyz, cameraPosition)); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `attribute vec3 color; varying vec2 vP; varying vec3 vC; varying float vNear; void main() { vP = uv; vC = color; vec4 w = modelMatrix * vec4(position, 1.0); vNear = smoothstep(2.0, 9.0, distance(w.xyz, cameraPosition)); gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `varying vec2 vP; varying vec3 vC; varying float vNear; uniform float uTime; void main() { float r = length(vP); gl_FragColor = vec4(vC * pow(max(1.0 - r, 0.0), 2.3) * vNear * (0.92 + 0.08 * sin(uTime * 8.0 + vC.r * 9.0)), 1.0); }`,
   });
   const g = new THREE.BufferGeometry();

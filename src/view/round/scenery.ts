@@ -141,6 +141,8 @@ export abstract class RoundScenery {
   behind: { back: number; up: number } | null = null;
   /** How fast the light changes: more than 1 where she comes through a door or a window. */
   protected haste = 1;
+  /** A computer with weak graphics: light models begin sooner, and what is far away has fewer parts. */
+  protected readonly weak: boolean;
   /** Trees and other large things, and small plants that are drawn only nearby. */
   protected readonly trees: Scatter;
   protected readonly plants: Scatter;
@@ -164,7 +166,8 @@ export abstract class RoundScenery {
     const { land, assets } = c;
     useClimate({ clear: true, ...look.climate });
     this.random = new Random(`${c.def.id} scenery`);
-    this.trees = new Scatter(assets, 60, FAR, look.detail ?? 90);
+    this.weak = c.quality.density < 0.5;
+    this.trees = this.weak ? new Scatter(assets, 30, FAR, (look.detail ?? 90) * 0.6) : new Scatter(assets, 60, FAR, look.detail ?? 90);
     this.plants = new Scatter(assets, 30, 120, 120);
     this.country = new Country(land, { ...FOREST, ...look.country }, look.hills, c.quality.mirror);
     this.pieces = new Pieces(land, look.pieces ?? {}, assets, look.season ?? AUTUMN, c.quality.shadows ? c.shadow : null, this.plants);

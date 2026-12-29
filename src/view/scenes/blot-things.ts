@@ -58,7 +58,7 @@ let moltenKept: THREE.ShaderMaterial | null = null;
 function moltenWax(): THREE.ShaderMaterial {
   moltenKept ??= new THREE.ShaderMaterial({
     uniforms: { ...shared(), uHeat: { value: 1 } },
-    vertexShader: 'varying vec3 vW, vN, vP; void main() { vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: 'varying vec3 vW, vN, vP; void main() { vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * (viewMatrix * w); }',
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN, vP; uniform float uHeat;
       ${GLSL_SHARED}
@@ -222,7 +222,7 @@ export function cubbies(holes: readonly Hole[]): THREE.ShaderMaterial {
   setHoles(uHoles, holes);
   const material = new THREE.ShaderMaterial({
     uniforms: { ...shared(), uHoles, uPost: { value: letters() }, uStrata: { value: strata() } },
-    vertexShader: 'varying vec2 vP; varying vec3 vW, vEye, vX, vY, vZ; void main() { vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vX = normalize(modelMatrix[0].xyz); vY = normalize(modelMatrix[1].xyz); vZ = normalize(modelMatrix[2].xyz); vEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: 'varying vec2 vP; varying vec3 vW, vEye, vX, vY, vZ; void main() { vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vX = normalize(modelMatrix[0].xyz); vY = normalize(modelMatrix[1].xyz); vZ = normalize(modelMatrix[2].xyz); vEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * (viewMatrix * w); }',
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying vec3 vW, vEye, vX, vY, vZ;
       uniform sampler2D uPost, uStrata;

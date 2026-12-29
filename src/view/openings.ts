@@ -334,7 +334,7 @@ export function edgeMaterial(): THREE.ShaderMaterial {
     blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       attribute float aEdge; attribute vec3 color; varying float vD; varying vec3 vC, vW;
-      void main() { vD = aEdge; vC = color; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main() { vD = aEdge; vC = color; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying float vD; varying vec3 vC, vW;
       ${GLSL_SHARED}
@@ -410,7 +410,7 @@ function crackMaterial(): THREE.ShaderMaterial {
     blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       attribute vec3 aSeed; varying vec2 vP; varying vec3 vS, vW;
-      void main() { vP = uv; vS = aSeed; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main() { vP = uv; vS = aSeed; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying vec3 vS, vW; uniform float uTime; uniform sampler2D uNoise;
       ${GLSL_NOISE}

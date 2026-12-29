@@ -16,7 +16,7 @@ import { LEAP, MOODS, STARS } from './crowns-moods';
 import { NATURE, sideOf, TRUNKS } from './crowns-nature';
 import { type Anchor, FAR_TUFT, type Pine, pineModels, type Stem, stemModels, TUFTS } from './crowns-pines';
 import { type Treetops, treetops } from './crowns-places';
-import { CloudSea, type SeaLook } from './crowns-sea';
+import { CloudSea, type Foot, type SeaLook } from './crowns-sea';
 import { squares } from './crowns-stops';
 import { winterStore } from './crowns-store';
 import { GRIPS, HIDEOUTS, PERILS, storeDoor } from './crowns-things';
@@ -65,6 +65,8 @@ export class CrownsScenery extends RoundScenery {
   /** Everything that is hidden while it is far away. */
   private readonly far: { mesh: THREE.Object3D; from: number; to: number }[] = [];
   private readonly brink: Brink;
+  /** Trunks near the way, where they stand in the clouds. */
+  private readonly feet: Foot[] = [];
   /** Where the moon comes out from behind the clouds, and how large it is at the moment. */
   private readonly moonrise: number;
   private moon: number = STARS.moonSize;
@@ -94,8 +96,6 @@ export class CrownsScenery extends RoundScenery {
     // The marten is tall enough to hide the way when she is near.
     this.behind = { back: 3.4, up: 2.3 };
     const { land, assets } = c;
-    this.sea = new CloudSea(land, CLOUDS, this.seaAt(0));
-    this.group.add(this.sea.group);
     const register = (name: string, object: THREE.Object3D): void => assets.register(name, object);
     this.pines = pineModels(register, this.random);
     this.stems = stemModels(register);
@@ -131,6 +131,9 @@ export class CrownsScenery extends RoundScenery {
     treetops(place);
     squares(place, (c.round.ways[0]?.stops ?? []).map((stop) => stop.s));
     this.fireflies();
+    for (const { kind, s, x, halfS, bottom } of land.solids) if (kind === 'trunk' && bottom < land.country(s) + CLOUDS) this.feet.push({ s, x, r: halfS });
+    this.sea = new CloudSea(land, CLOUDS, this.seaAt(0), this.feet, this.weak);
+    this.group.add(this.sea.group);
     this.assemble();
     this.finish();
   }
@@ -222,6 +225,7 @@ export class CrownsScenery extends RoundScenery {
     const { random } = this;
     const pine = random.pick(this.pines);
     const p = this.at(s, x, -2, new THREE.Vector3());
+    if (Math.abs(x) < 60) this.feet.push({ s, x, r: 3 * size });
     const turn = random.range(0, 6.28);
     const whole = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromAxisAngle(UP, turn), new THREE.Vector3(size, size, size));
     this.grow(pine, s, whole);
@@ -233,7 +237,9 @@ export class CrownsScenery extends RoundScenery {
     const tone = new THREE.Color(random.pick(['#ffffff', '#e8e0c8', '#d8e8d0', '#fff0d0']));
     const q = new THREE.Quaternion();
     const m = new THREE.Matrix4();
-    for (const { at, way, size } of pine.anchors) {
+    // On weak computers two of three tufts, which are larger instead.
+    const tufts = this.weak ? pine.anchors.filter((_, i) => i % 3 < 2).map((each) => ({ ...each, size: each.size * 1.2 })) : pine.anchors;
+    for (const { at, way, size } of tufts) {
       // Its own turn around the twig, so that no tuft is like the next one.
       q.setFromUnitVectors(AHEAD, way).multiply(spin.setFromAxisAngle(AHEAD, random.range(-0.5, 0.5)));
       m.compose(at, q, new THREE.Vector3(size, size, size)).premultiply(whole);
@@ -258,6 +264,7 @@ export class CrownsScenery extends RoundScenery {
   private stem(s: number, x: number, y: number, hung = true): void {
     const { random } = this;
     const stem = random.pick(this.stems);
+    this.feet.push({ s, x, r: 3 });
     const whole = new THREE.Matrix4().makeRotationY(this.towards(s, x < 0 ? Math.PI : 0)).setPosition(this.point(s, x, y));
     this.grow(stem, s, whole);
     if (!hung) return;

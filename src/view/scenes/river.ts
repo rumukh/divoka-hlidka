@@ -224,7 +224,7 @@ void main() {
   w.y += high;
   vW = w.xyz;
   vM = uMirrorMatrix * w;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -371,7 +371,7 @@ export function cascades(list: readonly Cascade[], light: THREE.ColorRepresentat
           vec3 p = position;
           p += vec3(sin(uTime * 2.3 + aSeed.x + p.y * 0.3), 0.0, cos(uTime * 1.9 + aSeed.x + p.y * 0.4)) * 0.16 * aSeed.y;
           vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz;
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * (viewMatrix * w);
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW; varying vec2 vT; varying vec4 vS;

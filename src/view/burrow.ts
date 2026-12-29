@@ -45,7 +45,7 @@ function whirlMaterial(): THREE.ShaderMaterial {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW; void main() { vP = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW; void main() { vP = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying vec3 vW;
       ${GLSL_SHARED}
@@ -862,7 +862,7 @@ function caustics(): THREE.ShaderMaterial {
     blending: THREE.AdditiveBlending,
     polygonOffset: true,
     polygonOffsetFactor: -1,
-    vertexShader: /* glsl */ `varying vec3 vW, vN; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `varying vec3 vW, vN; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN;
       ${GLSL_SHARED}

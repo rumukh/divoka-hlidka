@@ -281,7 +281,7 @@ export function wingMaterial(look: WingLook, bone: string) {
         vN = mat3(modelMatrix) * n;
         vP = position.xz;
         vInfo = aInfo;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN;

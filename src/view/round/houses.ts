@@ -92,23 +92,21 @@ export function horn(size = 1): THREE.Mesh {
 export interface OakOptions {
   radius: number;
   tall: number;
-  /** She climbs up in front: no roots and no knots there. */
-  climbed: boolean;
   bark: string;
   moss: string;
   seed?: number;
 }
 
-/** The trunk of a giant oak with its roots; the origin is on the ground. Its lower part is wider on the sides that nobody climbs. */
+/** The trunk of a giant oak with its roots; the origin is on the ground. In front (+Z) it is smooth and has no roots: there she climbs up, or there is a door. */
 export function giantTrunk(o: OakOptions): THREE.Group {
-  const { radius, tall, climbed, bark, moss, seed = 3 } = o;
+  const { radius, tall, bark, moss, seed = 3 } = o;
   const random = new Random(`oak${seed}`);
   const base = tone(bark);
   const rows = Math.round(tall / 0.75);
   const sides = 72;
   const reach = (a: number, y: number): number => {
-    // 1 in front, where she climbs, 0 behind.
-    const front = climbed ? clamp((Math.sin(a) - 0.1) / 0.5, 0, 1) : 0;
+    // 1 in front, 0 behind.
+    const front = clamp((Math.sin(a) - 0.1) / 0.5, 0, 1);
     const low = Math.max(0, 1 - y / (radius * 1.1));
     const lobes = 0.55 + 0.6 * Math.max(0, Math.sin(a * 4 + seed)) + 0.35 * Math.sin(a * 7 + seed * 2);
     const furrow = (Math.sin(a * 17 + fbm(y * 0.11, seed, Math.cos(a), 2) * 6) * 0.022 + fbm(Math.cos(a) * 3 + seed, y * 0.16, Math.sin(a) * 3, 3) * 0.075) * (1 - 0.7 * front);
@@ -136,7 +134,7 @@ export function giantTrunk(o: OakOptions): THREE.Group {
   const count = 9;
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + random.range(-0.2, 0.2);
-    if (climbed && Math.sin(a) > 0.45) continue;
+    if (Math.sin(a) > 0.45) continue;
     const long = radius * random.range(0.9, 1.7);
     const bend = random.range(-0.35, 0.35);
     const at = (far: number, y: number, turn: number): Vec => [Math.cos(a + turn) * far, y, Math.sin(a + turn) * far];

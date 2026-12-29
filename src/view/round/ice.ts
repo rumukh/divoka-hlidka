@@ -153,7 +153,7 @@ export function iceMaterial(o: IceOptions = {}): THREE.ShaderMaterial {
         #ifdef MIRROR
           vDepth = aDepth; vM = uMirrorMatrix * w;
         #endif
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN, vC;

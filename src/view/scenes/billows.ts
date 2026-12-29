@@ -244,7 +244,7 @@ export class CloudTunnel {
             vW = p; vAlong = r3.xyz; vLight = r4.rgb; vDark = r5.rgb;
             vT = vec4(turn, r0.w, whirl, h);
             vO = sky(r5.w, s);
-            gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * (viewMatrix * vec4(p, 1.0));
           }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW, vN, vAlong, vLight, vDark; varying vec4 vT; varying float vO;

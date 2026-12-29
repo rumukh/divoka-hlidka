@@ -62,7 +62,7 @@ export function glowIce(o: GlowLook = {}): GlowMaterial {
       void main() {
         vec4 w = modelMatrix * vec4(position, 1.0);
         vW = w.xyz; vN = mat3(modelMatrix) * normal; vC = color;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN, vC;

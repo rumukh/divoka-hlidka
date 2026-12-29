@@ -87,7 +87,7 @@ export class Valley {
       new THREE.ShaderMaterial({
         uniforms: this.uniforms,
         ...BEHIND_ALL,
-        vertexShader: /* glsl */ `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        vertexShader: /* glsl */ `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW; uniform float uShow, uLit;
           ${GLSL_SHARED}

@@ -62,7 +62,7 @@ const searchlight: DangerMaker = (d) => {
     polygonOffset: true,
     polygonOffsetFactor: -3,
     polygonOffsetUnits: -3,
-    vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW; void main() { vP = uv * 2.0 - 1.0; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW; void main() { vP = uv * 2.0 - 1.0; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying vec3 vW;
       ${GLSL_SHARED}

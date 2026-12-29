@@ -359,7 +359,7 @@ const brookMaterial = (head: THREE.IUniform<number>, more: Record<string, THREE.
   new THREE.ShaderMaterial({
     uniforms: { ...shared(), uHead: head, ...more },
     side: THREE.DoubleSide,
-    vertexShader: 'attribute vec3 aPlace; varying vec3 vW, vP; void main() { vP = aPlace; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: 'attribute vec3 aPlace; varying vec3 vW, vP; void main() { vP = aPlace; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }',
     fragmentShader: `varying vec3 vW, vP; uniform float uHead;\n${GLSL_SHARED}\n${GLSL_ATMOSPHERE}\n${fragment}`,
     ...options,
   });

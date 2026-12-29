@@ -17,7 +17,7 @@ export function lightShaft(color: THREE.ColorRepresentation, top: number, bottom
     blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       varying vec3 vW, vN; varying vec2 vT;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; vT = uv; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; vT = uv; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN; varying vec2 vT;
       ${GLSL_SHARED}
@@ -55,7 +55,7 @@ export function waterfall(width: number, height: number): THREE.Mesh<THREE.Plane
       void main() {
         vec3 p = position;
         p.z += sin(p.x * 0.9 + uTime * 2.0) * 0.35 + sin(p.y * 0.5 - uTime * 6.0 + p.x) * 0.25;
-        vP = p.xy; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        vP = p.xy; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW; varying vec2 vP;
       ${GLSL_SHARED}

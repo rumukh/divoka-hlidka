@@ -60,7 +60,7 @@ function shoal(): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial
           // Seen at a flat angle it has to be drawn out, as the signs on a road are.
           vec2 at = aPlace.xz + right * p.x + uAway * p.y * 2.3;
           vW = vec3(at.x, aPlace.y, at.y);
-          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+          gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
         }`,
       fragmentShader: /* glsl */ `
         varying vec2 vP; varying vec4 vK; varying vec3 vW;
@@ -98,7 +98,7 @@ function whirlpools(places: readonly THREE.Vector3[]): THREE.Mesh {
       uniforms: shared(),
       transparent: true,
       depthWrite: false,
-      vertexShader: /* glsl */ `attribute vec3 aPlace; varying vec2 vP; varying vec3 vW; void main() { vP = position.xz; vW = aPlace + position * 13.0; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      vertexShader: /* glsl */ `attribute vec3 aPlace; varying vec2 vP; varying vec3 vW; void main() { vP = position.xz; vW = aPlace + position * 13.0; gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0)); }`,
       fragmentShader: /* glsl */ `
         varying vec2 vP; varying vec3 vW;
         ${GLSL_SHARED}

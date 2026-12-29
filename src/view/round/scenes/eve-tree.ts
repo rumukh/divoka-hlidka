@@ -9,6 +9,7 @@ import { materialName, type MoonShadow, useClimate } from '../../surface';
 import { fuse } from '../fuse';
 import { group, type PieceMaker } from '../pieces';
 import { tone } from '../shapes';
+import { inPicture } from '../town';
 import { SNOWY } from '../winter-trees';
 import { bow, flame, shines } from './eve-kit';
 import { type Bulb, Bulbs, GAY, WARM } from './eve-lights';
@@ -164,8 +165,8 @@ export class BigTree {
   goal = 0;
   bright = 0;
 
-  /** `floors` from below to the top; the platform under the star is at the height `top`. */
-  constructor(assets: Assets, floors: readonly Floor[], private readonly top: number, shadow: MoonShadow | null) {
+  /** `floors` from below to the top; the platform under the star is at the height `top`. `light`: fewer, larger boughs. */
+  constructor(assets: Assets, floors: readonly Floor[], private readonly top: number, shadow: MoonShadow | null, light = false) {
     useClimate({ clear: true });
     const random = new Random('big tree');
     const boughs = new Scatter(assets, 1e6, 1e6, 1e6);
@@ -176,11 +177,11 @@ export class BigTree {
     let n = 0;
     /** A ring of boughs whose tips reach `r` at the height `y`, hanging down by `low`. */
     const wreath = (r: number, y: number, low: number, load: number, dense = 2.1): void => {
-      const count = Math.max(7, Math.round((r * TAU) / dense));
+      const count = Math.max(7, Math.round((r * TAU) / dense / (light ? 1.6 : 1)));
       const off = random.range(0, 1);
       for (const i of each(count)) {
         const a = ((i + off) / count) * TAU + random.range(-0.04, 0.04);
-        const size = Math.min(1.12, Math.max(0.42, r / 5.6)) * random.range(0.9, 1.1);
+        const size = Math.min(1.12, Math.max(0.42, r / 5.6)) * random.range(0.9, 1.1) * (light ? 1.3 : 1);
         const long = 5.2 * size;
         const tilt = low + random.range(-0.08, 0.08);
         const from = r - long * Math.cos(tilt);
@@ -257,6 +258,7 @@ export class BigTree {
     for (const scatter of [boughs, hung]) {
       scatter.build(shadow ?? undefined, false, ['bark', 'snowcap', 'gold', 'cloth', 'skin']);
       scatter.update(0);
+      inPicture(scatter.group);
     }
     this.root.add(core, fuse(stars, new THREE.Vector3()), candles, boughs.group, hung.group);
     this.crown();

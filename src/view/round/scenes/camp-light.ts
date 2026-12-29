@@ -82,7 +82,7 @@ const poolMaterial = (): THREE.ShaderMaterial =>
     blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: /* glsl */ `
       attribute float aGlow; varying float vGlow; varying vec3 vW;
-      void main() { vGlow = aGlow; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main() { vGlow = aGlow; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying float vGlow; varying vec3 vW;
       ${GLSL_SHARED}
@@ -159,7 +159,7 @@ export class Beam {
             vec3 V = (cameraPosition - vW) / d;
             vEdge = abs(dot(n, normalize(V - axis * dot(V, axis) + 1e-5)));
             vSeen = (1.0 - 0.8 * hazeAmount(cameraPosition, -V, d)) * smoothstep(5.0, 30.0, d);
-            gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+            gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
           }`,
         fragmentShader: /* glsl */ `
           varying float vT, vEdge, vSeen; varying vec3 vW; uniform float uTime, uPower, uFar; uniform sampler2D uNoise;

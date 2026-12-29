@@ -71,7 +71,7 @@ export class Water {
         void main() {
           vec4 w = modelMatrix * vec4(position, 1.0);
           vW = w.xyz; vM = uMirrorMatrix * w; vDepth = aDepth;
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * (viewMatrix * w);
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW; varying vec4 vM; varying float vDepth;

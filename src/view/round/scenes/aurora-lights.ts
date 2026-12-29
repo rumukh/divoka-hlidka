@@ -226,7 +226,7 @@ export class Curtains {
           vT = vec4(t * uBox.x * 2.0, v, y, t);
           float d = distance(w.xyz, cameraPosition);
           vA = mix(0.3, 1.0, smoothstep(4.0, 26.0, d)) * smoothstep(0.8, 4.0, d) * (1.0 - 0.6 * hazeAmount(cameraPosition, (w.xyz - cameraPosition) / d, d));
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * (viewMatrix * w);
         }`,
       fragmentShader: /* glsl */ `
         varying vec4 vT; varying float vA;
@@ -262,7 +262,7 @@ export class Curtains {
       polygonOffset: true,
       polygonOffsetFactor: -3,
       polygonOffsetUnits: -3,
-      vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW; void main() { vP = uv * 2.0 - 1.0; vec4 w = modelMatrix * vec4(position.x, 0.12, position.z, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW; void main() { vP = uv * 2.0 - 1.0; vec4 w = modelMatrix * vec4(position.x, 0.12, position.z, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
       fragmentShader: /* glsl */ `
         varying vec2 vP; varying vec3 vW; uniform float uPower, uHigh, uTime; uniform sampler2D uNoise;
         void main() {

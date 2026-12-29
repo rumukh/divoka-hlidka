@@ -56,7 +56,7 @@ function panes(): THREE.ShaderMaterial {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    vertexShader: /* glsl */ `varying vec3 vW, vN; varying vec2 vT; void main() { vT = uv; vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+    vertexShader: /* glsl */ `varying vec3 vW, vN; varying vec2 vT; void main() { vT = uv; vW = position; vN = normal; gl_Position = projectionMatrix * (viewMatrix * vec4(position, 1.0)); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN; varying vec2 vT;
       ${GLSL_SHARED}

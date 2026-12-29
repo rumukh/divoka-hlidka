@@ -77,7 +77,7 @@ export function cascades(falls: readonly Fall[]): THREE.Mesh {
           p.y -= down - 0.12;
           p += (side * sin(uTime * 0.9 + down * 0.13 + aPlace.w * 9.0) + fore * sin(uTime * 1.3 + down * 0.21)) * 0.055 * down * 0.4;
           vW = p; vP = vec4(position.x, down, v, aPlace.w);
-          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * (viewMatrix * vec4(p, 1.0));
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW; varying vec4 vP;
@@ -138,7 +138,7 @@ export function waterColumn(radius: number, top: number, bottom: number): THREE.
         p.xz *= 1.0 + 0.05 * sin(uTime * 7.0 - position.y * 0.9 + uv.x * 2.0) + 0.03 * sin(uTime * 11.0 - position.y * 1.7) + 0.45 * vSpray * vSpray;
         vec4 w = modelMatrix * vec4(p, 1.0);
         vW = w.xyz; vN = mat3(modelMatrix) * normal; vT = uv;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN; varying vec2 vT; varying float vSpray;

@@ -49,7 +49,7 @@ void main() {
   vN = right * n.x * uLook.x + vec3(0.0, n.y, 0.0);
   vAlong = vec3(-right.z, 0.0, right.x) * uLook.x;
   vP = vec4(s, ${(ROUND.long * 12.6).toFixed(1)} * c * u, u, c);
-  gl_Position = c < 0.015 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vW, 1.0);
+  gl_Position = c < 0.015 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * (viewMatrix * vec4(vW, 1.0));
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -302,7 +302,7 @@ export function bottleRoom(path: FlightPath, from: number, to: number): THREE.Me
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      vertexShader: /* glsl */ `attribute vec3 aPlace; varying vec3 vW, vN, vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vP = aPlace; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      vertexShader: /* glsl */ `attribute vec3 aPlace; varying vec3 vW, vN, vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vP = aPlace; gl_Position = projectionMatrix * (viewMatrix * w); }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW, vN, vP;
         ${GLSL_SHARED}

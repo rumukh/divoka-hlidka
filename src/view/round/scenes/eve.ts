@@ -183,7 +183,7 @@ export class EveScenery extends RoundScenery {
     const trunk = land.solids.find(({ look }) => look === 'treetop') as (typeof land.solids)[number];
     const foot = this.point(trunk.s, trunk.x, land.ground(trunk.s), new THREE.Vector3());
     const floors = land.solids.filter(({ look }) => look === 'treefloor').map((solid) => ({ r: this.point(solid.s - solid.halfS, 0, foot.y).distanceTo(foot), top: solid.top - foot.y }));
-    const tree = new BigTree(c.assets, floors, trunk.top - foot.y, c.quality.shadows ? c.shadow : null);
+    const tree = new BigTree(c.assets, floors, trunk.top - foot.y, c.quality.shadows ? c.shadow : null, this.weak);
     tree.root.position.copy(foot);
     return tree;
   }

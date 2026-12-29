@@ -181,7 +181,7 @@ export class Ground {
         uniforms: { ...shared(), uGone: this.gone, uFast: this.fast, uWhite: this.white },
         vertexShader: /* glsl */ `
           attribute vec2 aLine; varying vec3 vW, vN; varying vec2 vL;
-          void main() { vW = position; vN = normal; vL = aLine; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+          void main() { vW = position; vN = normal; vL = aLine; gl_Position = projectionMatrix * (viewMatrix * vec4(position, 1.0)); }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW, vN; varying vec2 vL; uniform float uGone, uFast, uWhite;
           ${GLSL_SHARED}

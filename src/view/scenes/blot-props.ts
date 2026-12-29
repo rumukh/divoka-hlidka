@@ -105,7 +105,7 @@ function printing(): THREE.ShaderMaterial {
         #endif
         vec4 w = m * vec4(position, 1.0);
         vW = w.xyz; vN = normalize(mat3(m) * normal);
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 vT; varying vec3 vC, vW, vN; varying float vWet;

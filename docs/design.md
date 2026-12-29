@@ -232,8 +232,11 @@ well for a while it carefully tries more. It remembers the result for the next v
 when the screen or the processor is the slow part, where fewer pixels would only look worse.
 
 Drawn by the processor alone, without any graphics card, the cave reaches about 24 pictures a second,
-the pond 18 and the town 15 (Ryzen 7 5800X, `node tools/slow.mjs`). Nobody has tried a real old laptop
-yet. Who prefers a fixed quality finds it in the settings.
+the pond 18 and the town 15 (Ryzen 7 5800X, `node tools/slow.mjs`). World 2 is richer and asks for more:
+its rounds reach 8 to 12 there (`--round oak`), although on weak computers they are built lighter, with simple
+trees far away, fewer clouds and fewer boughs on the big Christmas tree. When pictures come too slowly the
+game slows down instead of jumping, so it can still be played. Nobody has tried a real old laptop yet. Who
+prefers a fixed quality finds it in the settings.
 
 ## 7. Privacy
 

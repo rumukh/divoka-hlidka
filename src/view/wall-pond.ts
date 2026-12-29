@@ -127,7 +127,7 @@ function veil(area: Area, holes: readonly Hole[], z: number, color: string): THR
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    vertexShader: /* glsl */ `attribute vec3 color; attribute vec2 aEnd; varying vec3 vC, vW; varying vec2 vP, vEnd; void main() { vC = color; vP = position.xy; vEnd = aEnd; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `attribute vec3 color; attribute vec2 aEnd; varying vec3 vC, vW; varying vec2 vP, vEnd; void main() { vC = color; vP = position.xy; vEnd = aEnd; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vC, vW; varying vec2 vP, vEnd;
       ${GLSL_SHARED}

@@ -120,7 +120,7 @@ class Net {
           vec4 w = modelMatrix * vec4(mix(lies, hangs, k), 1.0);
           vW = w.xyz;
           vN = mat3(modelMatrix) * mix(vec3(0.0, 1.0, 0.0), vec3(way.x, v - 0.35, way.y), k);
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * (viewMatrix * w);
         }`,
       fragmentShader: /* glsl */ `
         varying vec2 vT; varying vec3 vW, vN;

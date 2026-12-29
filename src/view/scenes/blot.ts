@@ -111,7 +111,7 @@ const OPEN: ReadonlySet<string> = new Set(['page', 'pen', 'free', 'shaft', 'roof
 const duskMaterial = (): THREE.ShaderMaterial =>
   new THREE.ShaderMaterial({
     uniforms: shared(),
-    vertexShader: 'varying vec3 vP; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+    vertexShader: 'varying vec3 vP; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * (viewMatrix * p); }',
     fragmentShader: `${GLSL_SHARED}${GLSL_HAZE} varying vec3 vP; void main() { gl_FragColor = vec4(hazeColor(normalize(vP - cameraPosition)), 1.0); }`,
   });
 

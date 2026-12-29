@@ -192,7 +192,7 @@ export function writing(text: string, high: number, color = '#4a2a18'): THREE.Me
       polygonOffsetUnits: -2,
       vertexShader: /* glsl */ `
         varying vec2 vT; varying vec3 vW, vN;
-        void main() { vT = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        void main() { vT = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * (viewMatrix * w); }`,
       fragmentShader: /* glsl */ `
         varying vec2 vT; varying vec3 vW, vN; uniform sampler2D tMap; uniform vec3 uColor;
         ${GLSL_SHARED}

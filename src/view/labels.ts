@@ -199,7 +199,7 @@ export function lampMaterial(): THREE.ShaderMaterial {
     },
     vertexShader: /* glsl */ `
       varying vec3 vW, vN, vL;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; vL = position; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; vL = position; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN, vL;
       ${GLSL_SHARED}

@@ -60,7 +60,7 @@ export function streaks(lights: readonly { position: THREE.Vector3; color: THREE
         vec3 ray = vW - cameraPosition;
         float far = length(ray);
         vC = aTone * (1.0 - hazeAmount(cameraPosition, ray / far, far));
-        gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+        gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying vec3 vC, vW;

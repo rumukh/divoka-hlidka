@@ -64,7 +64,7 @@ export class SnowWave {
           vW = aBase.xyz + vec3(0.0, p.y, 0.0) + ahead * p.z;
           vT = vec2(x, t);
           vDeep = lumps(x, t);
-          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+          gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW, vN; varying vec2 vT; varying float vDeep;

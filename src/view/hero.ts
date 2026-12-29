@@ -49,7 +49,7 @@ void main() {
   vN = mat3(modelMatrix) * normal;
   vMask = color;
   vLocal = position;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 function earMaterial(look: FurLook) {

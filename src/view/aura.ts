@@ -34,7 +34,7 @@ export class Bubble {
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        vertexShader: /* glsl */ `varying vec3 vW, vN, vL; void main() { vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        vertexShader: /* glsl */ `varying vec3 vW, vN, vL; void main() { vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * (viewMatrix * w); }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW, vN, vL;
           ${GLSL_SHARED}

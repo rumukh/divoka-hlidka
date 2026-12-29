@@ -85,7 +85,7 @@ export class Weather {
             vec3 n = normalize(cross(u, v));
             vTurn = abs(dot(n, uMoonDir));
             vC = aTone * (uAmbientTop * 1.4 + uMoonColor * (0.3 + 1.1 * vTurn));
-            gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * (viewMatrix * vec4(p, 1.0));
           #elif defined(RAIN)
             vC = aTone * (uAmbientTop * 0.6 + uMoonColor * 0.25 + 0.05);
             vTurn = 0.0;

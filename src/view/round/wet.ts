@@ -65,7 +65,7 @@ export class Mirrors {
             vec3 ray = vL - cameraPosition;
             float d = length(ray);
             vC = aTone.rgb * (1.0 - hazeAmount(cameraPosition, ray / d, d)) * smoothstep(190.0, 120.0, d) * smoothstep(0.0, 1.0, cameraPosition.y - ground);
-            gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+            gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
           }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW, vL, vC; varying float vX; uniform float uPower;

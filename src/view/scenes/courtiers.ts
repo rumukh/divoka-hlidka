@@ -56,7 +56,7 @@ export function mirrorGlass(): THREE.ShaderMaterial {
       void main() {
         vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
         vW = w.xyz; vP = position.xy; vN = mat3(modelMatrix) * mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0);
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN; varying vec2 vP; uniform vec3 uHazeLow, uHazeHigh, uSparkPos, uSparkColor, uHeroPos;

@@ -181,7 +181,7 @@ export class Flock {
           at.y += aBeat.y * (sin(uSince * 1.7 + aWay.x * 13.0) + 0.6 * sin(uSince * 2.9 + aWay.x * 7.0)) - aWay.z * 0.06 * sin(beat);
           vec4 w = vec4(at + right * p.x + vec3(0.0, p.y, 0.0) - ahead * p.z, 1.0);
           vW = w.xyz;
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * (viewMatrix * w);
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW; uniform vec3 uColor;

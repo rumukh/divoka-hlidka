@@ -76,7 +76,7 @@ void main() {
   vec4 w = modelMatrix * p;
   vW = w.xyz;
   vN = mat3(modelMatrix) * n;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 const LIGHT = /* glsl */ `

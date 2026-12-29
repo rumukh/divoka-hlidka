@@ -32,7 +32,9 @@ Shared rules, in `lib.py`: one unit is about one metre for a bat, the front look
 colours are vertex colours with ambient occlusion baked in, and the *name* of a material decides how
 the game shades it (`src/view/finishes.ts`). UVs follow glTF, so V counts from the top.
 
-Fur, wings, water, sky, clouds and crystals are shaders in `src/view`, not textures.
+Fur, wings, water, sky, clouds and crystals are shaders in `src/view`, not textures. A vertex shader takes a
+place through one matrix after the other, `projectionMatrix * (viewMatrix * w)`: without the brackets the rounding
+at the far end of a level makes thin things flicker (`tests/view/shaders.test.ts`).
 
 Most of what a round of world 2 consists of has no Blender script: hills, rocks, roofs, stalls, wagons, ice and furniture are
 built by the game itself when the round begins (`src/view/round`, tools for it in `shapes.ts`). So a thing always has
@@ -102,7 +104,7 @@ npx vite preview --outDir .captures/dist --port 4342
 | `node tools/play.mjs` | plays the whole world in real time with keyboard, mouse, gamepad and touch and reports errors, voices that a lesson cuts off, and frame times; `--base` plays the published game instead |
 | `node tools/trouble.mjs` | lets the connection, the sound files, the graphics card, the storage and the voice for reading aloud fail, opens the game twice, and looks at what the player sees |
 | `node tools/listen.mjs` | records what comes out of the loudspeaker while the bot plays and measures peaks and how far the voices stand out |
-| `node tools/slow.mjs` | plays with the graphics drawn by the processor, about as slow as an old laptop, and reports how smooth it is and which quality the game chooses; `--real` uses the real card |
+| `node tools/slow.mjs` | plays with the graphics drawn by the processor, about as slow as an old laptop, and reports how smooth it is and which quality the game chooses; `--round oak` walks a round of world 2, `--real` uses the real card |
 | `node tools/profile.mjs pond:70` | shows what a frame costs, part by part |
 
 With `npm run dev` there are more pages. `studio.html?show=hero` shows the hero alone, `?show=crew`

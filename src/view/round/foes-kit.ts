@@ -108,7 +108,7 @@ const shadeOf = (thin: boolean): THREE.ShaderMaterial => new THREE.ShaderMateria
     #include <skinning_pars_vertex>
     void main() {
       mat4 bones = bindMatrixInverse * (getBoneMatrix(skinIndex.x) * skinWeight.x + getBoneMatrix(skinIndex.y) * skinWeight.y + getBoneMatrix(skinIndex.z) * skinWeight.z + getBoneMatrix(skinIndex.w) * skinWeight.w) * bindMatrix;
-      gl_Position = projectionMatrix * viewMatrix * modelMatrix * bones * vec4(position, 1.0);
+      gl_Position = projectionMatrix * (viewMatrix * (modelMatrix * (bones * vec4(position, 1.0))));
     }`,
   fragmentShader: `void main() { ${thin ? 'if (mod(gl_FragCoord.x + 2.0 * floor(gl_FragCoord.y), 4.0) > 1.0) discard; ' : ''}gl_FragColor = vec4(1.0); }`,
 });

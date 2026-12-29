@@ -86,7 +86,7 @@ const VERTEX = /* glsl */ `
       p = instanceMatrix * p;
     #endif
     vec4 w = modelMatrix * p;
-    vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+    vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w);
   }`;
 
 const material = (fragment: string, map: THREE.Texture | null): THREE.ShaderMaterial =>

@@ -45,7 +45,7 @@ export class Dust {
             p = p * aPlace.w + aPlace.xyz;
             p.y += sin(a * 0.9) * 0.16;
             vW = p; vN = n; vC = color;
-            gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * (viewMatrix * vec4(p, 1.0));
           }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW, vN, vC;

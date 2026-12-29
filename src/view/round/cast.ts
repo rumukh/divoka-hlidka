@@ -69,7 +69,7 @@ class Gaze {
         polygonOffset: true,
         polygonOffsetFactor: -3,
         polygonOffsetUnits: -3,
-        vertexShader: /* glsl */ `varying vec2 vT; void main() { vT = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+        vertexShader: /* glsl */ `varying vec2 vT; void main() { vT = uv; gl_Position = projectionMatrix * (viewMatrix * vec4(position, 1.0)); }`,
         fragmentShader: /* glsl */ `
           varying vec2 vT; uniform vec3 uColor; uniform float uPower, uSure, uTime;
           void main() {

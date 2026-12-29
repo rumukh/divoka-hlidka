@@ -27,7 +27,7 @@ export function poolMaterial(): THREE.ShaderMaterial {
     uniforms: { ...shared(), tNormal: { value: textures().water }, uRings: { value: rings } },
     vertexShader: /* glsl */ `
       attribute float aDepth; varying vec3 vW; varying float vDepth;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vDepth = aDepth; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vDepth = aDepth; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW; varying float vDepth;
       ${GLSL_SHARED}

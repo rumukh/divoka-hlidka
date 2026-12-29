@@ -247,7 +247,7 @@ export class Followers {
           vP = position.xy; vGlyph = aKind.x;
           float facing = smoothstep(0.02, 0.25, dot(normalize(cameraPosition - c), out_));
           vLight = vec4(vec3(1.0, 0.66, 0.2) * (0.75 + 0.5 * uNear), uNear * facing * (0.65 + 0.35 * sin(t * 2.3)));
-          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+          gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
         }`,
         { uMiddle: { value: new THREE.Vector4(at.x, at.y, at.z, radius) }, uAngle: this.angle, uHigh: this.high, uNear: this.near },
       ),

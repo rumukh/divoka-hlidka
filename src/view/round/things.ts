@@ -205,7 +205,7 @@ export function column(draft: Draft, look: string): THREE.Group {
           vec3 u = vec3(cos(b), sin(b) * 0.4, sin(b)), v = normalize(vec3(-sin(b) * sin(e), cos(e), cos(b) * sin(e)));
           w.xyz += (u * position.x * 0.62 + v * position.y) * (0.2 + 0.16 * aSeed.w) * step(0.3, vA);
           vC = aTone * (uAmbientTop * 1.4 + uMoonColor * (0.35 + abs(dot(normalize(cross(u, v)), uMoonDir))));
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * (viewMatrix * w);
         #else
           vC = aTone;
           vec4 m = viewMatrix * w;
@@ -242,7 +242,7 @@ export function column(draft: Draft, look: string): THREE.Group {
         vT = uv;
         vec4 w = modelMatrix * vec4(position.x * uBox.x * 0.92, (position.y + 0.5) * uBox.y, position.z * uBox.z * 0.92, 1.0);
         vFar = smoothstep(1.5, 6.0, distance(w.xyz, cameraPosition));
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 vT; varying float vFar; uniform vec3 uGlow, uBox; uniform float uPower;

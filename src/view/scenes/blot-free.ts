@@ -192,7 +192,7 @@ export function libraryWell(site: Site, { from, to }: Span): void {
   const front = { value: 0 };
   const material = new THREE.ShaderMaterial({
     uniforms: { ...shared(), uFront: front },
-    vertexShader: 'attribute vec3 aWell; varying vec3 vW, vN, vQ; void main() { vQ = aWell; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: 'attribute vec3 aWell; varying vec3 vW, vN, vQ; void main() { vQ = aWell; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * (viewMatrix * w); }',
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN, vQ; uniform float uFront;
       ${GLSL_SHARED}

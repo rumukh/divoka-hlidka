@@ -160,7 +160,7 @@ function ground(color: Rgb, lines: boolean): { mesh: THREE.Mesh; run: { value: n
     new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       uniforms: { ...(G as unknown as Record<string, THREE.IUniform>), uTone: { value: new THREE.Color(...color) }, uRun: run, uLines: { value: lines ? 1 : 0 } },
-      vertexShader: 'varying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
+      vertexShader: 'varying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0)); }',
       fragmentShader: /* glsl */ `
         varying vec3 vW;
         uniform vec3 uTone, uMoonColor, uAmbientTop, uMoonDir; uniform float uRun, uLines, uShadowOn; uniform sampler2D uShadowMap; uniform mat4 uShadowMatrix;

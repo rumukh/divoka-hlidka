@@ -211,7 +211,7 @@ export class PostYard extends RoundScenery {
     const { c, random } = this;
     const oak = new THREE.Group();
     const tall = 28;
-    oak.add(giantTrunk({ radius: 7.4, tall, climbed: true, bark: '#a98258', moss: this.look.season.moss, seed: 8 }));
+    oak.add(giantTrunk({ radius: 7.4, tall, bark: '#a98258', moss: this.look.season.moss, seed: 8 }));
     const { root, lamps, door } = postFront(c.assets);
     plain(root, isWhite(this.season));
     root.position.set(0, 0.1, 8.1);

@@ -305,7 +305,7 @@ export function planktonMaterial(gentle: boolean): THREE.ShaderMaterial {
     blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       attribute float aGlow; varying vec3 vW; varying float vG;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vG = aGlow; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vG = aGlow; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW; varying float vG;
       ${GLSL_SHARED}

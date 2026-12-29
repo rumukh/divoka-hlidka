@@ -240,7 +240,7 @@ function inkMaterial(): THREE.ShaderMaterial {
         float tremble = uJelly * (sin(p.y * 4.0 - uTime * 19.0) + 0.6 * sin(p.x * 5.0 + uTime * 15.0) + 0.5 * sin(p.z * 6.0 - uTime * 17.0));
         vec4 w = modelMatrix * vec4(position + p * uRadius * tremble, 1.0);
         vW = w.xyz;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vP, vEye, vW, vN, vBehind; varying float vTail;

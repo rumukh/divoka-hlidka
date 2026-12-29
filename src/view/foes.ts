@@ -456,7 +456,7 @@ function makeShield(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
       depthWrite: false,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
-      vertexShader: /* glsl */ `uniform float uRadius; varying vec3 vW, vN; varying vec2 vT; varying vec3 vL; void main() { vL = position * uRadius; vT = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      vertexShader: /* glsl */ `uniform float uRadius; varying vec3 vW, vN; varying vec2 vT; varying vec3 vL; void main() { vL = position * uRadius; vT = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * (viewMatrix * w); }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW, vN, vL; varying vec2 vT;
         ${GLSL_SHARED}

@@ -167,7 +167,7 @@ void main() {
   vP = vec2(position.x * 3.4, along);
   vS = aState; vSize = vec2(aBase.w, aAxis.w);
   vW = aBase.xyz + aAxis.xyz * along + side * vP.x * aBase.w;
-  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+  gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
 }`;
 
 const COLUMN_FRAGMENT = /* glsl */ `

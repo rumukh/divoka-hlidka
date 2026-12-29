@@ -96,7 +96,7 @@ export class Board {
           varying vec2 vP; varying vec3 vW, vN; uniform vec2 uHalf;
           void main() {
             vP = position.xy * uHalf; vec4 w = modelMatrix * vec4(vP, 0.0, 1.0);
-            vW = w.xyz; vN = mat3(modelMatrix) * vec3(0.0, 0.0, 1.0); gl_Position = projectionMatrix * viewMatrix * w;
+            vW = w.xyz; vN = mat3(modelMatrix) * vec3(0.0, 0.0, 1.0); gl_Position = projectionMatrix * (viewMatrix * w);
           }`,
         fragmentShader: /* glsl */ `
           varying vec2 vP; varying vec3 vW, vN;
@@ -182,7 +182,7 @@ export class Picture {
       new THREE.ShaderMaterial({
         uniforms: this.u,
         transparent: true,
-        vertexShader: `varying vec2 vP; varying vec3 vW; void main() { vP = position.xy / ${radius.toFixed(3)}; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+        vertexShader: `varying vec2 vP; varying vec3 vW; void main() { vP = position.xy / ${radius.toFixed(3)}; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0)); }`,
         fragmentShader: /* glsl */ `
           varying vec2 vP; varying vec3 vW;
           ${GLSL_SHARED}
@@ -415,7 +415,7 @@ export class Bits {
               vec3 q = vec3(position.x, 0.18 * position.x * position.x, position.y) * size * (vKind > 2.5 && vKind < 3.5 ? vec3(0.09, 1.0, 1.0) : vKind > 1.5 && vKind < 2.5 ? vec3(1.0, 1.0, 0.7) : vec3(1.0));
               vN = turned(vec3(0.0, 1.0, 0.0), k, a);
               vW = p + turned(q, k, a);
-              gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+              gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
             }
           }`,
         fragmentShader: /* glsl */ `

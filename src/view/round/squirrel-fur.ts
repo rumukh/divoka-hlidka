@@ -146,7 +146,7 @@ void main() {
   #endif
   vSun = sunAt(w.xyz);
   vH = h;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 const FRAGMENT = /* glsl */ `

@@ -351,7 +351,7 @@ function beamMaterial(): THREE.ShaderMaterial {
     blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       attribute vec3 color; varying vec3 vC, vW, vN; varying float vT;
-      void main() { vC = color; vT = uv.y; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main() { vC = color; vT = uv.y; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vC, vW, vN; varying float vT;
       ${GLSL_SHARED}

@@ -397,7 +397,7 @@ export class CloudSea {
             vec4 w = modelMatrix * vec4(position, 1.0);
             w.y += swell(w.xz) * smoothstep(900.0, 250.0, length(position.xz));
             vW = w.xyz;
-            gl_Position = projectionMatrix * viewMatrix * w;
+            gl_Position = projectionMatrix * (viewMatrix * w);
           }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW;
@@ -703,7 +703,7 @@ export class Thunderhead {
         depthTest: true,
         vertexShader: /* glsl */ `
           varying vec2 vP; varying vec3 vW; uniform vec2 uSize;
-          void main() { vP = vec2((uv.x * 2.0 - 1.0) * uSize.x, uv.y * 2.0); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+          void main() { vP = vec2((uv.x * 2.0 - 1.0) * uSize.x, uv.y * 2.0); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
         fragmentShader: /* glsl */ `
           varying vec2 vP; varying vec3 vW;
           ${GLSL_SHARED}

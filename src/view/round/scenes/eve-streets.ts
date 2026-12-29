@@ -225,7 +225,7 @@ export class Streets {
     const church = new THREE.Group().add(tower, body);
     site.still(church, from + 20, s, 240);
     site.shine([{ at: [v.x, v.y + 30, v.z], color: '#ffb350', size: 9 }], s);
-    const hill = castleHill(assets, 'hill', true);
+    const hill = castleHill(assets, site.c.quality.density < 0.5, 'hill', true);
     hill.position.copy(Streets.castle(site.tree));
     hill.rotation.y = -0.18;
     site.still(hill, from - 140, land.path.length);

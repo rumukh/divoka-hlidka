@@ -35,7 +35,7 @@ void main() {
   vHigh = h;
   w.y += (smoothstep(0.28, 0.72, h) - 0.5) * 5.0;
   vW = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 /** The heaps that tower over the sea. `aFold`: 0 deep in a fold between two balls, 1 far from all folds. */
@@ -51,7 +51,7 @@ void main() {
   vHigh = position.y;
   vFold = aFold;
   vW = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 const HEAP_FRAGMENT = /* glsl */ `
@@ -63,8 +63,11 @@ uniform vec3 uLit, uShade, uEdge;
 void main() {
   vec3 V = normalize(cameraPosition - vW);
   vec3 rough = vec3(texture2D(uNoise, vW.xz * 0.034 + vW.y * 0.02).r, texture2D(uNoise, vW.zx * 0.029 + vW.y * 0.034).g, texture2D(uNoise, vW.xy * 0.031 + vW.z * 0.015).r) - 0.5;
-  vec3 fine = vec3(texture2D(uNoise, vW.xz * 0.11 + vW.y * 0.07).r, texture2D(uNoise, vW.zx * 0.1 + vW.y * 0.12).g, texture2D(uNoise, vW.xy * 0.12 + vW.z * 0.06).r) - 0.5;
-  vec3 N = normalize(vN + rough * 0.9 + fine * 0.5);
+  vec3 bumps = rough * 0.9;
+#ifndef LIGHT
+  bumps += (vec3(texture2D(uNoise, vW.xz * 0.11 + vW.y * 0.07).r, texture2D(uNoise, vW.zx * 0.1 + vW.y * 0.12).g, texture2D(uNoise, vW.xy * 0.12 + vW.z * 0.06).r) - 0.5) * 0.5;
+#endif
+  vec3 N = normalize(vN + bumps);
   float lit = smoothstep(-0.55, 1.0, dot(N, uMoonDir) * 0.7 + N.y * 0.42);
   lit *= 0.62 + 0.38 * vFold;
   vec3 c = mix(uShade * 0.86, uLit, lit);
@@ -75,6 +78,13 @@ void main() {
   gl_FragColor = vec4(atmosphere(c, vW, N), 1.0);
 }`;
 
+/** A trunk that stands in the clouds: where it is, and how thick. */
+export interface Foot {
+  s: number;
+  x: number;
+  r: number;
+}
+
 interface Ball {
   x: number;
   y: number;
@@ -82,22 +92,32 @@ interface Ball {
   r: number;
 }
 
-/** One heap: many balls that have grown together, wide below and round above. */
-function heap(random: Random): Ball[] {
-  const balls: Ball[] = [{ x: 0, y: 0.8, z: 0, r: 5 }];
-  const ring = (count: number, far: readonly [number, number], y: readonly [number, number], r: readonly [number, number]): void => {
-    const first = random.range(0, 6.28);
-    for (let i = 0; i < count; i++) {
-      const a = first + (i / count) * Math.PI * 2 + random.range(-0.25, 0.25);
-      const out = random.range(...far);
-      balls.push({ x: Math.cos(a) * out * 1.3, y: random.range(...y), z: Math.sin(a) * out, r: random.range(...r) });
-    }
-  };
-  ring(5, [4, 5.8], [0.2, 1.6], [2.8, 3.9]);
-  ring(5, [7, 9.4], [-0.7, 0.2], [1.8, 2.9]);
-  ring(3, [1.5, 2.9], [3.4, 4.8], [2, 2.9]);
-  return balls;
+type Range = readonly [number, number];
+
+/** Balls all around: how far out, how high and how large. */
+function ring(random: Random, count: number, far: Range, y: Range, r: Range, long = 1): Ball[] {
+  const first = random.range(0, 6.28);
+  return Array.from({ length: count }, (_, i) => {
+    const a = first + (i / count) * Math.PI * 2 + random.range(-0.25, 0.25);
+    const out = random.range(...far);
+    return { x: Math.cos(a) * out * long, y: random.range(...y), z: Math.sin(a) * out, r: random.range(...r) };
+  });
 }
+
+/** One heap: many balls that have grown together, wide below and round above. */
+const heap = (random: Random): Ball[] => [
+  { x: 0, y: 0.8, z: 0, r: 5 },
+  ...ring(random, 5, [4, 5.8], [0.2, 1.6], [2.8, 3.9], 1.3),
+  ...ring(random, 5, [7, 9.4], [-0.7, 0.2], [1.8, 2.9], 1.3),
+  ...ring(random, 3, [1.5, 2.9], [3.4, 4.8], [2, 2.9], 1.3),
+];
+
+/** Balls that have climbed up a trunk: it stands in the middle. */
+const collar = (random: Random): Ball[] => [
+  ...ring(random, 7, [2.8, 3.8], [2.8, 4.9], [2.3, 3.2]),
+  ...ring(random, 8, [5.6, 7], [0.7, 2.4], [2.5, 3.5]),
+  ...ring(random, 7, [8.8, 11], [-0.9, 0.3], [2, 3.1]),
+];
 
 /** The surface of a heap; `light` for far away. */
 function shape(balls: readonly Ball[], light: boolean): THREE.BufferGeometry {
@@ -178,8 +198,8 @@ export class CloudSea {
   private readonly uniforms: Record<'uLit' | 'uShade' | 'uEdge', THREE.IUniform<THREE.Color>>;
   private readonly color = new THREE.Color();
 
-  /** `high`: how far the clouds stand above the country. */
-  constructor(land: Land, private readonly high: number, look: SeaLook) {
+  /** `high`: how far the clouds stand above the country. `feet`: around each of them the clouds are heaped up. `light`: fewer and simpler heaps, and no veil over them. */
+  constructor(land: Land, private readonly high: number, look: SeaLook, feet: readonly Foot[], light = false) {
     this.uniforms = { uLit: { value: new THREE.Color(look.lit) }, uShade: { value: new THREE.Color(look.shade) }, uEdge: { value: new THREE.Color(look.edge) } };
     const material = (thin: number): THREE.ShaderMaterial => new THREE.ShaderMaterial({ uniforms: { ...shared(), ...this.uniforms, uThin: { value: thin } }, transparent: true, depthWrite: thin === 0, side: THREE.DoubleSide, vertexShader: VERTEX, fragmentShader: FRAGMENT });
     const [thick, thin] = [material(0), material(1)];
@@ -206,7 +226,7 @@ export class CloudSea {
       g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
       g.setIndex(index);
       g.computeBoundingSphere();
-      for (const [m, up, order] of [[thick, 0, 8], [thin, 5, 9]] as const) {
+      for (const [m, up, order] of light ? ([[thick, 0, 8]] as const) : ([[thick, 0, 8], [thin, 5, 9]] as const)) {
         const mesh = new THREE.Mesh(g, m);
         mesh.position.y = up;
         mesh.renderOrder = order;
@@ -215,30 +235,36 @@ export class CloudSea {
         this.pieces.push({ mesh, from, to: from + LONG });
       }
     }
-    this.heaps(land);
+    this.heaps(land, feet, light);
   }
 
-  /** Low heaps near the way, high ones farther out. */
-  private heaps(land: Land): void {
+  /** Low heaps near the way, high ones farther out, and one around the foot of every trunk: the flat clouds would cut it off like a saw. */
+  private heaps(land: Land, feet: readonly Foot[], light: boolean): void {
     const random = new Random('heaps');
     const { path } = land;
-    const material = new THREE.ShaderMaterial({ uniforms: { ...shared(), ...this.uniforms }, vertexShader: HEAP_VERTEX, fragmentShader: HEAP_FRAGMENT });
-    const kinds = [0, 1, 2].map(() => heap(random)).map((balls) => [shape(balls, false), shape(balls, true)] as const);
+    const material = new THREE.ShaderMaterial({ ...(light ? { defines: { LIGHT: '' } } : {}), uniforms: { ...shared(), ...this.uniforms }, vertexShader: HEAP_VERTEX, fragmentShader: HEAP_FRAGMENT });
+    const kinds = [heap, heap, heap, collar, collar].map((make) => make(random)).map((balls) => [shape(balls, light), shape(balls, true)] as const);
     const v = new THREE.Vector3();
     const [q, size, m] = [new THREE.Quaternion(), new THREE.Vector3(), new THREE.Matrix4()];
     for (let from = -120; from < path.length + 420; from += LONG) {
       const places = kinds.map((): THREE.Matrix4[] => []);
-      for (let i = 0; i < 84; i++) {
-        const s = from + random.range(0, LONG);
-        const x = random.pick([-1, 1]) * WIDE * 0.96 * random.next() ** 1.25;
-        const far = Math.min(1, Math.abs(x) / 130);
-        const w = random.range(0.6, 1.2) * (0.9 + far * 1.7);
+      const put = (kind: number, s: number, x: number, w: number, h: number): void => {
         path.point(s, x, 0, v);
         v.y = land.country(Math.min(path.length, Math.max(0, s))) + this.high - 1.4;
         q.setFromAxisAngle(UP, random.range(0, 6.28));
-        (places[i % kinds.length] as THREE.Matrix4[]).push(m.clone().compose(v, q, size.set(w, w * random.range(0.6, 1) * (0.7 + far * 0.55), w)));
+        (places[kind] as THREE.Matrix4[]).push(m.clone().compose(v, q, size.set(w, w * h, w)));
+      };
+      for (let i = 0; i < (light ? 57 : 84); i++) {
+        const s = from + random.range(0, LONG);
+        const x = random.pick([-1, 1]) * WIDE * 0.96 * random.next() ** 1.25;
+        const far = Math.min(1, Math.abs(x) / 130);
+        put(i % 3, s, x, random.range(0.6, 1.2) * (0.9 + far * 1.7), random.range(0.6, 1) * (0.7 + far * 0.55));
       }
+      feet.forEach(({ s, x, r }, i) => {
+        if (s >= from && s < from + LONG) put(3 + (i % 2), s, x, 0.35 + r * 0.21, random.range(0.95, 1.2));
+      });
       places.forEach((list, i) => {
+        if (list.length === 0) return;
         for (const near of [true, false]) {
           const mesh = new THREE.InstancedMesh((kinds[i] as (typeof kinds)[number])[near ? 0 : 1], material, list.length);
           list.forEach((each, k) => mesh.setMatrixAt(k, each));

@@ -138,7 +138,7 @@ export class Spouts {
           vW = aBase.xyz + up * s.x + out_ * s.y;
           vP = vec4(position.x, s.x, seed, over - on);
           vK = vec2(kind, t);
-          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+          gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW, vN; varying vec4 vP; varying vec2 vK;
@@ -257,7 +257,7 @@ export class Drops {
             vW = c + (side * q.x + along * q.y + up * q.z) * size;
             vN = normalize(side * position.x / slim + along * position.y / long_ + up * position.z / slim);
             vS = vec3(aKind.w, t, aFly.w);
-            gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+            gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0));
           }`,
         fragmentShader: /* glsl */ `
           varying vec3 vW, vN, vS;
@@ -345,7 +345,7 @@ export function curtain({ left, right, top, bottom }: Area, holes: readonly Hole
         vec4 w = modelMatrix * vec4(p, 1.0);
         vW = w.xyz;
         vRight = normalize(modelMatrix[0].xyz); vUp = normalize(modelMatrix[1].xyz); vFore = normalize(modelMatrix[2].xyz);
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vRight, vUp, vFore; varying vec2 vP;
@@ -413,7 +413,7 @@ function lakeMaterial(wax: boolean): THREE.ShaderMaterial {
       new THREE.ShaderMaterial({
         uniforms: shared(),
         defines: hot ? { WAX: 1 } : {},
-        vertexShader: 'varying vec3 vW; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vW = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+        vertexShader: 'varying vec3 vW; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vW = p.xyz; gl_Position = projectionMatrix * (viewMatrix * p); }',
         fragmentShader: /* glsl */ `
           varying vec3 vW;
           ${HEAD}

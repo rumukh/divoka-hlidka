@@ -98,7 +98,7 @@ export class RoofScenery extends RoundScenery {
     this.crowd.build(null);
     this.boat = steamer(9);
     this.group.add(this.boat);
-    this.hill = castleHill(c.assets, 'hill', true);
+    this.hill = castleHill(c.assets, this.weak, 'hill', true);
     this.far = new FarLand(c.assets, FAR_DUSK, 9);
     this.group.add(this.far.group, this.hill, this.church, this.bodies);
     for (const draft of c.round.ways[0]?.drafts ?? []) {

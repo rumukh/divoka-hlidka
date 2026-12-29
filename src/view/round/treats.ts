@@ -85,7 +85,7 @@ export class Glows {
               vec3 side = normalize(cross(ray, vec3(0.0, 1.0, 0.0)));
               vec3 w = aSpot.xyz + side * position.x * max(aLook.z, d * 0.014) + vec3(0.0, (position.y * 0.5 + 0.5) * aSpot.w, 0.0);
               vC.a *= smoothstep(5.0, 13.0, d);
-              gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+              gl_Position = projectionMatrix * (viewMatrix * vec4(w, 1.0));
               return;
             }
             vec4 m = viewMatrix * vec4(aSpot.xyz, 1.0);
@@ -178,7 +178,7 @@ const nutShell = (): THREE.ShaderMaterial =>
         vec4 w = m * vec4(position, 1.0);
         vW = w.xyz; vN = mat3(m) * normal; vC = color;
         vShine = position.y * 1.6 + position.x * 0.7 + 1.4 - fract(uTime * 0.36 + dot(m[3].xyz, vec3(0.031, 0.0, 0.047))) * 6.0;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN, vC; varying float vShine;

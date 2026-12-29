@@ -135,7 +135,7 @@ function stream(points: readonly THREE.Vector3[], radii: readonly number[]): THR
         void main() {
           float along = -uv.y, w = texture2D(uNoise, vec2(uv.x * 0.02, along * 0.03 - uTime * 0.9)).r - 0.5;
           vec4 p = modelMatrix * vec4(position + normal * (w * 1.5 + 0.25 * sin(along * 0.8 - uTime * 13.0)), 1.0);
-          vW = p.xyz; vN = normalize(mat3(modelMatrix) * normal); vT = vec2(uv.x, along); gl_Position = projectionMatrix * viewMatrix * p;
+          vW = p.xyz; vN = normalize(mat3(modelMatrix) * normal); vT = vec2(uv.x, along); gl_Position = projectionMatrix * (viewMatrix * p);
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vW, vN; varying vec2 vT; uniform float uReach, uLong;

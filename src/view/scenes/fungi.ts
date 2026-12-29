@@ -216,7 +216,7 @@ export function fungusMaterial(spell: Spell, options: FungusOptions = {}): THREE
         w.xz += vec2(sin(t), cos(t * 0.8)) * h * h * 0.16 * size;
         vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); vT = uv; vKind = aKind;
         vLit = spell(root + vec3(0.0, size * 7.0, 0.0));
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN; varying vec4 vTone; varying vec2 vT, vLit; varying float vKind;

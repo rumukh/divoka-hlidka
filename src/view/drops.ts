@@ -124,7 +124,7 @@ export class Drops {
             vP = vec2(position.x, position.y * 0.5 + 0.5); ${KIND}
             vec3 side = normalize(cross(aTail.xyz, cameraPosition - aPlace.xyz) + 1e-4);
             vec3 w = aPlace.xyz + aTail.xyz * vP.y + side * position.x * abs(aPlace.w) * (0.95 - 0.7 * vP.y);
-            gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+            gl_Position = projectionMatrix * (viewMatrix * vec4(w, 1.0));
           }`,
         fragmentShader: /* glsl */ `
           ${VARY}

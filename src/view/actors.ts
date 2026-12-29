@@ -335,7 +335,7 @@ class Gate extends Target {
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
-        vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW; void main() { vP = position.xy / 3.42; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vW; void main() { vP = position.xy / 3.42; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
         fragmentShader: /* glsl */ `
           varying vec2 vP; varying vec3 vW;
           ${GLSL_SHARED}

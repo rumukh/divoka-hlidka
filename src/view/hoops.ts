@@ -123,7 +123,7 @@ let paper: THREE.ShaderMaterial | null = null;
 export function paperMaterial(): THREE.ShaderMaterial {
   paper ??= new THREE.ShaderMaterial({
     uniforms: shared(),
-    vertexShader: /* glsl */ `attribute vec3 color; varying vec3 vC, vN, vW; varying float vSeed; void main() { vC = color; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vSeed = color.r * 7.0 + color.g * 13.0 + modelMatrix[3].x; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `attribute vec3 color; varying vec3 vC, vN, vW; varying float vSeed; void main() { vC = color; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vSeed = color.r * 7.0 + color.g * 13.0 + modelMatrix[3].x; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vC, vN, vW; varying float vSeed;
       ${GLSL_SHARED}
@@ -201,7 +201,7 @@ function swirlMaterial(): THREE.ShaderMaterial {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    vertexShader: /* glsl */ `attribute vec3 aRing; varying vec2 vP; varying vec3 vR, vW; void main() { vP = position.xy; vR = aRing; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `attribute vec3 aRing; varying vec2 vP; varying vec3 vR, vW; void main() { vP = position.xy; vR = aRing; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying vec3 vR, vW;
       ${GLSL_SHARED}
@@ -424,7 +424,7 @@ export function wakePart(e: Entity): Part {
     depthWrite: false,
     side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `attribute vec3 color; varying vec2 vP; varying vec3 vC; varying float vNear; void main() { vP = uv; vC = color; vec4 w = modelMatrix * vec4(position, 1.0); vNear = smoothstep(1.0, 8.0, distance(w.xyz, cameraPosition)); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `attribute vec3 color; varying vec2 vP; varying vec3 vC; varying float vNear; void main() { vP = uv; vC = color; vec4 w = modelMatrix * vec4(position, 1.0); vNear = smoothstep(1.0, 8.0, distance(w.xyz, cameraPosition)); gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying vec3 vC; varying float vNear;
       void main() {

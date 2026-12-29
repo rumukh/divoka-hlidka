@@ -66,7 +66,7 @@ function lensMaterial(): THREE.ShaderMaterial {
         #endif
         vec4 w = body * vec4(position, 1.0);
         vW = w.xyz; vN = mat3(body) * normal; vC = color;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = projectionMatrix * (viewMatrix * w);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN; varying vec4 vC;

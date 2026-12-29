@@ -122,7 +122,7 @@ function backlight(area: Area, holes: readonly Hole[], x: number, y: number, z: 
   shine ??= new THREE.ShaderMaterial({
     uniforms: shared(),
     side: THREE.DoubleSide,
-    vertexShader: /* glsl */ `attribute vec3 color; attribute vec3 aSpot; varying vec3 vC, vS; varying vec2 vP; varying vec3 vW; void main() { vC = color; vS = aSpot; vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: /* glsl */ `attribute vec3 color; attribute vec3 aSpot; varying vec3 vC, vS; varying vec2 vP; varying vec3 vW; void main() { vC = color; vS = aSpot; vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vC, vS, vW; varying vec2 vP;
       ${GLSL_SHARED}

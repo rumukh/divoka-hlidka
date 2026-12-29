@@ -18,7 +18,7 @@ const NEEDLES = ['#8fa860', '#7f9c5a', '#9ab068'] as const;
 /** The oak that she climbs. Somebody lives behind every window. */
 const greatoak: PieceMaker = (solid, k) => {
   const tall = -k.below;
-  const root = group(giantTrunk({ radius: solid.halfS, tall, climbed: true, bark: '#a98258', moss: k.season.moss }));
+  const root = group(giantTrunk({ radius: solid.halfS, tall, bark: '#a98258', moss: k.season.moss }));
   const inner = new THREE.Group();
   inner.position.y = -tall;
   inner.add(...root.children);
@@ -144,7 +144,7 @@ export class OakScenery extends RoundScenery {
     const ground = c.land.country(path.length);
     const oak = new THREE.Group();
     const tall = 30;
-    oak.add(giantTrunk({ radius: 7.6, tall, climbed: false, bark: '#a07a52', moss: AUTUMN.moss, seed: 8 }));
+    oak.add(giantTrunk({ radius: 7.6, tall, bark: '#a07a52', moss: AUTUMN.moss, seed: 8 }));
     const { root, lamps } = postFront(c.assets);
     root.position.set(0, 0.2, 8.3);
     oak.add(root);

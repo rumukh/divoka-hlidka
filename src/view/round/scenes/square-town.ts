@@ -25,8 +25,8 @@ const TAU = Math.PI * 2;
 
 const DUSKY = new THREE.Color('#2c3a4c');
 
-/** The hill with the castle, for the distance: golden trees all over it, dark ones at night. Its origin is the foot of the hill, its front looks to +Z. */
-export function castleHill(assets: Assets, seed = 'hill', night = false): THREE.Group {
+/** The hill with the castle, for the distance: golden trees all over it, dark ones at night, simple ones if it is `light`. Its origin is the foot of the hill, its front looks to +Z. */
+export function castleHill(assets: Assets, light: boolean, seed = 'hill', night = false): THREE.Group {
   const random = new Random(seed);
   const root = new THREE.Group();
   const [wide, deep, high] = [235, 130, 48];
@@ -68,7 +68,7 @@ export function castleHill(assets: Assets, seed = 'hill', night = false): THREE.
     // Behind the castle nobody sees them, and in front of it they would hide it.
     if (z < -deep * 0.3 || (Math.abs(x + 6) < 66 && z > -40 && z < 46)) continue;
     const spruce = random.next() < 0.2;
-    trees.add(spruce ? 'spruce_lod' : random.pick(['linden_lod', 'oak_lod']), 0, transform(x, height(x, z) - 0.6, z, random.range(0, TAU), random.range(0.62, 1)), { color: new THREE.Color(spruce ? (night ? '#3a5248' : '#5f7a50') : random.pick(leaves)), ...(spruce ? {} : { variant: 'dry' }) });
+    trees.add(light ? (spruce ? 'spruce_far' : 'round_far') : spruce ? 'spruce_lod' : random.pick(['linden_lod', 'oak_lod']), 0, transform(x, height(x, z) - 0.6, z, random.range(0, TAU), random.range(0.62, 1)), { color: new THREE.Color(spruce ? (night ? '#3a5248' : '#5f7a50') : random.pick(leaves)), ...(spruce ? {} : { variant: 'dry' }) });
   }
   trees.build(undefined, false);
   trees.update(0);

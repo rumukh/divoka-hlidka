@@ -117,7 +117,7 @@ export class SquareScenery extends RoundScenery {
     [this.wheel, this.spin] = this.bigWheel();
     this.scales = this.townScales();
     this.ride = this.pieces.all.find(({ solid }) => solid.look === 'carousel')?.root.userData.turns as THREE.Object3D | undefined;
-    this.hill = castleHill(c.assets);
+    this.hill = castleHill(c.assets, this.weak);
     // The castle itself, above the upper market: only when the one in the distance has gone.
     const upper = this.zone('steps').from + 158;
     this.castle = this.model(paintHouse(c.assets, 'castle', { ...MARKET_DAY, lit: 0.1 }, '#f2e4c8', '#c05a3c'));

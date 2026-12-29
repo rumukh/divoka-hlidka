@@ -19,7 +19,7 @@ void main() {
   vMask = color;
   vLocal = position;
   vSun = sunAt(w.xyz);
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * (viewMatrix * w);
 }`;
 
 /** Large, dark and wet. Iris and pupil are drawn around the direction in which she looks. */

@@ -481,7 +481,7 @@ export function lightPools(places: readonly { position: THREE.Vector3; size: num
         float d = length(ray);
         vA = 1.0 - hazeAmount(cameraPosition, ray / d, d);
         vW = w;
-        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+        gl_Position = projectionMatrix * (viewMatrix * vec4(w, 1.0));
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP; varying float vA; varying vec3 vW; uniform vec3 uGlow; uniform sampler2D uNoise;

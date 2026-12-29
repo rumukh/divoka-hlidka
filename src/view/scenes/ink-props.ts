@@ -205,7 +205,7 @@ export function spill(line: readonly THREE.Vector3[], wide: readonly number[], t
       side: THREE.DoubleSide,
       vertexShader: /* glsl */ `
         attribute vec4 aSide; uniform float uTime; varying vec4 vS; varying vec3 vW;
-        void main() { vS = aSide; vec4 w = modelMatrix * vec4(position, 1.0); w.y += 0.13 * sin(aSide.y * 0.7 - uTime * 2.6) * (1.0 - aSide.x * aSide.x); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        void main() { vS = aSide; vec4 w = modelMatrix * vec4(position, 1.0); w.y += 0.13 * sin(aSide.y * 0.7 - uTime * 2.6) * (1.0 - aSide.x * aSide.x); vW = w.xyz; gl_Position = projectionMatrix * (viewMatrix * w); }`,
       fragmentShader: /* glsl */ `
         varying vec4 vS; varying vec3 vW; uniform vec3 uTone;
         ${GLSL_SHARED}

@@ -40,7 +40,7 @@ function sheet(centre: THREE.Vector3): { mesh: THREE.Mesh; grow: THREE.IUniform<
   const grow = { value: 62 };
   const material = new THREE.ShaderMaterial({
     uniforms: { ...shared(), uBlot: { value: centre }, uGrow: grow },
-    vertexShader: 'varying vec3 vW; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vW = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+    vertexShader: 'varying vec3 vW; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vW = p.xyz; gl_Position = projectionMatrix * (viewMatrix * p); }',
     fragmentShader: /* glsl */ `
       varying vec3 vW; uniform vec3 uBlot; uniform float uGrow;
       ${GLSL_SHARED}
@@ -225,7 +225,7 @@ export function barrel(site: Site, span: Span, back = 0, on = 0): void {
   const start = from + 5;
   const material = new THREE.ShaderMaterial({
     uniforms: { ...shared(), tGlyphs: { value: glyphs() } },
-    vertexShader: 'attribute vec2 aTube; varying vec3 vW, vN; varying vec2 vT; void main() { vT = aTube; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: 'attribute vec2 aTube; varying vec3 vW, vN; varying vec2 vT; void main() { vT = aTube; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * (viewMatrix * w); }',
     fragmentShader: /* glsl */ `
       varying vec3 vW, vN; varying vec2 vT;
       ${GLSL_SHARED}
