@@ -296,11 +296,6 @@ export class BigTree {
     star.position.y = top + 5.6;
   }
 
-  /** Where the star is, in the world. */
-  heart(out: THREE.Vector3): THREE.Vector3 {
-    return this.star.getWorldPosition(out);
-  }
-
   update(dt: number, camera: THREE.PerspectiveCamera, now: number): void {
     const { root, star, glow } = this;
     this.lit += Math.sign(this.goal - this.lit) * Math.min(Math.abs(this.goal - this.lit), dt * 0.55);

@@ -85,7 +85,7 @@ export class DogSleigh implements RideBody {
 const SCARVES = ['#d8323a', '#2f7ac0', '#3f9a5a', '#e8a02e'] as const;
 
 /** A snowman; each has another hat. `tall` with the hat. */
-export function snowmanAt(bench: Bench, tall: number, kind: number): void {
+function snowmanAt(bench: Bench, tall: number, kind: number): void {
   const k = tall / 4;
   const m = bench('snowcap');
   const white = tone('#f2f6ff');
@@ -139,7 +139,7 @@ export const treesledge: PieceMaker = (solid, k) => {
   return g;
 };
 
-/** Flags with lights beside the track of the sledge: a rope between two posts. */
+/** A string of lights over the track of the sledge, between two posts. */
 export function gateOfLights(half: number): { root: THREE.Group; lights: ReturnType<typeof strung> } {
   let lights: ReturnType<typeof strung> = [];
   const root = made((bench) => {

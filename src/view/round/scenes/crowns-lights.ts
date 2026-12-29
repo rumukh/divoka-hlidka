@@ -15,7 +15,7 @@ const GLOW = '#ffb648';
 
 /** A lantern with a roof. The origin is its ring; its light is `LIGHT * size` below that. */
 export const LIGHT = 1.5;
-export function bigLantern(size = 1): THREE.Group {
+function bigLantern(size = 1): THREE.Group {
   const metal: THREE.BufferGeometry[] = [];
   const paint = (color: string) => (_i: number, _a: number, p: THREE.Vector3, out: THREE.Color): THREE.Color => mottled(out, tone(color), p, 0.16, 3);
   metal.push(turned([0, 0, 0], [[-0.28, 0.1], [-0.36, 0.24], [-0.5, 0.42], [-0.72, 0.86], [-0.8, 0.9], [-0.84, 0.78]], paint('#8a5c48'), { sides: 6 }));
@@ -33,7 +33,7 @@ export function bigLantern(size = 1): THREE.Group {
 }
 
 /** A small bird house, `wide` across, its roof at the origin. */
-export function smallHouse(random: Random, wide: number, color: string): THREE.Group {
+function smallHouse(random: Random, wide: number, color: string): THREE.Group {
   const walls: THREE.BufferGeometry[] = [];
   const [w, tall] = [wide / 2, wide * 1.15];
   const n = 4;

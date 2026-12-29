@@ -438,12 +438,13 @@ export const gatepier: PieceMaker = (solid, { below }) => {
   parts.push(
     made((bench) => {
       const stone = bench('plaster');
-      for (const [turn, a, b, z] of [[1, -w, w, d], [-1, -w, w, -d]] as const) {
-        const front = made((inner) => masonry(inner('plaster'), a, b, below, 0, z - 0.7, 0.7, { course: 1.3, tones: SANDSTONE }));
-        front.rotation.y = turn > 0 ? 0 : Math.PI;
+      // The same wall in front and, turned around, at the back.
+      for (const turn of [0, Math.PI]) {
+        const front = made((inner) => masonry(inner('plaster'), -w, w, below, 0, d - 0.7, 0.7, { course: 1.3, tones: SANDSTONE }));
+        front.rotation.y = turn;
         parts.push(front);
       }
-      for (const s of [-1, 1]) box(stone, s * (w - 0.4), below, 0, 0, 0.8, d * 2 - 1.2, STONES[(s + 2) % 4] as Tone, 0.14, s);
+      for (const s of [-1, 1]) box(stone, s * (w - 0.4), below, 0, 0, 0.84, d * 2 - 0.5, SANDSTONE[(s + 2) % 4] as Tone, 0.14, s);
       if (side > 0) {
         // The arch, a timbered storey above it, and a steep roof.
         const mid = -solid.x;

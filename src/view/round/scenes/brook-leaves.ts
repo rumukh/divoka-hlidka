@@ -10,7 +10,7 @@ import type { Course } from './brook-course';
 
 /** Golden leaves: they lie on the moss, and they float on the water. */
 
-export const BEECH = ['#f0a62c', '#e8842a', '#f4c040', '#d8622a', '#c8482a', '#e8b84a'] as const;
+const BEECH = ['#f0a62c', '#e8842a', '#f4c040', '#d8622a', '#c8482a', '#e8b84a'] as const;
 
 /** A beech leaf, bent a little along its middle; about one unit long, along Z. */
 function blade(bent: number): THREE.BufferGeometry {

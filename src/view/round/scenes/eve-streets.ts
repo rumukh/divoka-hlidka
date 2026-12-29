@@ -4,7 +4,7 @@ import type { Random } from '../../../core/rng';
 import type { Point } from '../../mesher';
 import { Scatter, transform } from '../../scatter';
 import type { House } from '../../scenes/town-kit';
-import { marketStall } from '../market';
+import { marketStall, STALLS } from '../market';
 import { type Crowd, MUSICIANS } from '../market-people';
 import type { RoundContext } from '../scenery';
 import { CHRISTMAS, lightPools, paintHouse, Town, type TownSite } from '../town';
@@ -12,6 +12,7 @@ import { SNOWY } from '../winter-trees';
 import { mound, type Shine } from './eve-kit';
 import { GAY } from './eve-lights';
 import { choirStage, column, coneLights, crib, heaps, horseSleigh, ice, lonelyPlace, presents, sleighStop, snowKerb, swags } from './eve-things';
+import { gateOfLights } from './eve-sledge';
 import type { Built } from './eve-yard';
 import { each, mix, nth } from './lodge-kit';
 import { churchTower, distantNave } from './roofs-church';
@@ -43,7 +44,7 @@ export interface StreetSite {
 }
 
 /** Those who are out tonight: few kinds, because each kind is drawn by itself. */
-const FOLK = [0, 2, 3, 5, 6, 8] as const;
+const FOLK = [0, 2, 3, 6] as const;
 
 const here = new THREE.Object3D();
 
@@ -109,7 +110,7 @@ export class Streets {
     const { site } = this;
     const x = side * (site.c.land.width(s) + out);
     const turn = site.towards(s, (-side * Math.PI) / 2);
-    site.put(marketStall(site.c.assets, kind), s, x, 1, { turn, y: -0.05 });
+    site.put(marketStall(site.c.assets, kind % STALLS), s, x, 1, { turn, y: -0.05 });
     site.at(s, x, 0, here.position);
     here.rotation.set(0, turn, 0);
     here.updateMatrixWorld(true);
@@ -155,6 +156,8 @@ export class Streets {
     const { site } = this;
     const { assets } = site.c;
     const { from } = site.zone('gate');
+    // Strings of lights over the track of the sledge show where to go.
+    for (const at of [24, 80, 132, 176]) site.build(gateOfLights(site.c.land.width(at) + 2), at, 0, { turn: 0 });
     const s = from - 20;
     site.put(paintHouse(assets, 'gatehouse', CHRISTMAS, '#e8c88a', '#a84a38'), s, 0, [1.12, 0.9, 1.1], { y: -0.2, turn: site.towards(s) });
     for (const side of [-1, 1] as const) for (const i of each(8)) site.put(townWall(assets), s + 0.6, side * (22 + i * 10), 1, { y: -0.3, turn: site.towards(s) });
@@ -349,7 +352,7 @@ export class Streets {
       const [x, z] = [tree.x + dx * 46, tree.z + dz * 46];
       if (clear(x, z) < 21) continue;
       const turn = Math.atan2(-dx, -dz);
-      ring.add(marketStall(c.assets, i), 0, transform(x, tree.y - 0.05, z, turn, 1));
+      ring.add(marketStall(c.assets, i % STALLS), 0, transform(x, tree.y - 0.05, z, turn, 1));
       site.shine(each(9).map((k): Shine => ({ at: [x + Math.cos(turn) * mix(-3.1, 3.1, k / 8) + Math.sin(turn) * 2.2, tree.y + 4, z - Math.sin(turn) * mix(-3.1, 3.1, k / 8) + Math.cos(turn) * 2.2], color: nth(GAY, k + i), size: 1.2 })), stable.from + 40);
     }
     ring.build(undefined, false);

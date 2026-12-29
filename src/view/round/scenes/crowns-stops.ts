@@ -323,9 +323,17 @@ function grandmother(place: Place, s: number): void {
     out.set(x, high + (Math.sin(a) > 0 ? Math.sin(a) * 1.5 : 0.05 * Math.sin(a)) + 0.1, Math.cos(a) * wide);
   }, (_i, _k, p, out) => barkAt(0.6, p, out, 8));
   all.add(part(branch, 'bark', 'still'));
-  put(place, all, s + 13, 9, -0.22);
-  place.lamp(place.point(s + 14, 12.2, land.ground(s) + high - 2.8), 10, 1.1);
-  place.lamp(place.point(s + 10.6, 8.6, land.ground(s) + 2.6), 9, 0.7);
+  // Turned a little towards the visitor, so that one sees the table and the rug.
+  const tilted = new THREE.Group();
+  all.position.set(0, -high, 0);
+  tilted.add(all);
+  tilted.rotation.x = -0.3;
+  const hangs = new THREE.Group();
+  tilted.position.y = high;
+  hangs.add(tilted);
+  put(place, hangs, s + 12.4, 8.8, -0.3);
+  place.lamp(place.point(s + 13, 12.2, land.ground(s) + high - 2.8), 10, 1.2);
+  place.lamp(place.point(s + 8.4, 8.4, land.ground(s) + 3.4), 10, 1.3);
   // A photograph of old friends, the right way up for visitors.
   const frame = new Timber().plank([0, 1.6, 0], [2.4, 1.9, 0.14], '#c8963c').build();
   frame.add(part(board([0, 1.6, 0.05], [2, 1.5, 0.1], tone('#2a3a6a'), { bevel: 0.01 }), 'skin'));

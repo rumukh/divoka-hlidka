@@ -22,7 +22,7 @@ function foam(halfX: number, halfZ: number, y: number, power: number, down: 1 | 
 const FOOT = { bramble: 0.7, hammer: 1.3, whirl: 0.6 } as const;
 
 /** How high the beam is from which something hangs. */
-export const GALLOWS = 13;
+const GALLOWS = 13;
 
 /** A trunk on two ropes that swings across the way. */
 const swinglog: DangerMaker = (d, { random }) => {

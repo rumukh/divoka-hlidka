@@ -199,7 +199,7 @@ export class SquareScenery extends RoundScenery {
       [z('bakery').from - 4, z('evening').from + 4, 1, 4],
     ];
     // Every quarter has its own colours.
-    const quarters = ['fruit', 'flowers', 'band', 'steps', 'bend'].map((name) => z(name).from - 12);
+    const quarters = ['fruit', 'flowers', 'steps', 'bend'].map((name) => z(name).from - 12);
     const paint = (s: number): TownLook => repaint(MARKET_DAY, quarters.filter((from) => s >= from).length % 3);
     for (const [from, to, side, out, kinds] of rows) {
       town.look = paint(from);
@@ -214,7 +214,7 @@ export class SquareScenery extends RoundScenery {
     town.behind({ from: z('evening').from, to: path.length + 120, side: 1, out: 25, depth: 60 });
     town.behind({ from: z('evening').from, to: path.length + 120, side: -1, out: 25, depth: 60 });
     for (const side of [-1, 1] as const) {
-      const edges = [150, ...quarters.slice(0, 3), z('gloves').to];
+      const edges = [150, ...quarters.slice(0, 2), z('gloves').to];
       edges.slice(1).forEach((to, i) => {
         town.look = paint(edges[i] as number);
         town.behind({ from: edges[i] as number, to, side, out: 27, depth: 66 });
@@ -298,7 +298,7 @@ export class SquareScenery extends RoundScenery {
       const out = random.range(1.9, 5);
       const x = side * (land.width(s) + out);
       // Other things in the second half than in the first one.
-      this.put(junk(assets, at < 125 ? random.int(0, 3) : random.int(3, JUNK - 1)), s, x, random.range(0.95, 1.2), { turn: this.town.facing(s, side) + random.range(-0.5, 0.5) });
+      this.put(junk(assets, at < 125 ? random.int(0, 2) : random.int(3, JUNK - 1)), s, x, random.range(0.95, 1.2), { turn: this.town.facing(s, side) + random.range(-0.5, 0.5) });
       if (random.next() < 0.4) crowd.add(random.int(0, TOWNSPEOPLE - 1), s + 2.4, side * (land.width(s) + random.range(1.4, 4.6)), this.country.height(s, x), random.range(0, 6.28));
     }
     // Pots and crates at the feet of the houses in the narrow streets.

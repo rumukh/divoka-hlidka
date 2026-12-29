@@ -316,6 +316,16 @@ describe('a cabin that a bell sends over an abyss', () => {
   });
 });
 
+describe('the country below something built', () => {
+  it('stays down there behind the end of the way', () => {
+    const { land } = make(place([part('terrace', 60, { width: 12, country: [[0, -20]], deck: 'terrace' }, trail([3, 0, 0], [50, 0, 0]))])).ways[0] as Round['ways'][number];
+    const end = land.path.length;
+    expect(land.country(end - 5)).toBeCloseTo(-20);
+    expect(land.country(end)).toBeCloseTo(-20);
+    expect(land.ground(end)).toBeCloseTo(0);
+  });
+});
+
 describe('a turntable', () => {
   it('takes her along, to the right or to the left', () => {
     for (const flat of [1, -1] as const) {

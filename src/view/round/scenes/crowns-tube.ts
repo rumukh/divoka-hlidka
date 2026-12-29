@@ -35,7 +35,7 @@ export interface TubePlace extends Place {
 }
 
 /** Mushrooms that shine in the dark, on a wall or on the ground. */
-export function glowcaps(random: Random, count: number, size: number, color = '#5affc8'): THREE.Group {
+function glowcaps(random: Random, count: number, size: number, color = '#5affc8'): THREE.Group {
   const stems: THREE.BufferGeometry[] = [];
   const caps: THREE.BufferGeometry[] = [];
   for (let i = 0; i < count; i++) {

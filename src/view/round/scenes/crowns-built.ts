@@ -11,7 +11,7 @@ import { barkAt } from './crowns-pines';
 
 /** What the animals have built up here: bird houses, tree houses, bridges of rope, landings, and a cable car with a basket. */
 
-const WALLS = ['#c08e5c', '#b08052', '#cc9c68', '#a4784c'] as const;
+export const WALLS = ['#c08e5c', '#b08052', '#cc9c68', '#a4784c'] as const;
 const SHINGLES = ['#8e5c52', '#9e6c5c', '#7c4f4c', '#aa7a6c'] as const;
 const FLOOR = ['#c49a6c', '#b48a5e', '#d0a878', '#a88056'] as const;
 const DARK = '#6a4632';

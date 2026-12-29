@@ -110,7 +110,8 @@ export class EveScenery extends RoundScenery {
     });
     const { assets, land } = c;
     const houses: TownSite = { assets, land, country: this.country, random: this.random, put: (...o) => this.put(...o), lamp: (...o) => this.lamp(...o) };
-    this.town = new Town(houses, { ...CHRISTMAS, coats: 2 });
+    // Every kind of house has one colour of its own: so whole streets are drawn with few calls.
+    this.town = new Town(houses, { ...CHRISTMAS, coats: 1 });
     this.crowd = new Crowd(assets, land, this.random);
     this.tree = this.plant();
     this.bells = [start('market') + 209, start('roofs') + 134, start('chimes') + 74, start('flight') + 6];

@@ -18,7 +18,7 @@ const KINDS: readonly House[] = ['house_a', 'house_b', 'house_c', 'house_d', 'ho
 const [WIDE, DEEP] = [17.5, 23];
 const CLEAR = 37;
 /** The square around the tree stays empty; the town ends so far from the way. */
-export const SQUARE = 78;
+const SQUARE = 78;
 const EDGE = 175;
 
 export interface PlanSite {
@@ -103,9 +103,8 @@ export function townPlan(site: PlanSite): THREE.Group {
       // Fewer and fewer houses towards the edge of the town.
       if (near < CLEAR || far < SQUARE + 24 || near > EDGE * random.range(0.66, 1) || random.next() < 0.1 || holes.some(({ at: hole, r }) => Math.hypot(hole.x - px, hole.z - pz) < r)) continue;
       const i = random.int(0, KINDS.length - 1);
-      const k = random.int(0, 1);
       const turn = -heading + random.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]) + random.range(-0.12, 0.12);
-      houses.add(lightHouse(assets, KINDS[i] as House, CHRISTMAS, walls[(i + k * 3) % walls.length] as string, roofs[(i + k) % roofs.length] as string), 0, transform(px, base - 0.6, pz, turn, [1, random.range(0.88, 1.2), 1]), { color: new THREE.Color(random.pick(touch)) });
+      houses.add(lightHouse(assets, KINDS[i] as House, CHRISTMAS, walls[i % walls.length] as string, roofs[i % roofs.length] as string), 0, transform(px, base - 0.6, pz, turn, [1, random.range(0.88, 1.2), 1]), { color: new THREE.Color(random.pick(touch)) });
     }
   }
   houses.build(undefined, false);

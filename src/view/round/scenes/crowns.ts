@@ -24,7 +24,7 @@ import { tube, type TubePlace } from './crowns-tube';
 
 /** Round 3: the crowns of the giant pines, above a sea of clouds, from the last sun into the night. */
 
-export const PINES: Season = { moss: '#7a7a34', leaves: ['#a89a3c', '#8f8a34', '#b8a444', '#7a7c34'], dry: false, bark: '#a5764e', wood: '#c49a6c', rock: '#8f8078' };
+const PINES: Season = { moss: '#7a7a34', leaves: ['#a89a3c', '#8f8a34', '#b8a444', '#7a7c34'], dry: false, bark: '#a5764e', wood: '#c49a6c', rock: '#8f8078' };
 
 /** So far above the country the clouds lie. */
 const CLOUDS = 10;
@@ -41,9 +41,15 @@ const SEAS: { all: SeaLook } & Readonly<Record<string, SeaLook>> = {
 const BRANCHES = new Set(['bough', 'spring', 'bignest', 'landing', 'birdhouse']);
 /** Where in its zone the hollow trunk begins and ends. */
 const TUBE = { from: 13, to: 147.6 } as const;
-/** Colours of the boards. */
+/** Colours of the boards of a square, by the zone in which it begins: honey at first, dark at the owl's, silver in the moonlight. */
 const WOODS: { all: readonly string[] } & Readonly<Record<string, readonly string[]>> = {
   all: ['#c49a6c', '#b48a5e', '#d0a878', '#a88056'],
+  houses: ['#cfa878', '#c0986a', '#dcb888', '#b48c60'],
+  tower: ['#d8c0a0', '#c8ae8c', '#e2ceb0', '#bca07c'],
+  ropes: ['#bc8a5c', '#ac7c50', '#c89a6a', '#9c7048'],
+  owls: ['#9a7250', '#8a6446', '#a87e58', '#7c5a40'],
+  inspection: ['#a89078', '#988068', '#b8a088', '#8a745e'],
+  gorge: ['#a8a098', '#98908a', '#b8b0a6', '#8a847e'],
 };
 const DARK = new Set(['tube', 'inspection', 'marten', 'snapped', 'gorge', 'grandmother', 'home']);
 
@@ -58,7 +64,6 @@ export class CrownsScenery extends RoundScenery {
   private readonly parts: { root: THREE.Object3D; at: number; shade: boolean }[] = [];
   /** Everything that is hidden while it is far away. */
   private readonly far: { mesh: THREE.Object3D; from: number; to: number }[] = [];
-
   private readonly brink: Brink;
   /** Where the moon comes out from behind the clouds, and how large it is at the moment. */
   private readonly moonrise: number;
@@ -89,7 +94,7 @@ export class CrownsScenery extends RoundScenery {
     // The marten is tall enough to hide the way when she is near.
     this.behind = { back: 3.4, up: 2.3 };
     const { land, assets } = c;
-    this.sea = new CloudSea(land, CLOUDS, SEAS.all);
+    this.sea = new CloudSea(land, CLOUDS, this.seaAt(0));
     this.group.add(this.sea.group);
     const register = (name: string, object: THREE.Object3D): void => assets.register(name, object);
     this.pines = pineModels(register, this.random);
@@ -257,10 +262,14 @@ export class CrownsScenery extends RoundScenery {
     this.grow(stem, s, whole);
     if (!hung) return;
     for (const arm of stem.arms) {
-      if (random.next() < 0.25) continue;
       const p = arm.clone().applyMatrix4(whole);
+      const at = new THREE.Matrix4().makeRotationY(this.towards(s, random.range(-0.4, 0.4))).setPosition(p);
+      if (random.next() < 0.25) {
+        this.trees.add(this.hung.cones, s, at);
+        continue;
+      }
       const what = random.next() < 0.6 ? random.pick(this.hung.lights) : random.pick(this.hung.houses);
-      this.trees.add(what.name, s, new THREE.Matrix4().makeRotationY(this.towards(s, random.range(-0.4, 0.4))).setPosition(p));
+      this.trees.add(what.name, s, at);
       this.lamp(p.setY(p.y - what.light), '#ffb04a', 9 * what.glow, 0.8 * what.glow, 0.4, 1.7 * what.glow);
     }
   }
@@ -278,9 +287,15 @@ export class CrownsScenery extends RoundScenery {
     const at = s - this.zone('gorge').from;
     if (this.brink.over && !this.c.gentle && round.body.mode === 'glide') this.turned = smoothstep(at, 0, 10) * (1 - smoothstep(at, 30, 43));
     for (const { mesh, from, to } of this.far) mesh.visible = to > s - 30 && from < s + 150;
-    const zone = round.def.stretches[round.land.stretch(Math.min(round.land.path.length - 1, s))]?.zone ?? 'all';
-    if (round.way === 0) this.sea.look((DARK.has(zone) ? SEAS.night : SEAS[zone]) ?? SEAS.all, 1 - Math.exp(-dt * 0.9));
+    if (round.way === 0) this.sea.look(this.seaAt(s), 1 - Math.exp(-dt * 0.9));
     this.sea.update(s, FAR);
+  }
+
+  /** Colours of the clouds at a place. */
+  private seaAt(s: number): SeaLook {
+    const { def, land, night } = this.c;
+    const zone = def.stretches[land.stretch(Math.min(land.path.length - 1, Math.max(0, s)))]?.zone ?? 'all';
+    return (night || DARK.has(zone) ? SEAS.night : SEAS[zone]) ?? SEAS.all;
   }
 
   /** From the last branch on the moon is large. */
@@ -310,9 +325,7 @@ export class CrownsScenery extends RoundScenery {
   override relight(s: number): void {
     super.relight(s);
     this.swell(this.moonAt(s), 1);
-    const { def, land } = this.c;
-    const zone = def.stretches[land.stretch(s)]?.zone ?? 'all';
-    this.sea.look((DARK.has(zone) ? SEAS.night : SEAS[zone]) ?? SEAS.all, 1);
+    this.sea.look(this.seaAt(s), 1);
   }
 
   override dispose(): void {
