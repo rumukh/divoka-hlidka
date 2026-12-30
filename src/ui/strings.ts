@@ -132,6 +132,7 @@ export const STRINGS = {
   left: s('Zbývá {n}', '{n} left'),
   enter: s('Odemknout', 'Unlock'),
   typeKey: s('Napiš číslo a potvrď: Enter', 'Type the number, then press Enter'),
+  typePad: s('Vyber číslici a stiskni', 'Choose a digit and press'),
 
   dash: s('Výpad', 'Dash'),
   echo: s('Echo', 'Echo'),

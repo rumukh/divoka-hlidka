@@ -156,6 +156,8 @@ function install(times) {
     const all = [...document.querySelectorAll('.pad .keys button')];
     if (all.length < 12) return;
     const wanted = all.find((k, i) => (next === 'ok' ? i === 11 : k.getAttribute('aria-label') === next));
+    // An event finds its way to a key that cannot be seen, a child does not.
+    if (!wanted.checkVisibility({ opacityProperty: true, visibilityProperty: true })) d.problems.push(`number pad: nobody can see ${next}`);
     if (d.device === 'keyboard') {
       const [code, name] = next === 'ok' ? ['Enter', 'Enter'] : [`Digit${next}`, next];
       key('keydown', code, name);

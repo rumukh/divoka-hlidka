@@ -207,7 +207,7 @@ p { margin: 0; text-wrap: pretty; }
 .chase .racer { left: 90%; }
 .chase .thing { position: absolute; top: -0.45rem; width: 2rem; height: 2rem; color: color-mix(in oklab, #9fd0ff, #ff5a6e calc(var(--near) * 100%)); transition: left 0.25s linear; filter: drop-shadow(0 0 0.4rem currentColor); }
 .chase .thing .icon { width: 100%; height: 100%; }
-.danger { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s; box-shadow: inset 0 0 9rem 1.5rem rgba(255, 40, 70, 0.55); }
+.red-edge { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s; box-shadow: inset 0 0 9rem 1.5rem rgba(255, 40, 70, 0.55); }
 /* Small words for good flying, at the edge of the picture. */
 .pops { position: absolute; left: 1.2rem; top: 13.2rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
 .pop { display: flex; align-items: center; gap: 0.4rem; font-family: var(--display); font-weight: 700; font-size: 1.22rem; line-height: 1.2; color: #dff1ff; text-shadow: 0 0.07em 0 #1c3a86, 0 0.12em 0.5em rgba(0, 0, 20, 0.65); animation: pop-by 1.5s both; }
@@ -334,7 +334,9 @@ mark { color: inherit; background: linear-gradient(transparent 62%, rgba(255, 19
 .pad .out em { font-style: normal; font-size: 0.6em; color: var(--soft); }
 .pad .out .cursor { width: 0.12em; height: 1em; background: #bdf4ff; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.pad.stick .btn:focus { outline: 0.24rem solid var(--mint); outline-offset: 0.08rem; }
+[data-device='gamepad'] .pad .btn:focus { outline: 0.24rem solid var(--mint); outline-offset: 0.08rem; }
+/* After the solution the key that comes next shines. */
+.pad .btn.next { color: #3a1a00; background: linear-gradient(#ffdc7d, #ffab35); animation: glow 0.7s infinite alternate; }
 .pad.shake { animation: shake 0.4s; }
 @keyframes shake { 20%, 60% { transform: translateX(-0.6rem); } 40%, 80% { transform: translateX(0.6rem); } }
 .pad .keys { display: grid; grid-template-columns: repeat(6, 3.3rem); gap: 0.45rem; }

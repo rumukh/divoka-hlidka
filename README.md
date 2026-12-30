@@ -73,6 +73,7 @@ Rules of the game: [docs/design.md](docs/design.md) and, for world 2, [docs/worl
 
 | In both | Keyboard | Mouse | Gamepad | Touch |
 | --- | --- | --- | --- | --- |
+| Type a number | digits, Enter | button | D-pad and A | button |
 | Hint | H | button | B | button |
 | Read the task aloud | R | button | LB | button |
 | Pause | Esc | button | Start | button |

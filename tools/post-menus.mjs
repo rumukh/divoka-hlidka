@@ -114,6 +114,11 @@ function measure() {
   const cards = screen.querySelector('.p-cards:not(:empty)');
   const root = cards ?? screen;
   const all = (selector) => [...root.querySelectorAll(selector)].filter((n) => seen(n) && !(cards === null && n.closest('.p-cards')));
+  // What takes a press has to be seen.
+  for (const n of root.querySelectorAll('button:not([disabled])')) {
+    const { visibility, pointerEvents } = getComputedStyle(n);
+    if (visibility === 'visible' && pointerEvents !== 'none' && n.offsetParent && !seen(n)) out.push(`${name(n)} takes a press, but nobody can see it`);
+  }
   for (const n of all('button, h2, h3, .p-sheet, .p-purse, .blackboard, .p-book, .door, .p-note-paper, .p-stop .p-plate')) {
     const r = n.getBoundingClientRect();
     if (r.width === 0 || (scrolls(n) && !(n.matches('.p-plate') && r.left > 0 && r.right < W))) continue;

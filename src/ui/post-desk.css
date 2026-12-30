@@ -135,8 +135,8 @@
 .p-card .talent .icon { flex: none; color: #f0a216; }
 .p-card .go { margin-top: 0.4rem; justify-content: center; }
 .p-card .portrait { --tooth: 0.8rem; width: 16rem; height: 16rem; transform: rotate(-2deg); }
-.portrait > .photo { background: radial-gradient(circle at 50% 35%, #ffe9b8, #e8a850); }
-.portrait > .photo > span { inset: 5% 0 -5%; background: none; }
+.p-stamp.portrait > .photo { background: radial-gradient(circle at 50% 35%, #ffe9b8, #e8a850); }
+.p-stamp.portrait > .photo > span { inset: 5% 0 -5%; background: none; }
 .p-stamp.rare { width: 12rem; height: 15rem; }
 .p-card .p-stamp.rare { --tooth: 0.72rem; width: 13.4rem; height: 16.4rem; transform: rotate(-2.5deg); animation: p-lick 0.65s 0.18s cubic-bezier(0.3, 0.9, 0.35, 1.2) both; }
 @keyframes p-lick { from { opacity: 0; transform: translateY(-5rem) rotate(16deg) scale(1.5); } }
@@ -158,9 +158,9 @@
 .p-card .wares { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; }
 .p-card .face { width: 11rem; height: 11rem; border-color: #f0a216; }
 .p-card .p-feat { width: 100%; }
-.skill-up { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 1.1rem 0.42rem; border-radius: 0.8rem; background: rgba(255, 253, 246, 0.8); box-shadow: inset 0 0 0 0.09rem rgba(150, 104, 48, 0.3); font-family: var(--display); font-size: 1.15rem; }
+.p-cards .skill-up { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 1.1rem 0.42rem; border-radius: 0.8rem; background: rgba(255, 253, 246, 0.8); box-shadow: inset 0 0 0 0.09rem rgba(150, 104, 48, 0.3); font-family: var(--display); font-size: 1.15rem; }
 .p-cards .skill-up > .icon { color: var(--navy-2); }
-.skill-up b { flex: 1; }
+.p-cards .skill-up b { flex: 1; }
 .p-cards .skill-up em { font-style: normal; font-weight: 800; color: #c9501a; }
 .p-cards .three { display: inline-flex; gap: 0.1rem; color: rgba(140, 98, 48, 0.3); }
 .p-cards .three .on { color: #f5a80f; }

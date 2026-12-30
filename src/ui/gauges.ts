@@ -37,7 +37,7 @@ export class Gauges {
   readonly pops = this.words.root;
   readonly ear: HTMLElement | null;
   /** Red edges of the picture. */
-  readonly danger = h('div', { class: 'danger' });
+  readonly danger = h('div', { class: 'red-edge' });
   private shownShields = -1;
   private foe: { root: HTMLElement; hearts: HTMLElement[] } | null = null;
   /** Tasks of the fight that were solved before a flight was broken off. */

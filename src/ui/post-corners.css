@@ -37,9 +37,9 @@
 .p-mate.big.on .portrait { transform: translateY(-0.5rem) scale(1.07); }
 .p-mate.big.on b { color: #3d1f00; background: linear-gradient(#ffe07d, #ffb21c); }
 .p-mate.big.walks .portrait::after { content: '✓'; position: absolute; right: -0.35rem; top: -0.35rem; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; color: #fff; background: #3c9a44; box-shadow: 0 0 0 0.16rem #fffaf0; font-weight: 800; font-size: 1.1rem; }
-.portrait .photo.shadow { background: radial-gradient(circle at 50% 40%, #e9d3a4, #b98f55); }
-.portrait .photo.shadow { filter: none; }
-.portrait .photo.shadow > span, .portrait .photo.shadow > img { filter: brightness(0) opacity(0.5); }
+.p-stamp.portrait .photo.shadow { background: radial-gradient(circle at 50% 40%, #e9d3a4, #b98f55); }
+.p-stamp.portrait .photo.shadow { filter: none; }
+.p-stamp.portrait .photo.shadow > span, .p-stamp.portrait .photo.shadow > img { filter: brightness(0) opacity(0.5); }
 .p-mate.missing b { color: #8a7358; }
 .p-crew .p-mystery { position: absolute; left: 0; width: 48vw; top: 5.4rem; bottom: 11.6rem; display: grid; place-items: center; pointer-events: none; }
 .p-crew .p-mystery > * { grid-area: 1 / 1; }

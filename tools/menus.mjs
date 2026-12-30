@@ -111,6 +111,10 @@ const SCREENS = {
     window.game.openParents();
     [...document.querySelectorAll('.sheet h3')][2].scrollIntoView();
   },
+  'parents-delete': () => {
+    window.game.openParents();
+    [...document.querySelectorAll('.sheet button')].at(-1).click();
+  },
   pilots: () => window.game.openPilots(),
   pause: () => window.game.open(window.SCREENS.pauseScreen(true, { resume() {}, restart() {}, settings() {}, home() {} })),
 };
@@ -164,6 +168,11 @@ function measure() {
   const seen = (n) => n.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const scrolls = (n) => n.closest('.sheet, .items, .feat-list, .choices, .sheet-of-paper');
   const wide = (n) => n.closest('.trek');
+  // What takes a press has to be seen.
+  for (const n of screen.querySelectorAll('button:not([disabled])')) {
+    const { visibility, pointerEvents } = getComputedStyle(n);
+    if (visibility === 'visible' && pointerEvents !== 'none' && n.offsetParent && !seen(n)) out.push(`${name(n)} takes a press, but nobody can see it`);
+  }
   for (const n of screen.querySelectorAll('button, .panel, h2, h3, .purse, .plate, .tag, .chip, .fact, .won')) {
     // The lantern hangs from above the picture and sways.
     if (!seen(n) || scrolls(n) || n.closest('.hang')) continue;

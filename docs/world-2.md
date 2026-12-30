@@ -134,7 +134,7 @@ all the time in the world. The six ways to answer are those of world 1, in the c
 | `lock` | The scales, the safe or the bell of a house; type the number |
 
 Right: the box raises its flag and the one who waits is happy. Wrong: the letter comes back with a stamp ("Zpět odesílateli"), the box folds
-itself up, and the hint appears. After two misses the solution is shown.
+itself up, and the hint appears. After two misses the solution is shown and the right answer shines, on the number pad key by key.
 
 Some letters have lost their envelopes in the rain. She reads them to find out to whom they belong: this is how reading is practised here.
 Postal secrecy is explained on the way.

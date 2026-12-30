@@ -52,7 +52,7 @@ export class RoundGauges {
   private readonly words = new Pops();
   readonly pops = this.words.root;
   /** Red edges of the picture. */
-  readonly danger = h('div', { class: 'danger' });
+  readonly danger = h('div', { class: 'red-edge' });
   /** The net around her, and how to get out of it. */
   readonly net = h('div', { class: 'caught' });
   private readonly eye: HTMLElement;

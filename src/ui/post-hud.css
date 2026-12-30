@@ -100,8 +100,8 @@
 .watch.seen b { font-size: 1.6rem; color: #ffd0c4; }
 @keyframes post-seen { 50% { transform: scale(1.12) rotate(-2deg); } }
 /* Between red and golden leaves only a deep red can be seen. */
-.hud.post .danger { background: radial-gradient(72% 78% at 50% 50%, transparent 58%, rgba(206, 12, 30, 0.6) 88%, rgba(150, 0, 24, 0.92)); box-shadow: inset 0 0 2.6rem 0.5rem rgba(255, 36, 40, 0.7); }
-.hud.post .danger.hunted::after { content: ''; position: absolute; inset: 0; background: radial-gradient(72% 78% at 50% 50%, transparent 48%, rgba(226, 12, 30, 0.75)); animation: post-hunted 0.8s infinite ease-in-out alternate; }
+.hud.post .red-edge { background: radial-gradient(72% 78% at 50% 50%, transparent 58%, rgba(206, 12, 30, 0.6) 88%, rgba(150, 0, 24, 0.92)); box-shadow: inset 0 0 2.6rem 0.5rem rgba(255, 36, 40, 0.7); }
+.hud.post .red-edge.hunted::after { content: ''; position: absolute; inset: 0; background: radial-gradient(72% 78% at 50% 50%, transparent 48%, rgba(226, 12, 30, 0.75)); animation: post-hunted 0.8s infinite ease-in-out alternate; }
 @keyframes post-hunted { from { opacity: 0; } }
 
 /* In a net. */
@@ -172,10 +172,10 @@
 [data-device='touch'] .hud.post .ability.express { right: 4rem; bottom: 8.3rem; }
 .hud.post.thinking .ability:not(.jump) { visibility: hidden; }
 /* The stick lies where the finger is. Before that it shows where to put it. */
-.stick { --reach: 3.9rem; position: absolute; left: 8.4rem; top: calc(100% - 7.6rem); width: calc(2 * var(--reach) + 1.6rem); height: calc(2 * var(--reach) + 1.6rem); transform: translate(-50%, -50%); border-radius: 50%; border: 0.17rem solid rgba(255, 248, 230, 0.85); background: radial-gradient(rgba(31, 58, 122, 0.12), rgba(31, 58, 122, 0.36)); opacity: 0; transition: opacity 0.25s; }
-.stick.on { opacity: 0.45; }
-.stick.held { opacity: 0.85; transition: none; }
-.stick i { position: absolute; left: calc(50% - 1.9rem); top: calc(50% - 1.9rem); width: 3.8rem; height: 3.8rem; border-radius: 50%; background: var(--sheet); box-shadow: var(--lift), inset 0 0 0 0.12rem #ecd3a0; }
+.hud.post > .stick { --reach: 3.9rem; position: absolute; left: 8.4rem; top: calc(100% - 7.6rem); width: calc(2 * var(--reach) + 1.6rem); height: calc(2 * var(--reach) + 1.6rem); transform: translate(-50%, -50%); border-radius: 50%; border: 0.17rem solid rgba(255, 248, 230, 0.85); background: radial-gradient(rgba(31, 58, 122, 0.12), rgba(31, 58, 122, 0.36)); opacity: 0; transition: opacity 0.25s; }
+.hud.post > .stick.on { opacity: 0.45; }
+.hud.post > .stick.held { opacity: 0.85; transition: none; }
+.hud.post > .stick i { position: absolute; left: calc(50% - 1.9rem); top: calc(50% - 1.9rem); width: 3.8rem; height: 3.8rem; border-radius: 50%; background: var(--sheet); box-shadow: var(--lift), inset 0 0 0 0.12rem #ecd3a0; }
 
 /* ----------------------------------------------------------------------------------- words */
 .hud.post .toast { top: 29%; color: #fff8e6; text-shadow: var(--outline); }
@@ -254,6 +254,10 @@
 
 .hud.post .pad .out { background: linear-gradient(#17295c, #203a7c); font-variant-numeric: tabular-nums; }
 .hud.post .pad .out em { color: #c4d2f7; }
+/* The key a gamepad has chosen turns white, and after the solution the next one is as gold as an answer that shines. */
+[data-device='gamepad'] .hud.post .pad .btn:focus { outline-width: 0.3rem; }
+[data-device='gamepad'] .hud.post .pad .btn:focus:not(.gold) { color: var(--navy); background: #fff; }
+.hud.post .pad .btn.next, [data-device='gamepad'] .hud.post .pad .btn.next:focus { color: #3a1a00; background: linear-gradient(#ffdc7d, #ffab35); animation: post-glow 0.7s infinite alternate; }
 .hud.post .chain span { white-space: nowrap; }
 
 .hud.post .lesson.shade { background: radial-gradient(120% 120% at 50% 40%, rgba(20, 30, 80, 0.2), rgba(10, 16, 50, 0.8)); }
@@ -283,7 +287,8 @@
   .hud.post .help > div svg { max-height: 7.6rem; }
 }
 
-/* The pause belongs to the round, so it is written on the same paper. */
+/* The pause belongs to the round, so it is written on the same paper. The ring around a chosen button is blue there, as in the menus. */
+.post-pause, .post-cover { --mint: #1b7df0; }
 .post-pause .panel { color: #22336b; background: linear-gradient(#fff9ea, #fdf0d2) padding-box, repeating-linear-gradient(-45deg, #d8343a 0 0.62rem, #fff8e6 0.62rem 1.24rem, #2f5fc4 1.24rem 1.86rem, #fff8e6 1.86rem 2.48rem) border-box; border: 0.7rem solid transparent; backdrop-filter: none; }
 .post-pause h2 { color: #1f3a7a; }
 .post-pause .btn:not(.ghost, .gold) { background: linear-gradient(#3458a8, #203b7c); box-shadow: inset 0 0.12em 0 rgba(255, 255, 255, 0.28), 0 0.24em 0 #12234f; }
@@ -322,5 +327,5 @@
   .postmark::after { width: 5.2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .watch.seen, .hud.post .danger.hunted::after, .aim svg, .guide.on :is(.bird, i, b), .route .rider { animation: none; }
+  .watch.seen, .hud.post .red-edge.hunted::after, .aim svg, .guide.on :is(.bird, i, b), .route .rider { animation: none; }
 }

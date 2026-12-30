@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Foe, FoeState } from '../../src/round/foes';
 import type { Round } from '../../src/round/round';
-import { typedOn } from '../../src/ui/board';
+import { nextKey, typedOn } from '../../src/ui/board';
 import { watched } from '../../src/ui/round-gauges';
 import { atEdge } from '../../src/ui/round-hud';
 
@@ -20,6 +20,12 @@ describe('the number pad', () => {
     expect(type('0', 7)).toBe('0');
     expect(typedOn('70', 'erase', 7)).toBe('7');
     expect(typedOn('', 'erase', 7)).toBe('');
+  });
+
+  it('shows the way to the number after the solution, whatever has been typed so far', () => {
+    expect(['', '7', '71', '714'].map((value) => nextKey(value, '714'))).toEqual(['7', '1', '4', 'ok']);
+    expect(['8888888', '72', '7140', '4'].map((value) => nextKey(value, '714'))).toEqual(['erase', 'erase', 'erase', 'erase']);
+    expect(['', '0'].map((value) => nextKey(value, '0'))).toEqual(['0', 'ok']);
   });
 });
 

@@ -68,6 +68,12 @@ export function typedOn(value: string, key: string, digits: number): string {
   return value.length < digits ? (value + key).replace(/^0+(?=\d)/, '') : value;
 }
 
+/** The key that comes next on the way to a number: a digit, `erase` after a wrong one, and `ok` when it is complete. */
+export function nextKey(value: string, goal: string): string {
+  if (value === goal) return 'ok';
+  return goal.startsWith(value) ? (goal[value.length] as string) : 'erase';
+}
+
 /** Long answers stand on the card, their letters are on whatever is struck. */
 function answers(task: Task): HTMLElement | null {
   if (task.mechanic !== 'pick' || !task.options.some(({ text }) => text)) return null;
@@ -111,7 +117,16 @@ export class Board {
   /** Writes the names of the keys anew. */
   keys(device: Device): void {
     const c = this.sitter.challenge;
-    if (c) this.task?.querySelector('.note.how')?.replaceChildren(...this.style.how(c, device));
+    if (!c) return;
+    this.task?.querySelector('.note.how')?.replaceChildren(...this.how(c, device));
+    this.measure();
+  }
+
+  /** How a task is answered. The number pad is the same in both worlds, everything else they say in their own words. */
+  private how(c: Challenge, device: Device): (Node | string)[] {
+    if (c.task.mechanic !== 'lock') return this.style.how(c, device);
+    if (device === 'gamepad') return [t('typePad'), h('span', { class: 'key' }, keyName('dash', device))];
+    return device === 'keyboard' ? [t('typeKey')] : [];
   }
 
   /** What has happened to a task. Everything else is none of its business. */
@@ -208,13 +223,12 @@ export class Board {
     const math = /^[\d\s□·:+−=()\u00a0]+$/.test(prompt) && prompt.length < 26;
     const { device } = this.hooks.input;
     const note = h('div', { class: 'note' });
-    if (task.mechanic === 'lock') note.append(device === 'keyboard' ? t('typeKey') : '');
-    else if (task.mechanic === 'chain') {
+    if (task.mechanic === 'chain') {
       note.className = 'chain';
       this.fillChain(note, c);
-    } else if (task.mechanic !== 'hunt' && c.id <= 3) {
+    } else if (task.mechanic === 'lock' || (task.mechanic !== 'hunt' && c.id <= 3)) {
       note.className = 'note how';
-      note.append(...this.style.how(c, device));
+      note.append(...this.how(c, device));
     }
     const read = h('button', { class: 'btn ghost round', 'aria-label': t('read'), tabindex: '-1', onclick: () => this.hooks.readTask() }, icon('speaker'));
     this.hintButton = h('button', { class: 'btn ghost round', 'aria-label': t('hint'), tabindex: '-1', onclick: () => this.hooks.input.press('hint') }, icon('bulb'));
@@ -341,7 +355,7 @@ export class Board {
     const out = h('div', { class: 'out' });
     const keys = h('div', { class: 'keys' });
     const add = (label: string | Node, value: string, kind = ''): void => {
-      keys.append(h('button', { class: `btn ${kind}`, tabindex: '-1', 'aria-label': value === 'erase' ? '⌫' : value === 'ok' ? t('enter') : value, onclick: () => this.type(value) }, label));
+      keys.append(h('button', { class: `btn ${kind}`, tabindex: '-1', 'data-key': value, 'aria-label': value === 'erase' ? '⌫' : value === 'ok' ? t('enter') : value, onclick: () => this.type(value) }, label));
     };
     for (const n of ['1', '2', '3', '4', '5']) add(n, n);
     add(icon('erase'), 'erase', 'ghost');
@@ -350,10 +364,7 @@ export class Board {
     this.pad = { root: h('div', { class: 'pad panel' }, out, keys), out, value: '' };
     this.pad.root.dataset.unit = unit ?? '';
     this.layer.append(this.pad.root);
-    if (this.hooks.input.device === 'gamepad') {
-      this.pad.root.classList.add('stick');
-      keys.querySelector('button')?.focus();
-    }
+    if (this.hooks.input.device === 'gamepad') keys.querySelector('button')?.focus();
     this.drawPad();
     this.hooks.input.onType = (key) => {
       if (/^\d$/.test(key)) this.type(key);
@@ -368,13 +379,14 @@ export class Board {
   typePad(action: Action): boolean {
     if (!this.pad) return false;
     const { root } = this.pad;
-    root.classList.add('stick');
     if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
       moveFocus(root, action);
       this.hooks.sound('ui_move');
       return true;
     }
     if (action !== 'confirm') return false;
+    // The last leap on the way here must not type a digit.
+    if (this.sitter.challenge?.phase === 'enter') return true;
     const key = document.activeElement;
     if (key instanceof HTMLElement && root.contains(key)) key.click();
     else root.querySelector<HTMLElement>('.keys button')?.focus();
@@ -385,6 +397,10 @@ export class Board {
     if (!this.pad) return;
     const { out, value, root } = this.pad;
     out.replaceChildren(value && this.written(Number(value)), h('span', { class: 'cursor' }), ...(root.dataset.unit ? [h('em', {}, root.dataset.unit)] : []));
+    // After the solution every right answer shines. Here it is the key that comes next.
+    const c = this.sitter.challenge;
+    const next = c?.solved && c.task.mechanic === 'lock' ? nextKey(value, String(c.task.answer)) : null;
+    for (const key of root.querySelectorAll('[data-key]')) key.classList.toggle('next', key.getAttribute('data-key') === next);
   }
 
   type(key: string): void {

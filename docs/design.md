@@ -176,8 +176,8 @@ who find that too easy. `node tools/world.mjs` prints the numbers.
 
 A first-try answer counts as mastered evidence. A wrong strike breaks a fake lantern, removes that
 option and brings up the hint. After the second miss the worked solution is shown and the right
-lantern glows, so the child always finishes by doing the correct thing. An answer that is the result
-of the first of two steps gets "Yes, that is the first step" and the hint for the second one.
+lantern glows, on a number lock the key that comes next, so the child always finishes by doing the
+correct thing. An answer that is the result of the first of two steps gets "Yes, that is the first step" and the hint for the second one.
 
 ## 4. Learning core
 
