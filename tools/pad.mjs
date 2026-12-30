@@ -58,7 +58,9 @@ async function check(world, kind, width, height) {
   await page.addInitScript(() => {
     window.pad = { index: 0, id: 'Made up', mapping: 'standard', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     window.pads = [];
-    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => window.pads });
+    // Some speakerphones call themselves gamepads.
+    const phone = { index: 1, id: 'Speakerphone', mapping: '', connected: true, axes: [], buttons: Array.from({ length: 7 }, () => ({ pressed: true, value: 1 })) };
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [phone, ...window.pads] });
     const frames = (n) => new Promise((r) => {
       const step = () => (n-- > 0 ? requestAnimationFrame(step) : r());
       step();
@@ -174,6 +176,15 @@ async function check(world, kind, width, height) {
   await page.waitForTimeout(500);
   const answers = await page.evaluate(() => window.lock.sitter.answers);
   if (answers !== solved + 1) fail(`${where}: the right answer ${answer} was not accepted (${answers} instead of ${solved + 1})`);
+  if (kind === 'gamepad') {
+    // It falls asleep after a while without a press. Nobody can play then.
+    await page.evaluate(() => {
+      window.pads = [];
+      dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: window.pad }));
+    });
+    await page.waitForTimeout(400);
+    if (!(await page.evaluate(() => window.game.paused || !!window.game.post?.run?.paused))) fail(`${where}: no pause when the gamepad falls asleep`);
+  }
   if (bad === before) console.log(`${where}: 10 digits, erase and OK pressed, answer ${answer} ${kind === 'gamepad' ? 'found by the keys that shine' : 'typed right after a wrong one'}`);
   await context.close();
 }

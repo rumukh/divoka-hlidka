@@ -38,6 +38,8 @@ const LOOK = 1200;
 const FEW = 5;
 /** Pictures that do not count after a change: the first ones prepare shaders and memory. */
 const SETTLE = 4;
+/** Without a sign of life for so long (ms) the page was held up. */
+const STOPPED = 60;
 /** Things must have gone well for so long before it tries more (ms), and at most this long after failures. */
 const PATIENCE = 8000;
 const LONGEST = 240000;
@@ -85,8 +87,10 @@ export class Pace {
     this.skip = SETTLE;
   }
 
-  /** The time since the last picture (ms). True when the gear has changed. */
-  picture(gap: number): boolean {
+  /** The time since the last picture (ms), and whether the page was held up meanwhile. True when the gear has changed. */
+  picture(gap: number, held = false): boolean {
+    // A page that was held up says nothing about the graphics card, and neither does the next picture, which catches up.
+    if (held) this.skip = Math.max(this.skip, 2);
     if (this.skip > 0) {
       this.skip--;
       return false;
@@ -144,5 +148,33 @@ export class Pace {
     const { cost } = GEARS[this.gear] as Gear;
     const fits = GEARS.findIndex((g, i) => i > this.gear && (time * g.cost) / cost <= GOAL);
     return fits < 0 ? GEARS.length - 1 : fits;
+  }
+}
+
+/**
+ * Tells a busy computer from a slow graphics card. While the page waits for a slow card, a timer still comes in time. When other programs
+ * take the whole processor, the timer stops as well, and drawing less would not help.
+ */
+export class Pulse {
+  private last = 0;
+  private stopped = false;
+
+  /** Call it from a timer that comes much more often than pictures. */
+  beat(now: number): void {
+    if (now - this.last > STOPPED) this.stopped = true;
+    this.last = now;
+  }
+
+  /** A new picture begins. True when the page was held up since the last one. */
+  begin(now: number): boolean {
+    this.beat(now);
+    const { stopped } = this;
+    this.stopped = false;
+    return stopped;
+  }
+
+  /** The work for the picture is done. It was our own, and no timer can come meanwhile. */
+  end(now: number): void {
+    this.last = now;
   }
 }

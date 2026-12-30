@@ -37,7 +37,7 @@ import { type QualityLevel, Stage } from '../view/stage';
 import { cardLevel, cardName, recalledGear, rememberGear } from './card';
 import { type Action, type Device, Input } from './input';
 import { addNews, breakOff, cards, type Corner, corners, goodsKey, isNew, looked, modeOpen, newGoods, nextFlight, noNews, onward, patrolFor, type Standing, standing, starsLooked, waiting } from './journey';
-import { firstGear, type Gear, GEARS, Pace } from './pace';
+import { firstGear, type Gear, GEARS, Pace, Pulse } from './pace';
 import type { PostOffice } from './post-office';
 import type { PostWorld } from './post-world';
 import { Soundtrack } from './soundtrack';
@@ -97,6 +97,9 @@ export class Game {
   /** How much this computer can draw in time. */
   private readonly card = cardName();
   private readonly pace = new Pace(recalledGear(this.card) ?? firstGear(cardLevel(this.card)));
+  private readonly pulse = new Pulse();
+  /** Other programs have kept the page from running since the last picture. */
+  private held = false;
   private storyNext: (() => void) | null = null;
   /** From this moment on a page covers the whole picture, and nothing behind it has to be drawn. */
   private covered = Infinity;
@@ -122,6 +125,7 @@ export class Game {
       return this.action(action, device);
     };
     this.input.onTap = (x, y) => this.tap(x, y);
+    this.input.onLost = () => this.hold();
     this.input.onDevice = (device) => {
       root.dataset.device = device;
       this.run?.hud.keys(device);
@@ -133,15 +137,13 @@ export class Game {
       if (innerWidth > innerHeight * 0.95) return;
       // The page asks to turn the screen; meanwhile nothing is missed.
       root.querySelector('.upright')?.replaceWith(uprightNote(this.post?.upright));
-      if (this.run && !this.run.flight.finished) this.pause();
-      this.post?.hold();
+      this.hold();
     });
     addEventListener('pointerdown', () => this.sound.unlock(), true);
     addEventListener('keydown', () => this.sound.unlock(), true);
     addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        if (this.run && !this.paused && !this.run.flight.finished) this.pause();
-        this.post?.hold();
+        this.hold();
         this.sound.suspend(true);
       } else {
         this.sound.suspend(false);
@@ -202,7 +204,7 @@ export class Game {
   /** `gap`: milliseconds since the last picture. */
   private watchSpeed(gap: number): void {
     if (this.chosen || document.hidden || gap > 1500) this.pace.rest();
-    else if (this.pace.picture(gap)) {
+    else if (this.pace.picture(gap, this.held)) {
       this.adjust();
       rememberGear(this.card, this.pace.gear);
     }
@@ -224,6 +226,7 @@ export class Game {
     this.stage.assets.onProgress = null;
     this.last = performance.now();
     requestAnimationFrame(this.frame);
+    setInterval(() => this.pulse.beat(performance.now()), 10);
     void this.sound.preload();
     // Browsers look for their voices only when somebody asks. By the first task they have to be there.
     Sound.readingVoice(lang(), true);
@@ -356,6 +359,12 @@ export class Game {
 
   private readonly frame = (now: number): void => {
     requestAnimationFrame(this.frame);
+    this.held = this.pulse.begin(performance.now());
+    this.draw(now);
+    this.pulse.end(performance.now());
+  };
+
+  private draw(now: number): void {
     const gap = now - this.last;
     const dt = Math.min(0.1, Math.max(0, gap / 1000));
     this.last = now;
@@ -386,7 +395,7 @@ export class Game {
       this.home.render();
       this.watchSpeed(gap);
     } else this.pace.rest();
-  };
+  }
 
   private fly(run: Run, dt: number, now: number): void {
     const { flight, show, hud, track } = run;
@@ -1323,6 +1332,12 @@ export class Game {
     this.run.show.dispose();
     clearLabels();
     this.run = null;
+  }
+
+  /** Nobody can play at the moment: nothing may be missed. */
+  private hold(): void {
+    if (this.run && !this.run.flight.finished) this.pause();
+    this.post?.hold();
   }
 
   private pause(): void {

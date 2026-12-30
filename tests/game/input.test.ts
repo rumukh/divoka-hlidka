@@ -54,7 +54,8 @@ describe('controls', () => {
   });
 
   describe('of a gamepad', () => {
-    const pad = (more: { mapping?: string; axes?: number[]; pressed?: number[] } = {}): unknown => ({
+    const pad = (more: { index?: number; mapping?: string; axes?: number[]; pressed?: number[] } = {}): unknown => ({
+      index: more.index ?? 0,
       connected: true,
       mapping: more.mapping ?? 'standard',
       axes: more.axes ?? [0, 0, 0, 0],
@@ -78,6 +79,32 @@ describe('controls', () => {
       input.poll();
       expect(input.steer(middle).x).toBe(-1);
       expect(input.take('dash')).toBe(true);
+    });
+
+    it('do not come from a device without sticks, even when it is the only one', () => {
+      const input = open();
+      // A speakerphone, as Chrome shows it.
+      connect(pad({ mapping: '', axes: [], pressed: [0] }));
+      input.poll();
+      expect(input.take('dash')).toBe(false);
+      expect(input.device).toBe('keyboard');
+    });
+
+    it('tell when the last gamepad falls asleep while it is in use', () => {
+      const input = open();
+      let lost = 0;
+      input.onLost = () => lost++;
+      const sleep = (index: number): void => listeners.get('gamepaddisconnected')?.({ gamepad: { index } });
+      connect(pad());
+      sleep(0);
+      expect(lost, 'nobody plays with it').toBe(0);
+      connect(pad({ pressed: [0] }), pad({ index: 1 }));
+      input.poll();
+      sleep(1);
+      expect(lost, 'another one is left').toBe(0);
+      connect(pad());
+      sleep(0);
+      expect(lost).toBe(1);
     });
 
     it('do one thing for each press: in a menu or in flight', () => {

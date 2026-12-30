@@ -54,6 +54,8 @@ export class Input {
   /** Keys typed while a number lock is open. */
   onType: ((key: string) => boolean) | null = null;
   onDevice: ((device: Device) => void) | null = null;
+  /** The gamepad in use has gone: it fell asleep, or its battery is empty. */
+  onLost: (() => void) | null = null;
   /** Flight controls are active (keys do not scroll or move the focus). */
   flying = false;
   /** On foot, in world 2: a stick on the left, whose place follows the finger, and jumping on the right. */
@@ -82,6 +84,9 @@ export class Input {
       if (this.walking && e.pointerType === 'mouse' && !e.relatedTarget) this.pointer.active = false;
     });
     surface.addEventListener('contextmenu', (e) => e.preventDefault());
+    addEventListener('gamepaddisconnected', ({ gamepad }) => {
+      if (this.device === 'gamepad' && this.gamepads().every((p) => p.index === gamepad.index)) this.onLost?.();
+    });
   }
 
   private use(device: Device): void {
@@ -230,12 +235,16 @@ export class Input {
     this.onAction?.(action, this.device);
   }
 
+  /** The gamepads that are there. Other devices call themselves so, too: pedals whose axes never rest, speakerphones without any. */
+  private gamepads(): Gamepad[] {
+    const all = typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].filter((p): p is Gamepad => !!p?.connected && p.axes.length > 1) : [];
+    const standard = all.filter((p) => p.mapping === 'standard');
+    return standard.length > 0 ? standard : all.slice(0, 1);
+  }
+
   /** Reads the gamepads; call once for each frame. All of them steer: nobody has to know which one counts. */
   poll(): void {
-    const all = typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].filter((p): p is Gamepad => !!p?.connected) : [];
-    // Other devices call themselves gamepads, too, and their axes may never rest in the middle.
-    const standard = all.filter((p) => p.mapping === 'standard');
-    const pads = standard.length > 0 ? standard : all.slice(0, 1);
+    const pads = this.gamepads();
     if (pads.length === 0) {
       this.stick = { x: 0, y: 0 };
       this.cross = { x: 0, y: 0 };

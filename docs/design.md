@@ -229,7 +229,8 @@ The name of the graphics card gives a first guess of the quality. After that the
 between two pictures (`src/app/pace.ts`). When they come too late it goes down within seconds as far as
 needed: resolution first, then shadows, mirror images, smooth edges and layers of fur. When all goes
 well for a while it carefully tries more. It remembers the result for the next visit, and it notices
-when the screen or the processor is the slow part, where fewer pixels would only look worse.
+when the screen or the processor is the slow part, where fewer pixels would only look worse. Pictures
+that are late because other programs did not let the page run do not count.
 
 Drawn by the processor alone, without any graphics card, the cave reaches about 24 pictures a second,
 the pond 18 and the town 15 (Ryzen 7 5800X, `node tools/slow.mjs`). World 2 is richer and asks for more:

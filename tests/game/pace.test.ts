@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstGear, type Gear, GEARS, Pace } from '../../src/app/pace';
+import { firstGear, type Gear, GEARS, Pace, Pulse } from '../../src/app/pace';
 
 /** A computer: how long a picture takes in a gear. The screen shows pictures only at its own pace. */
 interface Machine {
@@ -127,5 +127,40 @@ describe('the pace of drawing', () => {
       for (let k = 0; k < 4; k++) expect(pace.picture(400)).toBe(false);
     }
     expect(pace.gear).toBe(0);
+  });
+
+  it('does not take a busy computer for a slow card', () => {
+    // As recorded on a fast one, while programs of higher priority took the whole processor. Below zero: the page stood still.
+    const recorded = [34, 33, -150, -100, -384, 19, -966, 50, 50];
+    const changes = (known: boolean): number => {
+      const pace = new Pace(firstGear('high'));
+      let n = 0;
+      for (let calm = 0; calm < 45; calm++) for (const gap of [...Array<number>(calm).fill(17), ...recorded]) n += Number(pace.picture(Math.abs(gap), known && gap < 0));
+      return n;
+    };
+    expect(changes(false)).toBeGreaterThan(0);
+    expect(changes(true)).toBe(0);
+  });
+});
+
+describe('the pulse of the page', () => {
+  it('stops when other programs take the processor, but not for a slow card or for long work of its own', () => {
+    const pulse = new Pulse();
+    let now = 0;
+    /** The next picture comes after `gap` ms, and drawing it takes `work` ms. The timer comes every 10 ms, but not during the stop. */
+    const next = (gap: number, work: number, stop?: readonly [from: number, to: number]): boolean => {
+      for (let t = 10; t < gap; t += 10) if (!stop || t < stop[0] || t > stop[1]) pulse.beat(now + t);
+      now += gap;
+      const held = pulse.begin(now);
+      now += work;
+      pulse.end(now);
+      return held;
+    };
+    expect(next(17, 6), 'in time').toBe(false);
+    expect(next(250, 6), 'slow card').toBe(false);
+    expect(next(17, 400), 'long work').toBe(false);
+    expect(next(17, 6), 'after long work').toBe(false);
+    expect(next(900, 6, [20, 880]), 'held up').toBe(true);
+    expect(next(17, 6), 'afterwards').toBe(false);
   });
 });
